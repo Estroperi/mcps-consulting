@@ -1,0 +1,139 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import { posts, newsletterTopics, type PostCategory } from "@/data/newsletter";
+import { cn, formatDate } from "@/lib/utils";
+import { IconArrowUpRight, IconClock } from "@/components/icons/Icon";
+
+/**
+ * Filterable, animated list of newsletter posts. The featured post is
+ * promoted to a hero card; the rest render as a 2-column grid.
+ */
+export function PostList() {
+  const [topic, setTopic] = React.useState<PostCategory | "All">("All");
+
+  const filtered = React.useMemo(() => {
+    if (topic === "All") return posts;
+    return posts.filter((p) => p.category === topic);
+  }, [topic]);
+
+  const featured = filtered.find((p) => p.featured) ?? filtered[0];
+  const rest = filtered.filter((p) => p.slug !== featured?.slug);
+
+  return (
+    <div>
+      {/* Topic pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["All", ...newsletterTopics] as const).map((t) => {
+          const active = topic === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTopic(t)}
+              className={cn(
+                "relative isolate rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                active ? "text-cream-50" : "text-ink-900",
+              )}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="topic-pill"
+                  transition={{ type: "spring", stiffness: 320, damping: 28 }}
+                  className="absolute inset-0 -z-10 rounded-full bg-maroon-800"
+                />
+              ) : null}
+              {t}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Featured */}
+      {featured ? (
+        <Link
+          href={`/newsletter/${featured.slug}`}
+          className="group mt-10 block"
+        >
+          <article className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-maroon-900 via-maroon-800 to-maroon-700 p-10 text-cream-50 shadow-glow md:p-14">
+            <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gold-400/30 blur-3xl"
+            />
+            <div className="relative grid gap-8 md:grid-cols-12">
+              <div className="md:col-span-8">
+                <span className="chip bg-cream-50/15 text-cream-50 backdrop-blur">
+                  {featured.category}
+                </span>
+                <h3 className="mt-5 font-display text-display-md text-balance">
+                  {featured.title}
+                </h3>
+                <p className="mt-4 max-w-2xl text-lg text-cream-100/85">
+                  {featured.excerpt}
+                </p>
+                <div className="mt-7 flex items-center gap-4 text-sm text-cream-100/70">
+                  <span>{formatDate(featured.publishedAt)}</span>
+                  <span aria-hidden>·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <IconClock className="h-4 w-4" />
+                    {featured.readMinutes} min read
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span>{featured.author}</span>
+                </div>
+              </div>
+              <div className="flex md:col-span-4 md:items-end md:justify-end">
+                <span className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-5 py-2.5 text-sm font-medium text-maroon-900 transition group-hover:-translate-y-0.5">
+                  Read article
+                  <IconArrowUpRight className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </div>
+            </div>
+          </article>
+        </Link>
+      ) : null}
+
+      {/* Grid */}
+      <AnimatePresence mode="popLayout">
+        <motion.div
+          key={topic}
+          layout
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          className="mt-12 grid gap-5 md:grid-cols-2"
+        >
+          {rest.map((p) => (
+            <Link
+              key={p.slug}
+              href={`/newsletter/${p.slug}`}
+              className="group block h-full"
+            >
+              <article className="card card-hover flex h-full flex-col p-7">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  {p.category}
+                </p>
+                <h3 className="mt-3 font-display text-2xl leading-snug text-ink-900">
+                  {p.title}
+                </h3>
+                <p className="mt-3 line-clamp-3 text-pretty text-ink-400">
+                  {p.excerpt}
+                </p>
+                <div className="mt-6 flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">
+                  <span>{formatDate(p.publishedAt)}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <IconClock className="h-3.5 w-3.5" />
+                    {p.readMinutes} min
+                  </span>
+                </div>
+              </article>
+            </Link>
+          ))}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}

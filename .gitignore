@@ -1,0 +1,15 @@
+.next
+node_modules
+.data
+out
+build
+.env
+.env.local
+.env.*.local
+.DS_Store
+*.log
+.vercel
+.turbo
+.idea
+.vscode
+next-env.d.ts

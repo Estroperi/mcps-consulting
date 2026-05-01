@@ -1,0 +1,191 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { primaryNav, site } from "@/lib/site";
+import { cn } from "@/lib/utils";
+import {
+  IconLogomark,
+  IconMenu,
+  IconClose,
+  IconArrowRight,
+} from "@/components/icons/Icon";
+import { AuthMenu } from "@/components/layout/AuthMenu";
+
+/**
+ * Sticky header with animated tab pill, scroll-aware backdrop,
+ * and a slide-down mobile menu. Modular: nav items come from `lib/site.ts`.
+ */
+export function Header() {
+  const pathname = usePathname();
+  const [scrolled, setScrolled] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Close mobile sheet on route change.
+  React.useEffect(() => setOpen(false), [pathname]);
+
+  return (
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
+        scrolled
+          ? "border-b border-ink-900/5 bg-cream-50/85 shadow-soft backdrop-blur-xl"
+          : "bg-transparent",
+      )}
+    >
+      <div className="container-x flex h-16 items-center justify-between md:h-20">
+        <Link
+          href="/"
+          className="group flex items-center gap-2.5"
+          aria-label={site.name}
+        >
+          <IconLogomark className="h-9 w-9 transition-transform group-hover:rotate-[-6deg]" />
+          <div className="leading-none">
+            <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">
+              MCPS
+            </span>
+            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">
+              Consulting
+            </span>
+          </div>
+        </Link>
+
+        <DesktopNav pathname={pathname} />
+
+        <AuthMenu />
+
+        <button
+          type="button"
+          aria-label="Open menu"
+          aria-expanded={open}
+          className="lg:hidden -mr-2 rounded-full p-2 text-ink-900"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? (
+            <IconClose className="h-6 w-6" />
+          ) : (
+            <IconMenu className="h-6 w-6" />
+          )}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {open ? <MobileSheet pathname={pathname} /> : null}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+/* ─── Desktop tab nav with sliding pill highlight ────────────────────────── */
+function DesktopNav({ pathname }: { pathname: string }) {
+  const [hovered, setHovered] = React.useState<string | null>(null);
+
+  return (
+    <nav
+      aria-label="Primary"
+      className="hidden lg:flex items-center gap-1 rounded-full border border-ink-900/8 bg-blush-50/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md"
+      onMouseLeave={() => setHovered(null)}
+    >
+      {primaryNav.map((item) => {
+        const active =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(item.href);
+
+        const isHighlighted = hovered === item.href || (!hovered && active);
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onMouseEnter={() => setHovered(item.href)}
+            className="relative isolate rounded-full px-4 py-2 text-sm font-medium text-ink-900 transition-colors"
+          >
+            {isHighlighted ? (
+              <motion.span
+                layoutId="nav-pill"
+                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                className="absolute inset-0 -z-10 rounded-full bg-maroon-800"
+              />
+            ) : null}
+            <span
+              className={cn(
+                "transition-colors",
+                isHighlighted ? "text-cream-50" : "text-ink-900",
+              )}
+            >
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/* ─── Mobile slide-down menu ─────────────────────────────────────────────── */
+function MobileSheet({ pathname }: { pathname: string }) {
+  return (
+    <motion.div
+      key="sheet"
+      initial={{ opacity: 0, y: -12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+      className="lg:hidden"
+    >
+      <div className="border-b border-ink-900/10 bg-cream-50/95 px-6 pb-6 pt-2 shadow-soft backdrop-blur-xl">
+        <ul className="flex flex-col">
+          {primaryNav.map((item, i) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            return (
+              <motion.li
+                key={item.href}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.04 * i }}
+                className="border-b border-ink-900/5 last:border-0"
+              >
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "flex items-center justify-between py-4 text-base font-medium",
+                    active ? "text-maroon-800" : "text-ink-900",
+                  )}
+                >
+                  <span>{item.label}</span>
+                  <IconArrowRight
+                    className={cn(
+                      "transition-transform",
+                      active ? "translate-x-1 text-maroon-800" : "text-ink-400",
+                    )}
+                  />
+                </Link>
+              </motion.li>
+            );
+          })}
+        </ul>
+        <div className="mt-5 flex items-center gap-3">
+          <Link href="/login" className="btn-ghost flex-1">
+            Sign in
+          </Link>
+          <Link href="/schedule" className="btn-primary flex-1">
+            Book a call
+          </Link>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

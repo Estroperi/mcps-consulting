@@ -1,0 +1,135 @@
+"use client";
+
+import * as React from "react";
+import { PageHero } from "@/components/layout/PageHero";
+import { Calendar } from "@/components/schedule/Calendar";
+import { TimeSlots } from "@/components/schedule/TimeSlots";
+import { BookingForm } from "@/components/schedule/BookingForm";
+import { Reveal } from "@/components/ui/Reveal";
+import { IconClock, IconShield, IconHeart } from "@/components/icons/Icon";
+
+const reassurance = [
+  { Icon: IconClock, text: "30 min, no obligation" },
+  { Icon: IconShield, text: "Confidential conversation" },
+  { Icon: IconHeart, text: "Real human, not a sales rep" },
+];
+
+export default function SchedulePage() {
+  const [date, setDate] = React.useState<Date | null>(null);
+  const [time, setTime] = React.useState<string | null>(null);
+  const [taken, setTaken] = React.useState<string[]>([]);
+  const [loadingSlots, setLoadingSlots] = React.useState(false);
+  const [version, setVersion] = React.useState(0); // bumps to refetch after a booking
+
+  // Saturdays & Sundays unavailable (mirrors how Coach Tina actually works).
+  const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+
+  // Fetch which slots are taken whenever the date changes.
+  React.useEffect(() => {
+    if (!date) {
+      setTaken([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingSlots(true);
+    const ymd = toYMD(date);
+    fetch(`/api/schedule/availability?date=${ymd}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (cancelled) return;
+        if (j?.ok) setTaken(j.taken ?? []);
+        else setTaken([]);
+      })
+      .catch(() => !cancelled && setTaken([]))
+      .finally(() => !cancelled && setLoadingSlots(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [date, version]);
+
+  function handleSelectDate(d: Date) {
+    setDate(d);
+    setTime(null);
+  }
+
+  function reset() {
+    setDate(null);
+    setTime(null);
+  }
+
+  function refreshSlots() {
+    setVersion((v) => v + 1);
+  }
+
+  return (
+    <>
+      <PageHero
+        eyebrow="Schedule"
+        title={
+          <>
+            Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
+          </>
+        }
+        description="A 30-minute discovery call is the simplest place to start. Tell us a little about what you're solving for and we'll point you to the right next step."
+      />
+
+      <section className="container-x pb-24">
+        <Reveal>
+          <ul className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-ink-400">
+            {reassurance.map(({ Icon, text }) => (
+              <li key={text} className="inline-flex items-center gap-2">
+                <Icon className="h-4 w-4 text-maroon-800" />
+                {text}
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <Calendar
+              selected={date}
+              onSelect={handleSelectDate}
+              isDisabled={isWeekend}
+            />
+            <TimeSlots
+              date={date}
+              selected={time}
+              onSelect={setTime}
+              taken={taken}
+              loading={loadingSlots}
+            />
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="card sticky top-28 p-7">
+              <h2 className="font-display text-2xl text-ink-900">Your details</h2>
+              <p className="mt-1 text-sm text-ink-400">
+                We'll send a confirmation and meeting link to your inbox.
+              </p>
+              <div className="mt-6">
+                <BookingForm
+                  date={date}
+                  time={time}
+                  onReset={reset}
+                  onConflict={() => {
+                    setTime(null);
+                    refreshSlots();
+                  }}
+                  onSuccess={refreshSlots}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function toYMD(d: Date): string {
+  const y = d.getFullYear();
+  const m = (d.getMonth() + 1).toString().padStart(2, "0");
+  const day = d.getDate().toString().padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}

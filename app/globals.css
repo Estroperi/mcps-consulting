@@ -1,0 +1,220 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Typography ───────────────────────────────────────────────────────── */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  --bg: 251 244 234;       /* cream-50 */
+  --fg: 22 19 15;          /* ink-900 */
+  --maroon: 124 29 46;
+  --gold: 192 138 48;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply text-ink-900 font-sans antialiased;
+    /* Warm, never-pure-white base. Layered: subtle radial gradients + a
+       grain texture so flat sections never look bleached. */
+    background-color: #fbf4ea;
+    background-image:
+      radial-gradient(1200px circle at 0% -10%, rgba(192, 138, 48, 0.08), transparent 40%),
+      radial-gradient(900px circle at 100% 0%, rgba(168, 39, 66, 0.06), transparent 45%),
+      radial-gradient(800px circle at 50% 100%, rgba(218, 167, 105, 0.07), transparent 50%);
+    background-attachment: fixed;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  /* Faint paper grain over the whole page. Pointer-events:none keeps it
+     decorative; mix-blend-multiply lets it bite the warm tones underneath. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+    opacity: 0.45;
+  }
+
+  ::selection {
+    @apply bg-maroon-700 text-cream-50;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: rgb(251 244 234); }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(139 30 63 / 0.4);
+    border-radius: 8px;
+    border: 2px solid rgb(251 244 234);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(139 30 63 / 0.7); }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-6 lg:px-10;
+  }
+
+  /* Buttons — slight gradient + shimmer on the primary, warmer hover */
+  .btn-primary {
+    position: relative;
+    overflow: hidden;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3
+           text-sm font-medium text-cream-50 shadow-soft transition-all
+           hover:-translate-y-0.5 hover:shadow-glow
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700
+           disabled:opacity-50 disabled:cursor-not-allowed;
+    background-image: linear-gradient(135deg, #7c1d2e 0%, #8b1e3f 50%, #a82742 100%);
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+    background-size: 200% 100%;
+    background-position: -200% 0;
+    transition: background-position 0.6s ease;
+    pointer-events: none;
+  }
+  .btn-primary:hover::after { background-position: 200% 0; }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-ink-900/15 bg-blush-50/60 px-6 py-3
+           text-sm font-medium text-ink-900 backdrop-blur transition-all
+           hover:border-maroon-800 hover:bg-blush-50 hover:text-maroon-800 hover:-translate-y-0.5;
+  }
+
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gold-500 px-6 py-3
+           text-sm font-medium text-ink-900 transition-all
+           hover:bg-gold-400 hover:-translate-y-0.5;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1
+           text-xs font-medium uppercase tracking-wider text-maroon-800;
+  }
+
+  /* Cards — warm blush surface, gradient border on hover. Never pure white. */
+  .card {
+    position: relative;
+    @apply rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all;
+    background-image:
+      linear-gradient(135deg, rgba(251, 244, 234, 0.6), rgba(255, 248, 244, 0.6));
+  }
+
+  .card-hover {
+    @apply transition-all duration-300;
+  }
+  .card-hover:hover {
+    @apply -translate-y-1 shadow-warm-glow ring-maroon-700/20;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-maroon-800 via-maroon-700 to-gold-500 bg-clip-text text-transparent;
+  }
+
+  .gradient-border {
+    position: relative;
+  }
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(124,29,46,0.4), rgba(192,138,48,0.4), rgba(124,29,46,0.4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .gradient-border:hover::before { opacity: 1; }
+
+  .grain-overlay {
+    position: relative;
+    isolation: isolate;
+  }
+  .grain-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    opacity: 0.5;
+    z-index: 1;
+  }
+
+  .underline-grow {
+    @apply relative inline-block;
+  }
+  .underline-grow::after {
+    content: "";
+    @apply absolute -bottom-0.5 left-0 h-[2px] w-0 bg-maroon-700 transition-all duration-300;
+  }
+  .underline-grow:hover::after { @apply w-full; }
+}
+
+@layer utilities {
+  .mask-fade-r {
+    -webkit-mask-image: linear-gradient(to right, black 70%, transparent 100%);
+    mask-image: linear-gradient(to right, black 70%, transparent 100%);
+  }
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 70%, transparent 100%);
+  }
+  .text-balance { text-wrap: balance; }
+  .text-pretty  { text-wrap: pretty; }
+
+  /* Aurora: soft rotating multi-stop conic gradient for hero/feature backdrops */
+  .aurora-bg {
+    background:
+      radial-gradient(900px 600px at 0% 20%, rgba(124, 29, 46, 0.28), transparent 60%),
+      radial-gradient(700px 500px at 100% 0%, rgba(192, 138, 48, 0.25), transparent 60%),
+      radial-gradient(700px 700px at 60% 110%, rgba(168, 39, 66, 0.22), transparent 60%);
+    background-size: 200% 200%;
+  }
+
+  /* Make a section feel "lit from within" without going dark. */
+  .surface-warm {
+    background:
+      radial-gradient(1100px circle at -10% 20%, rgba(192, 138, 48, 0.10), transparent 45%),
+      radial-gradient(900px circle at 110% 80%, rgba(168, 39, 66, 0.08), transparent 45%),
+      linear-gradient(180deg, #fdf3e7 0%, #fbf4ea 100%);
+  }
+
+  /* Inverse: deep maroon section */
+  .surface-deep {
+    background:
+      radial-gradient(700px circle at 10% 10%, rgba(218, 167, 105, 0.18), transparent 50%),
+      radial-gradient(700px circle at 90% 90%, rgba(168, 39, 66, 0.30), transparent 50%),
+      linear-gradient(180deg, #1c1410 0%, #2a1418 50%, #1c1410 100%);
+  }
+}
+
+/* Reduced-motion: keep ambient drift but kill larger movements. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

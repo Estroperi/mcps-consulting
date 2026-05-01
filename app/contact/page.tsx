@@ -1,0 +1,248 @@
+"use client";
+
+import * as React from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { PageHero } from "@/components/layout/PageHero";
+import { Reveal } from "@/components/ui/Reveal";
+import {
+  IconMail,
+  IconPhone,
+  IconLocation,
+  IconArrowRight,
+  IconCheck,
+  IconChat,
+} from "@/components/icons/Icon";
+import { site } from "@/lib/site";
+
+const reasons = [
+  { id: "consult", label: "Consulting engagement" },
+  { id: "training", label: "Corporate training" },
+  { id: "speaking", label: "Speaking inquiry" },
+  { id: "media", label: "Media / press" },
+  { id: "other", label: "Other" },
+];
+
+export default function ContactPage() {
+  const [reason, setReason] = React.useState("consult");
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [message, setMessage] = React.useState("");
+  const [state, setState] = React.useState<"idle" | "loading" | "ok" | "err">("idle");
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("loading");
+    try {
+      await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason, name, email, message }),
+      });
+      setState("ok");
+    } catch {
+      setState("err");
+    }
+  }
+
+  return (
+    <>
+      <PageHero
+        eyebrow="Contact"
+        title={
+          <>
+            Tell us what you're <span className="italic font-light gradient-text">working on</span>.
+          </>
+        }
+        description="The fastest path is the form below. We reply within one working day, on weekdays."
+      />
+
+      <section className="container-x pb-24">
+        <div className="grid gap-10 lg:grid-cols-12">
+          <Reveal direction="left" className="lg:col-span-5">
+            <div className="space-y-8">
+              <ContactItem
+                Icon={IconMail}
+                heading="Email"
+                value={site.email}
+                href={`mailto:${site.email}`}
+              />
+              <ContactItem
+                Icon={IconPhone}
+                heading="Phone"
+                value={site.phone}
+                href={`tel:${site.phone.replace(/\s/g, "")}`}
+              />
+              <ContactItem
+                Icon={IconLocation}
+                heading="Studio"
+                value={site.location}
+              />
+              <ContactItem
+                Icon={IconChat}
+                heading="Ask Clairéa"
+                value="Try the chat widget at the bottom right — she can answer most questions instantly."
+              />
+            </div>
+          </Reveal>
+
+          <Reveal direction="right" className="lg:col-span-7">
+            <div className="card p-8 md:p-10">
+              <AnimatePresence mode="wait">
+                {state === "ok" ? (
+                  <motion.div
+                    key="ok"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="text-center py-8"
+                  >
+                    <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-maroon-800 text-cream-50">
+                      <IconCheck className="h-7 w-7" />
+                    </div>
+                    <h2 className="mt-5 font-display text-2xl text-ink-900">Got it.</h2>
+                    <p className="mt-2 text-ink-400">
+                      We'll reply within one working day. If it's urgent, please call.
+                    </p>
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="form"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onSubmit={onSubmit}
+                    className="space-y-5"
+                  >
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                        Reason for contact
+                      </label>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {reasons.map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => setReason(r.id)}
+                            className={`rounded-full border px-4 py-1.5 text-sm transition ${
+                              reason === r.id
+                                ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                                : "border-ink-900/10 hover:border-maroon-700/40"
+                            }`}
+                          >
+                            {r.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Field label="Your name" value={name} onChange={setName} required />
+                      <Field
+                        label="Email"
+                        type="email"
+                        value={email}
+                        onChange={setEmail}
+                        required
+                      />
+                    </div>
+
+                    <Field
+                      label="What's on your mind?"
+                      value={message}
+                      onChange={setMessage}
+                      multiline
+                      required
+                    />
+
+                    <button
+                      type="submit"
+                      disabled={state === "loading"}
+                      className="btn-primary w-full justify-center"
+                    >
+                      {state === "loading" ? "Sending…" : "Send message"}
+                      <IconArrowRight />
+                    </button>
+
+                    {state === "err" ? (
+                      <p className="text-xs text-maroon-800">
+                        Something went wrong. Please email us directly at {site.email}.
+                      </p>
+                    ) : null}
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function ContactItem({
+  Icon,
+  heading,
+  value,
+  href,
+}: {
+  Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  heading: string;
+  value: string;
+  href?: string;
+}) {
+  const inner = (
+    <div className="flex items-start gap-4">
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-maroon-50 text-maroon-800">
+        <Icon className="h-5 w-5" />
+      </div>
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+          {heading}
+        </p>
+        <p className="mt-1 text-ink-900">{value}</p>
+      </div>
+    </div>
+  );
+
+  return href ? (
+    <a href={href} className="block underline-grow">
+      {inner}
+    </a>
+  ) : (
+    inner
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  required,
+  multiline,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  required?: boolean;
+  multiline?: boolean;
+}) {
+  const id = React.useId();
+  const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
+  return (
+    <label htmlFor={id} className="block">
+      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        {label}
+      </span>
+      <Element
+        id={id}
+        type={multiline ? undefined : type}
+        required={required}
+        value={value}
+        onChange={(e) => onChange((e.target as HTMLInputElement).value)}
+        rows={multiline ? 5 : undefined}
+        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+      />
+    </label>
+  );
+}
