@@ -24,11 +24,11 @@ export function PageHero({
   return (
     <section
       className={cn(
-        "relative isolate overflow-hidden grain-overlay surface-warm pt-20 pb-16 md:pt-28 md:pb-24",
+        "relative isolate overflow-hidden grain-overlay surface-warm pt-24 pb-20 md:pt-36 md:pb-28",
         className,
       )}
     >
-      <Aurora />
+      <Aurora variant="honey" />
 
       <div className="container-x">
         <Reveal

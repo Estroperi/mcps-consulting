@@ -18,6 +18,7 @@ import {
   IconBookOpen,
 } from "@/components/icons/Icon";
 import { Aurora } from "@/components/ui/Aurora";
+import { Ornament } from "@/components/ui/Ornament";
 
 /**
  * Hero — cinematic, kinetic, warm.
@@ -46,12 +47,13 @@ export function Hero() {
       ref={ref}
       className="relative isolate min-h-[96vh] overflow-hidden grain-overlay"
     >
-      <Aurora />
+      <Aurora variant="honey" />
+      <Ornament className="-right-24 top-32 opacity-70" size={420} />
 
       {/* Soft top vignette so the floating header has separation. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-cream-50/80 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-sand-50/80 to-transparent"
       />
 
       <motion.div
@@ -129,7 +131,7 @@ export function Hero() {
               x="0%"
               y="0%"
               tilt={-3}
-              className="bg-blush-50"
+              className="bg-bone-50"
             >
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-2xl bg-maroon-50 text-maroon-800">
@@ -177,7 +179,7 @@ export function Hero() {
               x="-5%"
               y="68%"
               tilt={-2}
-              className="bg-blush-50"
+              className="bg-bone-50"
             >
               <div className="flex items-center gap-3">
                 <span className="grid h-10 w-10 place-items-center rounded-2xl bg-cream-100 text-gold-600">

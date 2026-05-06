@@ -42,7 +42,7 @@ export function Header() {
           : "bg-transparent",
       )}
     >
-      <div className="container-x flex h-16 items-center justify-between md:h-20">
+      <div className="container-x flex h-20 items-center justify-between md:h-24">
         <Link
           href="/"
           className="group flex items-center gap-2.5"

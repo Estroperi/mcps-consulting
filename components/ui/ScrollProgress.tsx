@@ -17,7 +17,7 @@ export function ScrollProgress() {
   return (
     <motion.div
       style={{ scaleX, transformOrigin: "0% 50%" }}
-      className="fixed inset-x-0 top-0 z-[60] h-[2px] bg-gradient-to-r from-maroon-700 via-maroon-600 to-gold-500"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-gradient-to-r from-maroon-700 via-maroon-600 to-gold-500"
       aria-hidden
     />
   );

@@ -5,17 +5,13 @@ import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface AuroraProps {
-  /** Visual variant — light is for cream sections, deep for dark sections. */
-  variant?: "light" | "deep";
-  /** Decorative; sits behind content with pointer-events:none. */
+  variant?: "light" | "deep" | "honey";
   className?: string;
 }
 
 /**
- * Animated multi-blob aurora-style background. Three colored circles drift
- * independently and blur into each other, creating a slow, ambient glow.
- *
- * Drop one inside any `relative isolate` section to make it feel alive.
+ * Animated multi-blob aurora background. Three colored circles drift
+ * independently and blur into each other. Beige-friendly variants.
  */
 export function Aurora({ variant = "light", className }: AuroraProps) {
   const reduced = useReducedMotion();
@@ -23,14 +19,20 @@ export function Aurora({ variant = "light", className }: AuroraProps) {
   const palette =
     variant === "deep"
       ? {
-          a: "rgba(218, 167, 105, 0.45)",
-          b: "rgba(168, 39, 66, 0.45)",
+          a: "rgba(226, 181, 106, 0.45)",
+          b: "rgba(168, 39, 66, 0.50)",
           c: "rgba(124, 29, 46, 0.55)",
         }
+      : variant === "honey"
+      ? {
+          a: "rgba(198, 147, 55, 0.55)",
+          b: "rgba(226, 181, 106, 0.55)",
+          c: "rgba(168, 39, 66, 0.30)",
+        }
       : {
-          a: "rgba(192, 138, 48, 0.32)",
-          b: "rgba(168, 39, 66, 0.30)",
-          c: "rgba(218, 167, 105, 0.34)",
+          a: "rgba(198, 147, 55, 0.42)",
+          b: "rgba(168, 39, 66, 0.32)",
+          c: "rgba(226, 181, 106, 0.45)",
         };
 
   const drift = (delay: number, range = 80) =>
@@ -56,18 +58,18 @@ export function Aurora({ variant = "light", className }: AuroraProps) {
       )}
     >
       <motion.span
-        animate={drift(0, 90)}
-        className="absolute -left-32 top-0 h-[34rem] w-[34rem] rounded-full blur-3xl"
+        animate={drift(0, 100)}
+        className="absolute -left-32 top-0 h-[38rem] w-[38rem] rounded-full blur-3xl"
         style={{ background: palette.a }}
       />
       <motion.span
-        animate={drift(2, 110)}
-        className="absolute right-0 top-24 h-[30rem] w-[30rem] rounded-full blur-3xl"
+        animate={drift(2, 120)}
+        className="absolute right-0 top-24 h-[34rem] w-[34rem] rounded-full blur-3xl"
         style={{ background: palette.b }}
       />
       <motion.span
-        animate={drift(4, 70)}
-        className="absolute left-1/3 bottom-0 h-[26rem] w-[26rem] rounded-full blur-3xl"
+        animate={drift(4, 80)}
+        className="absolute left-1/3 bottom-0 h-[30rem] w-[30rem] rounded-full blur-3xl"
         style={{ background: palette.c }}
       />
     </div>

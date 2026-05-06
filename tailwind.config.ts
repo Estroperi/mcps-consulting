@@ -9,7 +9,7 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // MCPS brand — corporate maroon system
+        // ─── Brand maroon (kept as accent) ──────────────────────────────
         maroon: {
           50: "#fdf3f4",
           100: "#fbe6e9",
@@ -23,62 +23,113 @@ const config: Config = {
           900: "#5a1322",
           950: "#360912",
         },
-        // Cream — the new "white" of the site. Warm, not sterile.
+
+        // ─── New base palette: SAND (warm beige, replaces cream as bg) ──
+        sand: {
+          50: "#f8edd2",   // page bg — pale honey beige
+          100: "#f1dfb2",  // card surfaces
+          200: "#e6cb8c",  // active beige
+          300: "#d3ad62",  // mid beige
+          400: "#b78c43",  // dark beige
+          500: "#8e6a30",  // bronze
+          600: "#6f521f",  // deep bronze
+        },
+
+        // ─── BONE: lighter beige tier for cards / panels / inputs ──────
+        bone: {
+          50: "#fdf6e3",   // softest beige (cards)
+          100: "#f6e9cb",  // input bg / chips
+          200: "#ecd9a8",  // borders / dividers
+        },
+
+        // ─── COCOA: warm brown for text & dark sections ─────────────────
+        cocoa: {
+          400: "#8a6c4a",
+          600: "#5b4326",
+          700: "#3f2e19",
+          800: "#2b1f10",
+          900: "#1a1108",
+        },
+
+        // ─── Cream — kept as alias for legacy class names ───────────────
         cream: {
-          50: "#fbf4ea",
-          100: "#f7eada",
-          200: "#f0d8b9",
-          300: "#e6c393",
-          400: "#daa769",
+          50: "#f8edd2",
+          100: "#f1dfb2",
+          200: "#e6cb8c",
+          300: "#d3ad62",
+          400: "#b78c43",
         },
-        // Blush — used for cards & input surfaces. Slightly pink-warm
-        // off-white that always reads as "lit from a window", not bleached.
+
+        // ─── Blush — kept as alias mapped to new bone tier ──────────────
         blush: {
-          50: "#fff8f4",
-          100: "#fdeee5",
-          200: "#fbd9c8",
+          50: "#fdf6e3",
+          100: "#f6e9cb",
+          200: "#ecd9a8",
         },
+
         gold: {
-          400: "#dba85b",
-          500: "#c08a30",
-          600: "#9c6e22",
+          400: "#e2b56a",
+          500: "#c69337",
+          600: "#9c7322",
         },
+
         ink: {
-          50: "#f6f2eb",
-          100: "#ece5d8",
-          400: "#5b5752",
-          700: "#28241f",
-          900: "#16130f",
+          50: "#f4eede",
+          100: "#e9dfc6",
+          400: "#5b4d3a",
+          700: "#2d2317",
+          900: "#16100a",
         },
       },
+
       fontFamily: {
         display: ['"Fraunces"', "ui-serif", "Georgia", "serif"],
         sans: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
+
+      // Bumped one notch — everything reads larger at 100% zoom now.
       fontSize: {
-        "display-xl": ["clamp(3rem, 7vw, 6.25rem)", { lineHeight: "1.02", letterSpacing: "-0.03em" }],
-        "display-lg": ["clamp(2.25rem, 5vw, 4rem)", { lineHeight: "1.05", letterSpacing: "-0.025em" }],
-        "display-md": ["clamp(1.75rem, 3.5vw, 2.75rem)", { lineHeight: "1.1", letterSpacing: "-0.02em" }],
+        // base body sizes shifted up
+        "xs": ["0.78rem", { lineHeight: "1.5" }],
+        "sm": ["0.92rem", { lineHeight: "1.55" }],
+        "base": ["1.05rem", { lineHeight: "1.65" }],
+        "lg": ["1.18rem", { lineHeight: "1.6" }],
+        "xl": ["1.32rem", { lineHeight: "1.5" }],
+        "2xl": ["1.62rem", { lineHeight: "1.35" }],
+        "3xl": ["2rem", { lineHeight: "1.25" }],
+        "4xl": ["2.5rem", { lineHeight: "1.18" }],
+        // display headlines — bigger
+        "display-xl": ["clamp(3.5rem, 8vw, 7.25rem)", { lineHeight: "1", letterSpacing: "-0.035em" }],
+        "display-lg": ["clamp(2.6rem, 5.6vw, 4.75rem)", { lineHeight: "1.04", letterSpacing: "-0.028em" }],
+        "display-md": ["clamp(2rem, 4vw, 3.25rem)", { lineHeight: "1.08", letterSpacing: "-0.022em" }],
       },
+
       backgroundImage: {
-        "grain": "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-        "gradient-brand": "linear-gradient(135deg, #7c1d2e 0%, #8b1e3f 45%, #c08a30 100%)",
+        "grain":
+          "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
+        "gradient-brand":
+          "linear-gradient(135deg, #7c1d2e 0%, #a82742 45%, #c69337 100%)",
         "gradient-warm":
-          "radial-gradient(ellipse at 0% 0%, rgba(192,138,48,0.20) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(168,39,66,0.18) 0%, transparent 55%), radial-gradient(ellipse at 50% 100%, rgba(218,167,105,0.18) 0%, transparent 60%)",
-        "shimmer": "linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%)",
+          "radial-gradient(ellipse at 0% 0%, rgba(198,147,55,0.30) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(168,39,66,0.22) 0%, transparent 55%), radial-gradient(ellipse at 50% 100%, rgba(226,181,106,0.30) 0%, transparent 60%)",
+        "shimmer":
+          "linear-gradient(110deg, transparent 30%, rgba(255,250,240,0.55) 50%, transparent 70%)",
       },
+
       boxShadow: {
-        soft: "0 1px 2px rgba(22,19,15,0.04), 0 8px 24px -8px rgba(22,19,15,0.10)",
+        soft: "0 1px 2px rgba(45,35,23,0.05), 0 8px 24px -8px rgba(45,35,23,0.10)",
         card: "0 2px 6px rgba(124,29,46,0.04), 0 18px 40px -16px rgba(124,29,46,0.18)",
         glow: "0 0 0 1px rgba(139,30,63,0.20), 0 18px 50px -12px rgba(139,30,63,0.45)",
         "warm-glow":
-          "0 1px 2px rgba(124,29,46,0.06), 0 24px 60px -20px rgba(192,138,48,0.30), 0 8px 24px -10px rgba(124,29,46,0.18)",
+          "0 1px 2px rgba(124,29,46,0.06), 0 24px 60px -20px rgba(198,147,55,0.32), 0 8px 24px -10px rgba(124,29,46,0.18)",
+        "deep": "inset 0 1px 0 rgba(255,255,255,0.05), 0 30px 70px -30px rgba(0,0,0,0.45)",
       },
+
       animation: {
         "fade-up": "fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
         "fade-in": "fadeIn 0.6s ease-out both",
         "marquee": "marquee 40s linear infinite",
+        "marquee-slow": "marquee 70s linear infinite",
         "shimmer": "shimmer 2.4s linear infinite",
         "blob": "blob 16s ease-in-out infinite",
         "blob-slow": "blob 26s ease-in-out infinite",
@@ -87,7 +138,11 @@ const config: Config = {
         "drift": "drift 14s ease-in-out infinite",
         "float": "float 6s ease-in-out infinite",
         "tilt": "tilt 8s ease-in-out infinite",
+        "orbit": "orbit 30s linear infinite",
+        "spin-slow": "spin 14s linear infinite",
+        "wobble": "wobble 8s ease-in-out infinite",
       },
+
       keyframes: {
         fadeUp: {
           "0%": { opacity: "0", transform: "translateY(24px)" },
@@ -130,11 +185,21 @@ const config: Config = {
         },
         float: {
           "0%, 100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-10px)" },
+          "50%": { transform: "translateY(-12px)" },
         },
         tilt: {
           "0%, 100%": { transform: "rotate(-1deg)" },
           "50%": { transform: "rotate(1deg)" },
+        },
+        orbit: {
+          "0%": { transform: "rotate(0deg) translateX(40px) rotate(0deg)" },
+          "100%": { transform: "rotate(360deg) translateX(40px) rotate(-360deg)" },
+        },
+        wobble: {
+          "0%, 100%": { transform: "translate(0,0) rotate(0deg)" },
+          "25%": { transform: "translate(2px,-3px) rotate(-1deg)" },
+          "50%": { transform: "translate(-2px,2px) rotate(1deg)" },
+          "75%": { transform: "translate(3px,-1px) rotate(-0.5deg)" },
         },
       },
     },

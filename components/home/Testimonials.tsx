@@ -19,7 +19,7 @@ export function Testimonials() {
   const t = testimonials[i];
 
   return (
-    <section className="relative isolate overflow-hidden surface-warm py-24 md:py-32">
+    <section className="relative isolate overflow-hidden surface-honey py-32 md:py-40">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-24 top-1/2 -z-10 h-80 w-80 -translate-y-1/2 rounded-full bg-gold-400/15 blur-3xl"

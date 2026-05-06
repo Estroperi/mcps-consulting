@@ -4,6 +4,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ClaireaWidget } from "@/components/clairea/ClaireaWidget";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
+import { NavProgress } from "@/components/ui/NavProgress";
 import { CursorHalo } from "@/components/ui/CursorHalo";
 import { site } from "@/lib/site";
 
@@ -63,9 +64,10 @@ export default function RootLayout({
           Skip to content
         </a>
         <ScrollProgress />
+        <NavProgress />
         <CursorHalo />
         <Header />
-        <main id="main" className="relative isolate pt-16 md:pt-20">
+        <main id="main" className="relative isolate pt-20 md:pt-24">
           {children}
         </main>
         <Footer />

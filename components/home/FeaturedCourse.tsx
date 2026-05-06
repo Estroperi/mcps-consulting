@@ -21,7 +21,7 @@ export function FeaturedCourse() {
   const course = courses.find((c) => c.id === "people-first-leadership")!;
 
   return (
-    <section className="container-x py-24 md:py-32">
+    <section className="container-x py-32 md:py-40">
       <Reveal>
         <div className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-maroon-900 via-maroon-800 to-maroon-700 p-10 text-cream-50 shadow-glow md:p-16">
           <div aria-hidden className="absolute inset-0 -z-10 bg-grain opacity-30" />

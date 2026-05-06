@@ -46,7 +46,7 @@ export function CursorHalo() {
         className="h-full w-full rounded-full blur-3xl"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(192,138,48,0.25), rgba(124,29,46,0.10), transparent)",
+            "radial-gradient(closest-side, rgba(198,147,55,0.32), rgba(168,39,66,0.14), transparent)",
         }}
       />
     </motion.div>

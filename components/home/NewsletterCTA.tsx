@@ -41,9 +41,9 @@ export function NewsletterCTA() {
   }
 
   return (
-    <section id="newsletter" className="container-x py-20 md:py-28 scroll-mt-32">
+    <section id="newsletter" className="container-x py-28 md:py-36 scroll-mt-32">
       <Reveal>
-        <div className="relative overflow-hidden rounded-3xl border border-maroon-700/10 bg-cream-50 px-8 py-12 md:px-16 md:py-16">
+        <div className="relative overflow-hidden rounded-[2rem] border border-maroon-700/15 bg-bone-50 px-10 py-16 shadow-warm-glow md:px-20 md:py-20">
           <div
             aria-hidden
             className="pointer-events-none absolute -right-32 -top-20 h-72 w-72 rounded-full bg-maroon-700/10 blur-3xl"
