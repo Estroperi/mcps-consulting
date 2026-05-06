@@ -47,6 +47,9 @@ export function Footer() {
               People-first organizational development from Antipolo, Philippines.
               We help leaders build cultures where humans and businesses both grow.
             </p>
+            <p className="mt-6 font-script text-3xl text-gold-400/90 -rotate-3">
+              made with care &mdash; <span className="italic">tina &amp; team</span>
+            </p>
 
             <div className="mt-8 flex flex-col gap-3 text-sm text-cream-100/80">
               <span className="inline-flex items-center gap-2">

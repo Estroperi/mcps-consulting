@@ -84,7 +84,8 @@ const config: Config = {
 
       fontFamily: {
         display: ['"Fraunces"', "ui-serif", "Georgia", "serif"],
-        sans: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
+        script: ['"Caveat"', '"Fraunces"', "cursive"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
 

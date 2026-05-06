@@ -81,14 +81,11 @@ export default function PostPage({ params }: RouteProps) {
               {post.body.map((para, i) => (
                 <p
                   key={i}
-                  className="text-lg leading-relaxed text-ink-900 first:mt-0"
-                  style={{
-                    fontFamily:
-                      i === 0 ? `"Fraunces", Georgia, serif` : undefined,
-                    fontSize: i === 0 ? "1.35rem" : undefined,
-                    fontStyle: i === 0 ? "italic" : undefined,
-                    color: i === 0 ? "rgb(91 87 82)" : undefined,
-                  }}
+                  className={
+                    i === 0
+                      ? "drop-cap font-display text-2xl leading-relaxed text-cocoa-700"
+                      : "text-lg leading-relaxed text-ink-900"
+                  }
                 >
                   {para}
                 </p>
@@ -114,8 +111,12 @@ export default function PostPage({ params }: RouteProps) {
                 CT
               </div>
               <div>
-                <p className="font-medium text-ink-900">{post.author}</p>
-                <p className="text-xs text-ink-400">Founder, MCPS Consulting</p>
+                <p className="font-script text-3xl text-maroon-800 leading-none -rotate-1">
+                  {post.author}
+                </p>
+                <p className="mt-1 text-xs uppercase tracking-[0.22em] text-ink-400">
+                  Founder, MCPS Consulting
+                </p>
               </div>
             </div>
             <Link

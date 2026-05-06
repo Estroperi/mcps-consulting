@@ -63,15 +63,20 @@ export function Hero() {
         <div className="grid items-end gap-10 lg:grid-cols-12">
           {/* ─── Left: copy ───────────────────────────────────────── */}
           <motion.div style={{ y: yTitle }} className="lg:col-span-7">
-            <motion.span
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="chip"
+              className="flex items-center gap-3"
             >
-              <IconSparkle className="h-3 w-3" />
-              HR · OD · Coaching
-            </motion.span>
+              <span className="chip">
+                <IconSparkle className="h-3 w-3" />
+                HR · OD · Coaching
+              </span>
+              <span className="font-script text-2xl text-maroon-700/80 -rotate-3 hidden sm:inline-block">
+                hi, we&rsquo;re glad you&rsquo;re here
+              </span>
+            </motion.div>
 
             <h1 className="mt-6 max-w-5xl font-display text-display-xl leading-[1.02] text-ink-900">
               <KineticLine words={["Build", "human"]} delay={0.15} accent="human" />
@@ -261,7 +266,7 @@ function KineticLine({
         >
           <span
             className={
-              w === accent ? "italic font-light gradient-text" : ""
+              w === accent ? "accent-ital gradient-text" : ""
             }
           >
             {w}

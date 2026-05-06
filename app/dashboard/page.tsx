@@ -33,8 +33,10 @@ export default async function DashboardPage() {
         eyebrow="Your dashboard"
         title={
           <>
-            Welcome back,{" "}
-            <span className="italic font-light gradient-text">
+            <span className="font-script text-5xl text-maroon-700 block mb-2 -rotate-2">
+              welcome back,
+            </span>
+            <span className="accent-ital gradient-text">
               {(user.user_metadata?.full_name as string | undefined)?.split(" ")[0] ?? "friend"}
             </span>.
           </>
