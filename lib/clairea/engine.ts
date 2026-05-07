@@ -18,6 +18,7 @@
 import { knowledge, type KnowledgeEntry } from "./knowledge";
 import { courses, type Course } from "@/data/courses";
 import { posts } from "@/data/newsletter";
+import { upcomingEvents, formatEventDate, type Event } from "@/data/events";
 
 /* ─── Tokenization ───────────────────────────────────────────────────── */
 
@@ -91,6 +92,66 @@ const matchPremiumCourses: Matcher = (input) => {
   );
 };
 
+const matchNextEvent: Matcher = (input) => {
+  if (!/(next event|upcoming event|free event|free webinar|next webinar|when.*webinar|when.*workshop)/i.test(input)) {
+    return null;
+  }
+  const list = upcomingEvents();
+  if (!list.length) return null;
+
+  const free = list.find((e) => e.price === 0);
+  const headline = free && /free/i.test(input) ? free : list[0];
+
+  return {
+    text: `The next ${headline.kind} is "${headline.title}" on ${formatEventDate(headline.starts_at)}. ${
+      headline.price === 0 ? "It's free." : `Tickets are ₱${headline.price.toLocaleString()}.`
+    }`,
+    followups: [
+      "Show me all events",
+      "How does registration work?",
+      "What's free?",
+    ],
+    cta: { label: "See the event", href: `/events/${headline.slug}` },
+    recommendations: list.slice(0, 4).map((e) => eventToRec(e)),
+    confidence: "high",
+    source: "dynamic",
+  };
+};
+
+const matchAllEvents: Matcher = (input) => {
+  if (!/(events|webinar|workshop|training|panel|register|rsvp)/i.test(input)) {
+    return null;
+  }
+  // Avoid clobbering more specific matchers — return only if no course/post hint.
+  if (/(course|masterclass|article|field note)/i.test(input)) return null;
+
+  const list = upcomingEvents();
+  if (!list.length) return null;
+
+  return {
+    text: `We've got ${list.length} upcoming session${list.length === 1 ? "" : "s"}. One-click registration, automated email confirmations, and a 24h reminder before each.`,
+    followups: [
+      "What's free?",
+      "When's the next one?",
+      "How do I register?",
+    ],
+    cta: { label: "Browse events", href: "/events" },
+    recommendations: list.slice(0, 4).map((e) => eventToRec(e)),
+    confidence: "high",
+    source: "dynamic",
+  };
+};
+
+function eventToRec(e: Event) {
+  return {
+    kind: "page" as const,
+    title: e.title,
+    href: `/events/${e.slug}`,
+    sub: `${formatEventDate(e.starts_at)} · ${e.location}`,
+    badge: e.price === 0 ? "Free" : `₱${e.price.toLocaleString()}`,
+  };
+}
+
 const matchTopicalCourse: Matcher = (input) => {
   // Look for content matches across course title/tagline/highlights.
   const list = rankCourses(input);
@@ -150,9 +211,11 @@ const matchTopicalPost: Matcher = (input) => {
 };
 
 const dynamicMatchers: Matcher[] = [
+  matchNextEvent,
   matchFreeCourses,
   matchPremiumCourses,
   matchLatestPost,
+  matchAllEvents,
   matchTopicalCourse,
   matchTopicalPost,
 ];

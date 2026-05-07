@@ -37,8 +37,11 @@ export type Booking = {
   email: string;
   organization?: string;
   notes?: string;
-  status: "pending" | "confirmed" | "cancelled" | "completed";
+  status: "pending" | "confirmed" | "rejected" | "cancelled" | "completed";
   user_id?: string | null;
+  meeting_link?: string;
+  meeting_provider?: "zoom" | "meet" | "other";
+  rejection_reason?: string;
   created_at: string;
 };
 
@@ -57,6 +60,43 @@ export type Enrollment = {
   course_id: string;
   progress: number;
   enrolled_at: string;
+};
+
+export type EventRegistration = {
+  id: string;
+  event_slug: string;
+  email: string;
+  name: string;
+  organization?: string;
+  notes?: string;
+  attended?: boolean;
+  user_id?: string | null;
+  created_at: string;
+};
+
+export type Notification = {
+  id: string;
+  user_id?: string | null;
+  email?: string | null;
+  kind:
+    | "booking_confirmed"
+    | "booking_rejected"
+    | "booking_rescheduled"
+    | "booking_reminder"
+    | "session_link_ready"
+    | "event_registered"
+    | "event_reminder"
+    | "contract_shared"
+    | "payment_due"
+    | "payment_received"
+    | "general";
+  title: string;
+  body?: string;
+  href?: string;
+  ref_kind?: string;
+  ref_id?: string;
+  read_at?: string | null;
+  created_at: string;
 };
 
 /* ─── Supabase admin client (server-only) ────────────────────────────── */
@@ -102,6 +142,8 @@ type FileShape = {
   bookings: Booking[];
   contact_requests: ContactRequest[];
   enrollments: Enrollment[];
+  event_registrations: EventRegistration[];
+  notifications: Notification[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -117,7 +159,26 @@ const isServerlessRuntime =
 let memoryStore: FileShape | null = null;
 
 function emptyStore(): FileShape {
-  return { subscribers: [], bookings: [], contact_requests: [], enrollments: [] };
+  return {
+    subscribers: [],
+    bookings: [],
+    contact_requests: [],
+    enrollments: [],
+    event_registrations: [],
+    notifications: [],
+  };
+}
+
+/** Read tolerates older shapes from before event_registrations existed. */
+function normalizeStore(s: Partial<FileShape>): FileShape {
+  return {
+    subscribers: s.subscribers ?? [],
+    bookings: s.bookings ?? [],
+    contact_requests: s.contact_requests ?? [],
+    enrollments: s.enrollments ?? [],
+    event_registrations: s.event_registrations ?? [],
+    notifications: s.notifications ?? [],
+  };
 }
 
 async function readFileStore(): Promise<FileShape> {
@@ -127,7 +188,7 @@ async function readFileStore(): Promise<FileShape> {
   }
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
-    return JSON.parse(raw) as FileShape;
+    return normalizeStore(JSON.parse(raw) as Partial<FileShape>);
   } catch {
     return emptyStore();
   }
@@ -314,6 +375,47 @@ export const Bookings = {
     const file = await readFileStore();
     return file.bookings.filter((b) => b.user_id === user_id);
   },
+
+  /** Admin-only: list all bookings, newest first. */
+  async listAll(): Promise<Booking[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("bookings")
+        .select("*")
+        .order("scheduled_at", { ascending: false });
+      if (error) throw error;
+      return data as Booking[];
+    }
+    const file = await readFileStore();
+    return [...file.bookings].sort(
+      (a, b) =>
+        new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime(),
+    );
+  },
+
+  /** Admin-only: update status / meeting link / rejection reason. */
+  async update(
+    id: string,
+    patch: Partial<Pick<Booking, "status" | "notes"> & {
+      meeting_link?: string;
+      meeting_provider?: "zoom" | "meet" | "other";
+      rejection_reason?: string;
+    }>,
+  ): Promise<{ ok: true } | { ok: false; reason: "not_found" }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("bookings").update(patch).eq("id", id);
+      if (error) throw error;
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const idx = file.bookings.findIndex((b) => b.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+    file.bookings[idx] = { ...file.bookings[idx], ...patch };
+    await writeFileStore(file);
+    return { ok: true };
+  },
 };
 
 /* ─── API: Contact requests ──────────────────────────────────────────── */
@@ -390,6 +492,160 @@ export const Enrollments = {
     }
     const file = await readFileStore();
     return file.enrollments.filter((e) => e.user_id === user_id);
+  },
+};
+
+/* ─── API: Event registrations ───────────────────────────────────────── */
+
+export const EventRegistrations = {
+  /** Register someone for an event. Dedupes by (event_slug, email). */
+  async register(input: {
+    event_slug: string;
+    name: string;
+    email: string;
+    organization?: string;
+    notes?: string;
+    user_id?: string | null;
+  }): Promise<{ ok: true; alreadyRegistered: boolean; id: string }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // upsert pattern: try insert, on conflict do nothing
+      const { data, error } = await sb
+        .from("event_registrations")
+        .upsert(input, { onConflict: "event_slug,email" })
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { ok: true, alreadyRegistered: false, id: data.id as string };
+    }
+
+    const file = await readFileStore();
+    const existing = file.event_registrations.find(
+      (r) =>
+        r.event_slug === input.event_slug &&
+        r.email.toLowerCase() === input.email.toLowerCase(),
+    );
+    if (existing) {
+      return { ok: true, alreadyRegistered: true, id: existing.id };
+    }
+
+    const id = uuid();
+    file.event_registrations.push({
+      id,
+      event_slug: input.event_slug,
+      name: input.name,
+      email: input.email.toLowerCase(),
+      organization: input.organization,
+      notes: input.notes,
+      user_id: input.user_id ?? null,
+      created_at: new Date().toISOString(),
+    });
+    await writeFileStore(file);
+    return { ok: true, alreadyRegistered: false, id };
+  },
+
+  async listForEvent(event_slug: string): Promise<EventRegistration[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("event_registrations")
+        .select("*")
+        .eq("event_slug", event_slug)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as EventRegistration[];
+    }
+    const file = await readFileStore();
+    return file.event_registrations
+      .filter((r) => r.event_slug === event_slug)
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+  },
+
+  async countForEvent(event_slug: string): Promise<number> {
+    const list = await this.listForEvent(event_slug);
+    return list.length;
+  },
+};
+
+/* ─── API: Notifications ─────────────────────────────────────────────── */
+
+export const Notifications = {
+  async push(n: Omit<Notification, "id" | "created_at">): Promise<{ ok: true; id: string }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("notifications")
+        .insert(n)
+        .select("id")
+        .single();
+      if (error) throw error;
+      return { ok: true, id: data.id as string };
+    }
+    const file = await readFileStore();
+    const id = uuid();
+    file.notifications.unshift({
+      id,
+      ...n,
+      created_at: new Date().toISOString(),
+    });
+    // Keep memory tidy
+    if (file.notifications.length > 500) file.notifications.length = 500;
+    await writeFileStore(file);
+    return { ok: true, id };
+  },
+
+  async listForUser(user_id: string): Promise<Notification[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("notifications")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Notification[];
+    }
+    const file = await readFileStore();
+    return file.notifications.filter((n) => n.user_id === user_id);
+  },
+
+  async listAll(limit = 100): Promise<Notification[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("notifications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data as Notification[];
+    }
+    const file = await readFileStore();
+    return file.notifications.slice(0, limit);
+  },
+};
+
+/* ─── API: Admin lists for the other tables ──────────────────────────── */
+
+export const ContactRequests = {
+  async list(): Promise<ContactRequest[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("contact_requests")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as ContactRequest[];
+    }
+    const file = await readFileStore();
+    return [...file.contact_requests].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
   },
 };
 

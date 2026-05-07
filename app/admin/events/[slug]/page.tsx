@@ -1,0 +1,182 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { events as catalog, getEvent, formatEventDate } from "@/data/events";
+import { EventRegistrations } from "@/lib/db/store";
+import { Reveal } from "@/components/ui/Reveal";
+import {
+  IconChevronLeft,
+  IconCalendar,
+  IconUsers,
+  IconArrowUpRight,
+} from "@/components/icons/Icon";
+import { cn, formatDate } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export function generateStaticParams() {
+  return catalog.map((e) => ({ slug: e.slug }));
+}
+
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const event = getEvent(params.slug);
+  return { title: event ? `Admin · ${event.title}` : "Event not found" };
+}
+
+export default async function AdminEventDetailPage({
+  params,
+}: {
+  params: { slug: string };
+}) {
+  const event = getEvent(params.slug);
+  if (!event) notFound();
+
+  const registrations = await EventRegistrations.listForEvent(event.slug);
+  const totalLive = registrations.length;
+  const total = event.registered + totalLive;
+  const pct =
+    event.capacity != null
+      ? Math.min(100, Math.round((total / event.capacity) * 100))
+      : null;
+
+  return (
+    <>
+      <Reveal>
+        <Link
+          href="/admin/events"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+        >
+          <IconChevronLeft className="h-4 w-4" />
+          All events
+        </Link>
+
+        <header className="mt-6 flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              <IconCalendar className="mr-1 inline-block h-3 w-3" />
+              {formatEventDate(event.starts_at)}
+            </p>
+            <h1 className="mt-2 font-display text-display-md text-ink-900">
+              {event.title}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-ink-400">{event.tagline}</p>
+          </div>
+          <Link
+            href={`/events/${event.slug}`}
+            className="btn-ghost text-xs"
+            target="_blank"
+          >
+            <IconArrowUpRight className="h-3.5 w-3.5" />
+            View public page
+          </Link>
+        </header>
+      </Reveal>
+
+      {/* Stats row */}
+      <Reveal>
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <Stat label="Total registered" value={total.toLocaleString()} />
+          <Stat
+            label="New this session"
+            value={`+${totalLive.toLocaleString()}`}
+            sub="Persisted this run"
+          />
+          <Stat
+            label="Capacity"
+            value={
+              event.capacity != null
+                ? `${pct}% full`
+                : "Unlimited"
+            }
+            sub={
+              event.capacity != null
+                ? `${total} / ${event.capacity}`
+                : "No cap"
+            }
+          />
+        </div>
+      </Reveal>
+
+      {/* Capacity bar */}
+      {pct != null ? (
+        <div className="mt-6 h-2 overflow-hidden rounded-full bg-bone-100">
+          <div
+            style={{ width: `${pct}%` }}
+            className={cn(
+              "h-full transition-all",
+              pct >= 80
+                ? "bg-maroon-700"
+                : pct >= 50
+                ? "bg-gold-500"
+                : "bg-maroon-400",
+            )}
+          />
+        </div>
+      ) : null}
+
+      {/* Registrants table */}
+      <Reveal>
+        <h2 className="mt-12 font-display text-xl text-ink-900">
+          Registrants <span className="text-ink-400">· {totalLive}</span>
+        </h2>
+        <p className="mt-1 text-xs text-ink-400">
+          Persisted to your store. Export-to-CSV is queued in the roadmap.
+        </p>
+
+        {totalLive === 0 ? (
+          <div className="mt-6 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
+            <IconUsers className="mx-auto h-6 w-6 text-maroon-700/50" />
+            <p className="mt-3 font-script text-2xl text-maroon-700/80 -rotate-2">
+              no live registrations yet
+            </p>
+            <p className="mt-2 text-sm text-ink-400">
+              Display count {event.registered.toLocaleString()} comes from the seed catalog.
+              Public sign-ups will land here.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 overflow-hidden rounded-3xl border border-cocoa-700/8 bg-bone-50">
+            <table className="w-full text-sm">
+              <thead className="bg-bone-100 text-left text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">Name</th>
+                  <th className="px-5 py-3 font-semibold">Email</th>
+                  <th className="px-5 py-3 font-semibold">Organization</th>
+                  <th className="px-5 py-3 font-semibold">Registered</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-cocoa-700/5">
+                {registrations.map((r) => (
+                  <tr key={r.id} className="hover:bg-bone-100/50">
+                    <td className="px-5 py-3 font-medium text-ink-900">
+                      {r.name}
+                    </td>
+                    <td className="px-5 py-3 text-ink-700">{r.email}</td>
+                    <td className="px-5 py-3 text-ink-400">
+                      {r.organization ?? "—"}
+                    </td>
+                    <td className="px-5 py-3 text-ink-400">
+                      {formatDate(r.created_at)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Reveal>
+    </>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="card p-5">
+      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        {label}
+      </p>
+      <p className="mt-2 font-display text-3xl text-ink-900">{value}</p>
+      {sub ? <p className="mt-0.5 text-xs text-ink-400">{sub}</p> : null}
+    </div>
+  );
+}

@@ -135,6 +135,30 @@ export const knowledge: KnowledgeEntry[] = [
     cta: { label: "Read the latest", href: "/newsletter" },
   },
   {
+    id: "events",
+    topic: "Events",
+    triggers: [
+      "event", "events", "webinar", "webinars", "workshop", "workshops",
+      "training", "panel", "register", "rsvp", "session live",
+    ],
+    answer:
+      "We run live webinars, workshops, training cohorts, and panel discussions. One-click registration, automated email confirmations, and a 24-hour reminder before the session. Some are free, some are paid — and a few have limited seats.",
+    followups: [
+      "What's the next free event?",
+      "Show me upcoming workshops",
+      "How does registration work?",
+    ],
+    cta: { label: "See all events", href: "/events" },
+  },
+  {
+    id: "register-event",
+    topic: "Event registration",
+    triggers: ["how do i register", "sign up event", "rsvp", "reserve seat", "join webinar"],
+    answer:
+      "Pick the event you want on the events page, click 'Reserve my seat,' and we'll email a confirmation right away. We send the join link 24 hours before, plus a 30-minute reminder.",
+    cta: { label: "Browse events", href: "/events" },
+  },
+  {
     id: "subscribe-newsletter",
     topic: "Subscribe",
     triggers: ["how do i subscribe", "sign up newsletter", "subscribe newsletter"],
