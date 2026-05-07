@@ -11,9 +11,13 @@ type Mode = "signin" | "signup";
 interface AuthFormProps {
   mode: Mode;
   redirectTo?: string;
+  /** Pre-fill email/password from the test-account shortcut. */
+  prefill?: { email: string; password: string };
 }
 
-export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
+type Status = "idle" | "loading" | "ok" | "err" | "magic-sent";
+
+export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormProps) {
   const router = useRouter();
   const supabase = getBrowserSupabase();
   const supabaseReady = isSupabaseAvailable();
@@ -21,46 +25,78 @@ export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [status, setStatus] = React.useState<"idle" | "loading" | "ok" | "err" | "magic-sent">("idle");
+  const [status, setStatus] = React.useState<Status>("idle");
   const [error, setError] = React.useState<string | null>(null);
+
+  // Pre-fill (used by the "Use this" buttons under test accounts)
+  React.useEffect(() => {
+    if (prefill) {
+      setEmail(prefill.email);
+      setPassword(prefill.password);
+    }
+  }, [prefill]);
+
+  async function handleSupabase(): Promise<void> {
+    if (!supabase) return;
+
+    if (mode === "signup") {
+      const { error: err } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { full_name: name },
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+        },
+      });
+      if (err) throw err;
+      setStatus("magic-sent");
+      return;
+    }
+
+    const { error: err } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (err) throw err;
+    setStatus("ok");
+    router.replace(redirectTo);
+    router.refresh();
+  }
+
+  async function handleDemo(): Promise<void> {
+    const url = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
+    const body =
+      mode === "signup"
+        ? { name, email, password }
+        : { email, password };
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await res.json().catch(() => ({}));
+
+    if (!res.ok || !j.ok) {
+      throw new Error(j?.error ?? "Sign in failed.");
+    }
+
+    setStatus("ok");
+    router.replace(redirectTo);
+    router.refresh();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
     setError(null);
 
-    if (!supabase) {
-      // Demo / no-Supabase mode — just show a friendly explanation.
-      setStatus("err");
-      setError(
-        "Auth needs a Supabase project — see README. (You can still browse, book a call, and subscribe without signing in.)",
-      );
-      return;
-    }
-
     try {
-      if (mode === "signup") {
-        const { error: err } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: { full_name: name },
-            emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
-          },
-        });
-        if (err) throw err;
-        setStatus("magic-sent");
-        return;
+      if (supabaseReady) {
+        await handleSupabase();
+      } else {
+        await handleDemo();
       }
-
-      const { error: err } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (err) throw err;
-      setStatus("ok");
-      router.replace(redirectTo);
-      router.refresh();
     } catch (e: unknown) {
       setStatus("err");
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -68,13 +104,13 @@ export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
   }
 
   async function handleMagicLink() {
-    setStatus("loading");
-    setError(null);
     if (!supabase) {
       setStatus("err");
-      setError("Auth needs a Supabase project — see README.");
+      setError("Magic links need Supabase. Use the email/password form below.");
       return;
     }
+    setStatus("loading");
+    setError(null);
     try {
       const { error: err } = await supabase.auth.signInWithOtp({
         email,
@@ -111,14 +147,6 @@ export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {!supabaseReady ? (
-        <div className="rounded-2xl border border-dashed border-maroon-700/30 bg-cream-100/60 p-4 text-xs text-ink-700">
-          <strong className="text-maroon-800">Demo mode.</strong> Add Supabase keys to
-          <code className="mx-1 rounded bg-white px-1 py-0.5">.env.local</code> to enable real accounts.
-          Booking, subscribing, and contact already work — they persist to a local file in <code>.data/</code>.
-        </div>
-      ) : null}
-
       {mode === "signup" ? (
         <Field label="Full name" value={name} onChange={setName} required />
       ) : null}
@@ -130,7 +158,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
         value={password}
         onChange={setPassword}
         required
-        minLength={8}
+        minLength={mode === "signup" ? 8 : undefined}
       />
 
       <button
@@ -148,19 +176,23 @@ export function AuthForm({ mode, redirectTo = "/dashboard" }: AuthFormProps) {
         <IconArrowRight />
       </button>
 
-      <div className="relative my-3 text-center text-xs uppercase tracking-[0.22em] text-ink-400">
-        <span className="bg-white px-3">or</span>
-        <span aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-px bg-ink-900/10" />
-      </div>
-
-      <button
-        type="button"
-        onClick={handleMagicLink}
-        disabled={status === "loading" || !email}
-        className="btn-ghost w-full justify-center"
-      >
-        Email me a magic link instead
-      </button>
+      {/* Magic-link fallback only meaningful when Supabase is wired up */}
+      {supabaseReady ? (
+        <>
+          <div className="relative my-3 text-center text-xs uppercase tracking-[0.22em] text-ink-400">
+            <span className="bg-bone-50 px-3">or</span>
+            <span aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-px bg-ink-900/10" />
+          </div>
+          <button
+            type="button"
+            onClick={handleMagicLink}
+            disabled={status === "loading" || !email}
+            className="btn-ghost w-full justify-center"
+          >
+            Email me a magic link instead
+          </button>
+        </>
+      ) : null}
 
       <AnimatePresence>
         {error ? (
@@ -206,8 +238,15 @@ function Field({
         value={value}
         required={required}
         minLength={minLength}
+        autoComplete={
+          type === "password"
+            ? "current-password"
+            : type === "email"
+            ? "email"
+            : undefined
+        }
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+        className="mt-1.5 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
       />
     </label>
   );

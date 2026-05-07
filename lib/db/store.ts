@@ -18,8 +18,20 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 
 /* ─── Public types ───────────────────────────────────────────────────── */
+
+export type DemoUser = {
+  id: string;
+  email: string;
+  name: string;
+  organization?: string;
+  /** scrypt-hashed; never returned from any public API */
+  password_hash: string;
+  role: "client" | "employee" | "admin";
+  created_at: string;
+};
 
 export type Subscriber = {
   id: string;
@@ -138,6 +150,7 @@ export function isSupabaseConfigured(): boolean {
  */
 
 type FileShape = {
+  users: DemoUser[];
   subscribers: Subscriber[];
   bookings: Booking[];
   contact_requests: ContactRequest[];
@@ -158,8 +171,51 @@ const isServerlessRuntime =
 /** In-memory fallback used when filesystem isn't writable. */
 let memoryStore: FileShape | null = null;
 
+/** Test accounts auto-seeded on first read in demo mode. */
+const SEED_ACCOUNTS: Array<{
+  email: string;
+  password: string;
+  name: string;
+  role: "client" | "employee" | "admin";
+  organization?: string;
+}> = [
+  {
+    email: "admin@mcps.test",
+    password: "admin123",
+    name: "Tina Sioson (Demo Admin)",
+    role: "admin",
+  },
+  {
+    email: "employee@mcps.test",
+    password: "employee123",
+    name: "Wesly Owenz (Demo Associate)",
+    role: "employee",
+  },
+  {
+    email: "client@mcps.test",
+    password: "client123",
+    name: "Marcia Reyes",
+    organization: "Aboitiz Group",
+    role: "client",
+  },
+];
+
+function seedUsers(): DemoUser[] {
+  const now = new Date().toISOString();
+  return SEED_ACCOUNTS.map((a) => ({
+    id: `seed-${a.role}-${Buffer.from(a.email).toString("hex").slice(0, 8)}`,
+    email: a.email,
+    name: a.name,
+    organization: a.organization,
+    password_hash: hashPassword(a.password),
+    role: a.role,
+    created_at: now,
+  }));
+}
+
 function emptyStore(): FileShape {
   return {
+    users: seedUsers(),
     subscribers: [],
     bookings: [],
     contact_requests: [],
@@ -169,9 +225,25 @@ function emptyStore(): FileShape {
   };
 }
 
-/** Read tolerates older shapes from before event_registrations existed. */
+/** Read tolerates older shapes from before users / event_registrations existed. */
 function normalizeStore(s: Partial<FileShape>): FileShape {
+  const users = s.users && s.users.length > 0 ? s.users : seedUsers();
+  // Top up missing seed accounts (e.g., if a new role was added later).
+  for (const seed of SEED_ACCOUNTS) {
+    if (!users.some((u) => u.email === seed.email)) {
+      users.push({
+        id: `seed-${seed.role}-${Buffer.from(seed.email).toString("hex").slice(0, 8)}`,
+        email: seed.email,
+        name: seed.name,
+        organization: seed.organization,
+        password_hash: hashPassword(seed.password),
+        role: seed.role,
+        created_at: new Date().toISOString(),
+      });
+    }
+  }
   return {
+    users,
     subscribers: s.subscribers ?? [],
     bookings: s.bookings ?? [],
     contact_requests: s.contact_requests ?? [],
@@ -646,6 +718,66 @@ export const ContactRequests = {
       (a, b) =>
         new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
+  },
+};
+
+/* ─── API: Demo users (auth in demo mode) ───────────────────────────── */
+
+export type PublicUser = {
+  id: string;
+  email: string;
+  name?: string;
+  role: DemoUser["role"];
+};
+
+function toPublic(u: DemoUser): PublicUser {
+  return { id: u.id, email: u.email, name: u.name, role: u.role };
+}
+
+export const Users = {
+  async findByEmail(email: string): Promise<DemoUser | null> {
+    const file = await readFileStore();
+    const e = email.trim().toLowerCase();
+    return file.users.find((u) => u.email.toLowerCase() === e) ?? null;
+  },
+
+  async create(input: {
+    email: string;
+    password: string;
+    name: string;
+    organization?: string;
+    role?: DemoUser["role"];
+  }): Promise<{ ok: true; user: PublicUser } | { ok: false; reason: "exists" }> {
+    const file = await readFileStore();
+    const e = input.email.trim().toLowerCase();
+    if (file.users.some((u) => u.email.toLowerCase() === e)) {
+      return { ok: false, reason: "exists" };
+    }
+    const user: DemoUser = {
+      id: uuid(),
+      email: e,
+      name: input.name.trim(),
+      organization: input.organization,
+      password_hash: hashPassword(input.password),
+      role: input.role ?? "client",
+      created_at: new Date().toISOString(),
+    };
+    file.users.push(user);
+    await writeFileStore(file);
+    return { ok: true, user: toPublic(user) };
+  },
+
+  /** Returns the public user shape on success, or null on bad credentials. */
+  async authenticate(email: string, password: string): Promise<PublicUser | null> {
+    const u = await this.findByEmail(email);
+    if (!u) return null;
+    if (!verifyPassword(password, u.password_hash)) return null;
+    return toPublic(u);
+  },
+
+  async list(): Promise<PublicUser[]> {
+    const file = await readFileStore();
+    return file.users.map(toPublic);
   },
 };
 

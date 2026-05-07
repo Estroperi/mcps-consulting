@@ -1,6 +1,7 @@
 import "server-only";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/db/store";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export type SiteRole = "client" | "employee" | "admin";
 
@@ -14,43 +15,51 @@ export type CurrentUser = {
 /**
  * Resolve the current user + role on the server.
  *
- * - In production (Supabase configured): pulls auth.user + profiles.role.
- * - In demo mode (no Supabase): returns a synthetic admin so the admin
- *   dashboard is browseable for the academic project. The /admin pages
- *   render a banner explaining this so it's never mistaken for prod.
+ * Resolution order:
+ *   1. Supabase Auth (when configured) — pulls auth.user + profiles.role.
+ *   2. Demo signed-cookie session (lib/auth/session.ts) — used until
+ *      Supabase env vars are set. Backed by lib/db/store.ts user table
+ *      with three seeded test accounts.
+ *   3. null when neither resolves.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  // Supabase path
   const sb = getServerSupabase();
-  if (!sb) {
-    if (!isSupabaseConfigured()) {
-      // Demo mode — synthetic admin account so the dashboard is reachable
-      // without a real auth provider.
+  if (sb) {
+    const { data } = await sb.auth.getUser();
+    const u = data.user;
+    if (u?.email) {
+      const { data: profile } = await sb
+        .from("profiles")
+        .select("role, full_name")
+        .eq("id", u.id)
+        .maybeSingle();
+
       return {
-        id: "demo-admin",
-        email: "demo@mcpsconsulting.local",
-        name: "Demo Admin",
-        role: "admin",
+        id: u.id,
+        email: u.email,
+        name:
+          (profile?.full_name as string | undefined) ??
+          (u.user_metadata?.full_name as string | undefined),
+        role: (profile?.role as SiteRole | undefined) ?? "client",
       };
     }
-    return null;
   }
 
-  const { data } = await sb.auth.getUser();
-  const u = data.user;
-  if (!u?.email) return null;
+  // Demo session path
+  if (!isSupabaseConfigured()) {
+    const session = getCurrentSession();
+    if (session) {
+      return {
+        id: session.user_id,
+        email: session.email,
+        name: session.name,
+        role: session.role,
+      };
+    }
+  }
 
-  const { data: profile } = await sb
-    .from("profiles")
-    .select("role, full_name")
-    .eq("id", u.id)
-    .maybeSingle();
-
-  return {
-    id: u.id,
-    email: u.email,
-    name: (profile?.full_name as string | undefined) ?? (u.user_metadata?.full_name as string | undefined),
-    role: (profile?.role as SiteRole | undefined) ?? "client",
-  };
+  return null;
 }
 
 export async function requireAdmin(): Promise<CurrentUser> {
@@ -59,5 +68,11 @@ export async function requireAdmin(): Promise<CurrentUser> {
   if (user.role !== "admin" && user.role !== "employee") {
     throw new Error("FORBIDDEN");
   }
+  return user;
+}
+
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("UNAUTHENTICATED");
   return user;
 }

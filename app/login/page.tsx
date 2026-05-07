@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { AuthForm } from "@/components/auth/AuthForm";
+import { LoginScreen } from "@/components/auth/LoginScreen";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -26,7 +26,7 @@ export default function LoginPage({
         </>
       }
     >
-      <AuthForm mode="signin" redirectTo={next} />
+      <LoginScreen redirectTo={next} />
     </AuthShell>
   );
 }
