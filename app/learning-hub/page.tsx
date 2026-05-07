@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { CourseGrid } from "@/components/learning/CourseGrid";
-import { courseCategories } from "@/data/courses";
 import {
   IconArrowRight,
   IconSparkle,
@@ -86,27 +85,6 @@ export default function LearningHubPage() {
         </div>
       </section>
 
-      {/* Topics rail (decorative, mirrors what filters expose) */}
-      <section className="container-x pb-24">
-        <Reveal>
-          <div className="rounded-3xl bg-ink-900 p-10 text-cream-50 md:p-14">
-            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-gold-400">
-              Browse by topic
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {courseCategories.map((c) => (
-                <Link
-                  key={c}
-                  href={`/learning-hub?category=${encodeURIComponent(c)}`}
-                  className="rounded-full border border-cream-50/15 px-4 py-2 text-sm transition hover:bg-cream-50 hover:text-ink-900"
-                >
-                  {c}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </section>
     </>
   );
 }

@@ -50,19 +50,6 @@ const values = [
   },
 ];
 
-const team = [
-  {
-    name: "Coach Tina Sioson",
-    role: "Founder & Lead Consultant",
-    bio: "ICF-certified executive coach, OD practitioner, and keynote speaker. Coach Tina has worked with senior leaders across banking, telecom, retail, and education in the Philippines, building programs that make humanity a strategic advantage.",
-  },
-  {
-    name: "Wesly Owenz Dela Cruz",
-    role: "Associate Consultant",
-    bio: "Operations and digital lead at MCPS. Designs the systems and platforms that let the practice scale without losing its personal touch.",
-  },
-];
-
 const milestones = [
   { year: "2014", note: "Coach Tina founds MCPS Consulting after 15+ years in corporate HR." },
   { year: "2017", note: "First multi-year engagement with a Top-10 Philippine conglomerate." },
@@ -157,76 +144,57 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ─── Values ───────────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden surface-warm py-24 md:py-28">
+      {/* ─── Core Values ───────────────────────────────────────────────── */}
+      <section className="relative isolate overflow-hidden surface-warm py-28 md:py-36">
         <div className="container-x">
           <SectionHeading
-            eyebrow="What we believe"
-            title="Four convictions we don't compromise on."
+            eyebrow="Core Values"
+            title={
+              <>
+                Four convictions we <span className="accent-ital gradient-text">don&rsquo;t</span> compromise on.
+              </>
+            }
+            description="These are the lines we won't cross — the principles that shape every program, conversation, and engagement we take on."
             align="center"
           />
-          <RevealStagger className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <RevealStagger className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {values.map(({ Icon, title, body }) => (
-              <RevealItem key={title} className="card p-7">
-                <Icon className="h-6 w-6 text-maroon-800" />
-                <h3 className="mt-5 font-display text-xl text-ink-900">{title}</h3>
-                <p className="mt-2 text-sm text-ink-400">{body}</p>
+              <RevealItem key={title} className="card card-hover gradient-border p-8">
+                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
+                  <Icon className="h-7 w-7" />
+                </span>
+                <h3 className="mt-6 font-display text-2xl text-ink-900">{title}</h3>
+                <p className="mt-3 text-base text-ink-400">{body}</p>
               </RevealItem>
             ))}
           </RevealStagger>
         </div>
       </section>
 
-      {/* ─── Team ─────────────────────────────────────────────────────── */}
-      <section className="container-x py-24 md:py-28">
+      {/* ─── Milestones (placeholder — content coming) ─────────────────── */}
+      <section className="container-x pb-28 md:pb-36">
         <SectionHeading
-          eyebrow="Team"
-          title="Small on purpose."
-          description="Two principals, a curated network of associate coaches, and outsourced specialists for media and finance. We stay deliberately small so depth never slips."
+          eyebrow="Milestones"
+          title="The road so far."
+          description="A timeline of how MCPS has grown over the years — coming soon."
         />
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {team.map((m) => (
-            <Reveal key={m.name}>
-              <article className="card p-8">
-                <div className="flex items-center gap-4">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-brand font-display text-xl text-cream-50">
-                    {m.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .slice(0, 2)
-                      .join("")}
-                  </div>
-                  <div>
-                    <h3 className="font-display text-xl text-ink-900">{m.name}</h3>
-                    <p className="text-sm text-maroon-800">{m.role}</p>
-                  </div>
-                </div>
-                <p className="mt-5 text-pretty text-ink-400">{m.bio}</p>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </section>
 
-      {/* ─── Timeline ─────────────────────────────────────────────────── */}
-      <section className="container-x pb-24 md:pb-32">
-        <SectionHeading eyebrow="Milestones" title="The road so far." />
-        <ol className="mt-10 space-y-0 border-l border-maroon-700/15 pl-8">
-          {milestones.map((m, i) => (
-            <Reveal key={m.year} delay={i * 0.05}>
-              <li className="relative pb-8 last:pb-0">
-                <span
-                  aria-hidden
-                  className="absolute -left-[2.4rem] top-1.5 grid h-4 w-4 place-items-center rounded-full bg-cream-50 ring-2 ring-maroon-700"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-maroon-700" />
-                </span>
-                <p className="font-display text-2xl text-ink-900">{m.year}</p>
-                <p className="mt-1 text-ink-400">{m.note}</p>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
+        <Reveal>
+          <div className="mt-12 rounded-3xl border-2 border-dashed border-maroon-700/25 bg-bone-50/60 p-10 text-center md:p-16">
+            <p className="font-script text-4xl text-maroon-700/80 -rotate-2">
+              needs information
+            </p>
+            <p className="mt-5 mx-auto max-w-xl text-pretty text-ink-400">
+              We&rsquo;re still gathering the official dates and milestones from
+              Coach Tina. Once they&rsquo;re confirmed, this section will become
+              an animated timeline of MCPS&rsquo; story — from founding through
+              today.
+            </p>
+            <p className="mt-6 text-xs uppercase tracking-[0.32em] text-ink-400">
+              edit <code className="text-maroon-800">app/about/page.tsx</code> &middot; data lives at <code className="text-maroon-800">milestones</code>
+            </p>
+          </div>
+        </Reveal>
       </section>
     </>
   );

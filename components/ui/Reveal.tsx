@@ -17,20 +17,23 @@ interface RevealProps {
 
 /**
  * Scroll-triggered reveal. Respects prefers-reduced-motion.
- * Use for any "as you scroll" entrance — sections, cards, headlines.
+ *
+ * Tuned to be subtle: smaller offset (16px instead of 28px) and a
+ * shallower viewport amount (0.12) so content reaches full opacity
+ * earlier in the scroll — text never sits half-faded mid-scroll.
  */
 export function Reveal({
   children,
   direction = "up",
   delay = 0,
-  duration = 0.7,
+  duration = 0.55,
   once = true,
-  amount = 0.25,
+  amount = 0.12,
   className,
 }: RevealProps) {
   const reduced = useReducedMotion();
 
-  const offset = reduced ? 0 : 28;
+  const offset = reduced ? 0 : 16;
   const offsetMap: Record<Direction, { x: number; y: number }> = {
     up: { x: 0, y: offset },
     down: { x: 0, y: -offset },
@@ -66,9 +69,9 @@ export function Reveal({
 export function RevealStagger({
   children,
   className,
-  staggerChildren = 0.08,
+  staggerChildren = 0.06,
   delayChildren = 0,
-  amount = 0.2,
+  amount = 0.12,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -102,7 +105,7 @@ export function RevealItem({
   direction?: Direction;
 }) {
   const reduced = useReducedMotion();
-  const offset = reduced ? 0 : 24;
+  const offset = reduced ? 0 : 14;
   const offsetMap: Record<Direction, { x: number; y: number }> = {
     up: { x: 0, y: offset },
     down: { x: 0, y: -offset },
@@ -119,7 +122,7 @@ export function RevealItem({
           opacity: 1,
           x: 0,
           y: 0,
-          transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] },
+          transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
         },
       }}
     >

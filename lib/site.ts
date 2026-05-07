@@ -34,10 +34,10 @@ export const primaryNav: NavItem[] = [
   { label: "About", href: "/about", description: "Our story & people" },
   { label: "Services", href: "/services", description: "Coaching, training, OD" },
   { label: "Portfolio", href: "/portfolio", description: "Past engagements" },
-  { label: "Learning Hub", href: "/learning-hub", description: "Courses & masterclasses" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
   { label: "Schedule", href: "/schedule", description: "Book a session" },
   { label: "Contact", href: "/contact" },
+  { label: "Learning Hub", href: "/learning-hub", description: "Courses & masterclasses" },
 ];
 
 export const footerNav = {

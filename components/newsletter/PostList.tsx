@@ -3,9 +3,31 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { posts, newsletterTopics, type PostCategory } from "@/data/newsletter";
+import { posts, newsletterTopics, type PostCategory, type Post } from "@/data/newsletter";
 import { cn, formatDate } from "@/lib/utils";
-import { IconArrowUpRight, IconClock } from "@/components/icons/Icon";
+import { IconArrowUpRight, IconClock, IconSparkle } from "@/components/icons/Icon";
+
+/** A post is "fresh" if it landed in the last 30 days. */
+function isFresh(p: Post): boolean {
+  const t = new Date(p.publishedAt).getTime();
+  return Date.now() - t < 30 * 24 * 60 * 60 * 1000;
+}
+
+function FreshBadge({ tone = "light" }: { tone?: "light" | "dark" }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+        tone === "dark"
+          ? "bg-gold-400 text-cocoa-900"
+          : "bg-gold-500 text-sand-50",
+      )}
+    >
+      <IconSparkle className="h-2.5 w-2.5" />
+      Just posted
+    </span>
+  );
+}
 
 /**
  * Filterable, animated list of newsletter posts. The featured post is
@@ -65,9 +87,12 @@ export function PostList() {
             />
             <div className="relative grid gap-8 md:grid-cols-12">
               <div className="md:col-span-8">
-                <span className="chip bg-cream-50/15 text-cream-50 backdrop-blur">
-                  {featured.category}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="chip bg-cream-50/15 text-cream-50 backdrop-blur">
+                    {featured.category}
+                  </span>
+                  {isFresh(featured) ? <FreshBadge tone="dark" /> : null}
+                </div>
                 <h3 className="mt-5 font-display text-display-md text-balance">
                   {featured.title}
                 </h3>
@@ -106,32 +131,48 @@ export function PostList() {
           exit={{ opacity: 0, y: -8 }}
           className="mt-12 grid gap-5 md:grid-cols-2"
         >
-          {rest.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/newsletter/${p.slug}`}
-              className="group block h-full"
-            >
-              <article className="card card-hover flex h-full flex-col p-7">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                  {p.category}
-                </p>
-                <h3 className="mt-3 font-display text-2xl leading-snug text-ink-900">
-                  {p.title}
-                </h3>
-                <p className="mt-3 line-clamp-3 text-pretty text-ink-400">
-                  {p.excerpt}
-                </p>
-                <div className="mt-6 flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">
-                  <span>{formatDate(p.publishedAt)}</span>
-                  <span className="inline-flex items-center gap-1">
-                    <IconClock className="h-3.5 w-3.5" />
-                    {p.readMinutes} min
-                  </span>
-                </div>
-              </article>
-            </Link>
-          ))}
+          {rest.map((p) => {
+            const fresh = isFresh(p);
+            return (
+              <Link
+                key={p.slug}
+                href={`/newsletter/${p.slug}`}
+                className="group block h-full"
+              >
+                <article
+                  className={cn(
+                    "card card-hover flex h-full flex-col p-7",
+                    fresh && "ring-2 ring-gold-500/60",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                      {p.category}
+                    </p>
+                    {fresh ? <FreshBadge /> : null}
+                  </div>
+                  <h3
+                    className={cn(
+                      "mt-3 font-display text-2xl leading-snug",
+                      fresh ? "text-cocoa-900" : "text-ink-900",
+                    )}
+                  >
+                    {p.title}
+                  </h3>
+                  <p className="mt-3 line-clamp-3 text-pretty text-ink-400">
+                    {p.excerpt}
+                  </p>
+                  <div className="mt-6 flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">
+                    <span>{formatDate(p.publishedAt)}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <IconClock className="h-3.5 w-3.5" />
+                      {p.readMinutes} min
+                    </span>
+                  </div>
+                </article>
+              </Link>
+            );
+          })}
         </motion.div>
       </AnimatePresence>
     </div>

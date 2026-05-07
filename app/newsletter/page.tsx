@@ -16,10 +16,10 @@ export default function NewsletterPage() {
         eyebrow="Newsletter"
         title={
           <>
-            Field notes from <span className="italic font-light gradient-text">the work</span>.
+            Field notes from <span className="accent-ital gradient-text">the work</span>.
           </>
         }
-        description="Short essays, working models, and announcements — published every other Friday. Built from real engagements, not from a content calendar."
+        description="Quiet ideas on people, work, and leading well — written from real engagements, not from a content calendar. New pieces every other Friday."
       />
 
       <section className="container-x py-12">

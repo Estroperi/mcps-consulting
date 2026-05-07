@@ -12,23 +12,19 @@ import {
   IconArrowRight,
   IconSparkle,
   IconStar,
-  IconCalendar,
-  IconChat,
-  IconHeart,
-  IconBookOpen,
 } from "@/components/icons/Icon";
 import { Aurora } from "@/components/ui/Aurora";
 import { Ornament } from "@/components/ui/Ornament";
+import { CoachPortrait } from "./CoachPortrait";
 
 /**
  * Hero — cinematic, kinetic, warm.
  *
  * Layers:
  *   1. Ambient aurora (drifting blobs) for depth.
- *   2. Subtle parallax on title + decorative orbs.
- *   3. Word-by-word stagger on the headline (each word in its own
- *      overflow-hidden mask so it rises into view).
- *   4. Floating "credibility cards" on the right that drift independently.
+ *   2. Gentle parallax (no scroll-linked fade — text stays readable).
+ *   3. Word-by-word stagger on the headline.
+ *   4. Coach Tina portrait on the right.
  */
 export function Hero() {
   const reduced = useReducedMotion();
@@ -38,9 +34,9 @@ export function Hero() {
     offset: ["start start", "end start"],
   });
 
-  const yTitle = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -60]);
-  const yCards = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -120]);
-  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  // Softer parallax — was -60/-120, now -30/-50 so motion is felt, not seen.
+  const yTitle = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -30]);
+  const yCards = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -50]);
 
   return (
     <section
@@ -56,10 +52,7 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-sand-50/80 to-transparent"
       />
 
-      <motion.div
-        style={{ opacity }}
-        className="container-x relative pt-12 md:pt-20"
-      >
+      <div className="container-x relative pt-12 md:pt-20">
         <div className="grid items-end gap-10 lg:grid-cols-12">
           {/* ─── Left: copy ───────────────────────────────────────── */}
           <motion.div style={{ y: yTitle }} className="lg:col-span-7">
@@ -126,105 +119,15 @@ export function Hero() {
             </motion.div>
           </motion.div>
 
-          {/* ─── Right: floating cards ────────────────────────────── */}
+          {/* ─── Right: Coach Tina portrait ───────────────────────── */}
           <motion.div
             style={{ y: yCards }}
-            className="relative hidden h-[26rem] lg:col-span-5 lg:block"
+            className="hidden lg:col-span-5 lg:block"
           >
-            <FloatingCard
-              delay={1.0}
-              x="0%"
-              y="0%"
-              tilt={-3}
-              className="bg-bone-50"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-maroon-50 text-maroon-800">
-                  <IconCalendar className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                    Next Tuesday · 2 PM
-                  </p>
-                  <p className="text-sm font-medium text-ink-900">
-                    Discovery call · 30 min
-                  </p>
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-ink-400">
-                Booked just now via the schedule.
-              </p>
-            </FloatingCard>
-
-            <FloatingCard
-              delay={1.2}
-              x="35%"
-              y="40%"
-              tilt={2}
-              className="bg-gradient-to-br from-maroon-900 via-maroon-800 to-maroon-700 text-cream-50"
-              dark
-            >
-              <div className="flex items-center gap-2">
-                <IconStar className="h-4 w-4 text-gold-400" />
-                <IconStar className="h-4 w-4 text-gold-400" />
-                <IconStar className="h-4 w-4 text-gold-400" />
-                <IconStar className="h-4 w-4 text-gold-400" />
-                <IconStar className="h-4 w-4 text-gold-400" />
-              </div>
-              <p className="mt-3 line-clamp-3 font-display text-lg leading-snug">
-                &ldquo;Coach Tina has a rare gift — she sees the whole human in every leader.&rdquo;
-              </p>
-              <p className="mt-3 text-xs text-cream-100/70">
-                Marcia Reyes · CPO, Aboitiz Group
-              </p>
-            </FloatingCard>
-
-            <FloatingCard
-              delay={1.4}
-              x="-5%"
-              y="68%"
-              tilt={-2}
-              className="bg-bone-50"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-cream-100 text-gold-600">
-                  <IconBookOpen className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                    Learning Hub
-                  </p>
-                  <p className="text-sm font-medium text-ink-900">
-                    8 courses · 80,000+ enrolled
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex items-center gap-2 text-xs text-maroon-800">
-                <IconHeart className="h-3.5 w-3.5" />
-                <span>People-first masterclasses</span>
-              </div>
-            </FloatingCard>
-
-            <FloatingCard
-              delay={1.6}
-              x="55%"
-              y="78%"
-              tilt={3}
-              className="bg-gradient-to-br from-gold-500 via-gold-400 to-cream-300 text-ink-900"
-            >
-              <span className="grid h-10 w-10 place-items-center rounded-2xl bg-ink-900 text-cream-50">
-                <IconChat className="h-5 w-5" />
-              </span>
-              <p className="mt-3 font-display text-base leading-snug">
-                Say hi to Clairéa
-              </p>
-              <p className="mt-1 text-xs text-ink-700">
-                Your AI guide. Bottom-right of every page.
-              </p>
-            </FloatingCard>
+            <CoachPortrait />
           </motion.div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Scroll cue */}
       <motion.div
@@ -274,60 +177,6 @@ function KineticLine({
         </motion.span>
       ))}
     </span>
-  );
-}
-
-function FloatingCard({
-  children,
-  x,
-  y,
-  tilt,
-  delay,
-  className = "",
-  dark,
-}: {
-  children: React.ReactNode;
-  x: string;
-  y: string;
-  tilt: number;
-  delay: number;
-  className?: string;
-  dark?: boolean;
-}) {
-  const reduced = useReducedMotion();
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 24, rotate: tilt }}
-      animate={{
-        opacity: 1,
-        y: 0,
-        rotate: tilt,
-      }}
-      transition={{ delay, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-      style={{ left: x, top: y }}
-      className="absolute"
-    >
-      <motion.div
-        animate={
-          reduced
-            ? {}
-            : {
-                y: [0, -8, 0],
-                rotate: [tilt, tilt + 0.6, tilt],
-              }
-        }
-        transition={{
-          duration: 6 + delay * 2,
-          repeat: Infinity,
-          ease: "easeInOut",
-        }}
-        className={`w-60 rounded-3xl p-5 ring-1 ring-ink-900/5 backdrop-blur ${
-          dark ? "shadow-glow" : "shadow-warm-glow"
-        } ${className}`}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
   );
 }
 

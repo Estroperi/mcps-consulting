@@ -177,14 +177,6 @@ function MobileSheet({ pathname }: { pathname: string }) {
             );
           })}
         </ul>
-        <div className="mt-5 flex items-center gap-3">
-          <Link href="/login" className="btn-ghost flex-1">
-            Sign in
-          </Link>
-          <Link href="/schedule" className="btn-primary flex-1">
-            Book a call
-          </Link>
-        </div>
       </div>
     </motion.div>
   );

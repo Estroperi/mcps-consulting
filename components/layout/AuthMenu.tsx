@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
-import { IconChevronDown, IconArrowRight, IconChat } from "@/components/icons/Icon";
+import { IconChevronDown, IconArrowRight } from "@/components/icons/Icon";
 
 /**
  * Right-side header auth widget.
@@ -65,11 +65,6 @@ export function AuthMenu() {
   if (user) {
     return (
       <div className="hidden items-center gap-2 lg:flex">
-        <Link href="/schedule" className="btn-primary">
-          <IconChat className="text-base" />
-          Book a call
-        </Link>
-
         <div className="relative">
           <button
             type="button"
@@ -127,21 +122,8 @@ export function AuthMenu() {
     );
   }
 
-  // Signed-out (and "still loading" fallback).
-  return (
-    <div className="hidden items-center gap-2 lg:flex">
-      <Link
-        href="/login"
-        className="rounded-full px-4 py-2 text-sm font-medium text-ink-900 underline-grow"
-      >
-        Sign in
-      </Link>
-      <Link href="/schedule" className="btn-primary">
-        <IconChat className="text-base" />
-        Book a call
-      </Link>
-    </div>
-  );
+  // Signed-out: render nothing — primaryNav already handles all entry points.
+  return null;
 }
 
 function MenuItem({ href, children }: { href: string; children: React.ReactNode }) {
