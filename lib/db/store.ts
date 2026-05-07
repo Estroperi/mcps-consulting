@@ -85,7 +85,17 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-/* ─── File-backed fallback store ─────────────────────────────────────── */
+/* ─── File-backed fallback store ─────────────────────────────────────────
+ *
+ * Three-tier resolution for the demo store (used only when Supabase isn't
+ * configured):
+ *   1. Local dev (filesystem writable): persist to .data/store.json so
+ *      bookings survive `npm run dev` restarts.
+ *   2. Vercel / serverless (read-only filesystem): persist to a module-
+ *      level Map so the API never throws. Data won't survive cold starts,
+ *      but the demo stays interactive.
+ *   3. As soon as Supabase env is set, both fallbacks are bypassed.
+ */
 
 type FileShape = {
   subscribers: Subscriber[];
@@ -97,18 +107,45 @@ type FileShape = {
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
 
+/** Vercel sets VERCEL=1 in every runtime. AWS Lambda also sets AWS_LAMBDA_FUNCTION_NAME. */
+const isServerlessRuntime =
+  process.env.VERCEL === "1" ||
+  Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+  process.env.NEXT_RUNTIME === "edge";
+
+/** In-memory fallback used when filesystem isn't writable. */
+let memoryStore: FileShape | null = null;
+
+function emptyStore(): FileShape {
+  return { subscribers: [], bookings: [], contact_requests: [], enrollments: [] };
+}
+
 async function readFileStore(): Promise<FileShape> {
+  if (isServerlessRuntime) {
+    if (!memoryStore) memoryStore = emptyStore();
+    return memoryStore;
+  }
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     return JSON.parse(raw) as FileShape;
   } catch {
-    return { subscribers: [], bookings: [], contact_requests: [], enrollments: [] };
+    return emptyStore();
   }
 }
 
 async function writeFileStore(data: FileShape): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+  if (isServerlessRuntime) {
+    memoryStore = data;
+    return;
+  }
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+  } catch (err) {
+    // Read-only filesystem — switch to in-memory and warn once.
+    console.warn("[store] filesystem not writable; falling back to memory:", err);
+    memoryStore = data;
+  }
 }
 
 function uuid(): string {

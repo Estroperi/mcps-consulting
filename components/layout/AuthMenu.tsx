@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { IconChevronDown, IconArrowRight, IconChat } from "@/components/icons/Icon";
 
@@ -30,7 +31,8 @@ export function AuthMenu() {
     if (!supabase) return;
     let mounted = true;
 
-    supabase.auth.getUser().then(({ data }) => {
+    (async () => {
+      const { data } = await supabase.auth.getUser();
       if (!mounted) return;
       const u = data.user;
       if (u?.email) {
@@ -38,17 +40,19 @@ export function AuthMenu() {
       } else {
         setUser(null);
       }
-    });
+    })();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      const u = session?.user;
-      if (u?.email) {
-        setUser({ email: u.email, name: u.user_metadata?.full_name as string | undefined });
-      } else {
-        setUser(null);
-      }
-    });
+    const { data: sub } = supabase.auth.onAuthStateChange(
+      (_event: AuthChangeEvent, session: Session | null) => {
+        if (!mounted) return;
+        const u = session?.user;
+        if (u?.email) {
+          setUser({ email: u.email, name: u.user_metadata?.full_name as string | undefined });
+        } else {
+          setUser(null);
+        }
+      },
+    );
     return () => {
       mounted = false;
       sub.subscription.unsubscribe();
