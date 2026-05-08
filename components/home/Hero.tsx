@@ -64,7 +64,7 @@ export function Hero() {
             >
               <span className="chip">
                 <IconSparkle className="h-3 w-3" />
-                HR · OD · Coaching
+                Made for Courageous & Purposeful Solutions
               </span>
               <span className="font-script text-2xl text-maroon-700/80 -rotate-3 hidden sm:inline-block">
                 hi, we&rsquo;re glad you&rsquo;re here
@@ -72,48 +72,49 @@ export function Hero() {
             </motion.div>
 
             <h1 className="mt-6 max-w-5xl font-display text-display-xl leading-[1.02] text-ink-900">
-              <KineticLine words={["Build", "human"]} delay={0.15} accent="human" />
-              <KineticLine words={["organizations."]} delay={0.35} />
-              <KineticLine words={["Lead", "people"]} delay={0.5} accent="people" />
-              <KineticLine words={["well."]} delay={0.7} />
+              <KineticLine words={["Better", "leaders."]} delay={0.15} accent="leaders." />
+              <KineticLine words={["Better"]} delay={0.4} />
+              <KineticLine words={["workplaces."]} delay={0.55} />
+              <KineticLine words={["A", "more"]} delay={0.7} accent="more" />
+              <KineticLine words={["empowered", "world."]} delay={0.85} accent="world." />
             </h1>
 
             <motion.p
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.9, duration: 0.7 }}
+              transition={{ delay: 1.05, duration: 0.7 }}
               className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-ink-400"
             >
-              MCPS Consulting partners with leaders who refuse to choose between
-              performance and humanity. Coaching, training, and organizational
-              development — designed in Antipolo, delivered across the Philippines
-              and beyond.
+              MCPS Consulting is a trusted partner in Human Capital Transformation.
+              Through coaching, leadership development, change readiness, and
+              culture work, we help organizations and leaders thrive amid change —
+              with clarity, connection, and confidence.
             </motion.p>
 
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.05, duration: 0.6 }}
+              transition={{ delay: 1.2, duration: 0.6 }}
               className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
               <Link href="/schedule" className="btn-primary group">
                 Book a discovery call
                 <IconArrowRight className="transition-transform group-hover:translate-x-0.5" />
               </Link>
-              <Link href="/learning-hub" className="btn-ghost">
-                Explore the Learning Hub
+              <Link href="/services" className="btn-ghost">
+                Explore our services
               </Link>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1.25, duration: 0.8 }}
+              transition={{ delay: 1.4, duration: 0.8 }}
               className="mt-14 flex flex-wrap items-center gap-x-10 gap-y-5 text-sm text-ink-400"
             >
-              <Stat value="200+" label="leaders coached" />
+              <Stat value="ICF PCC" label="credentialed coach" />
               <Divider />
-              <Stat value="48" label="organizations served" />
+              <Stat value="30+" label="enterprise clients" />
               <Divider />
               <RatingStat />
             </motion.div>

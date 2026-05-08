@@ -153,7 +153,18 @@ function eventToRec(e: Event) {
 }
 
 const matchTopicalCourse: Matcher = (input) => {
-  // Look for content matches across course title/tagline/highlights.
+  // Don't try to match courses for queries that are clearly about people /
+  // company facts — let the static knowledge layer handle those.
+  if (/(coach tina|tina sioson|founder|who is|her bio|credentials|cert|her email|phone|mission|vision|core values|values)/i.test(input)) {
+    return null;
+  }
+  // Need an explicit course-y intent to fire (otherwise "feedback" or "leadership"
+  // alone would always recommend courses, even when the user is asking about
+  // services or about Coach Tina).
+  if (!/(course|masterclass|lesson|learn|study|video|free|premium|enroll)/i.test(input)) {
+    return null;
+  }
+
   const list = rankCourses(input);
   if (list.length === 0) return null;
 
@@ -192,6 +203,16 @@ const matchLatestPost: Matcher = (input) => {
 };
 
 const matchTopicalPost: Matcher = (input) => {
+  // Skip when the query is clearly about people / company facts.
+  if (/(coach tina|tina sioson|founder|who is|her bio|credentials|certif|her email|phone|mission|vision|core values|values|location|where are you)/i.test(input)) {
+    return null;
+  }
+  // Need a writing-y intent to fire; otherwise generic words like "feedback"
+  // would always recommend articles.
+  if (!/(article|read|essay|post|blog|newsletter|field note)/i.test(input)) {
+    return null;
+  }
+
   const list = rankPosts(input);
   if (list.length === 0) return null;
 

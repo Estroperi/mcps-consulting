@@ -1,19 +1,19 @@
 /**
- * Services offered by MCPS Consulting. Sourced directly from the project
- * documentation (corporate training, coaching, OD programs).
+ * MCPS Consulting — Areas of Expertise.
  *
- * In production this can be swapped for a Supabase `services` table — the
- * shape here is the contract pages already render against.
+ * Lifted directly from the official "About MCPS Consulting" profile so
+ * the site copy and the marketing collateral stay in sync. Five service
+ * lines, each with a Coach-Tina-voice summary and a few representative
+ * outcomes drawn from her engagement language.
  */
 
 import type { ComponentType, SVGProps } from "react";
 import {
-  IconUsers,
   IconCompass,
-  IconBriefcase,
-  IconLeaf,
-  IconTarget,
+  IconUsers,
   IconLightning,
+  IconLeaf,
+  IconHeart,
 } from "@/components/icons/Icon";
 
 export type Service = {
@@ -27,81 +27,68 @@ export type Service = {
 
 export const services: Service[] = [
   {
-    slug: "executive-coaching",
-    title: "Executive & Leadership Coaching",
+    slug: "executive-team-coaching",
+    title: "Executive & Team Coaching",
     summary:
-      "1:1 partnership for senior leaders navigating transition, performance, and growth. ICF-credentialed, results-anchored.",
+      "Enabling leaders and teams to collaborate and perform with authenticity, alignment, and agility — through ICF-credentialed 1:1 and team engagements.",
     outcomes: [
       "Sharper executive presence",
-      "Decision-making frameworks",
-      "Stakeholder communication",
+      "Aligned, accountable teams",
+      "Decisions made with clarity & courage",
     ],
     Icon: IconCompass,
     accent: "maroon",
   },
   {
-    slug: "corporate-training",
-    title: "Corporate Training & Workshops",
+    slug: "leadership-development-succession",
+    title: "Leadership Development & Succession Management",
     summary:
-      "Custom-built sessions for leadership, communication, change, and team dynamics — interactive, evidence-based, and locally grounded.",
+      "Designing and delivering interventions that build the next generation of purposeful leaders — from first-line managers to CEOs and board members.",
     outcomes: [
-      "Engaged, applied learning",
-      "Measurable behavior shifts",
-      "Post-program reinforcement",
+      "Successor pipeline you can name",
+      "Fit-for-purpose leadership programs",
+      "Talent calibration that holds up",
     ],
     Icon: IconUsers,
     accent: "gold",
   },
   {
-    slug: "organizational-development",
-    title: "Organizational Development",
+    slug: "change-readiness-transition",
+    title: "Change Readiness & Transition Management",
     summary:
-      "Diagnostics, culture work, and structural redesign. We help organizations align purpose, people, and systems for sustainable performance.",
+      "Guiding organizations through adaptive change with empathy and strategic focus. Prosci-certified ADKAR practice, applied to your reality.",
     outcomes: [
-      "Culture & engagement audit",
-      "Org design & role clarity",
-      "Change management roadmap",
+      "Stakeholder readiness mapping",
+      "Communication & engagement plan",
+      "Manager-as-change-lead toolkit",
     ],
-    Icon: IconBriefcase,
+    Icon: IconLightning,
     accent: "maroon",
   },
   {
-    slug: "wellbeing-resilience",
-    title: "Wellbeing & Resilience",
+    slug: "culture-transformation-org-design",
+    title: "Culture Transformation & Organization Design",
     summary:
-      "People-first programs that build psychological safety, prevent burnout, and equip teams to lead through pressure with care.",
+      "Shaping the systems, behaviors, and mindsets that sustain performance and engagement. We make values lived, not just printed.",
     outcomes: [
-      "Stress & energy mapping",
-      "Resilience habits",
-      "Manager-as-coach skills",
+      "Culture diagnostic & insight report",
+      "Org design & role clarity",
+      "Rituals that change behavior",
     ],
     Icon: IconLeaf,
     accent: "gold",
   },
   {
-    slug: "performance-systems",
-    title: "Performance Systems",
+    slug: "keynote-speakership-facilitation",
+    title: "Keynote Speakership & Learning Facilitation",
     summary:
-      "Design goal-setting, feedback, and review cadences that actually move the needle — without becoming HR theater.",
+      "Thought-provoking, practical, heart-centered talks on leadership, empowerment, change & transformation, and managing the multigenerational workforce.",
     outcomes: [
-      "OKR / goal architecture",
-      "Feedback & review rituals",
-      "Talent calibration",
+      "Audience-tailored keynotes",
+      "Hands-on workshop facilitation",
+      "Reflection that leads to action",
     ],
-    Icon: IconTarget,
+    Icon: IconHeart,
     accent: "maroon",
-  },
-  {
-    slug: "speaking-keynotes",
-    title: "Keynotes & Speaking",
-    summary:
-      "Coach Tina speaks on leadership, women-in-the-workplace, and human-first transformation. Conferences, summits, in-house events.",
-    outcomes: [
-      "Tailored to your audience",
-      "Story-led, evidence-grounded",
-      "Q&A and breakout options",
-    ],
-    Icon: IconLightning,
-    accent: "gold",
   },
 ];

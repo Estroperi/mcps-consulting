@@ -30,61 +30,109 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "About MCPS",
     triggers: [
       "what is mcps", "who are you", "about mcps", "tell me about", "company",
-      "mcps consulting", "what do you do", "who is mcps",
+      "mcps consulting", "what do you do", "who is mcps", "courageous",
     ],
     answer:
-      "MCPS Consulting is a small HR & Organizational Development firm based in Antipolo, Philippines. We do executive coaching, corporate training, and OD programs — founded by Coach Tina Sioson. We're deliberately small so the depth of every engagement stays high.",
-    followups: ["What services do you offer?", "Who is Coach Tina?", "Where are you based?"],
+      "MCPS Human Resource Consulting Services is a trusted partner in Human Capital Transformation, founded and led by Coach Tina Sioson. Our tagline is 'Made for Courageous and Purposeful Solutions' — and we help organizations and leaders thrive amid change through coaching, leadership development, change readiness, and culture transformation.",
+    followups: ["What services do you offer?", "Who is Coach Tina?", "What's your vision?"],
     cta: { label: "Read our story", href: "/about" },
+  },
+  {
+    id: "vision-mission",
+    topic: "Vision & Mission",
+    triggers: ["vision", "mission", "purpose", "what do you stand for", "why do you exist"],
+    answer:
+      "Our vision: Better Leaders for a More Empowered World. Our mission: to partner with organizations that choose to be active catalysts and positive influencers of goodness — driving global sustainability, people empowerment, and purposeful leadership.",
+    cta: { label: "Read our story", href: "/about" },
+  },
+  {
+    id: "core-values",
+    topic: "Core Values",
+    triggers: ["values", "core values", "principles", "what do you believe"],
+    answer:
+      "Four convictions: Integrity (honesty + accountability), Partnership (deep collaboration), Agility & Adaptability (we thrive in change), and Progress (continuous growth and innovation). They shape every engagement.",
+    cta: { label: "See our values", href: "/about" },
   },
   {
     id: "founder",
     topic: "Coach Tina",
     triggers: [
       "coach tina", "tina sioson", "founder", "who is the coach", "tina", "sioson",
+      "her bio", "her credentials",
     ],
     answer:
-      "Coach Tina Sioson is the founder of MCPS. She's an ICF Professional Certified Coach (PCC), Hogan-certified assessor, and has spent 20+ years inside HR and OD before going independent. She's also the voice you'll hear across our YouTube, Spotify, and TikTok.",
+      "Coach Tina Sioson is the Founder & Lead Consultant of MCPS — a respected Leadership Coach, Speaker, and Human Capital Strategist. She's the current President of the Philippines Chapter of the International Coaching Federation (ICF), Board of Trustee at ECPay, recipient of the Fr. Angel de Blas Award from UST, and recognized as one of the Top 15 Motivational Content Creators in the Philippines. Former VP of Business HR & Talent Management at Globe.",
     followups: ["What credentials does she hold?", "Can I book her?", "Does she speak at events?"],
     cta: { label: "Meet Coach Tina", href: "/about" },
+  },
+  {
+    id: "credentials",
+    topic: "Credentials",
+    triggers: ["credentials", "certifications", "qualifications", "training", "certified"],
+    answer:
+      "Coach Tina is an ICF Credentialed Coach and HSD Practitioner. Certifications include Leadership in International Management (PH), The Leadership Circle (APAC), Clifton StrengthsFinder (SG), Human Systems Dynamics (USA), Prosci ADKAR Change Management (SG), OD Graduate School Courses at Ateneo, and a Masters in Human Resource Management from UST.",
+    cta: { label: "Full credentials", href: "/about" },
   },
   {
     id: "services-overview",
     topic: "Services",
     triggers: [
       "services", "offerings", "what do you offer", "programs", "what can you do",
-      "engagements",
+      "engagements", "areas of expertise",
     ],
     answer:
-      "We have six service lines: Executive & Leadership Coaching, Corporate Training & Workshops, Organizational Development, Wellbeing & Resilience, Performance Systems, and Keynotes & Speaking. Every program is custom-shaped — never off-the-shelf.",
-    followups: ["Tell me about coaching", "What about training?", "How do you scope a project?"],
+      "Five Areas of Expertise: Executive & Team Coaching · Leadership Development & Succession Management · Change Readiness & Transition Management · Culture Transformation & Organization Design · Keynote Speakership & Learning Facilitation. Every solution is fit-for-purpose, co-created with the client.",
+    followups: ["Tell me about coaching", "What about culture work?", "How do you scope a project?"],
     cta: { label: "See all services", href: "/services" },
   },
   {
     id: "coaching",
-    topic: "Executive coaching",
-    triggers: ["coaching", "1:1", "one on one", "executive coaching", "leadership coaching"],
+    topic: "Executive & Team Coaching",
+    triggers: ["coaching", "1:1", "one on one", "executive coaching", "leadership coaching", "team coaching"],
     answer:
-      "Our 1:1 coaching is for senior leaders navigating transition, complexity, or growth. Engagements typically run 6–10 sessions over 3–6 months. ICF-credentialed, results-anchored, and confidential.",
-    followups: ["How much does coaching cost?", "How do I get started?"],
+      "Executive & Team Coaching enables leaders and teams to collaborate and perform with authenticity, alignment, and agility. ICF-credentialed, results-anchored, confidential. Coach Tina has worked with leaders from first-line managers to CEOs and board members.",
+    followups: ["How do I get started?", "How long is a typical engagement?"],
     cta: { label: "Book a discovery call", href: "/schedule" },
   },
   {
-    id: "training",
-    topic: "Corporate training",
-    triggers: ["training", "workshop", "facilitation", "session", "team training"],
+    id: "leadership-development",
+    topic: "Leadership Development",
+    triggers: ["leadership development", "succession", "successor", "next generation"],
     answer:
-      "We design custom training around leadership, communication, change, and team dynamics. Every program is built around your context — we'll diagnose first, then design. Sessions can run virtually or face-to-face across the Philippines.",
-    followups: ["Do you do leadership workshops?", "How long is a typical engagement?"],
-    cta: { label: "Discuss a program", href: "/schedule" },
+      "Leadership Development & Succession Management designs and delivers interventions that build the next generation of purposeful leaders. We work across the pipeline — from first-line manager programs to CEO successor development.",
+    cta: { label: "Talk to us", href: "/schedule" },
   },
   {
-    id: "od",
-    topic: "Organizational development",
-    triggers: ["org", "organizational", "od", "culture", "redesign", "change management"],
+    id: "change-readiness",
+    topic: "Change Readiness",
+    triggers: ["change", "transition", "transformation", "change management", "adkar"],
     answer:
-      "Our OD work covers diagnostics, culture design, org structure, and change management. We're known for asking the question your team has been dancing around — usually within the first session.",
-    cta: { label: "Talk OD with us", href: "/services#organizational-development" },
+      "Change Readiness & Transition Management guides organizations through adaptive change with empathy and strategic focus. Coach Tina is Prosci ADKAR-certified, and we apply the practice to your reality — not the textbook version.",
+    cta: { label: "Discuss change with us", href: "/schedule" },
+  },
+  {
+    id: "culture",
+    topic: "Culture Transformation",
+    triggers: ["culture", "org design", "redesign", "values", "behaviors"],
+    answer:
+      "Culture Transformation & Organization Design shapes the systems, behaviors, and mindsets that sustain performance and engagement. We make values lived, not just printed — usually starting with three diagnostic questions that surface what your team actually believes.",
+    cta: { label: "Read more", href: "/services" },
+  },
+  {
+    id: "keynote",
+    topic: "Keynote Speaking",
+    triggers: ["keynote", "speak", "speaking", "panel", "host", "facilitator"],
+    answer:
+      "Coach Tina delivers thought-provoking, practical, heart-centered talks on leadership, empowerment, change & transformation, and managing the multigenerational workforce. Tell us your audience, date, and outcome — we'll respond within a working day.",
+    cta: { label: "Send a speaking inquiry", href: "/contact?reason=speaking" },
+  },
+  {
+    id: "clientele",
+    topic: "Clients",
+    triggers: ["clients", "clientele", "who has she worked with", "past clients", "case studies"],
+    answer:
+      "Coach Tina has worked with Globe, Ayala, Shell, Asian Development Bank, Toyota, Manulife, Sun Life, AIA, Baker McKenzie, Boehringer Ingelheim, Department of Transportation, Tourism Promotions Board, De La Salle University, UST, Lyceum, PMAP, ECPay, the UN Global Compact PH, and many more.",
+    cta: { label: "See the full clientele", href: "/portfolio" },
   },
   {
     id: "learning-hub",
@@ -184,9 +232,17 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "location",
     topic: "Where we are",
-    triggers: ["location", "where", "based", "office", "city", "manila", "antipolo"],
+    triggers: ["location", "where", "based", "office", "city", "manila", "philippines"],
     answer:
-      "We're based in Antipolo, Rizal — but we work across the Philippines (and online, globally). Most discovery calls happen on Zoom or Google Meet.",
+      "We're based in Manila, Philippines — and we work across the country (and online, globally). Most discovery calls happen on Zoom or Google Meet.",
+  },
+  {
+    id: "contact-direct",
+    topic: "Direct contact",
+    triggers: ["phone", "call her", "her number", "contact tina"],
+    answer:
+      "Reach the team at +63 917 818 0802 or macristinasioson@gmail.com. The fastest path for new inquiries is the contact form — we reply within one working day.",
+    cta: { label: "Open the contact form", href: "/contact" },
   },
   {
     id: "languages",
@@ -198,9 +254,9 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "contact",
     topic: "Contact",
-    triggers: ["contact", "email", "reach you", "phone", "get in touch"],
+    triggers: ["contact", "email", "reach you", "get in touch"],
     answer:
-      "Email is fastest: hello@mcpsconsulting.com. We reply within one working day. The contact form at /contact lands in the same inbox.",
+      "Email Coach Tina at macristinasioson@gmail.com or call +63 917 818 0802. We reply within one working day. The contact form at /contact lands in the same inbox.",
     cta: { label: "Open the contact form", href: "/contact" },
   },
   {

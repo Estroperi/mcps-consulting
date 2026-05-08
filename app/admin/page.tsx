@@ -66,8 +66,12 @@ export default async function AdminOverviewPage() {
             good to see you,
           </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
-            Operations overview.
+            Operations <span className="accent-ital gradient-text">overview</span>.
           </h1>
+          <p className="mt-2 text-sm text-ink-400">
+            Made for Courageous and Purposeful Solutions — the operations
+            console behind the scenes.
+          </p>
         </div>
         <Link href="/admin/events/new" className="btn-primary">
           <IconSparkle className="h-4 w-4" /> New event

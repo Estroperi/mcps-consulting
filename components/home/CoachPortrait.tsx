@@ -60,13 +60,13 @@ export function CoachPortrait() {
         {/* Caption */}
         <div className="absolute inset-x-6 bottom-6 text-sand-50">
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-gold-400">
-            Founder · ICF PCC
+            Founder · ICF Credentialed Coach
           </p>
           <p className="mt-2 font-display text-3xl leading-tight">
             Coach Tina Sioson
           </p>
           <p className="font-script text-2xl text-gold-400/90 -rotate-1 mt-1">
-            people-first leadership
+            president, ICF Philippines
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export function CoachPortrait() {
           className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-sand-50/95 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 shadow-soft backdrop-blur"
         >
           <IconSparkle className="h-3 w-3 text-gold-500" />
-          200+ leaders coached
+          Top 15 Motivational Creators · PH
         </motion.div>
 
         {/* Bottom-left rating chip floating off-frame */}

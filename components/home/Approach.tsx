@@ -2,31 +2,33 @@ import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { Aurora } from "@/components/ui/Aurora";
 import {
   IconCompass,
-  IconUsers,
-  IconLightning,
   IconHeart,
+  IconLightning,
+  IconShield,
 } from "@/components/icons/Icon";
 
+/** Mirrors the four MCPS Core Values (Integrity · Partnership · Agility · Progress)
+ *  — kept in Coach Tina's voice and tied to how each shows up in engagements. */
 const pillars = [
   {
+    Icon: IconShield,
+    title: "Integrity",
+    body: "Honesty, ethics, and accountability — the foundation of trust we build into every partnership.",
+  },
+  {
     Icon: IconHeart,
-    title: "Human-first, always",
-    body: "Every program starts with people, not pipelines. We design for dignity and produce results because of it — not in spite of it.",
-  },
-  {
-    Icon: IconCompass,
-    title: "Diagnose before prescribing",
-    body: "We refuse to drop a ready-made deck. The first session is always listening — to leaders, to teams, to what isn't being said.",
-  },
-  {
-    Icon: IconUsers,
-    title: "Built for Filipino context",
-    body: "Generic global frameworks don't fit local culture. We adapt — and sometimes scrap — the textbook to make programs land.",
+    title: "Partnership",
+    body: "We collaborate deeply. Solutions are co-created, anchored in empathy, respect, and shared purpose.",
   },
   {
     Icon: IconLightning,
-    title: "Reinforced, not one-and-done",
-    body: "Workshops without follow-through don't change behavior. Every engagement bakes in coaching, rituals, and review cadences.",
+    title: "Agility & Adaptability",
+    body: "We thrive in change — designing creative, adaptive, and relevant approaches to every challenge.",
+  },
+  {
+    Icon: IconCompass,
+    title: "Progress",
+    body: "Continuous growth and innovation — for individuals, organizations, and the communities we serve.",
   },
 ];
 
@@ -38,10 +40,14 @@ export function Approach() {
 
       <div className="container-x">
         <Reveal className="max-w-3xl">
-          <span className="chip bg-maroon-800/30 text-sand-50">How we work</span>
+          <span className="chip bg-maroon-800/30 text-sand-50">Our Core Values</span>
           <h2 className="mt-5 text-display-md text-balance">
-            Four commitments we make on every engagement.
+            Integrity. Partnership. Agility. <span className="accent-ital text-gold-400">Progress.</span>
           </h2>
+          <p className="mt-4 text-base text-sand-50/80">
+            The four convictions that shape every engagement — and the reason
+            organizations partner with us through change, not around it.
+          </p>
         </Reveal>
 
         <RevealStagger className="mt-20 grid gap-px overflow-hidden rounded-[2rem] bg-sand-50/10 sm:grid-cols-2">

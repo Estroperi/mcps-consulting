@@ -11,6 +11,7 @@ import {
   IconArrowUpRight,
   IconLocation,
   IconMail,
+  IconPhone,
 } from "@/components/icons/Icon";
 
 const socials = [
@@ -44,11 +45,13 @@ export function Footer() {
             </Link>
 
             <p className="mt-6 max-w-md text-cream-100/80">
-              People-first organizational development from Antipolo, Philippines.
-              We help leaders build cultures where humans and businesses both grow.
+              MCPS Human Resource Consulting Services — a trusted partner in
+              Human Capital Transformation. Coaching, leadership development,
+              change readiness, and culture work, all from Manila.
             </p>
             <p className="mt-6 font-script text-3xl text-gold-400/90 -rotate-3">
-              made with care &mdash; <span className="italic">tina &amp; team</span>
+              made for courageous &amp;{" "}
+              <span className="italic">purposeful solutions</span>
             </p>
 
             <div className="mt-8 flex flex-col gap-3 text-sm text-cream-100/80">
@@ -62,6 +65,13 @@ export function Footer() {
               >
                 <IconMail className="h-4 w-4 text-gold-400" />
                 {site.email}
+              </a>
+              <a
+                className="inline-flex items-center gap-2 underline-grow"
+                href={`tel:${site.phone.replace(/\s/g, "")}`}
+              >
+                <IconPhone className="h-4 w-4 text-gold-400" />
+                {site.phone}
               </a>
             </div>
 

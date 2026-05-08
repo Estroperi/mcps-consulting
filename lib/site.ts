@@ -5,21 +5,24 @@
 
 export const site = {
   name: "MCPS Consulting",
-  tagline: "Human-first HR & Organizational Development",
+  legalName: "MCPS Human Resource Consulting Services",
+  tagline: "Made for Courageous and Purposeful Solutions",
+  belief: "Leadership begins with self-awareness, authenticity, and courage.",
   description:
-    "MCPS Consulting partners with leaders to build people-centered organizations through coaching, training, and OD programs led by Coach Tina Sioson.",
+    "MCPS Consulting partners with leaders and organizations to thrive amid change through coaching, leadership development, change readiness, and culture transformation. Founded by Coach Tina Sioson, ICF Credentialed Coach and President of ICF Philippines.",
   url: "https://mcpsconsulting.com",
   founder: "Coach Tina Sioson",
-  location: "Antipolo, Philippines",
-  email: "hello@mcpsconsulting.com",
-  phone: "+63 (2) 8000-0000",
+  founderTitle: "Leadership Coach & Human Capital Consultant · President, ICF Philippines",
+  location: "Manila, Philippines",
+  email: "macristinasioson@gmail.com",
+  phone: "+63 917 818 0802",
   socials: {
-    facebook: "https://facebook.com/coachtina",
-    instagram: "https://instagram.com/coachtina",
-    tiktok: "https://tiktok.com/@coachtina",
-    youtube: "https://youtube.com/@coachtina",
-    spotify: "https://open.spotify.com/show/coachtina",
-    linkedin: "https://linkedin.com/in/coachtina",
+    facebook: "https://facebook.com/asktinasioson",
+    instagram: "https://instagram.com/asktinasioson",
+    tiktok: "https://tiktok.com/@asktinasioson",
+    youtube: "https://youtube.com/@asktinasioson",
+    spotify: "https://open.spotify.com/show/asktinasioson",
+    linkedin: "https://linkedin.com/in/tinasioson",
   },
 } as const;
 
@@ -32,7 +35,7 @@ export type NavItem = {
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
-  { label: "Services", href: "/services", description: "Coaching, training, OD" },
+  { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
   { label: "Events", href: "/events", description: "Webinars & workshops" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
   { label: "Schedule", href: "/schedule", description: "Book a session" },
@@ -50,8 +53,8 @@ export const footerNav = {
   Learn: [
     { label: "Learning Hub", href: "/learning-hub" },
     { label: "Newsletter", href: "/newsletter" },
+    { label: "Events", href: "/events" },
     { label: "Free resources", href: "/learning-hub?tier=free" },
-    { label: "Masterclasses", href: "/learning-hub?tier=premium" },
   ],
   Account: [
     { label: "Sign in", href: "/login" },
