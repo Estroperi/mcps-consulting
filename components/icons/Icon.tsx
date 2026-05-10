@@ -39,25 +39,51 @@ function Base({
   );
 }
 
-/* ─── Brand mark (custom MCPS logomark) ──────────────────────────────────── */
+/* ─── Brand mark (mirrors the official MCPS logo: maroon circle + wordmark) ── */
 export function IconLogomark({ className, ...p }: IconProps) {
   return (
     <svg viewBox="0 0 40 40" className={cn("shrink-0", className)} {...p}>
       <defs>
-        <linearGradient id="mcps-grad" x1="0" y1="0" x2="40" y2="40">
-          <stop offset="0" stopColor="#7c1d2e" />
-          <stop offset="1" stopColor="#a82742" />
-        </linearGradient>
+        <radialGradient id="mcps-circle" cx="0.32" cy="0.32" r="0.95">
+          <stop offset="0" stopColor="#a82742" />
+          <stop offset="0.6" stopColor="#8b1e3f" />
+          <stop offset="1" stopColor="#5a1322" />
+        </radialGradient>
       </defs>
-      <path
-        d="M6 30V12c0-1.1.9-2 2-2h6l4 6 4-6h6c1.1 0 2 .9 2 2v18"
-        stroke="url(#mcps-grad)"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <circle cx="20" cy="20" r="19" fill="url(#mcps-circle)" />
+      <circle
+        cx="20"
+        cy="20"
+        r="19"
         fill="none"
+        stroke="#fdf6e3"
+        strokeOpacity="0.10"
+        strokeWidth="0.5"
       />
-      <circle cx="20" cy="22" r="2.6" fill="#c08a30" />
+      <text
+        x="20"
+        y="22"
+        textAnchor="middle"
+        fill="#fdf6e3"
+        fontFamily="Fraunces, Georgia, serif"
+        fontSize="13"
+        fontStyle="italic"
+        fontWeight="500"
+      >
+        mcps
+      </text>
+      <text
+        x="20"
+        y="29"
+        textAnchor="middle"
+        fill="#fdf6e3"
+        fontFamily="Inter, system-ui, sans-serif"
+        fontSize="3"
+        fontWeight="600"
+        letterSpacing="1.4"
+      >
+        CONSULTING
+      </text>
     </svg>
   );
 }

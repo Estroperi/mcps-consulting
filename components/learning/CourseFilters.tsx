@@ -34,7 +34,7 @@ export function CourseFilters({
           type="text"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          placeholder="Try: 'how to give feedback' or 'leading remote teams'"
+          placeholder="Search the catalog…"
           aria-label="Search the Learning Hub"
           className="w-full rounded-full border border-ink-900/10 bg-white px-14 py-4 text-base shadow-soft outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
         />

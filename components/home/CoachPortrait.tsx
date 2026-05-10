@@ -3,7 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
-import { IconStar, IconSparkle } from "@/components/icons/Icon";
+import { IconSparkle } from "@/components/icons/Icon";
 
 /**
  * Cinematic Coach Tina portrait card for the Hero.
@@ -81,22 +81,6 @@ export function CoachPortrait() {
           Top 15 Motivational Creators · PH
         </motion.div>
 
-        {/* Bottom-left rating chip floating off-frame */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.4, duration: 0.7 }}
-          className="absolute -left-6 bottom-12 hidden md:block"
-        >
-          <div className="flex items-center gap-2 rounded-2xl bg-sand-50 px-4 py-2.5 shadow-warm-glow ring-1 ring-cocoa-700/10">
-            <div className="flex">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <IconStar key={i} className="h-3.5 w-3.5 text-gold-500" />
-              ))}
-            </div>
-            <span className="text-xs font-medium text-ink-900">4.9 / 5</span>
-          </div>
-        </motion.div>
       </div>
     </motion.div>
   );

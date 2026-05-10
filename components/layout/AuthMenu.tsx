@@ -125,15 +125,14 @@ export function AuthMenu() {
                 <p className="truncate text-sm text-ink-900">{user.email}</p>
               </div>
               <div className="p-1.5">
-                <MenuItem href="/dashboard">Your dashboard</MenuItem>
+                <MenuItem href="/dashboard">
+                  {isStaff ? "Your dashboard" : "Track your progress"}
+                </MenuItem>
                 {isStaff ? (
                   <MenuItem href="/admin" highlight>
                     Admin console
                   </MenuItem>
                 ) : null}
-                <MenuItem href="/schedule">Book a session</MenuItem>
-                <MenuItem href="/learning-hub">Learning Hub</MenuItem>
-                <MenuItem href="/events">Events</MenuItem>
               </div>
               <form
                 action="/api/auth/signout"

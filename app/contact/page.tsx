@@ -57,9 +57,9 @@ export default function ContactPage() {
       />
 
       <section className="container-x pb-24">
-        <div className="grid gap-10 lg:grid-cols-12">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
           <Reveal direction="left" className="lg:col-span-5">
-            <div className="space-y-8">
+            <div className="space-y-8 lg:pt-12">
               <ContactItem
                 Icon={IconMail}
                 heading="Email"

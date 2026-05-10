@@ -40,13 +40,13 @@ export function Approach() {
 
       <div className="container-x">
         <Reveal className="max-w-3xl">
-          <span className="chip bg-maroon-800/30 text-sand-50">Our Core Values</span>
-          <h2 className="mt-5 text-display-md text-balance">
-            Integrity. Partnership. Agility. <span className="accent-ital text-gold-400">Progress.</span>
+          <h2 className="text-display-md text-balance">
+            Our <span className="accent-ital text-gold-400">Core Values</span>.
           </h2>
           <p className="mt-4 text-base text-sand-50/80">
-            The four convictions that shape every engagement — and the reason
-            organizations partner with us through change, not around it.
+            Integrity. Partnership. Agility. Progress. The four convictions that
+            shape every engagement — and the reason organizations partner with
+            us through change, not around it.
           </p>
         </Reveal>
 

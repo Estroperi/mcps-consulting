@@ -11,7 +11,6 @@ import {
 import {
   IconArrowRight,
   IconSparkle,
-  IconStar,
 } from "@/components/icons/Icon";
 import { Aurora } from "@/components/ui/Aurora";
 import { Ornament } from "@/components/ui/Ornament";
@@ -73,10 +72,12 @@ export function Hero() {
 
             <h1 className="mt-6 max-w-5xl font-display text-display-xl leading-[1.02] text-ink-900">
               <KineticLine words={["Better", "leaders."]} delay={0.15} accent="leaders." />
-              <KineticLine words={["Better"]} delay={0.4} />
-              <KineticLine words={["workplaces."]} delay={0.55} />
-              <KineticLine words={["A", "more"]} delay={0.7} accent="more" />
-              <KineticLine words={["empowered", "world."]} delay={0.85} accent="world." />
+              <KineticLine words={["Better", "workplaces."]} delay={0.4} accent="workplaces." />
+              <KineticLine
+                words={["A", "more", "empowered", "world."]}
+                delay={0.65}
+                accent="empowered"
+              />
             </h1>
 
             <motion.p
@@ -110,13 +111,11 @@ export function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.4, duration: 0.8 }}
-              className="mt-14 flex flex-wrap items-center gap-x-10 gap-y-5 text-sm text-ink-400"
+              className="mt-14 grid grid-cols-3 gap-6 text-sm text-ink-400 sm:max-w-xl sm:gap-10"
             >
-              <Stat value="ICF PCC" label="credentialed coach" />
-              <Divider />
-              <Stat value="30+" label="enterprise clients" />
-              <Divider />
-              <RatingStat />
+              <Stat value="ICF PCC" label="Credentialed coach" />
+              <Stat value="30+" label="Enterprise clients" />
+              <Stat value="4.9 / 5" label="Avg client rating" />
             </motion.div>
           </motion.div>
 
@@ -130,15 +129,6 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Scroll cue */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.6, duration: 0.6 }}
-        className="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 text-xs uppercase tracking-[0.32em] text-ink-400"
-      >
-        <span className="inline-block animate-pulse">scroll</span>
-      </motion.div>
     </section>
   );
 }
@@ -155,7 +145,7 @@ function KineticLine({
   accent?: string;
 }) {
   return (
-    <span className="block">
+    <span className="block sm:whitespace-nowrap">
       {words.map((w, i) => (
         <motion.span
           key={`${w}-${i}`}
@@ -183,31 +173,13 @@ function KineticLine({
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div>
-      <div className="font-display text-2xl text-ink-900">{value}</div>
-      <div className="mt-0.5 uppercase tracking-[0.18em]">{label}</div>
-    </div>
-  );
-}
-
-function RatingStat() {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <IconStar key={i} className="h-4 w-4 text-gold-500" />
-        ))}
+    <div className="border-l border-cocoa-700/15 pl-4">
+      <div className="font-display text-xl text-ink-900 sm:text-2xl">
+        {value}
       </div>
-      <div>
-        <div className="font-display text-2xl text-ink-900">4.9 / 5</div>
-        <div className="mt-0.5 uppercase tracking-[0.18em]">avg client rating</div>
+      <div className="mt-1 text-[0.65rem] uppercase tracking-[0.22em]">
+        {label}
       </div>
     </div>
-  );
-}
-
-function Divider() {
-  return (
-    <span aria-hidden className="hidden h-8 w-px bg-ink-900/10 sm:inline-block" />
   );
 }
