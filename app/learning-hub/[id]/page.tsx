@@ -5,6 +5,7 @@ import { courses } from "@/data/courses";
 import { getCurriculum } from "@/data/curricula";
 import { CourseCard } from "@/components/learning/CourseCard";
 import { EnrollButton } from "@/components/learning/EnrollButton";
+import { CourseFeedbackGate } from "@/components/learning/CourseFeedbackGate";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
   IconStar,
@@ -287,6 +288,8 @@ export default function CourseDetailPage({ params }: RouteProps) {
           </div>
         </Reveal>
       </section>
+
+      <CourseFeedbackGate courseId={course.id} courseTitle={course.title} />
 
       {/* ─── Related ───────────────────────────────────────────────── */}
       {related.length > 0 ? (

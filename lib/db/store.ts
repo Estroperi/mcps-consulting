@@ -215,14 +215,16 @@ function seedUsers(): DemoUser[] {
 
 function emptyStore(): FileShape {
   const users = seedUsers();
-  const clientId = users.find((u) => u.role === "client")?.id ?? null;
+  const client = users.find((u) => u.role === "client");
+  const clientId = client?.id ?? null;
+  const clientEmail = client?.email ?? null;
   return {
     users,
     subscribers: seedSubscribers(),
     bookings: seedBookings(clientId),
     contact_requests: seedContactRequests(),
-    enrollments: [],
-    event_registrations: [],
+    enrollments: clientId ? seedEnrollments(clientId) : [],
+    event_registrations: clientEmail ? seedEventRegistrations(client!) : [],
     notifications: seedNotifications(clientId),
   };
 }
@@ -394,6 +396,55 @@ function seedContactRequests(): ContactRequest[] {
       message:
         "Curious about your coaching circles — is there a public cohort starting later this year?",
       created_at: daysFromNow(-6, 14, 22),
+    },
+  ];
+}
+
+function seedEnrollments(clientUserId: string): Enrollment[] {
+  return [
+    {
+      id: "enr-seed-1",
+      user_id: clientUserId,
+      course_id: "first-time-manager",
+      progress: 64,
+      enrolled_at: daysFromNow(-21, 9, 0),
+    },
+    {
+      id: "enr-seed-2",
+      user_id: clientUserId,
+      course_id: "rest-as-strategy",
+      progress: 100,
+      enrolled_at: daysFromNow(-45, 9, 0),
+    },
+    {
+      id: "enr-seed-3",
+      user_id: clientUserId,
+      course_id: "the-feedback-fluency-lab",
+      progress: 22,
+      enrolled_at: daysFromNow(-7, 9, 0),
+    },
+  ];
+}
+
+function seedEventRegistrations(client: DemoUser): EventRegistration[] {
+  return [
+    {
+      id: "evr-seed-1",
+      event_slug: "rest-as-strategy-panel",
+      email: client.email,
+      name: client.name,
+      organization: client.organization,
+      user_id: client.id,
+      created_at: daysFromNow(-9, 13, 18),
+    },
+    {
+      id: "evr-seed-2",
+      event_slug: "feedback-fluency-workshop",
+      email: client.email,
+      name: client.name,
+      organization: client.organization,
+      user_id: client.id,
+      created_at: daysFromNow(-3, 11, 5),
     },
   ];
 }

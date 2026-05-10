@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { events as eventCatalog, formatEventDate } from "@/data/events";
+import { findProjectLeadsForCustomer } from "@/data/projectLeads";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
@@ -20,6 +21,7 @@ import {
   IconArrowUpRight,
   IconChat,
   IconCheck,
+  IconBriefcase,
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -89,11 +91,12 @@ export default async function DashboardPage() {
 
   const firstName = (user.name ?? user.email).split(" ")[0]?.split("@")[0];
   const isStaff = user.role === "admin" || user.role === "employee";
+  const customerLeads = isStaff ? [] : findProjectLeadsForCustomer(user.email);
 
   return (
     <>
       <PageHero
-        eyebrow="Your dashboard"
+        eyebrow={isStaff ? "Your dashboard" : "Performance tracking"}
         title={
           <>
             <span className="font-script text-5xl text-maroon-700 block mb-2 -rotate-2">
@@ -102,7 +105,11 @@ export default async function DashboardPage() {
             <span className="accent-ital gradient-text">{firstName}</span>.
           </>
         }
-        description="Your bookings, enrolled courses, registered events, and recent notifications — all in one place."
+        description={
+          isStaff
+            ? "Your bookings, enrolled courses, registered events, and recent notifications — all in one place."
+            : "Track your sessions, courses, project leads, and events with Coach Tina — all in one place."
+        }
       >
         <Link href="/schedule" className="btn-primary">
           Book another session <IconArrowRight />
@@ -206,6 +213,95 @@ export default async function DashboardPage() {
             ))}
           </div>
         )}
+
+        {/* Project Leads (customer view) */}
+        {customerLeads.length > 0 ? (
+          <>
+            <Reveal>
+              <div className="mt-16 flex items-end justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-display-md text-ink-900">
+                    Your <span className="accent-ital gradient-text">project leads</span>.
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-sm text-ink-400">
+                    Briefs, decks, and recordings shared by your coach. Stays
+                    private to you and the team.
+                  </p>
+                </div>
+              </div>
+            </Reveal>
+            <div className="mt-6 space-y-3">
+              {customerLeads.map((lead) => (
+                <Reveal key={lead.id}>
+                  <article className="card p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={cn(
+                              "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                              lead.status === "active"
+                                ? "bg-maroon-50 text-maroon-800"
+                                : "bg-bone-100 text-cocoa-700",
+                            )}
+                          >
+                            {lead.status}
+                          </span>
+                          <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                            With {lead.owner}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 font-display text-xl text-ink-900">
+                          {lead.title}
+                        </h3>
+                        <p className="mt-1.5 max-w-3xl text-sm text-ink-400">
+                          {lead.summary}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-bone-100 px-3 py-1.5 text-xs font-medium text-cocoa-700">
+                        <IconBriefcase className="h-3.5 w-3.5" />
+                        {lead.docs.length} doc{lead.docs.length === 1 ? "" : "s"}
+                      </span>
+                    </div>
+
+                    {lead.docs.length > 0 ? (
+                      <ul className="mt-5 divide-y divide-cocoa-700/5 border-t border-cocoa-700/5 pt-3">
+                        {lead.docs.slice(0, 3).map((d) => (
+                          <li
+                            key={d.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-bone-100 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-700">
+                                {d.kind}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-ink-900">
+                                  {d.name}
+                                </p>
+                                <p className="text-xs text-ink-400">
+                                  {d.size} · shared {formatDate(d.uploadedAt)}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-ghost text-xs"
+                              aria-label={`Download ${d.name}`}
+                            >
+                              Download
+                              <IconArrowUpRight className="h-3.5 w-3.5" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </>
+        ) : null}
 
         {/* Enrolled courses */}
         <Reveal>
