@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import {
+  IconMail,
+  IconCalendar,
+  IconBookOpen,
+  IconBriefcase,
+  IconPlus,
+} from "@/components/icons/Icon";
+
+/**
+ * Content-authoring quick bar that sits above every admin page.
+ * Mirrors the "compose" surface of tools like Outlook / Notion — the
+ * admin reaches the four things they post most without re-navigating
+ * through the sidebar.
+ */
+const tools = [
+  {
+    label: "Write newsletter",
+    href: "/admin/newsletter/new",
+    icon: IconMail,
+    activeMatch: "/admin/newsletter",
+    accent: "from-maroon-700 to-maroon-800",
+  },
+  {
+    label: "Post event",
+    href: "/admin/events/new",
+    icon: IconCalendar,
+    activeMatch: "/admin/events/new",
+    accent: "from-gold-500 to-maroon-700",
+  },
+  {
+    label: "Manage courses",
+    href: "/admin/courses",
+    icon: IconBookOpen,
+    activeMatch: "/admin/courses",
+    accent: "from-maroon-800 to-cocoa-700",
+  },
+  {
+    label: "Project Leads",
+    href: "/admin/project-leads",
+    icon: IconBriefcase,
+    activeMatch: "/admin/project-leads",
+    accent: "from-cocoa-700 to-maroon-800",
+  },
+] as const;
+
+export function AdminTopNav() {
+  const pathname = usePathname() ?? "";
+  return (
+    <nav
+      aria-label="Content authoring"
+      className="mb-8 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-3 shadow-soft"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="hidden px-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400 md:inline">
+          Compose
+        </span>
+        <div className="hidden h-6 w-px bg-cocoa-700/10 md:inline-block" />
+        {tools.map((t) => {
+          const active = pathname.startsWith(t.activeMatch);
+          const Icon = t.icon;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={cn(
+                "group inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-sm font-medium transition-all",
+                active
+                  ? `bg-gradient-to-r ${t.accent} text-cream-50 shadow-soft`
+                  : "text-ink-900 hover:bg-bone-100",
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              {t.label}
+              <IconPlus
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform",
+                  active ? "rotate-90 opacity-90" : "opacity-50 group-hover:opacity-100",
+                )}
+              />
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}

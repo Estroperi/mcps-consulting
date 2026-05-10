@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { ClaireaWidget } from "@/components/clairea/ClaireaWidget";
+import {
+  ConditionalHeader,
+  ConditionalFooter,
+  ConditionalClairea,
+  ConditionalMain,
+} from "@/components/layout/ConditionalChrome";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { NavProgress } from "@/components/ui/NavProgress";
 import { CursorHalo } from "@/components/ui/CursorHalo";
@@ -66,12 +69,10 @@ export default function RootLayout({
         <ScrollProgress />
         <NavProgress />
         <CursorHalo />
-        <Header />
-        <main id="main" className="relative isolate pt-20 md:pt-24">
-          {children}
-        </main>
-        <Footer />
-        <ClaireaWidget />
+        <ConditionalHeader />
+        <ConditionalMain>{children}</ConditionalMain>
+        <ConditionalFooter />
+        <ConditionalClairea />
       </body>
     </html>
   );

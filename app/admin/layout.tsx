@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/db/store";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminTopNav } from "@/components/admin/AdminTopNav";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,10 @@ export default async function AdminLayout({
 
       <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <AdminSidebar />
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0">
+          <AdminTopNav />
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -214,15 +214,238 @@ function seedUsers(): DemoUser[] {
 }
 
 function emptyStore(): FileShape {
+  const users = seedUsers();
+  const clientId = users.find((u) => u.role === "client")?.id ?? null;
   return {
-    users: seedUsers(),
-    subscribers: [],
-    bookings: [],
-    contact_requests: [],
+    users,
+    subscribers: seedSubscribers(),
+    bookings: seedBookings(clientId),
+    contact_requests: seedContactRequests(),
     enrollments: [],
     event_registrations: [],
-    notifications: [],
+    notifications: seedNotifications(clientId),
   };
+}
+
+/* ─── Demo seed data ─────────────────────────────────────────────────── */
+/**
+ * Seeds a believable snapshot of activity so the admin console shows real
+ * shapes on first run. All timestamps are anchored relative to "now" so
+ * the data feels current regardless of when the project is built.
+ */
+function daysFromNow(days: number, hour = 9, minute = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, minute, 0, 0);
+  return d.toISOString();
+}
+
+function seedSubscribers(): Subscriber[] {
+  const sources = ["site", "events", "newsletter-cta", "footer"];
+  const seeds = [
+    "rcalderon@mariposa.ph",
+    "marco.villaluz@tessera.io",
+    "j.pacheco@altavista.com.ph",
+    "k.bautista@northwave.ph",
+    "miguel.ramos@kapitalpartners.com",
+    "celine.ngo@onestopretail.ph",
+    "iansantos@nu-fairview.edu.ph",
+    "vania.cruz@sunlifefoundation.com",
+    "abby.lim@globe-impact.com",
+    "grace.delosreyes@bpi.com",
+    "h.tanjuatco@apc.ph",
+    "lorenzo.cruz@aboitiz.com",
+  ];
+  return seeds.map((email, i) => ({
+    id: `sub-seed-${i}`,
+    email,
+    source: sources[i % sources.length]!,
+    created_at: daysFromNow(-30 + i * 2, 11, 0),
+  }));
+}
+
+function seedBookings(clientUserId: string | null): Booking[] {
+  return [
+    {
+      id: "bk-seed-1",
+      type: "discovery",
+      scheduled_at: daysFromNow(2, 10, 0),
+      duration_minutes: 30,
+      name: "Reyna Calderon",
+      email: "rcalderon@mariposa.ph",
+      organization: "Mariposa Group",
+      notes: "Looking to scale leadership academy to a third cohort.",
+      status: "confirmed",
+      user_id: null,
+      meeting_link: "https://meet.google.com/abc-defg-hij",
+      meeting_provider: "meet",
+      created_at: daysFromNow(-3, 14, 22),
+    },
+    {
+      id: "bk-seed-2",
+      type: "coaching",
+      scheduled_at: daysFromNow(4, 14, 0),
+      duration_minutes: 60,
+      name: "Marcia Reyes",
+      email: "client@mcps.test",
+      organization: "Aboitiz Group",
+      status: "confirmed",
+      user_id: clientUserId,
+      meeting_link: "https://zoom.us/j/8392384234",
+      meeting_provider: "zoom",
+      created_at: daysFromNow(-1, 9, 5),
+    },
+    {
+      id: "bk-seed-3",
+      type: "consult",
+      scheduled_at: daysFromNow(6, 11, 30),
+      duration_minutes: 45,
+      name: "Marco Villaluz",
+      email: "marco.villaluz@tessera.io",
+      organization: "Tessera Tech",
+      notes: "Mid-engagement check-in for the culture diagnostic.",
+      status: "pending",
+      user_id: null,
+      created_at: daysFromNow(0, 8, 4),
+    },
+    {
+      id: "bk-seed-4",
+      type: "speaking",
+      scheduled_at: daysFromNow(11, 15, 0),
+      duration_minutes: 90,
+      name: "Joana Pacheco",
+      email: "j.pacheco@altavista.com.ph",
+      organization: "Altavista Capital",
+      notes: "Keynote at the Q3 town hall.",
+      status: "pending",
+      user_id: null,
+      created_at: daysFromNow(0, 9, 12),
+    },
+    {
+      id: "bk-seed-5",
+      type: "coaching",
+      scheduled_at: daysFromNow(-7, 14, 0),
+      duration_minutes: 60,
+      name: "Marcia Reyes",
+      email: "client@mcps.test",
+      organization: "Aboitiz Group",
+      status: "completed",
+      user_id: clientUserId,
+      created_at: daysFromNow(-21, 14, 0),
+    },
+    {
+      id: "bk-seed-6",
+      type: "discovery",
+      scheduled_at: daysFromNow(-14, 10, 0),
+      duration_minutes: 30,
+      name: "Lorenzo Cruz",
+      email: "lorenzo.cruz@aboitiz.com",
+      organization: "Aboitiz",
+      status: "completed",
+      user_id: null,
+      created_at: daysFromNow(-30, 9, 0),
+    },
+  ];
+}
+
+function seedContactRequests(): ContactRequest[] {
+  return [
+    {
+      id: "cr-seed-1",
+      reason: "consult",
+      name: "Karen Bautista",
+      email: "k.bautista@northwave.ph",
+      message:
+        "Hi! We're a 60-person logistics firm and looking for someone to help us shape a leadership academy. Do you take engagements at our scale?",
+      created_at: daysFromNow(0, 8, 14),
+    },
+    {
+      id: "cr-seed-2",
+      reason: "training",
+      name: "Vania Cruz",
+      email: "vania.cruz@sunlifefoundation.com",
+      message:
+        "We'd like to scope a feedback fluency workshop for ~30 senior managers. Can we get a proposal in the next two weeks?",
+      created_at: daysFromNow(-1, 16, 32),
+    },
+    {
+      id: "cr-seed-3",
+      reason: "speaking",
+      name: "Hannah Tanjuatco",
+      email: "h.tanjuatco@apc.ph",
+      message:
+        "Inviting Coach Tina to keynote our annual people-leaders summit on November 12. Can we share the brief?",
+      created_at: daysFromNow(-2, 11, 47),
+    },
+    {
+      id: "cr-seed-4",
+      reason: "media",
+      name: "Iansantos",
+      email: "iansantos@nu-fairview.edu.ph",
+      message:
+        "Hello! I'm writing for our school paper on local consultancies and would love to feature MCPS. Could we get 20 minutes for an interview?",
+      created_at: daysFromNow(-4, 10, 0),
+    },
+    {
+      id: "cr-seed-5",
+      reason: "other",
+      name: "Abby Lim",
+      email: "abby.lim@globe-impact.com",
+      message:
+        "Curious about your coaching circles — is there a public cohort starting later this year?",
+      created_at: daysFromNow(-6, 14, 22),
+    },
+  ];
+}
+
+function seedNotifications(clientUserId: string | null): Notification[] {
+  return [
+    {
+      id: "nt-seed-1",
+      user_id: null,
+      kind: "general",
+      title: "New inquiry from Karen Bautista",
+      body: "Logistics firm asking about an engagement. Filed under Inquiries.",
+      href: "/admin/contacts",
+      created_at: daysFromNow(0, 8, 14),
+    },
+    {
+      id: "nt-seed-2",
+      user_id: null,
+      kind: "booking_confirmed",
+      title: "Booking confirmed — Reyna Calderon (Mariposa)",
+      body: "Discovery call locked in for Wednesday.",
+      href: "/admin/bookings",
+      created_at: daysFromNow(-1, 9, 5),
+    },
+    {
+      id: "nt-seed-3",
+      user_id: null,
+      kind: "event_registered",
+      title: "12 new event registrations",
+      body: "Rest as Strategy panel — capacity 78% filled.",
+      href: "/admin/events",
+      created_at: daysFromNow(-2, 13, 0),
+    },
+    {
+      id: "nt-seed-4",
+      user_id: clientUserId,
+      kind: "session_link_ready",
+      title: "Your session link is ready",
+      body: "Coaching call with Coach Tina in 2 days.",
+      href: "/dashboard",
+      created_at: daysFromNow(-1, 9, 5),
+    },
+    {
+      id: "nt-seed-5",
+      user_id: null,
+      kind: "general",
+      title: "Newsletter draft saved",
+      body: "Field Notes #18 — ready for review.",
+      href: "/admin/newsletter/new",
+      created_at: daysFromNow(-3, 17, 22),
+    },
+  ];
 }
 
 /** Read tolerates older shapes from before users / event_registrations existed. */

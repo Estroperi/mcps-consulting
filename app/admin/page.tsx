@@ -10,6 +10,7 @@ import {
 import { events as catalog, upcomingEvents } from "@/data/events";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
+import { projectLeads } from "@/data/projectLeads";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
   IconCalendar,
@@ -20,11 +21,13 @@ import {
   IconArrowRight,
   IconSparkle,
   IconStar,
+  IconBriefcase,
+  IconTarget,
 } from "@/components/icons/Icon";
 import { formatEventDate } from "@/data/events";
 import { cn, formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin · Overview" };
+export const metadata: Metadata = { title: "Admin · Your performance" };
 
 export default async function AdminOverviewPage() {
   const [allBookings, subs, contacts, notifs] = await Promise.all([
@@ -34,16 +37,11 @@ export default async function AdminOverviewPage() {
     Notifications.listAll(8),
   ]);
 
-  // Aggregate registration counts across the catalog.
   const eventStats = await Promise.all(
     catalog.map(async (e) => ({
       event: e,
       live: await EventRegistrations.countForEvent(e.slug),
     })),
-  );
-  const totalRegistrations = eventStats.reduce(
-    (acc, s) => acc + s.event.registered + s.live,
-    0,
   );
 
   const upcomingBookings = allBookings
@@ -56,65 +54,142 @@ export default async function AdminOverviewPage() {
     .slice(0, 5);
 
   const pendingCount = allBookings.filter((b) => b.status === "pending").length;
+  const completedCount = allBookings.filter((b) => b.status === "completed").length;
   const upcoming = upcomingEvents();
+  const activeLeads = projectLeads.filter((l) => l.status === "active").length;
+
+  // Performance metrics — derived from current data
+  const totalCourseRatings = courses.reduce((acc, c) => acc + c.ratingsCount, 0);
+  const avgCourseRating =
+    courses.reduce((acc, c) => acc + c.rating * c.ratingsCount, 0) /
+    Math.max(totalCourseRatings, 1);
+  const openInquiries = contacts.length;
+
+  // Top-rated courses for the analytics widget
+  const topCourses = [...courses].sort((a, b) => b.rating - a.rating).slice(0, 3);
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            good to see you,
-          </p>
-          <h1 className="mt-1 font-display text-display-md text-ink-900">
-            Operations <span className="accent-ital gradient-text">overview</span>.
-          </h1>
-          <p className="mt-2 text-sm text-ink-400">
-            Made for Courageous and Purposeful Solutions — the operations
-            console behind the scenes.
-          </p>
+      <Reveal>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
+              welcome back, Coach
+            </p>
+            <h1 className="mt-1 font-display text-display-md text-ink-900">
+              Your <span className="accent-ital gradient-text">performance</span>.
+            </h1>
+            <p className="mt-2 text-sm text-ink-400">
+              A real-time read on your engagements, content, and customer
+              feedback — all in one place.
+            </p>
+          </div>
+          <Link href="/admin/project-leads/new" className="btn-primary">
+            <IconSparkle className="h-4 w-4" /> New project lead
+            <IconArrowRight />
+          </Link>
         </div>
-        <Link href="/admin/events/new" className="btn-primary">
-          <IconSparkle className="h-4 w-4" /> New event
-          <IconArrowRight />
-        </Link>
-      </div>
+      </Reveal>
 
+      {/* Performance row — admin-centric metrics */}
       <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          Icon={IconCalendar}
-          label="Upcoming bookings"
-          value={upcomingBookings.length.toString()}
-          sub={`${pendingCount} pending action`}
+          Icon={IconBriefcase}
+          label="Active engagements"
+          value={activeLeads.toString()}
+          sub={`${projectLeads.length} total leads`}
           accent="maroon"
+          href="/admin/project-leads"
+        />
+        <StatCard
+          Icon={IconCalendar}
+          label="Sessions this cycle"
+          value={(completedCount + upcomingBookings.length).toString()}
+          sub={`${pendingCount} awaiting your reply`}
+          accent="gold"
           href="/admin/bookings"
         />
         <StatCard
-          Icon={IconUsers}
-          label="Event registrations"
-          value={totalRegistrations.toLocaleString()}
-          sub={`across ${upcoming.length} upcoming`}
-          accent="gold"
-          href="/admin/events"
-        />
-        <StatCard
-          Icon={IconMail}
-          label="Newsletter subscribers"
-          value={subs.length.toLocaleString()}
-          sub="Total list"
+          Icon={IconStar}
+          label="Avg course rating"
+          value={`${avgCourseRating.toFixed(2)} / 5`}
+          sub={`${totalCourseRatings} learner ratings`}
           accent="ink"
-          href="/admin/subscribers"
+          href="/admin/courses"
         />
         <StatCard
           Icon={IconChat}
-          label="Open inquiries"
-          value={contacts.length.toLocaleString()}
+          label="Inquiries to action"
+          value={openInquiries.toString()}
           sub="From the contact form"
           accent="maroon"
           href="/admin/contacts"
         />
       </RevealStagger>
 
-      {/* Upcoming bookings + events side by side */}
+      {/* Analytics & feedback module */}
+      <Reveal>
+        <article className="card mt-10 p-6 md:p-8">
+          <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                <IconTarget className="h-3.5 w-3.5" /> Analytics & feedback
+              </p>
+              <h2 className="mt-1 font-display text-2xl text-ink-900">
+                What learners are saying.
+              </h2>
+            </div>
+            <Link
+              href="/admin/courses"
+              className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
+            >
+              Open catalog
+              <IconArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </header>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {topCourses.map((c) => (
+              <div key={c.id} className="rounded-2xl bg-bone-100 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+                    {c.tier}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs text-cocoa-900">
+                    <IconStar className="h-3.5 w-3.5 text-gold-500" />
+                    {c.rating}
+                  </span>
+                </div>
+                <p className="mt-2 line-clamp-2 font-display text-base text-ink-900">
+                  {c.title}
+                </p>
+                <p className="mt-1 text-xs text-ink-400">
+                  {c.ratingsCount} ratings · {c.enrolled} enrolled
+                </p>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white">
+                  <div
+                    style={{ width: `${(c.rating / 5) * 100}%` }}
+                    className="h-full bg-gradient-to-r from-gold-500 to-maroon-700"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 grid gap-4 rounded-2xl border border-dashed border-maroon-700/25 bg-bone-50/60 p-5 sm:grid-cols-3">
+            <Tiny label="Newsletter posts" value={posts.length.toString()} />
+            <Tiny label="Newsletter subscribers" value={subs.length.toLocaleString()} />
+            <Tiny
+              label="Event seats filled"
+              value={eventStats
+                .reduce((acc, s) => acc + s.event.registered + s.live, 0)
+                .toLocaleString()}
+            />
+          </div>
+        </article>
+      </Reveal>
+
+      {/* Operations row — what to do next */}
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <Reveal>
           <Panel
@@ -206,7 +281,6 @@ export default async function AdminOverviewPage() {
         </Reveal>
       </div>
 
-      {/* Catalog snapshot + recent notifications */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Reveal>
           <Panel title="Catalog snapshot">
@@ -230,6 +304,7 @@ export default async function AdminOverviewPage() {
         <Reveal>
           <Panel
             title="Recent notifications"
+            href="/admin/notifications"
             empty="No notifications yet."
             isEmpty={notifs.length === 0}
           >
@@ -319,6 +394,17 @@ function MiniStat({
       <p className="mt-3 font-display text-2xl text-ink-900">{value}</p>
       <p className="text-xs text-ink-400">{label}</p>
       {sub ? <p className="mt-1 text-[0.65rem] text-ink-400">{sub}</p> : null}
+    </div>
+  );
+}
+
+function Tiny({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+        {label}
+      </p>
+      <p className="mt-1 font-display text-xl text-ink-900">{value}</p>
     </div>
   );
 }
