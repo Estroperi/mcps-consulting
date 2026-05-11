@@ -30,12 +30,15 @@
   body {
     @apply text-ink-900 font-sans antialiased;
     /* Layered rich beige base — multiple radial gradients give depth so
-       large flat sections never read as boring. */
+       large flat sections never read as boring. Extra side stops make
+       wide viewports feel intentionally lit, not empty. */
     background-color: #f3e3bf;
     background-image:
-      radial-gradient(1400px circle at 0% -10%, rgba(198, 147, 55, 0.18), transparent 45%),
-      radial-gradient(1100px circle at 100% 0%, rgba(168, 39, 66, 0.10), transparent 50%),
-      radial-gradient(900px circle at 50% 105%, rgba(226, 181, 106, 0.18), transparent 55%);
+      radial-gradient(1600px circle at 0% -10%, rgba(198, 147, 55, 0.22), transparent 48%),
+      radial-gradient(1200px circle at 100% 0%, rgba(168, 39, 66, 0.12), transparent 52%),
+      radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.20), transparent 55%),
+      radial-gradient(600px circle at -5% 60%, rgba(124, 29, 46, 0.06), transparent 50%),
+      radial-gradient(600px circle at 105% 60%, rgba(198, 147, 55, 0.10), transparent 50%);
     background-attachment: fixed;
     /* Plus Jakarta — turn on alt-a, contextual alternates, ligatures */
     font-feature-settings: "calt", "liga", "ss01", "ss02";
@@ -87,7 +90,7 @@
 
 @layer components {
   .container-x {
-    @apply mx-auto w-full max-w-[88rem] px-6 lg:px-12;
+    @apply mx-auto w-full max-w-[88rem] px-6 lg:px-12 2xl:max-w-[96rem] 2xl:px-16;
   }
 
   /* Buttons — bigger, gradient + shimmer */
@@ -237,6 +240,47 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 80' preserveAspectRatio='none'%3E%3Cpath d='M0,40 C160,80 320,0 480,40 C640,80 800,0 960,40 C1120,80 1280,0 1440,40' fill='none' stroke='%23c69337' stroke-width='2' stroke-linecap='round' opacity='0.5'/%3E%3C/svg%3E");
     background-size: 100% 100%;
     background-repeat: no-repeat;
+  }
+
+  /* A bigger, taller section divider that reads as a band of ambient warmth
+     between sections (used on the home page to add rhythm). */
+  .divider-band {
+    position: relative;
+    height: 96px;
+    overflow: hidden;
+  }
+  .divider-band::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(800px 80px at 50% 50%, rgba(198, 147, 55, 0.25), transparent 70%);
+  }
+  .divider-band::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(72%, 64rem);
+    height: 1px;
+    background-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(124, 29, 46, 0.12) 20%,
+      rgba(198, 147, 55, 0.55) 50%,
+      rgba(124, 29, 46, 0.12) 80%,
+      transparent 100%
+    );
+  }
+
+  /* Tiny diamond glyph used in dividers, gutters, and trust strip */
+  .glyph-diamond {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    transform: rotate(45deg);
+    background: rgb(198 147 55 / 0.75);
   }
 }
 

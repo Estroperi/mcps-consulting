@@ -14,6 +14,7 @@ import {
 } from "@/components/icons/Icon";
 import { Aurora } from "@/components/ui/Aurora";
 import { Ornament } from "@/components/ui/Ornament";
+import { EdgeGutter } from "@/components/ui/EdgeGutter";
 import { CoachPortrait } from "./CoachPortrait";
 
 /**
@@ -43,12 +44,21 @@ export function Hero() {
       className="relative isolate min-h-[96vh] overflow-hidden grain-overlay"
     >
       <Aurora variant="honey" />
-      <Ornament className="-right-24 top-32 opacity-70" size={420} />
+      <Ornament className="-right-24 top-32 opacity-70 2xl:opacity-90" size={420} />
+      <Ornament className="-left-28 bottom-24 hidden opacity-40 xl:block" size={360} />
 
       {/* Soft top vignette so the floating header has separation. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-sand-50/80 to-transparent"
+      />
+
+      {/* Edge taglines — fill the wide-viewport gutters with intent. */}
+      <EdgeGutter side="left" top="28%" label="EST · MANILA · PHILIPPINES" />
+      <EdgeGutter
+        side="right"
+        top="22%"
+        label="MADE FOR COURAGEOUS & PURPOSEFUL SOLUTIONS"
       />
 
       <div className="container-x relative pt-12 md:pt-20">
@@ -111,11 +121,17 @@ export function Hero() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.4, duration: 0.8 }}
-              className="mt-14 grid grid-cols-3 gap-6 text-sm text-ink-400 sm:max-w-xl sm:gap-10"
+              className="mt-14 rounded-3xl border border-cocoa-700/10 bg-bone-50/60 p-5 shadow-soft backdrop-blur sm:max-w-xl"
             >
-              <Stat value="ICF PCC" label="Credentialed coach" />
-              <Stat value="30+" label="Enterprise clients" />
-              <Stat value="4.9 / 5" label="Avg client rating" />
+              <p className="mb-3 inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-maroon-800/90">
+                <span className="glyph-diamond" />
+                Trust signals
+              </p>
+              <div className="grid grid-cols-3 gap-6 text-sm text-ink-400 sm:gap-10">
+                <Stat value="ICF PCC" label="Credentialed coach" />
+                <Stat value="30+" label="Enterprise clients" />
+                <Stat value="4.9 / 5" label="Avg client rating" />
+              </div>
             </motion.div>
           </motion.div>
 

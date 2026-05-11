@@ -8,19 +8,27 @@ import { trustedLogos } from "@/data/portfolio";
  */
 export function TrustedBy() {
   return (
-    <section className="relative isolate border-y border-ink-900/5 bg-blush-50/50 py-14 backdrop-blur">
+    <section className="relative isolate border-y border-ink-900/5 bg-blush-50/50 py-16 backdrop-blur md:py-20">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-transparent via-gold-400/8 to-transparent"
+      />
       <div className="container-x">
         <Reveal>
-          <p className="text-center text-xs font-medium uppercase tracking-[0.32em] text-ink-400">
-            Trusted by teams across the Philippines & beyond
-          </p>
+          <div className="flex items-center justify-center gap-4 text-ink-400">
+            <span className="glyph-diamond" />
+            <p className="text-center text-xs font-medium uppercase tracking-[0.32em]">
+              Trusted by teams across the Philippines &amp; beyond
+            </p>
+            <span className="glyph-diamond" />
+          </div>
         </Reveal>
-        <div className="mt-10">
+        <div className="mt-10 mask-fade-r">
           <Marquee>
             {trustedLogos.map((name) => (
               <span
                 key={name}
-                className="font-display text-3xl font-light tracking-tight text-ink-700/70 transition-colors hover:text-maroon-800"
+                className="font-display text-3xl font-light tracking-tight text-ink-700/70 transition-colors hover:text-maroon-800 md:text-4xl"
               >
                 {name}
               </span>

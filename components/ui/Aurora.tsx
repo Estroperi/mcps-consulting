@@ -59,17 +59,17 @@ export function Aurora({ variant = "light", className }: AuroraProps) {
     >
       <motion.span
         animate={drift(0, 100)}
-        className="absolute -left-32 top-0 h-[38rem] w-[38rem] rounded-full blur-3xl"
+        className="absolute -left-40 -top-20 h-[48rem] w-[48rem] rounded-full blur-3xl 2xl:h-[60rem] 2xl:w-[60rem]"
         style={{ background: palette.a }}
       />
       <motion.span
         animate={drift(2, 120)}
-        className="absolute right-0 top-24 h-[34rem] w-[34rem] rounded-full blur-3xl"
+        className="absolute -right-32 top-10 h-[44rem] w-[44rem] rounded-full blur-3xl 2xl:h-[56rem] 2xl:w-[56rem]"
         style={{ background: palette.b }}
       />
       <motion.span
         animate={drift(4, 80)}
-        className="absolute left-1/3 bottom-0 h-[30rem] w-[30rem] rounded-full blur-3xl"
+        className="absolute left-1/4 bottom-[-8rem] h-[38rem] w-[38rem] rounded-full blur-3xl 2xl:h-[52rem] 2xl:w-[52rem]"
         style={{ background: palette.c }}
       />
     </div>

@@ -1,5 +1,6 @@
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { Aurora } from "@/components/ui/Aurora";
+import { EdgeGutter } from "@/components/ui/EdgeGutter";
 import {
   IconCompass,
   IconHeart,
@@ -38,9 +39,21 @@ export function Approach() {
       <Aurora variant="deep" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-grain opacity-40" />
 
+      <EdgeGutter
+        side="left"
+        top="18%"
+        tone="muted"
+        label="THE FOUR CONVICTIONS · INTEGRITY · PARTNERSHIP · AGILITY · PROGRESS"
+        className="text-gold-400/50"
+      />
+
       <div className="container-x">
         <Reveal className="max-w-3xl">
-          <h2 className="text-display-md text-balance">
+          <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-gold-400">
+            <span className="glyph-diamond" />
+            How we work
+          </span>
+          <h2 className="mt-5 text-display-md text-balance">
             Our <span className="accent-ital text-gold-400">Core Values</span>.
           </h2>
           <p className="mt-4 text-base text-sand-50/80">
