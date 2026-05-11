@@ -6,6 +6,7 @@ import { getCurriculum } from "@/data/curricula";
 import { CourseCard } from "@/components/learning/CourseCard";
 import { EnrollButton } from "@/components/learning/EnrollButton";
 import { CourseFeedbackGate } from "@/components/learning/CourseFeedbackGate";
+import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
   IconStar,
@@ -265,10 +266,8 @@ export default function CourseDetailPage({ params }: RouteProps) {
       {/* ─── Instructor ────────────────────────────────────────────── */}
       <section className="container-x py-16 md:py-20">
         <Reveal>
-          <div className="flex flex-col items-start gap-6 rounded-3xl bg-ink-900 p-10 text-cream-50 md:flex-row md:items-center md:p-14">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-brand font-display text-xl">
-              CT
-            </div>
+          <div className="flex flex-col items-center gap-6 rounded-3xl bg-ink-900 p-10 text-center text-cream-50 md:flex-row md:items-center md:p-14 md:text-left">
+            <CoachAvatar size="lg" ring="gold" className="shrink-0" />
             <div className="flex-1">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-400">
                 Your instructor

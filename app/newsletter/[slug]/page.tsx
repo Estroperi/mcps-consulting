@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { posts, getPost } from "@/data/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { NewsletterCTA } from "@/components/home/NewsletterCTA";
+import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import {
   IconChevronLeft,
   IconClock,
@@ -105,11 +106,9 @@ export default function PostPage({ params }: RouteProps) {
             ))}
           </ul>
 
-          <div className="mt-14 flex items-center justify-between rounded-3xl border border-ink-900/8 bg-cream-100/40 p-6">
-            <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-full bg-gradient-brand font-display text-base text-cream-50">
-                CT
-              </div>
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-ink-900/8 bg-cream-100/40 p-6">
+            <div className="flex items-center gap-4">
+              <CoachAvatar size="sm" />
               <div>
                 <p className="font-script text-3xl text-maroon-800 leading-none -rotate-1">
                   {post.author}

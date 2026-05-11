@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/layout/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
+import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import {
   IconArrowRight,
   IconHeart,
@@ -138,25 +139,13 @@ export default function AboutPage() {
       <section className="container-x py-16 md:py-24">
         <div className="grid items-center gap-14 lg:grid-cols-12">
           <Reveal direction="left" className="lg:col-span-5">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-gradient-to-br from-maroon-900 via-maroon-800 to-maroon-700 ring-1 ring-cocoa-700/10 shadow-warm-glow">
-              <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />
-              <svg
+            <div className="relative overflow-hidden rounded-3xl ring-1 ring-cocoa-700/10 shadow-warm-glow">
+              <CoachAvatar size="card" />
+              {/* Caption gradient for legibility */}
+              <div
                 aria-hidden
-                viewBox="0 0 200 200"
-                className="absolute inset-0 h-full w-full"
-              >
-                <defs>
-                  <linearGradient id="founderGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#fbf3e6" stopOpacity="0.22" />
-                    <stop offset="1" stopColor="#fbf3e6" stopOpacity="0.04" />
-                  </linearGradient>
-                </defs>
-                <circle cx="100" cy="80" r="34" fill="url(#founderGrad)" />
-                <path
-                  d="M40 200v-22c0-22 18-40 40-40h40c22 0 40 18 40 40v22z"
-                  fill="url(#founderGrad)"
-                />
-              </svg>
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-cocoa-900/95 via-cocoa-900/55 to-transparent"
+              />
               <div className="absolute inset-x-6 bottom-6 text-cream-50">
                 <p className="text-xs uppercase tracking-[0.3em] text-cream-100/80">
                   Founder · ICF PCC · HSD Practitioner
