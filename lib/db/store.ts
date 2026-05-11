@@ -86,6 +86,48 @@ export type EventRegistration = {
   created_at: string;
 };
 
+export type ProjectLeadStatus = "active" | "draft" | "archived";
+
+export type ProjectLeadDocKind = "pdf" | "doc" | "slide" | "sheet" | "video" | "image" | "other";
+
+export type ProjectLeadDoc = {
+  id: string;
+  name: string;
+  size: string;        // human-readable, e.g. "2.4 MB"
+  byte_size: number;
+  kind: ProjectLeadDocKind;
+  mime_type: string;
+  /** base64-encoded payload — fine for the demo. Production lifts this to Supabase Storage. */
+  data?: string;
+  /** True when the doc has real bytes attached and is downloadable. */
+  has_bytes?: boolean;
+  uploadedAt: string;
+  uploadedBy: string;
+};
+
+export type ProjectLead = {
+  id: string;
+  title: string;
+  customerName: string;
+  customerEmail: string;
+  organization: string;
+  owner: string;
+  status: ProjectLeadStatus;
+  startedAt: string;
+  summary: string;
+  docs: ProjectLeadDoc[];
+};
+
+export type NewsletterDraft = {
+  id: string;
+  title: string;
+  excerpt: string;
+  body: string;
+  category: string;
+  status: "draft" | "published";
+  created_at: string;
+};
+
 export type Notification = {
   id: string;
   user_id?: string | null;
@@ -157,6 +199,8 @@ type FileShape = {
   enrollments: Enrollment[];
   event_registrations: EventRegistration[];
   notifications: Notification[];
+  project_leads: ProjectLead[];
+  newsletter_drafts: NewsletterDraft[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -226,6 +270,8 @@ function emptyStore(): FileShape {
     enrollments: clientId ? seedEnrollments(clientId) : [],
     event_registrations: clientEmail ? seedEventRegistrations(client!) : [],
     notifications: seedNotifications(clientId),
+    project_leads: seedProjectLeads(),
+    newsletter_drafts: [],
   };
 }
 
@@ -449,6 +495,75 @@ function seedEventRegistrations(client: DemoUser): EventRegistration[] {
   ];
 }
 
+function seedProjectLeads(): ProjectLead[] {
+  return [
+    {
+      id: "lead-mariposa-leadership",
+      title: "Mariposa Group · Leadership academy rollout",
+      customerName: "Reyna Calderon",
+      customerEmail: "rcalderon@mariposa.ph",
+      organization: "Mariposa Group",
+      owner: "Coach Tina Sioson",
+      status: "active",
+      startedAt: "2026-04-12T09:00:00+08:00",
+      summary:
+        "Six-month leadership academy for 24 frontline managers. Cohort one underway, second cohort scoping in progress.",
+      docs: [
+        { id: "doc-1", name: "Cohort 1 — Kickoff brief.pdf", size: "1.8 MB", byte_size: 1_881_088, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-04-14T10:14:00+08:00", uploadedBy: "Coach Tina" },
+        { id: "doc-2", name: "Module 1 deck — Coaching foundations.pptx", size: "12.4 MB", byte_size: 13_002_752, kind: "slide", mime_type: "application/vnd.openxmlformats-officedocument.presentationml.presentation", uploadedAt: "2026-04-21T15:02:00+08:00", uploadedBy: "Coach Tina" },
+        { id: "doc-3", name: "Pulse survey — wave 1 results.xlsx", size: "640 KB", byte_size: 655_360, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-02T08:30:00+08:00", uploadedBy: "Coach Tina" },
+      ],
+    },
+    {
+      id: "lead-tessera-culture",
+      title: "Tessera Tech · Culture diagnostic",
+      customerName: "Marco Villaluz",
+      customerEmail: "marco.villaluz@tessera.io",
+      organization: "Tessera Tech",
+      owner: "Coach Tina Sioson",
+      status: "active",
+      startedAt: "2026-04-28T09:00:00+08:00",
+      summary:
+        "Eight-week culture diagnostic across product + engineering. Listening sessions wrapping; report due end of June.",
+      docs: [
+        { id: "doc-4", name: "Listening sessions — synthesis.docx", size: "320 KB", byte_size: 327_680, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-05-06T11:48:00+08:00", uploadedBy: "Coach Tina" },
+        { id: "doc-5", name: "Anonymized quote bank.xlsx", size: "210 KB", byte_size: 215_040, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-08T16:21:00+08:00", uploadedBy: "Coach Tina" },
+      ],
+    },
+    {
+      id: "lead-aboitiz-coaching-circle",
+      title: "Aboitiz · Senior leaders coaching circle",
+      customerName: "Marcia Reyes",
+      customerEmail: "client@mcps.test",
+      organization: "Aboitiz Group",
+      owner: "Coach Tina Sioson",
+      status: "active",
+      startedAt: "2026-04-01T09:00:00+08:00",
+      summary:
+        "12-week coaching circle for 8 senior leaders. Bi-weekly group calls plus one private 1:1 each.",
+      docs: [
+        { id: "doc-7", name: "Welcome packet — Cohort 1.pdf", size: "1.1 MB", byte_size: 1_153_434, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-04-02T09:30:00+08:00", uploadedBy: "Coach Tina" },
+        { id: "doc-8", name: "Reflection prompts — Weeks 1-4.docx", size: "180 KB", byte_size: 184_320, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-04-09T10:14:00+08:00", uploadedBy: "Coach Tina" },
+      ],
+    },
+    {
+      id: "lead-altavista-feedback",
+      title: "Altavista Capital · Feedback fluency workshops",
+      customerName: "Joana Pacheco",
+      customerEmail: "j.pacheco@altavista.com.ph",
+      organization: "Altavista Capital",
+      owner: "Coach Tina Sioson",
+      status: "draft",
+      startedAt: "2026-05-04T09:00:00+08:00",
+      summary:
+        "Three half-day workshops for senior managers. Proposal sent; awaiting countersigned SOW.",
+      docs: [
+        { id: "doc-6", name: "Proposal — Feedback fluency Q3.pdf", size: "920 KB", byte_size: 942_080, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-05-04T17:08:00+08:00", uploadedBy: "Coach Tina" },
+      ],
+    },
+  ];
+}
+
 function seedNotifications(clientUserId: string | null): Notification[] {
   return [
     {
@@ -524,6 +639,8 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     enrollments: s.enrollments ?? [],
     event_registrations: s.event_registrations ?? [],
     notifications: s.notifications ?? [],
+    project_leads: s.project_leads && s.project_leads.length > 0 ? s.project_leads : seedProjectLeads(),
+    newsletter_drafts: s.newsletter_drafts ?? [],
   };
 }
 
@@ -971,6 +1088,155 @@ export const Notifications = {
     }
     const file = await readFileStore();
     return file.notifications.slice(0, limit);
+  },
+};
+
+/* ─── API: Project Leads ─────────────────────────────────────────────── */
+
+function inferDocKind(mime: string, filename: string): ProjectLeadDocKind {
+  const m = mime.toLowerCase();
+  const ext = filename.toLowerCase().split(".").pop() ?? "";
+  if (m.startsWith("video/")) return "video";
+  if (m.startsWith("image/")) return "image";
+  if (m === "application/pdf" || ext === "pdf") return "pdf";
+  if (ext === "ppt" || ext === "pptx" || m.includes("presentation")) return "slide";
+  if (ext === "xls" || ext === "xlsx" || ext === "csv" || m.includes("spreadsheet")) return "sheet";
+  if (ext === "doc" || ext === "docx" || ext === "txt" || ext === "md" || m.includes("word") || m.startsWith("text/")) return "doc";
+  return "other";
+}
+
+function humanSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+export const ProjectLeads = {
+  async list(): Promise<ProjectLead[]> {
+    const file = await readFileStore();
+    return [...file.project_leads]
+      .sort(
+        (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+      )
+      .map((l) => ({ ...l, docs: l.docs.map(stripDocBytes) }));
+  },
+
+  async byId(id: string): Promise<ProjectLead | null> {
+    const file = await readFileStore();
+    const lead = file.project_leads.find((l) => l.id === id);
+    if (!lead) return null;
+    return { ...lead, docs: lead.docs.map(stripDocBytes) };
+  },
+
+  async listForCustomer(email: string): Promise<ProjectLead[]> {
+    const e = email.trim().toLowerCase();
+    const file = await readFileStore();
+    return file.project_leads
+      .filter((l) => l.customerEmail.toLowerCase() === e)
+      .map((l) => ({ ...l, docs: l.docs.map(stripDocBytes) }));
+  },
+
+  async create(input: {
+    title: string;
+    customerName: string;
+    customerEmail: string;
+    organization: string;
+    owner?: string;
+    summary: string;
+  }): Promise<{ ok: true; lead: ProjectLead }> {
+    const file = await readFileStore();
+    const lead: ProjectLead = {
+      id: `lead-${uuid()}`,
+      title: input.title.trim(),
+      customerName: input.customerName.trim(),
+      customerEmail: input.customerEmail.trim().toLowerCase(),
+      organization: input.organization.trim(),
+      owner: input.owner?.trim() || "Coach Tina Sioson",
+      status: "active",
+      startedAt: new Date().toISOString(),
+      summary: input.summary.trim(),
+      docs: [],
+    };
+    file.project_leads.unshift(lead);
+    await writeFileStore(file);
+    return { ok: true, lead };
+  },
+
+  async addDoc(
+    leadId: string,
+    input: {
+      name: string;
+      mime_type: string;
+      byte_size: number;
+      base64: string;
+      uploadedBy?: string;
+    },
+  ): Promise<{ ok: true; doc: ProjectLeadDoc } | { ok: false; reason: "not_found" }> {
+    const file = await readFileStore();
+    const lead = file.project_leads.find((l) => l.id === leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+
+    const doc: ProjectLeadDoc = {
+      id: `doc-${uuid()}`,
+      name: input.name,
+      byte_size: input.byte_size,
+      size: humanSize(input.byte_size),
+      kind: inferDocKind(input.mime_type, input.name),
+      mime_type: input.mime_type || "application/octet-stream",
+      data: input.base64,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy: input.uploadedBy ?? "Coach Tina",
+    };
+    lead.docs.unshift(doc);
+    await writeFileStore(file);
+    return { ok: true, doc: stripDocBytes(doc) };
+  },
+
+  async getDoc(
+    leadId: string,
+    docId: string,
+  ): Promise<ProjectLeadDoc | null> {
+    const file = await readFileStore();
+    const lead = file.project_leads.find((l) => l.id === leadId);
+    return lead?.docs.find((d) => d.id === docId) ?? null;
+  },
+};
+
+/** Strips the heavy base64 payload before returning to UI lists; preserves a hasBytes flag. */
+function stripDocBytes(d: ProjectLeadDoc): ProjectLeadDoc {
+  return { ...d, data: undefined, has_bytes: Boolean(d.data) };
+}
+
+/* ─── API: Newsletter drafts ─────────────────────────────────────────── */
+
+export const NewsletterDrafts = {
+  async list(): Promise<NewsletterDraft[]> {
+    const file = await readFileStore();
+    return [...file.newsletter_drafts].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+  },
+
+  async create(input: {
+    title: string;
+    excerpt: string;
+    body: string;
+    category: string;
+  }): Promise<{ ok: true; draft: NewsletterDraft }> {
+    const file = await readFileStore();
+    const draft: NewsletterDraft = {
+      id: `draft-${uuid()}`,
+      title: input.title.trim(),
+      excerpt: input.excerpt.trim(),
+      body: input.body,
+      category: input.category,
+      status: "draft",
+      created_at: new Date().toISOString(),
+    };
+    file.newsletter_drafts.unshift(draft);
+    await writeFileStore(file);
+    return { ok: true, draft };
   },
 };
 

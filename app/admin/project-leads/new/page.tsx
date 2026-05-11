@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import {
@@ -12,17 +13,43 @@ import {
 } from "@/components/icons/Icon";
 
 export default function NewProjectLeadPage() {
+  const router = useRouter();
   const [title, setTitle] = React.useState("");
   const [customerName, setCustomerName] = React.useState("");
   const [customerEmail, setCustomerEmail] = React.useState("");
   const [organization, setOrganization] = React.useState("");
   const [summary, setSummary] = React.useState("");
-  const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
+  const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
+  const [error, setError] = React.useState<string | null>(null);
+  const [createdId, setCreatedId] = React.useState<string | null>(null);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState("saving");
-    setTimeout(() => setState("ok"), 600);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/project-leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, customerName, customerEmail, organization, summary }),
+      });
+      const j = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        lead?: { id: string };
+        error?: string;
+      };
+      if (!res.ok || !j.ok || !j.lead) {
+        setState("err");
+        setError(j.error ?? "Could not create lead. Please check the fields.");
+        return;
+      }
+      setCreatedId(j.lead.id);
+      setState("ok");
+      router.refresh();
+    } catch {
+      setState("err");
+      setError("Network error.");
+    }
   }
 
   return (
@@ -66,10 +93,20 @@ export default function NewProjectLeadPage() {
                   {customerName || "Your customer"} has been invited. They&rsquo;ll
                   see this lead the next time they sign in.
                 </p>
-                <Link href="/admin/project-leads" className="btn-primary mt-6 inline-flex">
-                  Back to all leads
-                  <IconArrowRight />
-                </Link>
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                  <Link href="/admin/project-leads" className="btn-ghost">
+                    Back to all leads
+                  </Link>
+                  {createdId ? (
+                    <Link
+                      href={`/admin/project-leads/${createdId}`}
+                      className="btn-primary"
+                    >
+                      Open this lead
+                      <IconArrowRight />
+                    </Link>
+                  ) : null}
+                </div>
               </motion.div>
             ) : (
               <motion.form
@@ -88,6 +125,9 @@ export default function NewProjectLeadPage() {
                 <Field label="Organization" value={organization} onChange={setOrganization} required />
                 <Field label="Summary" value={summary} onChange={setSummary} multiline rows={4} required placeholder="What's the engagement, scope, and timeline?" />
 
+                {error ? (
+                  <p className="text-xs text-maroon-800">{error}</p>
+                ) : null}
                 <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                     <IconBriefcase className="h-4 w-4" />

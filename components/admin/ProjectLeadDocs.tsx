@@ -1,0 +1,220 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import type { ProjectLeadDoc } from "@/lib/db/store";
+import {
+  IconPlus,
+  IconCheck,
+  IconClose,
+  IconArrowUpRight,
+  IconArrowRight,
+} from "@/components/icons/Icon";
+import { cn } from "@/lib/utils";
+
+const kindStyles: Record<string, string> = {
+  pdf: "bg-maroon-50 text-maroon-800",
+  doc: "bg-bone-100 text-cocoa-700",
+  slide: "bg-gold-500/15 text-cocoa-900",
+  sheet: "bg-bone-100 text-cocoa-700",
+  video: "bg-cocoa-700 text-cream-50",
+  image: "bg-sand-100 text-cocoa-700",
+  other: "bg-bone-100 text-ink-400",
+};
+
+interface Props {
+  leadId: string;
+  customerFirstName: string;
+  docs: ProjectLeadDoc[];
+}
+
+export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Props) {
+  const router = useRouter();
+  const [docs, setDocs] = React.useState<ProjectLeadDoc[]>(initial);
+  const [open, setOpen] = React.useState(false);
+  const [file, setFile] = React.useState<File | null>(null);
+  const [state, setState] = React.useState<"idle" | "uploading" | "ok" | "err">("idle");
+  const [error, setError] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  function pickFile(f: File | null) {
+    setFile(f);
+    setError(null);
+  }
+
+  async function upload(e: React.FormEvent) {
+    e.preventDefault();
+    if (!file) return;
+    setState("uploading");
+    setError(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const res = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
+        method: "POST",
+        body: form,
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; doc?: ProjectLeadDoc; error?: string };
+      if (!res.ok || !j.ok || !j.doc) {
+        setState("err");
+        setError(
+          j.error === "too_large"
+            ? "File too large (25 MB max)."
+            : j.error === "no_file"
+            ? "Please choose a file."
+            : "Upload failed. Try again.",
+        );
+        return;
+      }
+      setDocs((prev) => [j.doc!, ...prev]);
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setState("ok");
+      setOpen(false);
+      setTimeout(() => setState("idle"), 1800);
+      router.refresh();
+    } catch {
+      setState("err");
+      setError("Network error.");
+    }
+  }
+
+  return (
+    <article className="card p-6 md:p-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl text-ink-900">Shared documents</h2>
+          <p className="mt-1 text-xs text-ink-400">
+            {customerFirstName} sees these inside their dashboard.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen((s) => !s)}
+          className="btn-primary"
+        >
+          <IconPlus className="h-4 w-4" />
+          {open ? "Cancel upload" : "Upload a document"}
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.form
+            onSubmit={upload}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mb-5 overflow-hidden rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5"
+          >
+            <label className="block">
+              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Choose a file
+              </span>
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                className="mt-2 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
+              />
+            </label>
+            <p className="mt-2 text-[0.7rem] text-ink-400">
+              Max 25 MB. PDF, DOCX, PPTX, XLSX, images, and video all supported.
+            </p>
+
+            {error ? (
+              <p className="mt-3 text-xs text-maroon-800">{error}</p>
+            ) : null}
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setFile(null);
+                  setError(null);
+                }}
+                className="btn-ghost"
+              >
+                <IconClose className="h-4 w-4" /> Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!file || state === "uploading"}
+                className="btn-primary"
+              >
+                {state === "uploading" ? "Uploading…" : `Share with ${customerFirstName}`}
+                <IconArrowRight />
+              </button>
+            </div>
+          </motion.form>
+        ) : null}
+      </AnimatePresence>
+
+      {state === "ok" ? (
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-4 inline-flex items-center gap-2 rounded-full bg-maroon-800 px-3 py-1.5 text-xs text-cream-50"
+        >
+          <IconCheck className="h-3.5 w-3.5" /> Shared. The customer can see it now.
+        </motion.div>
+      ) : null}
+
+      {docs.length === 0 ? (
+        <p className="py-10 text-center text-sm text-ink-400">
+          No documents shared yet. Upload your first to make it visible to {customerFirstName}.
+        </p>
+      ) : (
+        <ul className="divide-y divide-cocoa-700/5">
+          {docs.map((d) => (
+            <li
+              key={d.id}
+              className="flex flex-wrap items-center justify-between gap-3 py-4"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={cn(
+                    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                    kindStyles[d.kind] ?? kindStyles.other,
+                  )}
+                >
+                  {d.kind}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink-900">
+                    {d.name}
+                  </p>
+                  <p className="text-xs text-ink-400">
+                    {d.size} · uploaded by {d.uploadedBy} ·{" "}
+                    {new Date(d.uploadedAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-[0.6rem] uppercase tracking-[0.22em] text-maroon-800">
+                  Visible to customer
+                </span>
+                {d.has_bytes ? (
+                  <a
+                    href={`/api/admin/project-leads/${leadId}/docs/${d.id}`}
+                    className="btn-ghost text-xs"
+                    download={d.name}
+                  >
+                    Download
+                    <IconArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                    Sample
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
+  );
+}

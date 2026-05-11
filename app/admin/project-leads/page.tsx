@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { projectLeads } from "@/data/projectLeads";
+import { ProjectLeads } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   IconBriefcase,
@@ -11,6 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin · Project Leads" };
+export const dynamic = "force-dynamic";
 
 const statusStyles: Record<string, string> = {
   active: "bg-maroon-50 text-maroon-800",
@@ -18,7 +19,8 @@ const statusStyles: Record<string, string> = {
   archived: "bg-bone-100 text-ink-400",
 };
 
-export default function AdminProjectLeadsPage() {
+export default async function AdminProjectLeadsPage() {
+  const projectLeads = await ProjectLeads.list();
   const active = projectLeads.filter((l) => l.status === "active").length;
   const draft = projectLeads.filter((l) => l.status === "draft").length;
   const totalDocs = projectLeads.reduce((acc, l) => acc + l.docs.length, 0);

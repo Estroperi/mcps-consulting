@@ -6,11 +6,11 @@ import {
   ContactRequests,
   EventRegistrations,
   Notifications,
+  ProjectLeads,
 } from "@/lib/db/store";
 import { events as catalog, upcomingEvents } from "@/data/events";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
-import { projectLeads } from "@/data/projectLeads";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
   IconCalendar,
@@ -30,11 +30,12 @@ import { cn, formatDate } from "@/lib/utils";
 export const metadata: Metadata = { title: "Admin · Your performance" };
 
 export default async function AdminOverviewPage() {
-  const [allBookings, subs, contacts, notifs] = await Promise.all([
+  const [allBookings, subs, contacts, notifs, projectLeads] = await Promise.all([
     Bookings.listAll(),
     Subscribers.list(),
     ContactRequests.list(),
     Notifications.listAll(8),
+    ProjectLeads.list(),
   ]);
 
   const eventStats = await Promise.all(

@@ -39,36 +39,22 @@ function Base({
   );
 }
 
-/* ─── Brand mark (mirrors the official MCPS logo: maroon circle + wordmark) ── */
+/* ─── Brand mark (mirrors the official MCPS logo: solid maroon disc + wordmark) ── */
 export function IconLogomark({ className, ...p }: IconProps) {
   return (
     <svg viewBox="0 0 40 40" className={cn("shrink-0", className)} {...p}>
-      <defs>
-        <radialGradient id="mcps-circle" cx="0.32" cy="0.32" r="0.95">
-          <stop offset="0" stopColor="#a82742" />
-          <stop offset="0.6" stopColor="#8b1e3f" />
-          <stop offset="1" stopColor="#5a1322" />
-        </radialGradient>
-      </defs>
-      <circle cx="20" cy="20" r="19" fill="url(#mcps-circle)" />
-      <circle
-        cx="20"
-        cy="20"
-        r="19"
-        fill="none"
-        stroke="#fdf6e3"
-        strokeOpacity="0.10"
-        strokeWidth="0.5"
-      />
+      {/* Solid maroon disc — matches the official MCPS Consulting mark */}
+      <circle cx="20" cy="20" r="19.5" fill="#8c2a2a" />
       <text
         x="20"
         y="22"
         textAnchor="middle"
         fill="#fdf6e3"
-        fontFamily="Fraunces, Georgia, serif"
-        fontSize="13"
+        fontFamily="Fraunces, Georgia, 'Times New Roman', serif"
+        fontSize="14"
         fontStyle="italic"
         fontWeight="500"
+        letterSpacing="-0.2"
       >
         mcps
       </text>
@@ -79,8 +65,8 @@ export function IconLogomark({ className, ...p }: IconProps) {
         fill="#fdf6e3"
         fontFamily="Inter, system-ui, sans-serif"
         fontSize="3"
-        fontWeight="600"
-        letterSpacing="1.4"
+        fontWeight="700"
+        letterSpacing="1.6"
       >
         CONSULTING
       </text>

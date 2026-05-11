@@ -145,7 +145,7 @@ function KineticLine({
   accent?: string;
 }) {
   return (
-    <span className="block sm:whitespace-nowrap">
+    <span className="block">
       {words.map((w, i) => (
         <motion.span
           key={`${w}-${i}`}

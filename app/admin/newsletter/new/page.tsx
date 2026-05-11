@@ -26,13 +26,33 @@ export default function NewNewsletterPage() {
   const [excerpt, setExcerpt] = React.useState("");
   const [body, setBody] = React.useState("");
   const [category, setCategory] = React.useState<(typeof categories)[number]>("Field Notes");
-  const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
+  const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
+  const [error, setError] = React.useState<string | null>(null);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState("saving");
-    // Composer is a draft surface — wired to Supabase in the next migration.
-    setTimeout(() => setState("ok"), 600);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, excerpt, body, category }),
+      });
+      const j = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !j.ok) {
+        setState("err");
+        setError(j.error ?? "Could not save the draft.");
+        return;
+      }
+      setState("ok");
+    } catch {
+      setState("err");
+      setError("Network error.");
+    }
   }
 
   return (
@@ -149,6 +169,9 @@ export default function NewNewsletterPage() {
                   placeholder="Write your post. One paragraph per double newline."
                 />
 
+                {error ? (
+                  <p className="text-xs text-maroon-800">{error}</p>
+                ) : null}
                 <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                     <IconMail className="h-4 w-4" />

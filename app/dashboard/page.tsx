@@ -10,7 +10,7 @@ import {
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { events as eventCatalog, formatEventDate } from "@/data/events";
-import { findProjectLeadsForCustomer } from "@/data/projectLeads";
+import { ProjectLeads } from "@/lib/db/store";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
@@ -91,7 +91,9 @@ export default async function DashboardPage() {
 
   const firstName = (user.name ?? user.email).split(" ")[0]?.split("@")[0];
   const isStaff = user.role === "admin" || user.role === "employee";
-  const customerLeads = isStaff ? [] : findProjectLeadsForCustomer(user.email);
+  const customerLeads = isStaff
+    ? []
+    : await ProjectLeads.listForCustomer(user.email);
 
   return (
     <>
@@ -284,14 +286,21 @@ export default async function DashboardPage() {
                                 </p>
                               </div>
                             </div>
-                            <button
-                              type="button"
-                              className="btn-ghost text-xs"
-                              aria-label={`Download ${d.name}`}
-                            >
-                              Download
-                              <IconArrowUpRight className="h-3.5 w-3.5" />
-                            </button>
+                            {d.has_bytes ? (
+                              <a
+                                href={`/api/admin/project-leads/${lead.id}/docs/${d.id}`}
+                                download={d.name}
+                                className="btn-ghost text-xs"
+                                aria-label={`Download ${d.name}`}
+                              >
+                                Download
+                                <IconArrowUpRight className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                                Sample
+                              </span>
+                            )}
                           </li>
                         ))}
                       </ul>

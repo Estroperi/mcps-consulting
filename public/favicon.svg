@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-  <defs>
-    <radialGradient id="g" cx="0.32" cy="0.32" r="0.95">
-      <stop offset="0" stop-color="#a82742"/>
-      <stop offset="0.6" stop-color="#8b1e3f"/>
-      <stop offset="1" stop-color="#5a1322"/>
-    </radialGradient>
-  </defs>
-  <circle cx="20" cy="20" r="19" fill="url(#g)"/>
-  <text x="20" y="22" text-anchor="middle" fill="#fdf6e3" font-family="Georgia, serif" font-size="13" font-style="italic" font-weight="500">mcps</text>
-  <text x="20" y="29" text-anchor="middle" fill="#fdf6e3" font-family="system-ui, sans-serif" font-size="3" font-weight="600" letter-spacing="1.4">CONSULTING</text>
+  <circle cx="20" cy="20" r="19.5" fill="#8c2a2a"/>
+  <text x="20" y="22" text-anchor="middle" fill="#fdf6e3" font-family="Georgia, 'Times New Roman', serif" font-size="14" font-style="italic" font-weight="500" letter-spacing="-0.2">mcps</text>
+  <text x="20" y="29" text-anchor="middle" fill="#fdf6e3" font-family="system-ui, sans-serif" font-size="3" font-weight="700" letter-spacing="1.6">CONSULTING</text>
 </svg>
