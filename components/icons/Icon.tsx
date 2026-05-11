@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
@@ -39,38 +40,17 @@ function Base({
   );
 }
 
-/* ─── Brand mark (mirrors the official MCPS logo: solid maroon disc + wordmark) ── */
-export function IconLogomark({ className, ...p }: IconProps) {
+/* ─── Brand mark — official MCPS logo PNG, sized like an icon ─────────── */
+export function IconLogomark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 40 40" className={cn("shrink-0", className)} {...p}>
-      {/* Solid maroon disc — matches the official MCPS Consulting mark */}
-      <circle cx="20" cy="20" r="19.5" fill="#8c2a2a" />
-      <text
-        x="20"
-        y="22"
-        textAnchor="middle"
-        fill="#fdf6e3"
-        fontFamily="Fraunces, Georgia, 'Times New Roman', serif"
-        fontSize="14"
-        fontStyle="italic"
-        fontWeight="500"
-        letterSpacing="-0.2"
-      >
-        mcps
-      </text>
-      <text
-        x="20"
-        y="29"
-        textAnchor="middle"
-        fill="#fdf6e3"
-        fontFamily="Inter, system-ui, sans-serif"
-        fontSize="3"
-        fontWeight="700"
-        letterSpacing="1.6"
-      >
-        CONSULTING
-      </text>
-    </svg>
+    <Image
+      src="/mcps-logo.png"
+      alt="MCPS Consulting"
+      width={120}
+      height={120}
+      priority
+      className={cn("shrink-0 object-contain", className)}
+    />
   );
 }
 

@@ -42,7 +42,11 @@ export const metadata: Metadata = {
     description: site.description,
   },
   icons: {
-    icon: "/favicon.svg",
+    icon: [
+      { url: "/mcps-logo.png", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/mcps-logo.png",
   },
 };
 
