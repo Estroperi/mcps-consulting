@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { events, getEvent, formatEventDate } from "@/data/events";
 import { EventRegisterForm } from "@/components/events/EventRegisterForm";
 import { Reveal } from "@/components/ui/Reveal";
+import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import {
   IconChevronLeft,
   IconCalendar,
@@ -129,19 +130,24 @@ export default function EventPage({ params }: RouteProps) {
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
                 Hosted by
               </p>
-              <p className="mt-3 font-display text-2xl text-ink-900">
-                {event.host}
-              </p>
-              <p className="mt-2 text-base text-ink-400">
-                ICF Professional Certified Coach. Founder of MCPS Consulting.
-              </p>
-              <Link
-                href="/about"
-                className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-maroon-800"
-              >
-                <span className="underline-grow">More about Coach Tina</span>
-                <IconArrowRight className="h-4 w-4" />
-              </Link>
+              <div className="mt-4 flex flex-wrap items-center gap-5">
+                <CoachAvatar size="md" className="shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-display text-2xl text-ink-900">
+                    {event.host}
+                  </p>
+                  <p className="mt-1 text-base text-ink-400">
+                    ICF Professional Certified Coach. Founder of MCPS Consulting.
+                  </p>
+                  <Link
+                    href="/about"
+                    className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-maroon-800"
+                  >
+                    <span className="underline-grow">More about Coach Tina</span>
+                    <IconArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
             </div>
 
             <div className="mt-12 flex flex-wrap gap-2">

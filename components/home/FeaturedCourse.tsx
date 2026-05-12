@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { courses } from "@/data/courses";
 import {
@@ -96,39 +97,32 @@ export function FeaturedCourse() {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="relative aspect-[4/5] overflow-hidden rounded-2xl ring-1 ring-cream-50/15 lg:aspect-square"
             >
-              <div className="absolute inset-0 bg-gradient-to-tr from-ink-900 via-maroon-900 to-maroon-700" />
-              <div aria-hidden className="absolute inset-0 bg-grain opacity-40" />
-
-              {/* Stylized portrait silhouette */}
-              <svg
+              <Image
+                src="/coach-tina.jpg"
+                alt="Coach Tina Sioson"
+                fill
+                sizes="(min-width: 1024px) 32rem, 90vw"
+                className="object-cover object-[50%_22%]"
+              />
+              {/* Caption legibility gradient */}
+              <div
                 aria-hidden
-                viewBox="0 0 200 200"
-                className="absolute inset-0 h-full w-full"
-              >
-                <defs>
-                  <linearGradient id="portraitGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#fbf3e6" stopOpacity="0.18" />
-                    <stop offset="1" stopColor="#fbf3e6" stopOpacity="0.04" />
-                  </linearGradient>
-                </defs>
-                <circle cx="100" cy="78" r="32" fill="url(#portraitGrad)" />
-                <path
-                  d="M40 200v-22c0-22 18-40 40-40h40c22 0 40 18 40 40v22z"
-                  fill="url(#portraitGrad)"
-                />
-              </svg>
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-cocoa-900/95 via-cocoa-900/55 to-transparent"
+              />
 
-              <div className="absolute inset-x-6 bottom-6 flex items-center justify-between">
+              <div className="absolute inset-x-6 bottom-6 flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.32em] text-cream-100/70">
+                  <p className="text-xs uppercase tracking-[0.32em] text-cream-100/85">
                     Taught by
                   </p>
-                  <p className="font-display text-2xl">{course.instructor}</p>
+                  <p className="font-display text-2xl text-cream-50">
+                    {course.instructor}
+                  </p>
                 </div>
                 <button
                   type="button"
                   aria-label="Play preview"
-                  className="group relative grid h-14 w-14 place-items-center rounded-full bg-cream-50 text-maroon-900"
+                  className="group relative grid h-14 w-14 shrink-0 place-items-center rounded-full bg-cream-50 text-maroon-900"
                 >
                   <span className="absolute inset-0 -z-10 animate-pulse-ring rounded-full bg-cream-50/40" />
                   <IconPlay className="h-6 w-6" />
