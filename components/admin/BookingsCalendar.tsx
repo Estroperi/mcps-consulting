@@ -9,8 +9,45 @@ import {
   IconClose,
   IconMail,
   IconCalendar,
+  IconArrowUpRight,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+
+/**
+ * Build a Google Calendar quick-add URL.
+ *
+ * Free integration path (no Google Cloud project / OAuth required):
+ * open this URL and Google Calendar prefills a "Create event" form
+ * with title, datetime, location, description. Works for any user
+ * signed into a Google account.
+ */
+function googleCalendarUrl(b: Booking): string {
+  const start = new Date(b.scheduled_at);
+  const end = new Date(start.getTime() + b.duration_minutes * 60 * 1000);
+  const fmt = (d: Date) =>
+    d
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+  const lines = [
+    `Booking type: ${b.type}`,
+    `Client: ${b.name}`,
+    `Email: ${b.email}`,
+    b.organization ? `Organization: ${b.organization}` : "",
+    b.notes ? `\nNotes:\n${b.notes}` : "",
+    b.meeting_link ? `\nMeeting link: ${b.meeting_link}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `MCPS · ${b.type} — ${b.name}`,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details: lines,
+    location: b.meeting_link ?? "Online",
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
 
 interface Props {
   bookings: Booking[];
@@ -258,21 +295,32 @@ export function BookingsCalendar({ bookings }: Props) {
                       {b.organization ? <span>· {b.organization}</span> : null}
                     </div>
                   </div>
-                  <div className="text-right text-xs">
-                    <p className="text-ink-900">
-                      {formatTime(b.scheduled_at)} PHT
-                    </p>
-                    {b.status === "confirmed" ? (
-                      <p className="mt-0.5 text-emerald-700">
-                        Approved by associate
+                  <div className="flex flex-col items-end gap-2 text-right text-xs">
+                    <div>
+                      <p className="text-ink-900">
+                        {formatTime(b.scheduled_at)} PHT
                       </p>
-                    ) : b.status === "pending" ? (
-                      <p className="mt-0.5 text-amber-700">
-                        Awaiting approval
-                      </p>
-                    ) : (
-                      <p className="mt-0.5 text-ink-400 capitalize">{b.status}</p>
-                    )}
+                      {b.status === "confirmed" ? (
+                        <p className="mt-0.5 text-emerald-700">
+                          Approved by associate
+                        </p>
+                      ) : b.status === "pending" ? (
+                        <p className="mt-0.5 text-amber-700">
+                          Awaiting approval
+                        </p>
+                      ) : (
+                        <p className="mt-0.5 text-ink-400 capitalize">{b.status}</p>
+                      )}
+                    </div>
+                    <a
+                      href={googleCalendarUrl(b)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-cream-50 px-3 py-1.5 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
+                    >
+                      Add to Google Calendar
+                      <IconArrowUpRight className="h-3 w-3" />
+                    </a>
                   </div>
                 </li>
               ))}

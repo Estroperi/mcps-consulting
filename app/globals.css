@@ -29,20 +29,33 @@
 
   body {
     @apply text-ink-900 font-sans antialiased;
-    /* Layered rich beige base — multiple radial gradients give depth so
-       large flat sections never read as boring. Extra side stops make
-       wide viewports feel intentionally lit, not empty. */
+    /* Layered rich base — beige + ember + deep cocoa for liveliness.
+       Multiple radial gradients give depth so large flat sections never
+       read as boring; extra side stops make wide viewports feel
+       intentionally lit, not empty. */
     background-color: #f3e3bf;
     background-image:
-      radial-gradient(1600px circle at 0% -10%, rgba(198, 147, 55, 0.22), transparent 48%),
-      radial-gradient(1200px circle at 100% 0%, rgba(168, 39, 66, 0.12), transparent 52%),
+      radial-gradient(1600px circle at 0% -10%, rgba(198, 147, 55, 0.24), transparent 48%),
+      radial-gradient(1200px circle at 100% 0%, rgba(168, 39, 66, 0.14), transparent 52%),
       radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.20), transparent 55%),
-      radial-gradient(600px circle at -5% 60%, rgba(124, 29, 46, 0.06), transparent 50%),
-      radial-gradient(600px circle at 105% 60%, rgba(198, 147, 55, 0.10), transparent 50%);
+      radial-gradient(700px circle at -5% 60%, rgba(140, 42, 42, 0.08), transparent 52%),
+      radial-gradient(700px circle at 105% 60%, rgba(198, 147, 55, 0.12), transparent 52%);
     background-attachment: fixed;
-    /* Plus Jakarta — turn on alt-a, contextual alternates, ligatures */
-    font-feature-settings: "calt", "liga", "ss01", "ss02";
+    /* Plus Jakarta — refined feature settings:
+       - calt, liga: standard ligatures & contextual alternates
+       - ss01, ss02: stylistic sets (better g, a)
+       - cv11: alt single-story 'a' for slightly more formal feel
+       - tnum: tabular numerals so prices/dates align
+    */
+    font-feature-settings: "calt", "liga", "ss01", "ss02", "cv11";
     font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Tabular numbers for any price/stat — keeps columns aligned without
+     re-declaring on every component. */
+  .tnum, [data-tnum] {
+    font-feature-settings: "tnum", "calt", "liga";
   }
 
   /* Subtle paper grain over the entire page. */
@@ -64,16 +77,25 @@
   /* Headings use Fraunces with variable axes pushed:
    *   opsz = larger optical size (sculpted for big sizes)
    *   SOFT = 70 (warmer terminal shapes — less typewriter-strict)
+   *   wght = 500 (more confident — was 400, now reads formal-but-warm)
    *   This is what makes display type feel premium vs. generic.
    */
   h1, h2, h3, h4 {
     @apply font-display tracking-tight;
-    font-variation-settings: "opsz" 144, "SOFT" 70;
+    font-variation-settings: "opsz" 144, "SOFT" 60, "wght" 500;
   }
-  h1 { font-variation-settings: "opsz" 144, "SOFT" 100; }
+  h1 { font-variation-settings: "opsz" 144, "SOFT" 90, "wght" 550; }
+  h2 { font-variation-settings: "opsz" 144, "SOFT" 65, "wght" 520; }
 
-  /* Larger body text by default */
+  /* Larger body text by default with refined leading. */
   p { @apply text-base leading-relaxed; }
+
+  /* Stronger emphasis tone — bolds in body lean a bit more toward ember
+     than the default ink, gives interactive elements warmth. */
+  strong, b { @apply font-semibold text-ink-900; }
+
+  /* Refined link defaults — used in body copy, articles, comments. */
+  a { @apply transition-colors; }
 
   /* Custom beige scrollbar */
   ::-webkit-scrollbar { width: 12px; height: 12px; }
@@ -93,22 +115,24 @@
     @apply mx-auto w-full max-w-[88rem] px-6 lg:px-12 2xl:max-w-[96rem] 2xl:px-16;
   }
 
-  /* Buttons — bigger, gradient + shimmer */
+  /* Buttons — bigger, gradient + shimmer, sharper focus.
+     Primary now ends in ember (the actual logo color) for cohesion. */
   .btn-primary {
     position: relative;
     overflow: hidden;
     @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
            text-base font-medium text-sand-50 shadow-soft transition-all
            hover:-translate-y-0.5 hover:shadow-glow
-           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700
+           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/35 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50
            disabled:opacity-50 disabled:cursor-not-allowed;
-    background-image: linear-gradient(135deg, #7c1d2e 0%, #8b1e3f 50%, #a82742 100%);
+    background-image: linear-gradient(135deg, #5a1322 0%, #7c1d2e 35%, #a73b22 100%);
+    letter-spacing: 0.005em;
   }
   .btn-primary::after {
     content: "";
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(110deg, transparent 30%, rgba(255,250,240,0.4) 50%, transparent 70%);
+    background-image: linear-gradient(110deg, transparent 30%, rgba(255,250,240,0.42) 50%, transparent 70%);
     background-size: 200% 100%;
     background-position: -200% 0;
     transition: background-position 0.6s ease;
@@ -119,7 +143,8 @@
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-full border border-cocoa-700/20 bg-bone-50/70 px-7 py-3.5
            text-base font-medium text-ink-900 backdrop-blur transition-all
-           hover:border-maroon-800 hover:bg-bone-50 hover:text-maroon-800 hover:-translate-y-0.5;
+           hover:border-maroon-800 hover:bg-bone-50 hover:text-maroon-800 hover:-translate-y-0.5
+           focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/25 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50;
   }
 
   .btn-gold {
@@ -321,6 +346,26 @@
       radial-gradient(700px circle at 10% 10%, rgba(226, 181, 106, 0.22), transparent 50%),
       radial-gradient(700px circle at 90% 90%, rgba(168, 39, 66, 0.35), transparent 50%),
       linear-gradient(180deg, #1a1108 0%, #2b1f10 50%, #1a1108 100%);
+  }
+
+  /* Cinematic midnight surface — black-to-gold gradient with ember
+     glow. Best paired with cream-50 text + gold accents. */
+  .surface-night {
+    background:
+      radial-gradient(800px circle at 15% 15%, rgba(184, 71, 42, 0.25), transparent 55%),
+      radial-gradient(700px circle at 85% 85%, rgba(122, 90, 24, 0.32), transparent 55%),
+      radial-gradient(500px circle at 50% 50%, rgba(198, 147, 55, 0.10), transparent 60%),
+      linear-gradient(180deg, #0c0907 0%, #1f1a14 50%, #0c0907 100%);
+  }
+
+  /* Mid-tone ember ribbon — used to break up sequences of warm beige
+     sections without dropping all the way to dark. Reads as a glowing
+     band of terracotta sunlight. */
+  .surface-ember {
+    background:
+      radial-gradient(900px circle at 0% 50%, rgba(184, 71, 42, 0.32), transparent 55%),
+      radial-gradient(900px circle at 100% 50%, rgba(122, 90, 24, 0.32), transparent 55%),
+      linear-gradient(180deg, #6c1f1f 0%, #8c2a2a 50%, #6c1f1f 100%);
   }
 
   /* Aurora — rotating multi-stop radial layer */

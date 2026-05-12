@@ -71,6 +71,23 @@ const config: Config = {
           400: "#e2b56a",
           500: "#c69337",
           600: "#9c7322",
+          700: "#7a5a18",
+        },
+
+        // Ember — the actual logo terracotta, deeper than maroon-700
+        ember: {
+          400: "#b8472a",
+          500: "#a73b22",
+          600: "#8c2a2a",
+          700: "#6c1f1f",
+        },
+
+        // Night — cinematic dark cocoa-blue for variety surfaces
+        // (avoids the page reading as monochromatic warm beige)
+        night: {
+          700: "#1f1a14",
+          800: "#15110c",
+          900: "#0c0907",
         },
 
         ink: {
@@ -111,6 +128,10 @@ const config: Config = {
           "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
         "gradient-brand":
           "linear-gradient(135deg, #7c1d2e 0%, #a82742 45%, #c69337 100%)",
+        "gradient-ember":
+          "linear-gradient(135deg, #6c1f1f 0%, #8c2a2a 45%, #b8472a 100%)",
+        "gradient-night-gold":
+          "linear-gradient(135deg, #0c0907 0%, #15110c 45%, #7a5a18 100%)",
         "gradient-warm":
           "radial-gradient(ellipse at 0% 0%, rgba(198,147,55,0.30) 0%, transparent 55%), radial-gradient(ellipse at 100% 0%, rgba(168,39,66,0.22) 0%, transparent 55%), radial-gradient(ellipse at 50% 100%, rgba(226,181,106,0.30) 0%, transparent 60%)",
         "shimmer":
