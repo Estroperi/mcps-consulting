@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { footerNav, site } from "@/lib/site";
 import {
-  IconLogomark,
   IconFacebook,
   IconInstagram,
   IconTiktok,
@@ -32,16 +31,13 @@ export function Footer() {
       <div className="container-x py-20">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <IconLogomark className="h-10 w-10" />
-              <div className="leading-none">
-                <p className="font-display text-2xl font-semibold tracking-tight">
-                  MCPS Consulting
-                </p>
-                <p className="mt-1 text-xs uppercase tracking-[0.22em] text-cream-100/70">
-                  HR · OD · Coaching
-                </p>
-              </div>
+            <Link href="/" className="inline-block">
+              <p className="font-display text-3xl font-semibold tracking-tight">
+                MCPS Consulting
+              </p>
+              <p className="mt-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/70">
+                HR · OD · Coaching
+              </p>
             </Link>
 
             <p className="mt-6 max-w-md text-cream-100/80">

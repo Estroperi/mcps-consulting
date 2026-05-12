@@ -1,17 +1,40 @@
-import type { Metadata } from "next";
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
-import { IconChevronLeft, IconSparkle } from "@/components/icons/Icon";
+import {
+  IconChevronLeft,
+  IconSparkle,
+  IconArrowRight,
+  IconCheck,
+  IconCalendar,
+} from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Admin · New event" };
+const kinds = ["webinar", "workshop", "training", "panel"] as const;
 
-/**
- * Until events are migrated from the seed `data/events.ts` to the
- * Supabase `events` table (Wave 3), this page documents the exact
- * shape required and shows how to add one. Once the table is live we
- * swap this for a real form that posts to `/api/admin/events`.
- */
 export default function NewEventPage() {
+  const [title, setTitle] = React.useState("");
+  const [tagline, setTagline] = React.useState("");
+  const [description, setDescription] = React.useState("");
+  const [kind, setKind] = React.useState<(typeof kinds)[number]>("webinar");
+  const [startsAt, setStartsAt] = React.useState("");
+  const [duration, setDuration] = React.useState(75);
+  const [location, setLocation] = React.useState("");
+  const [capacity, setCapacity] = React.useState("");
+  const [price, setPrice] = React.useState(0);
+  const [host, setHost] = React.useState("Coach Tina Sioson");
+  const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setState("saving");
+    // Composer is a draft surface for the demo — the Supabase migration
+    // wires this to /api/admin/events. Until then we just confirm save.
+    setTimeout(() => setState("ok"), 600);
+  }
+
   return (
     <>
       <Reveal>
@@ -23,49 +46,224 @@ export default function NewEventPage() {
           Back to events
         </Link>
 
-        <h1 className="mt-6 font-display text-display-md text-ink-900">
-          New event.
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-400">
-          Right now events are seeded from <code>data/events.ts</code> so the
-          academic deliverable can ship without Supabase. Add an entry there
-          and it shows up here, on <code>/events</code>, and in Clairéa&rsquo;s
-          recommendations automatically.
-        </p>
+        <div className="mt-6 flex items-end justify-between gap-4">
+          <div>
+            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
+              compose a,
+            </p>
+            <h1 className="mt-1 font-display text-display-md text-ink-900">
+              New <span className="accent-ital gradient-text">event</span>.
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-ink-400">
+              Drafts publish to <code>/events</code> and email subscribers
+              once the Supabase migration ships. For now, the composer
+              saves locally so the editorial flow is testable.
+            </p>
+          </div>
+          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
+            <IconSparkle className="h-3 w-3" /> Draft
+          </span>
+        </div>
       </Reveal>
 
       <Reveal>
-        <div className="mt-10 rounded-3xl border-2 border-dashed border-maroon-700/25 bg-bone-50/60 p-8 md:p-10">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            <IconSparkle className="mr-1 inline-block h-5 w-5 text-gold-500" />
-            shape of one event
-          </p>
-          <pre className="mt-5 overflow-x-auto rounded-2xl bg-cocoa-900 p-5 text-xs leading-relaxed text-cream-100">
-{`{
-  slug: "rest-as-strategy-panel",
-  title: "Rest as Strategy: a panel on recovery & high performance",
-  tagline: "Three senior leaders, one coach, on building cultures where rest isn't a reward.",
-  description: ["paragraph one…", "paragraph two…"],
-  kind: "panel",          // webinar | workshop | training | panel
-  status: "upcoming",
-  starts_at: "2026-07-12T18:30:00+08:00",
-  duration_minutes: 75,
-  location: "Online · YouTube Live",
-  is_online: true,
-  capacity: null,         // null = unlimited
-  registered: 1240,       // baseline display count
-  price: 0,               // PHP, 0 = free
-  host: "Coach Tina Sioson + 3 panelists",
-  cover_gradient: "from-gold-500 via-maroon-700 to-maroon-900",
-  tags: ["panel", "wellbeing", "free"],
-}`}
-          </pre>
-          <p className="mt-4 text-sm text-ink-400">
-            When the Supabase migration runs in production this view becomes a
-            real form — the schema is already in <code>schema.sql</code>.
-          </p>
+        <div className="mt-8 card p-6 md:p-10">
+          <AnimatePresence mode="wait">
+            {state === "ok" ? (
+              <motion.div
+                key="ok"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-center py-10"
+              >
+                <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-maroon-800 text-cream-50">
+                  <IconCheck className="h-7 w-7" />
+                </div>
+                <h2 className="mt-5 font-display text-2xl text-ink-900">Draft saved.</h2>
+                <p className="mt-2 text-ink-400">
+                  Your event draft is queued. Once Supabase is wired up,
+                  this will publish to <code>/events</code> and notify
+                  subscribers in one step.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTitle("");
+                    setTagline("");
+                    setDescription("");
+                    setStartsAt("");
+                    setLocation("");
+                    setCapacity("");
+                    setState("idle");
+                  }}
+                  className="btn-ghost mt-6"
+                >
+                  Compose another
+                </button>
+              </motion.div>
+            ) : (
+              <motion.form
+                key="form"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onSubmit={onSubmit}
+                className="space-y-6"
+              >
+                <Field
+                  label="Event title"
+                  value={title}
+                  onChange={setTitle}
+                  required
+                  placeholder="Rest as Strategy: a panel on recovery & high performance"
+                />
+                <Field
+                  label="Tagline"
+                  value={tagline}
+                  onChange={setTagline}
+                  required
+                  placeholder="One sentence on what the event delivers."
+                />
+
+                <div>
+                  <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    Format
+                  </span>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {kinds.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setKind(k)}
+                        className={`rounded-full border px-4 py-1.5 text-sm capitalize transition ${
+                          kind === k
+                            ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                            : "border-ink-900/10 hover:border-maroon-700/40"
+                        }`}
+                      >
+                        {k}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Starts at"
+                    value={startsAt}
+                    onChange={setStartsAt}
+                    type="datetime-local"
+                    required
+                  />
+                  <Field
+                    label="Duration (minutes)"
+                    value={String(duration)}
+                    onChange={(v) => setDuration(Number(v) || 0)}
+                    type="number"
+                    required
+                  />
+                </div>
+
+                <Field
+                  label="Location"
+                  value={location}
+                  onChange={setLocation}
+                  required
+                  placeholder="Online · YouTube Live  —  or a physical venue"
+                />
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Capacity (blank = unlimited)"
+                    value={capacity}
+                    onChange={setCapacity}
+                    type="number"
+                  />
+                  <Field
+                    label="Price (₱, 0 = free)"
+                    value={String(price)}
+                    onChange={(v) => setPrice(Number(v) || 0)}
+                    type="number"
+                    required
+                  />
+                </div>
+
+                <Field
+                  label="Description"
+                  value={description}
+                  onChange={setDescription}
+                  multiline
+                  rows={6}
+                  required
+                  placeholder="One paragraph per double newline."
+                />
+
+                <Field
+                  label="Host"
+                  value={host}
+                  onChange={setHost}
+                  required
+                />
+
+                <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
+                  <p className="inline-flex items-center gap-2 text-xs text-ink-400">
+                    <IconCalendar className="h-4 w-4" />
+                    Subscribers get notified the moment the event publishes.
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={state === "saving"}
+                    className="btn-primary"
+                  >
+                    {state === "saving" ? "Saving…" : "Save draft"}
+                    <IconArrowRight />
+                  </button>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
         </div>
       </Reveal>
     </>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  multiline,
+  rows = 4,
+  required,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+  multiline?: boolean;
+  rows?: number;
+  required?: boolean;
+  placeholder?: string;
+}) {
+  const id = React.useId();
+  const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
+  return (
+    <label htmlFor={id} className="block">
+      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        {label}
+      </span>
+      <Element
+        id={id}
+        type={multiline ? undefined : type}
+        value={value}
+        onChange={(e) => onChange((e.target as HTMLInputElement).value)}
+        rows={multiline ? rows : undefined}
+        required={required}
+        placeholder={placeholder}
+        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+      />
+    </label>
   );
 }

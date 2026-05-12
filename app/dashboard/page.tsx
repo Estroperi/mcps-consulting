@@ -31,6 +31,8 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard");
+  // Staff have their own admin console — /dashboard is for customers only.
+  if (user.role === "admin" || user.role === "employee") redirect("/admin");
 
   // Pull everything in parallel
   const [allBookings, enrollments, notifs] = await Promise.all([
@@ -90,15 +92,12 @@ export default async function DashboardPage() {
   }>;
 
   const firstName = (user.name ?? user.email).split(" ")[0]?.split("@")[0];
-  const isStaff = user.role === "admin" || user.role === "employee";
-  const customerLeads = isStaff
-    ? []
-    : await ProjectLeads.listForCustomer(user.email);
+  const customerLeads = await ProjectLeads.listForCustomer(user.email);
 
   return (
     <>
       <PageHero
-        eyebrow={isStaff ? "Your dashboard" : "Performance tracking"}
+        eyebrow="Performance tracking"
         title={
           <>
             <span className="font-script text-5xl text-maroon-700 block mb-2 -rotate-2">
@@ -107,20 +106,11 @@ export default async function DashboardPage() {
             <span className="accent-ital gradient-text">{firstName}</span>.
           </>
         }
-        description={
-          isStaff
-            ? "Your bookings, enrolled courses, registered events, and recent notifications — all in one place."
-            : "Track your sessions, courses, project leads, and events with Coach Tina — all in one place."
-        }
+        description="Track your sessions, courses, project leads, and events with Coach Tina — all in one place."
       >
         <Link href="/schedule" className="btn-primary">
           Book another session <IconArrowRight />
         </Link>
-        {isStaff ? (
-          <Link href="/admin" className="btn-ghost">
-            Open admin console
-          </Link>
-        ) : null}
       </PageHero>
 
       <section className="container-x pb-24">

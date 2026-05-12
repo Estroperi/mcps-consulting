@@ -5,6 +5,7 @@ import { posts, getPost } from "@/data/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { NewsletterCTA } from "@/components/home/NewsletterCTA";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
+import { NewsletterComments } from "@/components/newsletter/NewsletterComments";
 import {
   IconChevronLeft,
   IconClock,
@@ -128,6 +129,9 @@ export default function PostPage({ params }: RouteProps) {
           </div>
         </div>
       </article>
+
+      {/* ─── Comments ──────────────────────────────────────────────── */}
+      <NewsletterComments postSlug={post.slug} />
 
       {/* ─── Newsletter sign-up ────────────────────────────────────── */}
       <NewsletterCTA />

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bookings } from "@/lib/db/store";
 import { BookingRow } from "@/components/admin/BookingRow";
+import { BookingsCalendar } from "@/components/admin/BookingsCalendar";
 import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata: Metadata = { title: "Admin · Bookings" };
@@ -45,7 +46,11 @@ export default async function AdminBookingsPage() {
       </Reveal>
 
       <Reveal>
-        <h2 className="font-display text-xl text-ink-900">
+        <BookingsCalendar bookings={all} />
+      </Reveal>
+
+      <Reveal>
+        <h2 className="mt-12 font-display text-xl text-ink-900">
           Upcoming · {upcoming.length}
         </h2>
         <div className="mt-4 space-y-3">

@@ -128,6 +128,15 @@ export type NewsletterDraft = {
   created_at: string;
 };
 
+export type NewsletterComment = {
+  id: string;
+  post_slug: string;
+  author_name: string;
+  author_email?: string;
+  body: string;
+  created_at: string;
+};
+
 export type Notification = {
   id: string;
   user_id?: string | null;
@@ -201,6 +210,7 @@ type FileShape = {
   notifications: Notification[];
   project_leads: ProjectLead[];
   newsletter_drafts: NewsletterDraft[];
+  newsletter_comments: NewsletterComment[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -272,6 +282,7 @@ function emptyStore(): FileShape {
     notifications: seedNotifications(clientId),
     project_leads: seedProjectLeads(),
     newsletter_drafts: [],
+    newsletter_comments: seedNewsletterComments(),
   };
 }
 
@@ -564,6 +575,43 @@ function seedProjectLeads(): ProjectLead[] {
   ];
 }
 
+function seedNewsletterComments(): NewsletterComment[] {
+  return [
+    {
+      id: "cmt-seed-1",
+      post_slug: "the-quiet-collapse-of-engagement",
+      author_name: "Mariel D.",
+      body:
+        "The bit about quiet quitting being a *symptom* — not the disease — landed hard. Forwarding this to my whole leadership team.",
+      created_at: daysFromNow(-12, 16, 22),
+    },
+    {
+      id: "cmt-seed-2",
+      post_slug: "the-quiet-collapse-of-engagement",
+      author_name: "Patrick A.",
+      body:
+        "Started doing 1:1 check-ins differently after reading this. The 'what's costing you energy?' question alone has changed the tone of every conversation.",
+      created_at: daysFromNow(-10, 9, 14),
+    },
+    {
+      id: "cmt-seed-3",
+      post_slug: "feedback-isnt-a-sandwich",
+      author_name: "Joana R.",
+      body:
+        "Saved this for the next time I have to coach a senior manager out of the feedback-sandwich habit. Concise, kind, and clearly written.",
+      created_at: daysFromNow(-7, 11, 8),
+    },
+    {
+      id: "cmt-seed-4",
+      post_slug: "rest-isnt-a-reward",
+      author_name: "Karen B.",
+      body:
+        "Sharing this with our entire HR team during our planning retreat. Thank you, Coach Tina.",
+      created_at: daysFromNow(-4, 18, 30),
+    },
+  ];
+}
+
 function seedNotifications(clientUserId: string | null): Notification[] {
   return [
     {
@@ -641,6 +689,10 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     notifications: s.notifications ?? [],
     project_leads: s.project_leads && s.project_leads.length > 0 ? s.project_leads : seedProjectLeads(),
     newsletter_drafts: s.newsletter_drafts ?? [],
+    newsletter_comments:
+      s.newsletter_comments && s.newsletter_comments.length > 0
+        ? s.newsletter_comments
+        : seedNewsletterComments(),
   };
 }
 
@@ -1237,6 +1289,40 @@ export const NewsletterDrafts = {
     file.newsletter_drafts.unshift(draft);
     await writeFileStore(file);
     return { ok: true, draft };
+  },
+};
+
+/* ─── API: Newsletter comments ──────────────────────────────────────── */
+
+export const NewsletterComments = {
+  async listForPost(post_slug: string): Promise<NewsletterComment[]> {
+    const file = await readFileStore();
+    return file.newsletter_comments
+      .filter((c) => c.post_slug === post_slug)
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+      );
+  },
+
+  async add(input: {
+    post_slug: string;
+    author_name: string;
+    author_email?: string;
+    body: string;
+  }): Promise<{ ok: true; comment: NewsletterComment }> {
+    const file = await readFileStore();
+    const comment: NewsletterComment = {
+      id: `cmt-${uuid()}`,
+      post_slug: input.post_slug,
+      author_name: input.author_name.trim(),
+      author_email: input.author_email?.trim().toLowerCase(),
+      body: input.body.trim(),
+      created_at: new Date().toISOString(),
+    };
+    file.newsletter_comments.push(comment);
+    await writeFileStore(file);
+    return { ok: true, comment };
   },
 };
 
