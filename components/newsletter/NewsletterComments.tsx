@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import type { NewsletterComment } from "@/lib/db/store";
 import {
@@ -14,18 +16,39 @@ interface Props {
   postSlug: string;
 }
 
-const STORAGE_KEY = "mcps:newsletter:author";
+type SessionUser = {
+  id: string;
+  email: string;
+  name?: string;
+};
+
+/**
+ * Privacy-aware display name for a comment author.
+ * "Marcia Reyes" → "M***** R."
+ * "JuanS"        → "J**** ."
+ */
+function maskName(raw: string): string {
+  const parts = raw.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "Anonymous";
+  const first = parts[0]!;
+  const last = parts.length > 1 ? parts[parts.length - 1]! : "";
+  const firstMasked =
+    first[0]!.toUpperCase() + "*".repeat(Math.max(first.length - 1, 1));
+  const lastInitial = last ? `${last[0]!.toUpperCase()}.` : ".";
+  return `${firstMasked} ${lastInitial}`;
+}
 
 export function NewsletterComments({ postSlug }: Props) {
+  const pathname = usePathname();
   const [comments, setComments] = React.useState<NewsletterComment[]>([]);
   const [loaded, setLoaded] = React.useState(false);
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
+  const [user, setUser] = React.useState<SessionUser | null>(null);
+  const [userLoaded, setUserLoaded] = React.useState(false);
   const [body, setBody] = React.useState("");
   const [state, setState] = React.useState<"idle" | "posting" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
 
-  // Initial load + remembered author
+  // Load comments + identity in parallel
   React.useEffect(() => {
     let cancelled = false;
     fetch(`/api/newsletter/comments?slug=${encodeURIComponent(postSlug)}`, {
@@ -39,16 +62,17 @@ export function NewsletterComments({ postSlug }: Props) {
       })
       .catch(() => !cancelled && setLoaded(true));
 
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const a = JSON.parse(raw) as { name?: string; email?: string };
-        if (a.name) setName(a.name);
-        if (a.email) setEmail(a.email);
-      }
-    } catch {
-      /* ignore */
-    }
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (cancelled) return;
+        setUser((j?.user as SessionUser | null) ?? null);
+        setUserLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setUserLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -56,6 +80,7 @@ export function NewsletterComments({ postSlug }: Props) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!user) return;
     setState("posting");
     setError(null);
     try {
@@ -64,8 +89,8 @@ export function NewsletterComments({ postSlug }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           post_slug: postSlug,
-          author_name: name,
-          author_email: email || undefined,
+          author_name: user.name ?? user.email.split("@")[0],
+          author_email: user.email,
           body,
         }),
       });
@@ -78,7 +103,7 @@ export function NewsletterComments({ postSlug }: Props) {
         setState("err");
         setError(
           j.error === "missing_fields"
-            ? "Please fill in your name and comment."
+            ? "Please write something before posting."
             : j.error === "too_long"
             ? "Comment is too long (max 2000 chars)."
             : "Could not post your comment.",
@@ -88,15 +113,6 @@ export function NewsletterComments({ postSlug }: Props) {
       setComments((prev) => [...prev, j.comment!]);
       setBody("");
       setState("ok");
-      // Remember the author for next time
-      try {
-        window.localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ name, email }),
-        );
-      } catch {
-        /* ignore */
-      }
       setTimeout(() => setState("idle"), 1800);
     } catch {
       setState("err");
@@ -104,9 +120,11 @@ export function NewsletterComments({ postSlug }: Props) {
     }
   }
 
+  const nextParam = pathname ? `?next=${encodeURIComponent(pathname)}` : "";
+
   return (
     <section className="container-x py-20">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-5xl">
         <header className="mb-8 flex items-end justify-between gap-3">
           <div>
             <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
@@ -120,19 +138,19 @@ export function NewsletterComments({ postSlug }: Props) {
         </header>
 
         {loaded ? (
-          <ul className="space-y-5">
+          <ul className="space-y-3">
             {comments.map((c) => (
               <li key={c.id}>
-                <article className="rounded-3xl border border-ink-900/8 bg-bone-50 p-6">
-                  <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <article className="flex flex-col gap-2 rounded-2xl border border-ink-900/8 bg-bone-50 px-6 py-5 md:flex-row md:items-center md:gap-6 md:px-8 md:py-6">
+                  <div className="md:w-48 md:shrink-0">
                     <p className="font-display text-lg text-ink-900">
-                      {c.author_name}
+                      {maskName(c.author_name)}
                     </p>
                     <p className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
                       {formatDate(c.created_at)}
                     </p>
-                  </header>
-                  <p className="mt-3 text-base leading-relaxed text-ink-900/85">
+                  </div>
+                  <p className="text-base leading-relaxed text-ink-900/85 md:flex-1">
                     {c.body}
                   </p>
                 </article>
@@ -148,108 +166,86 @@ export function NewsletterComments({ postSlug }: Props) {
           <p className="text-sm text-ink-400">Loading replies…</p>
         )}
 
-        <form
-          onSubmit={onSubmit}
-          className="mt-10 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 md:p-8"
-        >
-          <p className="font-display text-xl text-ink-900">Leave a reply</p>
-          <p className="mt-1 text-sm text-ink-400">
-            We moderate lightly. Be kind. Names are public; your email never is.
-          </p>
+        {/* Reply form — only signed-in users can reply. */}
+        {!userLoaded ? null : user ? (
+          <form
+            onSubmit={onSubmit}
+            className="mt-10 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 md:p-8"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-display text-xl text-ink-900">Leave a reply</p>
+              <p className="text-xs text-ink-400">
+                Posting as{" "}
+                <span className="font-medium text-ink-900">
+                  {maskName(user.name ?? user.email.split("@")[0]!)}
+                </span>
+              </p>
+            </div>
+            <p className="mt-1 text-sm text-ink-400">
+              Your name is masked for privacy. Email is never shown publicly.
+            </p>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Your name"
-              value={name}
-              onChange={setName}
-              required
-            />
-            <Field
-              label="Email (optional, not shown)"
-              value={email}
-              onChange={setEmail}
-              type="email"
-            />
-          </div>
-          <div className="mt-4">
-            <Field
-              label="Your reply"
-              value={body}
-              onChange={setBody}
-              required
-              multiline
-              rows={4}
-              placeholder="Add to the conversation…"
-            />
-          </div>
+            <div className="mt-5">
+              <label className="block">
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                  Your reply
+                </span>
+                <textarea
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={4}
+                  required
+                  placeholder="Add to the conversation…"
+                  className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+                />
+              </label>
+            </div>
 
-          {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
+            {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
 
-          <AnimatePresence>
-            {state === "ok" ? (
-              <motion.div
-                initial={{ opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="mt-3 inline-flex items-center gap-2 rounded-full bg-maroon-800 px-3 py-1.5 text-xs text-cream-50"
+            <AnimatePresence>
+              {state === "ok" ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full bg-maroon-800 px-3 py-1.5 text-xs text-cream-50"
+                >
+                  <IconCheck className="h-3.5 w-3.5" /> Posted.
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            <div className="mt-5 flex items-center justify-end">
+              <button
+                type="submit"
+                disabled={state === "posting" || body.trim().length === 0}
+                className="btn-primary"
               >
-                <IconCheck className="h-3.5 w-3.5" /> Posted.
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-
-          <div className="mt-5 flex items-center justify-end">
-            <button
-              type="submit"
-              disabled={state === "posting"}
-              className="btn-primary"
-            >
-              {state === "posting" ? "Posting…" : "Post reply"}
-              <IconArrowRight />
-            </button>
+                {state === "posting" ? "Posting…" : "Post reply"}
+                <IconArrowRight />
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-10 rounded-3xl border border-dashed border-cocoa-700/20 bg-bone-50/60 p-8 text-center md:p-10">
+            <p className="font-display text-xl text-ink-900">
+              Sign in to leave a reply.
+            </p>
+            <p className="mt-1.5 text-sm text-ink-400">
+              Only signed-in members can comment — keeps the conversation kind.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <Link href={`/login${nextParam}`} className="btn-ghost">
+                Log in
+              </Link>
+              <Link href={`/register${nextParam}`} className="btn-primary">
+                Sign up
+              </Link>
+            </div>
           </div>
-        </form>
+        )}
       </div>
     </section>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-  type = "text",
-  multiline,
-  rows = 4,
-  required,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  multiline?: boolean;
-  rows?: number;
-  required?: boolean;
-  placeholder?: string;
-}) {
-  const id = React.useId();
-  const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
-  return (
-    <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-        {label}
-      </span>
-      <Element
-        id={id}
-        type={multiline ? undefined : type}
-        value={value}
-        onChange={(e) => onChange((e.target as HTMLInputElement).value)}
-        rows={multiline ? rows : undefined}
-        required={required}
-        placeholder={placeholder}
-        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-      />
-    </label>
   );
 }

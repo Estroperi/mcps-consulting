@@ -9,7 +9,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { IconClock, IconShield, IconHeart } from "@/components/icons/Icon";
 
 const reassurance = [
-  { Icon: IconClock, text: "30 min, no obligation" },
+  { Icon: IconClock, text: "Weekdays · 8:00 AM – 6:00 PM PHT" },
   { Icon: IconShield, text: "Confidential conversation" },
   { Icon: IconHeart, text: "Real human, not a sales rep" },
 ];
@@ -70,7 +70,7 @@ export default function SchedulePage() {
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
           </>
         }
-        description="A 30-minute discovery call is the simplest place to start. Tell us a little about what you're solving for and we'll point you to the right next step."
+        description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose the type of conversation, and we'll send a confirmation to your inbox."
       />
 
       <section className="container-x pb-24">

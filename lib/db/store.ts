@@ -278,7 +278,10 @@ function emptyStore(): FileShape {
     bookings: seedBookings(clientId),
     contact_requests: seedContactRequests(),
     enrollments: clientId ? seedEnrollments(clientId) : [],
-    event_registrations: clientEmail ? seedEventRegistrations(client!) : [],
+    event_registrations: [
+      ...(clientEmail ? seedEventRegistrations(client!) : []),
+      ...seedPublicEventRegistrations(),
+    ],
     notifications: seedNotifications(clientId),
     project_leads: seedProjectLeads(),
     newsletter_drafts: [],
@@ -483,11 +486,45 @@ function seedEnrollments(clientUserId: string): Enrollment[] {
   ];
 }
 
+function seedPublicEventRegistrations(): EventRegistration[] {
+  const samples: Array<Pick<EventRegistration, "name" | "email" | "organization">> = [
+    { name: "Reyna Calderon", email: "rcalderon@mariposa.ph", organization: "Mariposa Group" },
+    { name: "Marco Villaluz", email: "marco.villaluz@tessera.io", organization: "Tessera Tech" },
+    { name: "Joana Pacheco", email: "j.pacheco@altavista.com.ph", organization: "Altavista Capital" },
+    { name: "Karen Bautista", email: "k.bautista@northwave.ph", organization: "NorthWave Logistics" },
+    { name: "Miguel Ramos", email: "miguel.ramos@kapitalpartners.com", organization: "Kapital Partners" },
+    { name: "Celine Ngo", email: "celine.ngo@onestopretail.ph", organization: "OneStop Retail" },
+    { name: "Hannah Tanjuatco", email: "h.tanjuatco@apc.ph", organization: "APC" },
+    { name: "Lorenzo Cruz", email: "lorenzo.cruz@aboitiz.com", organization: "Aboitiz" },
+    { name: "Grace De los Reyes", email: "grace.delosreyes@bpi.com", organization: "BPI" },
+    { name: "Abby Lim", email: "abby.lim@globe-impact.com", organization: "Globe Impact" },
+    { name: "Vania Cruz", email: "vania.cruz@sunlifefoundation.com", organization: "Sun Life Foundation" },
+    { name: "Ian Santos", email: "iansantos@nu-fairview.edu.ph", organization: "NU Fairview" },
+  ];
+
+  // Distribute the sample registrants across the three webinars.
+  const eventSlugs = [
+    "people-first-leadership-webinar-may",
+    "feedback-fluency-free-webinar",
+    "first-time-manager-free-webinar",
+  ];
+
+  return samples.map((s, i) => ({
+    id: `evr-public-${i}`,
+    event_slug: eventSlugs[i % eventSlugs.length]!,
+    email: s.email.toLowerCase(),
+    name: s.name,
+    organization: s.organization,
+    user_id: null,
+    created_at: daysFromNow(-12 + i, 9 + (i % 6), (i * 11) % 60),
+  }));
+}
+
 function seedEventRegistrations(client: DemoUser): EventRegistration[] {
   return [
     {
       id: "evr-seed-1",
-      event_slug: "rest-as-strategy-panel",
+      event_slug: "feedback-fluency-free-webinar",
       email: client.email,
       name: client.name,
       organization: client.organization,
@@ -496,7 +533,7 @@ function seedEventRegistrations(client: DemoUser): EventRegistration[] {
     },
     {
       id: "evr-seed-2",
-      event_slug: "feedback-fluency-workshop",
+      event_slug: "people-first-leadership-webinar-may",
       email: client.email,
       name: client.name,
       organization: client.organization,

@@ -91,7 +91,7 @@ export const courses: Course[] = [
     ratingsCount: 64,
      enrolled: 148,
     price: 1999,
-    cover: "from-gold-600 via-maroon-700 to-maroon-900",
+    cover: "from-maroon-900 via-maroon-800 to-maroon-700",
     instructor: "Coach Tina Sioson",
     highlights: [
       "The SBI feedback model, applied",

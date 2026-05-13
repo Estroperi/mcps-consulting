@@ -58,13 +58,21 @@ export function AuthMenu() {
   if (!loaded) return null;
 
   if (!user) {
+    const nextParam =
+      pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
     return (
-      <div className="hidden lg:flex">
+      <div className="hidden lg:flex items-center gap-2">
         <Link
-          href={`/login${pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : ""}`}
+          href={`/login${nextParam}`}
           className="rounded-full px-4 py-2 text-sm font-medium text-ink-900 underline-grow"
         >
-          Sign in
+          Log in
+        </Link>
+        <Link
+          href={`/register${nextParam}`}
+          className="rounded-full bg-maroon-800 px-4 py-2 text-sm font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
+        >
+          Sign up
         </Link>
       </div>
     );
@@ -125,6 +133,9 @@ export function AuthMenu() {
                 <p className="truncate text-sm text-ink-900">{user.email}</p>
               </div>
               <div className="p-1.5">
+                <MenuItem href={isStaff ? "/admin/notifications" : "/dashboard/notifications"}>
+                  Notifications
+                </MenuItem>
                 {isStaff ? (
                   <MenuItem href="/admin" highlight>
                     Admin console

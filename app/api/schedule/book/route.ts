@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Bookings } from "@/lib/db/store";
+import { Bookings, Subscribers } from "@/lib/db/store";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 const Body = z.object({
@@ -55,6 +55,15 @@ export async function POST(req: Request) {
       );
     }
     return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
+  }
+
+  // Booking a session auto-subscribes the email to MCPS site-wide
+  // updates (new posts, events, courses). Best-effort — booking still
+  // succeeds even if the subscribe side-effect fails.
+  try {
+    await Subscribers.add(parsed.data.email, "booking");
+  } catch {
+    /* ignore */
   }
 
   return NextResponse.json({ ok: true, id: result.id });

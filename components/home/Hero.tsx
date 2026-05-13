@@ -71,9 +71,13 @@ export function Hero() {
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center gap-3"
             >
-              <span className="chip">
-                <IconSparkle className="h-3 w-3" />
-                Made for Courageous & Purposeful Solutions
+              <span className="inline-flex max-w-[14rem] items-start gap-1.5 rounded-2xl bg-maroon-50 px-3.5 py-2 text-[0.65rem] font-semibold uppercase leading-[1.35] tracking-[0.18em] text-maroon-800">
+                <IconSparkle className="mt-0.5 h-3 w-3 shrink-0" />
+                <span>
+                  Made for Courageous &amp;
+                  <br />
+                  Purposeful Solutions
+                </span>
               </span>
               <span className="font-script text-2xl text-maroon-700/80 -rotate-3 hidden sm:inline-block">
                 hi, we&rsquo;re glad you&rsquo;re here
@@ -84,7 +88,7 @@ export function Hero() {
               <KineticLine words={["Better", "leaders."]} delay={0.15} accent="leaders." />
               <KineticLine words={["Better", "workplaces."]} delay={0.4} accent="workplaces." />
               <KineticLine
-                words={["A", "more", "empowered", "world."]}
+                words={["More", "empowered", "world."]}
                 delay={0.65}
                 accent="empowered"
               />

@@ -115,7 +115,7 @@ export default function AboutPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
                 Our Vision
               </p>
-              <p className="mt-4 font-display text-display-md text-balance text-ink-900">
+              <p className="mt-4 font-display text-2xl text-balance text-ink-900 md:text-3xl">
                 Better Leaders for a More <span className="accent-ital gradient-text">Empowered</span> World.
               </p>
             </article>

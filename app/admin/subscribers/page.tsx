@@ -15,14 +15,16 @@ export default async function AdminSubscribersPage() {
       <Reveal>
         <header className="mb-8">
           <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            the field-notes list,
+            site-wide audience,
           </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
-            Newsletter subscribers.
+            Subscribers.
           </h1>
-          <p className="mt-2 text-sm text-ink-400">
-            {list.length.toLocaleString()} active{" "}
-            subscriber{list.length === 1 ? "" : "s"}.
+          <p className="mt-2 max-w-2xl text-sm text-ink-400">
+            {list.length.toLocaleString()} active subscriber
+            {list.length === 1 ? "" : "s"}. They&rsquo;re notified on
+            <em> everything new</em> — newsletter posts, upcoming events,
+            new courses. Anyone who books a session is auto-subscribed.
           </p>
         </header>
       </Reveal>

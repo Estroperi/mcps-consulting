@@ -4,20 +4,14 @@ import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { services } from "@/data/services";
+import { ServiceCover } from "@/components/services/ServiceCover";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Services",
   description:
     "MCPS service lines: executive coaching, corporate training, organizational development, wellbeing programs, performance systems, and keynotes.",
 };
-
-const accentMap = {
-  maroon: "from-maroon-800 to-maroon-700 text-cream-50",
-  gold: "from-gold-500 to-maroon-700 text-cream-50",
-  ink: "from-ink-700 to-ink-900 text-cream-50",
-} as const;
 
 const process = [
   { step: "01", title: "Listen", body: "Discovery conversation, stakeholder interviews, light data review." },
@@ -56,18 +50,12 @@ export default function ServicesPage() {
                 id={s.slug}
                 className="group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"
               >
-                <div
-                  className={cn(
-                    "relative flex aspect-[16/7] items-end overflow-hidden bg-gradient-to-br p-7",
-                    accentMap[s.accent],
-                  )}
-                >
-                  <div aria-hidden className="absolute inset-0 bg-grain opacity-25" />
-                  <s.Icon className="absolute right-6 top-6 h-10 w-10 text-cream-50/80" />
-                  <h2 className="relative z-10 max-w-md font-display text-3xl">
-                    {s.title}
-                  </h2>
-                </div>
+                <ServiceCover
+                  slug={s.slug}
+                  title={s.title}
+                  image={s.image}
+                  accent={s.accent}
+                />
 
                 <div className="flex flex-1 flex-col p-7">
                   <p className="text-pretty text-ink-400">{s.summary}</p>

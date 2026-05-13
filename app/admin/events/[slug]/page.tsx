@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { events as catalog, getEvent, formatEventDate } from "@/data/events";
 import { EventRegistrations } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
+import { EvalFormBlast } from "@/components/admin/EvalFormBlast";
 import {
   IconChevronLeft,
   IconCalendar,
@@ -164,6 +165,15 @@ export default async function AdminEventDetailPage({
             </table>
           </div>
         )}
+      </Reveal>
+
+      <Reveal>
+        <EvalFormBlast
+          eventTitle={event.title}
+          registrantEmails={Array.from(
+            new Set(registrations.map((r) => r.email)),
+          )}
+        />
       </Reveal>
     </>
   );

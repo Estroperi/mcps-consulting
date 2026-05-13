@@ -9,6 +9,7 @@ import {
   IconSparkle,
   IconCalendar,
 } from "@/components/icons/Icon";
+import { AskTinaWordmark } from "@/components/ui/AskTinaWordmark";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -19,7 +20,14 @@ export const metadata: Metadata = {
 export default function EventsPage() {
   const list = upcomingEvents();
   const featured = list[0];
-  const rest = list.slice(1);
+  // Show all upcoming events in the grid (3 sample webinars in the demo).
+  const grid = list;
+  // Other Month-of-May events highlighted alongside the featured banner.
+  const featuredMonth = featured ? new Date(featured.starts_at).getMonth() : null;
+  const monthSiblings = list.filter((e, i) => {
+    if (i === 0 || featuredMonth === null) return false;
+    return new Date(e.starts_at).getMonth() === featuredMonth;
+  });
 
   return (
     <>
@@ -81,24 +89,61 @@ export default function EventsPage() {
               </article>
             </Link>
           </Reveal>
+
+          {monthSiblings.length > 0 ? (
+            <Reveal>
+              <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-cocoa-700/10 bg-bone-50 px-5 py-4">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  <IconCalendar className="h-3 w-3" />
+                  More this month
+                </span>
+                <ul className="flex flex-wrap items-center gap-3">
+                  {monthSiblings.map((e) => (
+                    <li key={e.slug}>
+                      <Link
+                        href={`/events/${e.slug}`}
+                        className="group inline-flex items-center gap-2 text-sm text-ink-900 transition hover:text-maroon-800"
+                      >
+                        <span className="font-medium underline-grow">
+                          {e.title.split(" — ")[0].split(":")[0]}
+                        </span>
+                        <span className="text-xs text-ink-400">
+                          {formatEventDate(e.starts_at)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </Reveal>
+          ) : null}
         </section>
       ) : null}
 
       {/* All upcoming */}
       <section id="calendar" className="container-x scroll-mt-32 py-12 md:py-20">
         <Reveal>
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-display text-display-md text-ink-900">
               All upcoming events
             </h2>
             <p className="text-sm text-ink-400">
-              {list.length} session{list.length === 1 ? "" : "s"} ·  ₱0–₱8,500
+              {list.length} session{list.length === 1 ? "" : "s"} · all free
             </p>
           </div>
         </Reveal>
 
+        <Reveal>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-ink-400">
+            <AskTinaWordmark />
+            <span className="text-ink-400">
+              Coach Tina&rsquo;s personal-brand sessions — live on Zoom.
+            </span>
+          </div>
+        </Reveal>
+
         <RevealStagger className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {rest.map((e) => (
+          {grid.map((e) => (
             <RevealItem key={e.slug} className="h-full">
               <EventCard event={e} />
             </RevealItem>

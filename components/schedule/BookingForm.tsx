@@ -17,6 +17,26 @@ interface BookingFormProps {
 
 type Status = "idle" | "loading" | "ok" | "conflict" | "error";
 
+type BookingType = "discovery" | "coaching" | "consult";
+
+const bookingOptions: Array<{ id: BookingType; label: string; sub: string }> = [
+  {
+    id: "discovery",
+    label: "Discovery call",
+    sub: "A first conversation to understand your context and what you're solving for.",
+  },
+  {
+    id: "coaching",
+    label: "Coaching session",
+    sub: "1:1 leadership coaching with Coach Tina (existing clients).",
+  },
+  {
+    id: "consult",
+    label: "Consulting scoping",
+    sub: "Scope a culture, change, or leadership-development engagement.",
+  },
+];
+
 export function BookingForm({
   date,
   time,
@@ -24,9 +44,7 @@ export function BookingForm({
   onConflict,
   onSuccess,
 }: BookingFormProps) {
-  // Session type fixed to "discovery" — the picker UI was removed per design.
-  // To bring it back later, re-add a select field here and pipe it through.
-  const type: "discovery" | "coaching" | "consult" | "speaking" = "discovery";
+  const [type, setType] = React.useState<BookingType>("discovery");
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
@@ -115,11 +133,54 @@ export function BookingForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
+      <div>
+        <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          Type of conversation
+        </span>
+        <div className="mt-3 grid gap-2">
+          {bookingOptions.map((opt) => (
+            <label
+              key={opt.id}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition",
+                type === opt.id
+                  ? "border-maroon-800 bg-maroon-50/60"
+                  : "border-ink-900/10 hover:border-maroon-700/40",
+              )}
+            >
+              <input
+                type="radio"
+                name="booking-type"
+                value={opt.id}
+                checked={type === opt.id}
+                onChange={() => setType(opt.id)}
+                className="mt-1 h-4 w-4 accent-maroon-800"
+              />
+              <span className="min-w-0">
+                <span className="block font-medium text-ink-900">{opt.label}</span>
+                <span className="block text-xs text-ink-400">{opt.sub}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
-        <Field label="Organization (optional)" value={org} onChange={setOrg} />
-        <Field label="What's on your mind?" multiline value={notes} onChange={setNotes} />
+        <Field
+          label="Organization (optional)"
+          value={org}
+          onChange={setOrg}
+          className="sm:col-span-2"
+        />
+        <Field
+          label="What would you like to discuss?"
+          placeholder="A short description helps us route this to the right person — current challenges, the team or program in scope, and any outcomes you're hoping for."
+          multiline
+          value={notes}
+          onChange={setNotes}
+        />
       </div>
 
       <AnimatePresence>
@@ -187,6 +248,8 @@ function Field({
   type = "text",
   required,
   multiline,
+  placeholder,
+  className,
 }: {
   label: string;
   value: string;
@@ -194,14 +257,22 @@ function Field({
   type?: string;
   required?: boolean;
   multiline?: boolean;
+  placeholder?: string;
+  className?: string;
 }) {
   const id = React.useId();
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
 
   return (
-    <label htmlFor={id} className={cn("block", multiline && "sm:col-span-2")}>
+    <label
+      htmlFor={id}
+      className={cn("block", multiline && "sm:col-span-2", className)}
+    >
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
         {label}
+        {required ? (
+          <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
+        ) : null}
       </span>
       <Element
         id={id}
@@ -210,6 +281,7 @@ function Field({
         value={value}
         onChange={(e) => onChange((e.target as HTMLInputElement).value)}
         rows={multiline ? 4 : undefined}
+        placeholder={placeholder}
         className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
       />
     </label>

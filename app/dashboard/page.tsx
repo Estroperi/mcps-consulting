@@ -136,6 +136,11 @@ export default async function DashboardPage() {
             Icon={IconUsers}
             label="Events registered"
             value={allEventRegs.length}
+            sub={
+              allEventRegs.length > 0
+                ? `${allEventRegs.length} confirmed`
+                : "Nothing on the calendar"
+            }
           />
           <StatCard
             Icon={IconChat}
@@ -436,35 +441,6 @@ export default async function DashboardPage() {
           </Reveal>
         ) : null}
 
-        {/* Notifications */}
-        {notifs.length > 0 ? (
-          <Reveal>
-            <h2 className="mt-16 font-display text-display-md text-ink-900">
-              Notifications.
-            </h2>
-            <ul className="mt-6 space-y-2">
-              {notifs.slice(0, 8).map((n) => (
-                <li key={n.id} className="rounded-2xl border border-cocoa-700/8 bg-bone-50 p-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800">
-                    {n.kind.replace(/_/g, " ")}
-                  </p>
-                  <p className="mt-1.5 font-medium text-ink-900">{n.title}</p>
-                  {n.body ? (
-                    <p className="mt-1 text-sm text-ink-400">{n.body}</p>
-                  ) : null}
-                  <p className="mt-2 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
-                    {new Date(n.created_at).toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        ) : null}
       </section>
     </>
   );

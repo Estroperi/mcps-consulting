@@ -23,6 +23,8 @@ export type Service = {
   outcomes: string[];
   Icon: ComponentType<SVGProps<SVGSVGElement>>;
   accent: "maroon" | "gold" | "ink";
+  /** Cover image path (auto-resolved from /public/services/<slug>.jpg). */
+  image: string;
 };
 
 export const services: Service[] = [
@@ -38,6 +40,7 @@ export const services: Service[] = [
     ],
     Icon: IconCompass,
     accent: "maroon",
+    image: "/services/executive-team-coaching.jpg",
   },
   {
     slug: "leadership-development-succession",
@@ -51,6 +54,7 @@ export const services: Service[] = [
     ],
     Icon: IconUsers,
     accent: "gold",
+    image: "/services/leadership-development-succession.jpg",
   },
   {
     slug: "change-readiness-transition",
@@ -64,6 +68,7 @@ export const services: Service[] = [
     ],
     Icon: IconLightning,
     accent: "maroon",
+    image: "/services/change-readiness-transition.jpg",
   },
   {
     slug: "culture-transformation-org-design",
@@ -77,6 +82,7 @@ export const services: Service[] = [
     ],
     Icon: IconLeaf,
     accent: "gold",
+    image: "/services/culture-transformation-org-design.jpg",
   },
   {
     slug: "keynote-speakership-facilitation",
@@ -90,5 +96,6 @@ export const services: Service[] = [
     ],
     Icon: IconHeart,
     accent: "maroon",
+    image: "/services/keynote-speakership-facilitation.jpg",
   },
 ];

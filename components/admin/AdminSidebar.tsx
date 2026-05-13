@@ -19,12 +19,12 @@ import {
 
 const adminNav = [
   { label: "Overview", href: "/admin", icon: IconSparkle, exact: true },
+  { label: "Analytics", href: "/admin/analytics", icon: IconShield },
   { label: "Bookings", href: "/admin/bookings", icon: IconCalendar },
   { label: "Project Leads", href: "/admin/project-leads", icon: IconBriefcase },
   { label: "Events", href: "/admin/events", icon: IconUsers },
   { label: "Subscribers", href: "/admin/subscribers", icon: IconMail },
   { label: "Inquiries", href: "/admin/contacts", icon: IconChat },
-  { label: "Notifications", href: "/admin/notifications", icon: IconShield },
   { label: "Courses", href: "/admin/courses", icon: IconBookOpen },
 ];
 
