@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { testimonials } from "@/data/testimonials";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 import { IconChevronLeft, IconChevronRight } from "@/components/icons/Icon";
 
 /** Auto-rotating testimonial carousel with manual nav. */
@@ -63,12 +63,25 @@ export function Testimonials() {
                 &ldquo;{t.quote}&rdquo;
               </blockquote>
 
-              <figcaption className="mt-8 flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-cream-50">{t.author}</p>
-                  <p className="text-sm text-cream-100/65">
-                    {t.role} · {t.org}
-                  </p>
+              <figcaption className="mt-8 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  {t.photo ? (
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full ring-2 ring-gold-400/40">
+                      <Image
+                        src={t.photo}
+                        alt={t.author}
+                        fill
+                        sizes="48px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                  ) : null}
+                  <div>
+                    <p className="font-medium text-cream-50">{t.author}</p>
+                    <p className="text-sm text-cream-100/65">
+                      {t.role} · {t.org}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button
