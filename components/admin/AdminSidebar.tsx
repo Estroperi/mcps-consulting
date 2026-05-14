@@ -17,19 +17,53 @@ import {
   IconShield,
 } from "@/components/icons/Icon";
 
-const adminNav = [
-  { label: "Overview", href: "/admin", icon: IconSparkle, exact: true },
-  { label: "Analytics", href: "/admin/analytics", icon: IconShield },
-  { label: "Bookings", href: "/admin/bookings", icon: IconCalendar },
-  { label: "Project Leads", href: "/admin/project-leads", icon: IconBriefcase },
-  { label: "Events", href: "/admin/events", icon: IconUsers },
-  { label: "Subscribers", href: "/admin/subscribers", icon: IconMail },
-  { label: "Inquiries", href: "/admin/contacts", icon: IconChat },
-  { label: "Courses", href: "/admin/courses", icon: IconBookOpen },
+type NavItem = {
+  label: string;
+  href: string;
+  icon: typeof IconSparkle;
+  exact?: boolean;
+};
+
+type NavSection = {
+  /** Section eyebrow shown above the items. */
+  title: string;
+  items: NavItem[];
+};
+
+/**
+ * Sidebar nav grouped into three semantic sections so the admin always
+ * knows where they are: "what's happening now" (Overview, Analytics),
+ * "the work" (engagements + audience), "the catalog" (publishable
+ * content). Reads like a hierarchy instead of a flat list.
+ */
+const sections: NavSection[] = [
+  {
+    title: "Dashboard",
+    items: [
+      { label: "Overview", href: "/admin", icon: IconSparkle, exact: true },
+      { label: "Analytics", href: "/admin/analytics", icon: IconShield },
+    ],
+  },
+  {
+    title: "Engagements",
+    items: [
+      { label: "Bookings", href: "/admin/bookings", icon: IconCalendar },
+      { label: "Project Leads", href: "/admin/project-leads", icon: IconBriefcase },
+      { label: "Inquiries", href: "/admin/contacts", icon: IconChat },
+    ],
+  },
+  {
+    title: "Content",
+    items: [
+      { label: "Events", href: "/admin/events", icon: IconUsers },
+      { label: "Courses", href: "/admin/courses", icon: IconBookOpen },
+      { label: "Subscribers", href: "/admin/subscribers", icon: IconMail },
+    ],
+  },
 ];
 
 export function AdminSidebar() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "";
 
   return (
     <aside className="hidden lg:block">
@@ -46,40 +80,53 @@ export function AdminSidebar() {
           </div>
         </Link>
 
-        <nav className="flex-1 space-y-1">
-          {adminNav.map((item) => {
-            const active = item.exact
-              ? pathname === item.href
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors",
-                  active
-                    ? "text-cream-50"
-                    : "text-ink-900 hover:bg-maroon-50 hover:text-maroon-800",
-                )}
-              >
-                {active ? (
-                  <motion.span
-                    layoutId="admin-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    className="absolute inset-0 -z-10 rounded-2xl bg-maroon-800"
-                  />
-                ) : null}
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 space-y-5 overflow-y-auto pr-1">
+          {sections.map((section, sIdx) => (
+            <div key={section.title}>
+              <p className="mb-2 px-3 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+                {section.title}
+              </p>
+              <ul className="space-y-1">
+                {section.items.map((item) => {
+                  const active = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "group relative flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium transition-colors",
+                          active
+                            ? "text-cream-50"
+                            : "text-ink-900 hover:bg-maroon-50 hover:text-maroon-800",
+                        )}
+                      >
+                        {active ? (
+                          <motion.span
+                            layoutId="admin-pill"
+                            transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                            className="absolute inset-0 -z-10 rounded-2xl bg-maroon-800"
+                          />
+                        ) : null}
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {sIdx < sections.length - 1 ? (
+                <div className="mt-5 border-b border-cocoa-700/10" />
+              ) : null}
+            </div>
+          ))}
         </nav>
 
         <Link
           href="/"
-          className="mt-6 inline-flex items-center gap-1 rounded-2xl border border-cocoa-700/10 px-3 py-2.5 text-xs uppercase tracking-[0.22em] text-ink-400 transition hover:text-maroon-800"
+          className="mt-5 inline-flex items-center gap-1 rounded-2xl border border-cocoa-700/10 px-3 py-2.5 text-xs uppercase tracking-[0.22em] text-ink-400 transition hover:text-maroon-800"
         >
           <IconArrowRight className="h-3.5 w-3.5 rotate-180" />
           Back to public site

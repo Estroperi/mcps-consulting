@@ -236,13 +236,13 @@ const SEED_ACCOUNTS: Array<{
   {
     email: "admin@mcps.test",
     password: "admin123",
-    name: "Tina Sioson (Demo Admin)",
+    name: "Tina Sioson",
     role: "admin",
   },
   {
     email: "employee@mcps.test",
     password: "employee123",
-    name: "Wesly Owenz (Demo Associate)",
+    name: "Wesly Dela Cruz",
     role: "employee",
   },
   {

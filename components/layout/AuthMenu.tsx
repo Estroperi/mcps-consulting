@@ -64,7 +64,7 @@ export function AuthMenu() {
       <div className="hidden lg:flex items-center gap-2">
         <Link
           href={`/login${nextParam}`}
-          className="rounded-full px-4 py-2 text-sm font-medium text-ink-900 underline-grow"
+          className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2 text-sm font-medium text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
         >
           Log in
         </Link>
