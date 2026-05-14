@@ -11,7 +11,7 @@ import { IconClock, IconShield, IconHeart } from "@/components/icons/Icon";
 const MAX_PICKS = 3;
 
 const reassurance = [
-  { Icon: IconClock, text: "Weekdays · 8:00 AM – 6:00 PM PHT" },
+  { Icon: IconClock, text: "Weekdays · 8:00 AM – 5:00 PM PHT" },
   { Icon: IconShield, text: "Confidential conversation" },
   { Icon: IconHeart, text: "Real human, not a sales rep" },
 ];

@@ -62,7 +62,7 @@ export function Hero() {
       />
 
       <div className="container-x relative pt-12 md:pt-20">
-        <div className="grid items-end gap-10 lg:grid-cols-12">
+        <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-16 xl:gap-20">
           {/* ─── Left: copy ───────────────────────────────────────── */}
           <motion.div style={{ y: yTitle }} className="lg:col-span-7">
             <motion.div

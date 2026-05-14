@@ -58,7 +58,9 @@ export default async function AdminEventsPage() {
 
       <div className="grid gap-5">
         {upcoming.map(({ event, live }) => {
-          const total = event.registered + live;
+          // Admin list reflects live registrations so the number matches
+          // the per-event registrants table on the detail page.
+          const total = live;
           const pct =
             event.capacity != null
               ? Math.min(100, Math.round((total / event.capacity) * 100))

@@ -5,7 +5,6 @@ import { getCurrentUser } from "@/lib/auth";
 import {
   Bookings,
   Enrollments,
-  Notifications,
   EventRegistrations,
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
@@ -19,7 +18,6 @@ import {
   IconUsers,
   IconArrowRight,
   IconArrowUpRight,
-  IconChat,
   IconCheck,
   IconBriefcase,
 } from "@/components/icons/Icon";
@@ -35,11 +33,10 @@ export default async function DashboardPage() {
   if (user.role === "admin" || user.role === "employee") redirect("/admin");
 
   // Pull everything in parallel
-  const [allBookings, enrollments, notifs] = await Promise.all([
+  const [allBookings, enrollments] = await Promise.all([
     // Demo bookings are tied to a user_id; collect by id and email-match as fallback
     Bookings.listAll(),
     Enrollments.listForUser(user.id),
-    Notifications.listForUser(user.id),
   ]);
 
   const myBookings = allBookings.filter(
@@ -115,7 +112,7 @@ export default async function DashboardPage() {
 
       <section className="container-x pb-24">
         {/* Quick stats */}
-        <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <StatCard
             Icon={IconCalendar}
             label="Upcoming sessions"
@@ -141,12 +138,6 @@ export default async function DashboardPage() {
                 ? `${allEventRegs.length} confirmed`
                 : "Nothing on the calendar"
             }
-          />
-          <StatCard
-            Icon={IconChat}
-            label="Notifications"
-            value={notifs.length}
-            sub="From the team"
           />
         </RevealStagger>
 

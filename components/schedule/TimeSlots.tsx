@@ -15,12 +15,13 @@ interface TimeSlotsProps {
   max?: number;
 }
 
-/** 8:00 AM – 6:00 PM PHT, every 30 min, with a noon-1pm lunch break skipped. */
+/** 8:00 AM – 5:00 PM PHT, every 30 min, with a noon-1pm lunch break skipped.
+ *  Last bookable slot is 4:30 PM so the session wraps by 5:00 PM. */
 const DEFAULT_SLOTS = [
   "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
   "11:00", "11:30",
   "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
-  "16:00", "16:30", "17:00", "17:30",
+  "16:00", "16:30",
 ];
 
 export function TimeSlots({

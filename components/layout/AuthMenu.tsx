@@ -133,13 +133,13 @@ export function AuthMenu() {
                 <p className="truncate text-sm text-ink-900">{user.email}</p>
               </div>
               <div className="p-1.5">
-                <MenuItem href={isStaff ? "/admin/notifications" : "/dashboard/notifications"}>
-                  Notifications
-                </MenuItem>
                 {isStaff ? (
-                  <MenuItem href="/admin" highlight>
-                    Admin console
-                  </MenuItem>
+                  <>
+                    <MenuItem href="/admin/notifications">Notifications</MenuItem>
+                    <MenuItem href="/admin" highlight>
+                      Admin console
+                    </MenuItem>
+                  </>
                 ) : (
                   <MenuItem href="/dashboard">Track your progress</MenuItem>
                 )}

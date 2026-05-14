@@ -21,7 +21,7 @@ export function CoachPortrait() {
       initial={{ opacity: 0, y: 32, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: 0.6, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mx-auto h-[34rem] w-full max-w-[26rem]"
+      className="relative mx-auto h-[32rem] w-full max-w-[22rem] lg:ml-auto lg:mr-0"
     >
       {/* Glowing back-plate */}
       <motion.div

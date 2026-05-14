@@ -36,7 +36,10 @@ export default async function AdminEventDetailPage({
 
   const registrations = await EventRegistrations.listForEvent(event.slug);
   const totalLive = registrations.length;
-  const total = event.registered + totalLive;
+  // Admin view uses the live count so the headline matches the
+  // registrants table below it. event.registered is the public-facing
+  // social-proof seed and lives on /events/<slug>, not here.
+  const total = totalLive;
   const pct =
     event.capacity != null
       ? Math.min(100, Math.round((total / event.capacity) * 100))
@@ -122,11 +125,15 @@ export default async function AdminEventDetailPage({
       {/* Stats row */}
       <Reveal>
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          <Stat label="Total registered" value={total.toLocaleString()} />
           <Stat
-            label="New this session"
-            value={`+${totalLive.toLocaleString()}`}
-            sub="Persisted this run"
+            label="Total registered"
+            value={total.toLocaleString()}
+            sub="Matches the registrant list"
+          />
+          <Stat
+            label="Public-facing count"
+            value={(event.registered + totalLive).toLocaleString()}
+            sub={`seed ${event.registered.toLocaleString()} + live ${totalLive.toLocaleString()}`}
           />
           <Stat
             label="Capacity"
