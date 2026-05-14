@@ -36,7 +36,8 @@ export const engagements: Engagement[] = [
       "05.jpg", "06.jpg", "07.jpg", "08.jpg",
       "09.jpg", "10.jpg", "11.jpg", "12.jpg",
     ],
-    cover_gradient: "from-maroon-800 via-maroon-700 to-cocoa-900",
+    // Deepest pour — the formal award setting.
+    cover_gradient: "from-maroon-900 via-maroon-800 to-cocoa-900",
   },
   {
     slug: "philippine-retail-2026",
@@ -50,7 +51,8 @@ export const engagements: Engagement[] = [
       "05.jpg", "06.jpg", "07.jpg", "08.jpg",
       "09.jpg", "10.jpg", "11.jpg", "12.jpg",
     ],
-    cover_gradient: "from-gold-600 via-maroon-700 to-cocoa-900",
+    // Maroon with the warm ember undertone — retail energy.
+    cover_gradient: "from-maroon-700 via-ember-600 to-maroon-900",
   },
   {
     slug: "meralco-2026",
@@ -64,7 +66,8 @@ export const engagements: Engagement[] = [
       "05.jpg", "06.jpg", "07.jpg", "08.jpg",
       "09.jpg", "10.jpg", "11.jpg", "12.jpg",
     ],
-    cover_gradient: "from-emerald-700 via-cocoa-700 to-cocoa-900",
+    // Maroon into cocoa — the steady corporate gradient.
+    cover_gradient: "from-maroon-800 via-cocoa-700 to-cocoa-900",
   },
   {
     slug: "light-2026",
@@ -78,6 +81,7 @@ export const engagements: Engagement[] = [
       "05.jpg", "06.jpg", "07.jpg", "08.jpg",
       "09.jpg", "10.jpg", "11.jpg", "12.jpg",
     ],
-    cover_gradient: "from-ember-500 via-maroon-700 to-cocoa-900",
+    // Brightest of the four — ember warmth lifting into maroon.
+    cover_gradient: "from-ember-500 via-maroon-700 to-maroon-900",
   },
 ];

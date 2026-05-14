@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { events, getEvent, formatEventDate } from "@/data/events";
 import { EventRegisterForm } from "@/components/events/EventRegisterForm";
@@ -117,6 +118,25 @@ export default function EventPage({ params }: RouteProps) {
       <section className="container-x py-16 md:py-24">
         <div className="grid gap-10 lg:grid-cols-12">
           <Reveal direction="left" className="lg:col-span-7">
+            {event.cover_image ? (
+              <figure className="mb-12 overflow-hidden rounded-3xl border border-cocoa-700/10 bg-bone-50 shadow-soft">
+                <div className="relative aspect-[16/10] w-full bg-cocoa-900">
+                  <Image
+                    src={event.cover_image}
+                    alt={`${event.title} pubmat`}
+                    fill
+                    sizes="(min-width: 1024px) 720px, 100vw"
+                    className="object-cover"
+                    priority
+                  />
+                </div>
+                <figcaption className="flex flex-wrap items-center gap-2 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  <IconSparkle className="h-3 w-3" />
+                  Event poster
+                </figcaption>
+              </figure>
+            ) : null}
+
             <h2 className="font-display text-display-md text-balance text-ink-900">
               About this {event.kind}.
             </h2>
