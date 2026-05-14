@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Reveal } from "@/components/ui/Reveal";
+import { ImagePicker } from "@/components/ui/ImagePicker";
 import {
   IconChevronLeft,
   IconSparkle,
@@ -26,6 +27,7 @@ export default function NewNewsletterPage() {
   const [excerpt, setExcerpt] = React.useState("");
   const [body, setBody] = React.useState("");
   const [category, setCategory] = React.useState<(typeof categories)[number]>("Field Notes");
+  const [cover, setCover] = React.useState<File | null>(null);
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -110,6 +112,7 @@ export default function NewNewsletterPage() {
                     setTitle("");
                     setExcerpt("");
                     setBody("");
+                    setCover(null);
                     setState("idle");
                   }}
                   className="btn-ghost mt-6"
@@ -169,13 +172,21 @@ export default function NewNewsletterPage() {
                   placeholder="Write your post. One paragraph per double newline."
                 />
 
+                <ImagePicker
+                  label="Cover image"
+                  hint="Appears at the top of the post and in the email. PNG or JPG, up to 5 MB."
+                  onChange={setCover}
+                />
+
                 {error ? (
                   <p className="text-xs text-maroon-800">{error}</p>
                 ) : null}
                 <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                     <IconMail className="h-4 w-4" />
-                    Will email all current subscribers on publish.
+                    {cover
+                      ? `Cover staged · ${cover.name}`
+                      : "Will email all current subscribers on publish."}
                   </p>
                   <button
                     type="submit"

@@ -3,8 +3,10 @@ import Link from "next/link";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { trustedLogos } from "@/data/portfolio";
+import { engagements } from "@/data/engagements";
 import { Marquee } from "@/components/ui/Marquee";
-import { IconArrowRight } from "@/components/icons/Icon";
+import { EngagementGallery } from "@/components/portfolio/EngagementGallery";
+import { IconArrowRight, IconSparkle } from "@/components/icons/Icon";
 
 export const metadata: Metadata = {
   title: "Portfolio",
@@ -44,8 +46,36 @@ export default function PortfolioPage() {
         </RevealStagger>
       </section>
 
+      {/* Past engagements — documentary photo galleries */}
+      <section className="container-x mt-20">
+        <Reveal>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                <IconSparkle className="h-3 w-3" />
+                See past engagements
+              </p>
+              <h2 className="mt-2 font-display text-display-md text-balance text-ink-900">
+                In the room with our partners.
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm text-ink-400">
+                A documentary look at recent speakerships and training sessions —
+                shared with each client's permission.
+              </p>
+            </div>
+            <span className="rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              {engagements.length} engagements · 2026
+            </span>
+          </div>
+        </Reveal>
+
+        <div className="mt-10">
+          <EngagementGallery engagements={engagements} />
+        </div>
+      </section>
+
       {/* Logos */}
-      <section className="container-x mt-16">
+      <section className="container-x mt-20">
         <Reveal>
           <p className="text-center text-xs font-medium uppercase tracking-[0.32em] text-ink-400">
             Selected clients

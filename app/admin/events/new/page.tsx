@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
+import { ImagePicker } from "@/components/ui/ImagePicker";
 import {
   IconChevronLeft,
   IconSparkle,
@@ -25,13 +26,12 @@ export default function NewEventPage() {
   const [capacity, setCapacity] = React.useState("");
   const [price, setPrice] = React.useState(0);
   const [host, setHost] = React.useState("Coach Tina Sioson");
+  const [pubmat, setPubmat] = React.useState<File | null>(null);
   const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState("saving");
-    // Composer is a draft surface for the demo — the Supabase migration
-    // wires this to /api/admin/events. Until then we just confirm save.
     setTimeout(() => setState("ok"), 600);
   }
 
@@ -94,6 +94,7 @@ export default function NewEventPage() {
                     setStartsAt("");
                     setLocation("");
                     setCapacity("");
+                    setPubmat(null);
                     setState("idle");
                   }}
                   className="btn-ghost mt-6"
@@ -198,6 +199,13 @@ export default function NewEventPage() {
                   placeholder="One paragraph per double newline."
                 />
 
+                <ImagePicker
+                  label="Pubmat / cover image"
+                  hint="The poster registrants will see. PNG or JPG, up to 5 MB."
+                  required
+                  onChange={setPubmat}
+                />
+
                 <Field
                   label="Host"
                   value={host}
@@ -208,7 +216,9 @@ export default function NewEventPage() {
                 <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                     <IconCalendar className="h-4 w-4" />
-                    Subscribers get notified the moment the event publishes.
+                    {pubmat
+                      ? `Pubmat staged · ${pubmat.name}`
+                      : "Subscribers get notified the moment the event publishes."}
                   </p>
                   <button
                     type="submit"

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Notifications } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { IconArrowUpRight, IconBriefcase } from "@/components/icons/Icon";
+import {
+  IconArrowUpRight,
+  IconBriefcase,
+  IconChevronLeft,
+} from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin · Notifications" };
@@ -42,7 +46,14 @@ export default async function AdminNotificationsPage() {
   return (
     <>
       <Reveal>
-        <header className="mb-8">
+        <Link
+          href="/admin"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+        >
+          <IconChevronLeft className="h-4 w-4" />
+          Back to admin console
+        </Link>
+        <header className="mb-8 mt-6">
           <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
             recent activity,
           </p>

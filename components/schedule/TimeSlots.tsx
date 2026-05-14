@@ -5,11 +5,14 @@ import { cn } from "@/lib/utils";
 
 interface TimeSlotsProps {
   date: Date | null;
-  selected: string | null;
-  onSelect: (slot: string) => void;
+  /** Slots the user has chosen, in pick order. Up to 3. */
+  selected: string[];
+  onToggle: (slot: string) => void;
   /** "HH:MM" slots already taken on the selected date. */
   taken?: string[];
   loading?: boolean;
+  /** Maximum number of choices the user can pick. */
+  max?: number;
 }
 
 /** 8:00 AM – 6:00 PM PHT, every 30 min, with a noon-1pm lunch break skipped. */
@@ -23,9 +26,10 @@ const DEFAULT_SLOTS = [
 export function TimeSlots({
   date,
   selected,
-  onSelect,
+  onToggle,
   taken = [],
   loading = false,
+  max = 3,
 }: TimeSlotsProps) {
   if (!date) {
     return (
@@ -41,6 +45,8 @@ export function TimeSlots({
     day: "numeric",
   });
 
+  const atCap = selected.length >= max;
+
   return (
     <div className="rounded-3xl border border-ink-900/8 bg-blush-50 p-5 shadow-warm-glow sm:p-7">
       <div className="flex items-baseline justify-between">
@@ -50,41 +56,60 @@ export function TimeSlots({
         </span>
       </div>
 
+      <p className="mt-2 text-sm text-ink-400">
+        Pick up to <span className="font-semibold text-maroon-800">{max} time choices</span>.
+        We'll confirm one that works for both sides.
+      </p>
+
       <motion.div layout className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
         {DEFAULT_SLOTS.map((s) => {
           const isTaken = taken.includes(s);
-          const isSelected = selected === s;
-          const disabled = isTaken || loading;
+          const pickIndex = selected.indexOf(s);
+          const isSelected = pickIndex !== -1;
+          const disabled = isTaken || loading || (!isSelected && atCap);
           return (
             <motion.button
               key={s}
               layout
               type="button"
               disabled={disabled}
-              onClick={() => onSelect(s)}
+              onClick={() => onToggle(s)}
               whileTap={{ scale: disabled ? 1 : 0.97 }}
               className={cn(
-                "rounded-xl border px-3 py-3 text-sm font-medium transition-all",
+                "relative rounded-xl border px-3 py-3 text-sm font-medium transition-all",
                 isTaken
                   ? "cursor-not-allowed border-ink-900/10 bg-ink-900/5 text-ink-400/60 line-through"
                   : isSelected
                   ? "border-maroon-800 bg-maroon-800 text-cream-50 shadow-soft"
-                  : loading
-                  ? "border-ink-900/10 text-ink-400/60"
+                  : disabled
+                  ? "cursor-not-allowed border-ink-900/10 text-ink-400/60"
                   : "border-ink-900/10 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
               )}
             >
               {to12h(s)}
+              {isSelected ? (
+                <span
+                  aria-hidden
+                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-gold-500 text-[0.65rem] font-bold text-cocoa-900 ring-2 ring-blush-50"
+                >
+                  {pickIndex + 1}
+                </span>
+              ) : null}
             </motion.button>
           );
         })}
       </motion.div>
 
-      {taken.length > 0 ? (
-        <p className="mt-4 text-xs text-ink-400">
-          {taken.length} slot{taken.length === 1 ? "" : "s"} already booked.
-        </p>
-      ) : null}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400">
+        <span>
+          {taken.length > 0
+            ? `${taken.length} slot${taken.length === 1 ? "" : "s"} already booked.`
+            : "All slots open."}
+        </span>
+        <span>
+          {selected.length} of {max} picked.
+        </span>
+      </div>
     </div>
   );
 }

@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 
 interface BookingFormProps {
   date: Date | null;
-  time: string | null;
+  /** Up to 3 time choices, in pick order. */
+  times: string[];
   onReset: () => void;
   /** Called when the slot was already taken — frontend should refresh slots. */
   onConflict?: () => void;
@@ -17,34 +18,13 @@ interface BookingFormProps {
 
 type Status = "idle" | "loading" | "ok" | "conflict" | "error";
 
-type BookingType = "discovery" | "coaching" | "consult";
-
-const bookingOptions: Array<{ id: BookingType; label: string; sub: string }> = [
-  {
-    id: "discovery",
-    label: "Discovery call",
-    sub: "A first conversation to understand your context and what you're solving for.",
-  },
-  {
-    id: "coaching",
-    label: "Coaching session",
-    sub: "1:1 leadership coaching with Coach Tina (existing clients).",
-  },
-  {
-    id: "consult",
-    label: "Consulting scoping",
-    sub: "Scope a culture, change, or leadership-development engagement.",
-  },
-];
-
 export function BookingForm({
   date,
-  time,
+  times,
   onReset,
   onConflict,
   onSuccess,
 }: BookingFormProps) {
-  const [type, setType] = React.useState<BookingType>("discovery");
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
@@ -52,25 +32,36 @@ export function BookingForm({
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  const ready = Boolean(date && time && name && /.+@.+\..+/.test(email));
+  const ready =
+    Boolean(date) && times.length > 0 && Boolean(name) && /.+@.+\..+/.test(email);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!ready || !date || !time) return;
+    if (!ready || !date || times.length === 0) return;
     setStatus("loading");
     setErrorMsg(null);
+
+    // Primary slot = user's first pick. Alternates are prepended to notes
+    // so the admin can confirm a fallback if the primary doesn't work.
+    const [primary, ...alternates] = times;
+    const altLine =
+      alternates.length > 0
+        ? `Also OK: ${alternates.map(to12h).join(", ")}.\n\n`
+        : "";
+    const composedNotes = `${altLine}${notes}`.trim();
+
     try {
       const res = await fetch("/api/schedule/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           date: date.toISOString(),
-          time,
-          type,
+          time: primary,
+          type: "discovery",
           name,
           email,
           org: org || undefined,
-          notes: notes || undefined,
+          notes: composedNotes || undefined,
         }),
       });
       const j = await res.json().catch(() => ({}));
@@ -109,8 +100,8 @@ export function BookingForm({
         <h3 className="mt-5 font-display text-2xl text-ink-900">You're booked.</h3>
         <p className="mt-2 text-ink-400">
           A confirmation is on its way to{" "}
-          <span className="font-medium text-ink-900">{email}</span>. We'll send the
-          meeting link 24 hours ahead.
+          <span className="font-medium text-ink-900">{email}</span>. We'll lock in
+          the time that works best and send the meeting link 24 hours ahead.
         </p>
         <button
           type="button"
@@ -133,38 +124,6 @@ export function BookingForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      <div>
-        <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-          Type of conversation
-        </span>
-        <div className="mt-3 grid gap-2">
-          {bookingOptions.map((opt) => (
-            <label
-              key={opt.id}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition",
-                type === opt.id
-                  ? "border-maroon-800 bg-maroon-50/60"
-                  : "border-ink-900/10 hover:border-maroon-700/40",
-              )}
-            >
-              <input
-                type="radio"
-                name="booking-type"
-                value={opt.id}
-                checked={type === opt.id}
-                onChange={() => setType(opt.id)}
-                className="mt-1 h-4 w-4 accent-maroon-800"
-              />
-              <span className="min-w-0">
-                <span className="block font-medium text-ink-900">{opt.label}</span>
-                <span className="block text-xs text-ink-400">{opt.sub}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </div>
-
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
@@ -184,33 +143,47 @@ export function BookingForm({
       </div>
 
       <AnimatePresence>
-        {date && time ? (
+        {date && times.length > 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="flex items-center justify-between rounded-2xl border border-maroon-700/15 bg-maroon-50/40 px-5 py-4 text-sm"
+            className="rounded-2xl border border-maroon-700/15 bg-maroon-50/40 px-5 py-4 text-sm"
           >
-            <div className="flex items-center gap-3 text-ink-900">
-              <IconCalendar className="h-5 w-5 text-maroon-800" />
-              <div>
-                <p className="font-medium">
-                  {date.toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </p>
-                <p className="text-xs text-ink-400">at {time} (PHT)</p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 text-ink-900">
+                <IconCalendar className="mt-0.5 h-5 w-5 shrink-0 text-maroon-800" />
+                <div>
+                  <p className="font-medium">
+                    {date.toLocaleDateString("en-US", {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </p>
+                  <ul className="mt-1.5 space-y-0.5 text-xs text-ink-400">
+                    {times.map((t, i) => (
+                      <li key={t}>
+                        <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.6rem] font-bold text-cocoa-900">
+                          {i + 1}
+                        </span>
+                        {to12h(t)} (PHT)
+                        {i === 0 ? (
+                          <span className="ml-1.5 text-maroon-800">· top choice</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={onReset}
+                className="text-xs font-medium uppercase tracking-[0.22em] text-maroon-800 underline-grow"
+              >
+                Change
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onReset}
-              className="text-xs font-medium uppercase tracking-[0.22em] text-maroon-800 underline-grow"
-            >
-              Change
-            </button>
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -239,6 +212,13 @@ export function BookingForm({
       ) : null}
     </form>
   );
+}
+
+function to12h(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const hr = ((h + 11) % 12) + 1;
+  return `${hr}:${m.toString().padStart(2, "0")} ${period}`;
 }
 
 function Field({

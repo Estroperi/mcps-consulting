@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { events as catalog, getEvent, formatEventDate } from "@/data/events";
 import { EventRegistrations } from "@/lib/db/store";
@@ -10,6 +11,7 @@ import {
   IconCalendar,
   IconUsers,
   IconArrowUpRight,
+  IconSparkle,
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -72,6 +74,50 @@ export default async function AdminEventDetailPage({
           </Link>
         </header>
       </Reveal>
+
+      {/* Pubmat preview — what registrants see */}
+      {event.cover_image ? (
+        <Reveal>
+          <article className="mt-8 overflow-hidden rounded-3xl border border-cocoa-700/10 bg-bone-50 shadow-soft">
+            <div className="relative aspect-[16/9] w-full bg-cocoa-900">
+              <Image
+                src={event.cover_image}
+                alt={`${event.title} pubmat`}
+                fill
+                sizes="(min-width: 1024px) 720px, 100vw"
+                className="object-cover"
+                priority
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                <IconSparkle className="h-3 w-3" />
+                Pubmat · live on the event page
+              </p>
+              <Link
+                href={`/events/${event.slug}`}
+                target="_blank"
+                className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
+              >
+                Open public view
+                <IconArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </article>
+        </Reveal>
+      ) : (
+        <Reveal>
+          <div className="mt-8 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
+            <IconSparkle className="mx-auto h-5 w-5 text-maroon-700/60" />
+            <p className="mt-2 font-script text-2xl text-maroon-700/80 -rotate-2">
+              no pubmat yet
+            </p>
+            <p className="mt-2 text-sm text-ink-400">
+              Add an image when composing the event so registrants see the poster.
+            </p>
+          </div>
+        </Reveal>
+      )}
 
       {/* Stats row */}
       <Reveal>

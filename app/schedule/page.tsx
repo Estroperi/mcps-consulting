@@ -8,6 +8,8 @@ import { BookingForm } from "@/components/schedule/BookingForm";
 import { Reveal } from "@/components/ui/Reveal";
 import { IconClock, IconShield, IconHeart } from "@/components/icons/Icon";
 
+const MAX_PICKS = 3;
+
 const reassurance = [
   { Icon: IconClock, text: "Weekdays · 8:00 AM – 6:00 PM PHT" },
   { Icon: IconShield, text: "Confidential conversation" },
@@ -16,7 +18,7 @@ const reassurance = [
 
 export default function SchedulePage() {
   const [date, setDate] = React.useState<Date | null>(null);
-  const [time, setTime] = React.useState<string | null>(null);
+  const [times, setTimes] = React.useState<string[]>([]);
   const [taken, setTaken] = React.useState<string[]>([]);
   const [loadingSlots, setLoadingSlots] = React.useState(false);
   const [version, setVersion] = React.useState(0); // bumps to refetch after a booking
@@ -49,12 +51,20 @@ export default function SchedulePage() {
 
   function handleSelectDate(d: Date) {
     setDate(d);
-    setTime(null);
+    setTimes([]);
+  }
+
+  function toggleTime(slot: string) {
+    setTimes((prev) => {
+      if (prev.includes(slot)) return prev.filter((t) => t !== slot);
+      if (prev.length >= MAX_PICKS) return prev;
+      return [...prev, slot];
+    });
   }
 
   function reset() {
     setDate(null);
-    setTime(null);
+    setTimes([]);
   }
 
   function refreshSlots() {
@@ -70,7 +80,7 @@ export default function SchedulePage() {
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
           </>
         }
-        description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose the type of conversation, and we'll send a confirmation to your inbox."
+        description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose up to three times that work for you, and we'll confirm one in your inbox."
       />
 
       <section className="container-x pb-24">
@@ -94,10 +104,11 @@ export default function SchedulePage() {
             />
             <TimeSlots
               date={date}
-              selected={time}
-              onSelect={setTime}
+              selected={times}
+              onToggle={toggleTime}
               taken={taken}
               loading={loadingSlots}
+              max={MAX_PICKS}
             />
           </div>
 
@@ -110,10 +121,10 @@ export default function SchedulePage() {
               <div className="mt-6">
                 <BookingForm
                   date={date}
-                  time={time}
+                  times={times}
                   onReset={reset}
                   onConflict={() => {
-                    setTime(null);
+                    setTimes([]);
                     refreshSlots();
                   }}
                   onSuccess={refreshSlots}

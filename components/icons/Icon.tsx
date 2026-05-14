@@ -157,6 +157,12 @@ export const IconLightning = (p: IconProps) => (
 export const IconShield = (p: IconProps) => (
   <Base {...p}><path d="M12 3 4 6v6c0 4.5 3.2 8.4 8 9 4.8-.6 8-4.5 8-9V6z" /></Base>
 );
+export const IconBell = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+  </Base>
+);
 
 /* ─── Communication ──────────────────────────────────────────────────────── */
 export const IconMail = (p: IconProps) => (
