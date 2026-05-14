@@ -34,8 +34,16 @@ interface Props {
 }
 
 /**
- * Cover banner for a service card. Falls back to the existing gradient
- * if the cover image at `/services/<slug>.jpg` isn't present yet.
+ * Cover banner for a service card.
+ *
+ * Composition:
+ *   - 4:3 aspect (taller than the previous 16:7 banner) so group
+ *     photos breathe without squishing people's faces.
+ *   - Photo fills via object-cover with object-center positioning.
+ *   - Overlay confined to the bottom 60% (the title strip) so the
+ *     upper part of the image stays visible. No more heavy top-down
+ *     dark wash.
+ *   - Falls back to the brand gradient if the image fails to load.
  */
 export function ServiceCover({ slug, title, image, accent }: Props) {
   const [hasImage, setHasImage] = React.useState(true);
@@ -44,7 +52,7 @@ export function ServiceCover({ slug, title, image, accent }: Props) {
   return (
     <div
       className={cn(
-        "relative flex aspect-[16/7] items-end overflow-hidden bg-gradient-to-br p-7 text-cream-50",
+        "relative aspect-[4/3] overflow-hidden bg-gradient-to-br text-cream-50",
         accentMap[accent],
       )}
     >
@@ -54,17 +62,26 @@ export function ServiceCover({ slug, title, image, accent }: Props) {
           alt=""
           fill
           sizes="(min-width: 1024px) 640px, 100vw"
-          className="object-cover"
+          className="object-cover object-center"
           onError={() => setHasImage(false)}
         />
       ) : null}
+
+      {/* Bottom-only legibility gradient. Top half of the image stays clear. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-cocoa-900/85 via-cocoa-900/55 to-cocoa-900/25"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-cocoa-900/95 via-cocoa-900/55 to-transparent"
       />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-grain opacity-25" />
-      <Icon className="absolute right-6 top-6 h-10 w-10 text-cream-50/85" />
-      <h2 className="relative z-10 max-w-md font-display text-3xl">{title}</h2>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-grain opacity-20" />
+
+      {/* Icon in a soft glass chip top-right, no longer floating raw on the photo */}
+      <span className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-2xl bg-cocoa-900/55 text-cream-50 backdrop-blur">
+        <Icon className="h-5 w-5" />
+      </span>
+
+      <h2 className="absolute inset-x-7 bottom-6 z-10 max-w-md font-display text-3xl leading-tight">
+        {title}
+      </h2>
     </div>
   );
 }
