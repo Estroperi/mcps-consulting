@@ -10,6 +10,7 @@ import {
   IconMail,
   IconCalendar,
   IconArrowUpRight,
+  IconClock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
@@ -144,6 +145,10 @@ export function BookingsCalendar({ bookings }: Props) {
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-ink-400">
+          <span className="inline-flex items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+            <IconClock className="h-3 w-3 text-maroon-800" />
+            8:00 AM – 5:00 PM PHT
+          </span>
           <LegendChip tone="confirmed">Approved</LegendChip>
           <LegendChip tone="pending">Pending</LegendChip>
         </div>

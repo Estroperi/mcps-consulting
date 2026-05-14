@@ -35,6 +35,9 @@ export default async function AdminBookingsPage() {
               Confirm, reschedule, attach meeting links, or decline with a reason.
               Each action notifies the client automatically.
             </p>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              Working hours · Mon–Fri · 8:00 AM – 5:00 PM PHT
+            </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-ink-400">
             <Tag value={counts.pending} label="pending" tone="gold" />
