@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { EventCard } from "@/components/events/EventCard";
@@ -56,6 +57,16 @@ export default function EventsPage() {
               <article
                 className={`relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-10 text-cream-50 shadow-glow md:p-16 ${featured.cover_gradient}`}
               >
+                {featured.cover_image ? (
+                  <Image
+                    src={featured.cover_image}
+                    alt=""
+                    fill
+                    sizes="100vw"
+                    priority
+                    className="object-cover object-right opacity-25"
+                  />
+                ) : null}
                 <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />
                 <div
                   aria-hidden

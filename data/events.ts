@@ -1,9 +1,11 @@
 /**
- * Events catalog — webinars, workshops, training sessions.
+ * Events catalog — the Ask Tina Sioson Leadership Webinar Series.
  *
- * Three free Zoom webinars for the demo (Coach Tina hosts everything).
- * Content adapted from Coach Tina's Facebook event posts at
- * https://www.facebook.com/tinasiosonn/.
+ * Three real sessions taken from Coach Tina's Facebook posts at
+ * https://www.facebook.com/tinasiosonn/ — titles, topics, and copy
+ * pulled verbatim from each post. Dates projected to upcoming May/June
+ * 2026 Thursdays since the demo represents a "next cohort" view.
+ * All sessions are free, on Zoom, 7:00–8:30 PM PHT.
  */
 
 export type EventKind = "webinar" | "workshop" | "training" | "panel";
@@ -19,7 +21,6 @@ export type Event = {
   /** ISO datetime in PHT */
   starts_at: string;
   duration_minutes: number;
-  /** "online" or a venue name */
   location: string;
   is_online: boolean;
   /** null = unlimited, otherwise a hard cap */
@@ -30,6 +31,10 @@ export type Event = {
   price: number;
   host: string;
   cover_gradient: string;
+  /** Optional photo cover (overrides the gradient when present). */
+  cover_image?: string;
+  /** Optional registration link (bit.ly short URL from the FB poster). */
+  register_url?: string;
   tags: string[];
   /** External URL (Facebook event post) — for the demo, we link back. */
   source_url?: string;
@@ -37,18 +42,18 @@ export type Event = {
 
 export const events: Event[] = [
   {
-    slug: "people-first-leadership-webinar-may",
-    title: "People-First Leadership: a free 60-minute webinar",
+    slug: "individual-contributor-people-manager",
+    title: "From Individual Contributor to People Manager",
     tagline:
-      "How to lead humans, not headcount — without sliding into burnout culture.",
+      "A game-changing one-hour session designed to help you step into leadership with confidence.",
     description: [
-      "An open-door session with Coach Tina on the leadership stance she teaches in her premium masterclass — distilled into one practical hour.",
-      "We'll walk through the two stances every leader switches between, the four-part coaching conversation script, and how to spot disengagement before it shows up in your engagement survey.",
-      "Bring questions. The last 15 minutes are live Q&A. Free for everyone.",
+      "Perfect for newly promoted leaders and those preparing to lead. Coach Tina walks you through what changes when you stop being a star contributor and start being responsible for other people's growth.",
+      "We'll explore: Accountability with Empathy · Building Trust the GenZ Way · Courageous Conversations.",
+      "Packed with practical, real-world tips and hacks to manage people effectively. Free. Live on Zoom.",
     ],
     kind: "webinar",
     status: "upcoming",
-    starts_at: "2026-05-23T19:00:00+08:00",
+    starts_at: "2026-05-21T19:00:00+08:00",
     duration_minutes: 60,
     location: "Online · Zoom",
     is_online: true,
@@ -56,60 +61,66 @@ export const events: Event[] = [
     registered: 312,
     price: 0,
     host: "Coach Tina Sioson",
-    cover_gradient: "from-maroon-900 via-maroon-800 to-gold-500",
-    tags: ["leadership", "free", "webinar"],
+    cover_gradient: "from-emerald-700 via-emerald-800 to-cocoa-900",
+    cover_image: "/events/individual-contributor-people-manager.jpg",
+    register_url: "https://bit.ly/ASTWebinarSeries",
+    tags: ["first-time manager", "free", "webinar"],
     source_url:
-      "https://www.facebook.com/tinasiosonn/posts/pfbid0nbR3hLT6eNWtAaTj32yJ1JJtper9hrdPyC6AJtyC1qzhYzcskQUcNiJk1SYNHq1xl",
+      "https://www.facebook.com/tinasiosonn/posts/pfbid0MdcjrZvsFZ1NACvwMD4ArHsY5MpFato7ijkUWFZTZN7WBWx6Gh6CJqLJ1EEz98j9l",
   },
   {
-    slug: "feedback-fluency-free-webinar",
-    title: "The Feedback Fluency Lab — free 60-minute live session",
+    slug: "personal-leadership",
+    title: "Personal Leadership — Session 2 of the Webinar Series",
     tagline:
-      "Stop sandwiching. Start having real conversations that change behavior.",
+      "Strengthen your self-leadership. Lead from within — with clarity, confidence, and authenticity.",
     description: [
-      "A free live session for managers who keep avoiding the feedback talks they know they need to have.",
-      "You'll leave with: the SBIA script for giving direct feedback, the four moves for receiving feedback well, and a practice exercise you can run with your team this week.",
-      "Live on Zoom — open Q&A at the end.",
+      "Loved what you learned in Session 1? Get ready for even more insights in Session 2. A 90-minute interactive experience to strengthen your self-leadership.",
+      "We'll dive into: Adaptability with Purpose — be dynamic while staying true to your mission · Building from Strengths — leverage what you do best to maximize impact · Creative Empowerment — lead with confidence and authenticity.",
+      "Whether you're navigating transitions, leading a team, or stepping into a new role, this session will help you lead from within. Free. Live on Zoom.",
     ],
     kind: "webinar",
     status: "upcoming",
     starts_at: "2026-05-28T19:00:00+08:00",
-    duration_minutes: 60,
+    duration_minutes: 90,
     location: "Online · Zoom",
     is_online: true,
     capacity: 500,
     registered: 184,
     price: 0,
     host: "Coach Tina Sioson",
-    cover_gradient: "from-maroon-800 via-maroon-700 to-maroon-600",
-    tags: ["feedback", "managers", "free"],
+    cover_gradient: "from-maroon-700 via-maroon-800 to-cocoa-900",
+    cover_image: "/events/personal-leadership.jpg",
+    register_url: "https://bit.ly/ATSJuly24",
+    tags: ["self-leadership", "free", "webinar"],
     source_url:
       "https://www.facebook.com/tinasiosonn/posts/pfbid036Crdbfb2FmoEmXgGxYxqUPXfGfxbXfvTgM8yqwm5dgwkE1BW522uR5p27CPxhCvdl",
   },
   {
-    slug: "first-time-manager-free-webinar",
-    title: "First-Time Manager: a free 60-minute Zoom webinar",
+    slug: "leading-teams",
+    title: "Leading Teams — Session 3 of the Webinar Series",
     tagline:
-      "The transition you wish you'd had a manual for — in one focused hour.",
+      "Powerful, practical leadership tools for the third session of the Ask Tina Sioson Leadership Webinar Series.",
     description: [
-      "A free live webinar for individual contributors who just stepped into a manager role (or are about to). Coach Tina walks through how to make the first 90 days about people, not panic.",
-      "Topics: running your first 1:1, delegation that develops, coaching vs. directing, and how to be the manager you wish you'd had.",
-      "Free. Zoom link is sent to all registrants the day before.",
+      "The third session of our Leadership Webinar Series with Coach Tina Sioson. Get ready to explore powerful and practical leadership tools.",
+      "We'll cover: Agile Gen Z Leadership · Bridging through Feedback · Coaching with Curiosity.",
+      "These are the essential skills we all need for leading teams effectively. Free. Live on Zoom.",
     ],
     kind: "webinar",
     status: "upcoming",
-    starts_at: "2026-05-30T10:00:00+08:00",
-    duration_minutes: 60,
+    starts_at: "2026-06-04T19:00:00+08:00",
+    duration_minutes: 90,
     location: "Online · Zoom",
     is_online: true,
     capacity: 500,
     registered: 96,
     price: 0,
     host: "Coach Tina Sioson",
-    cover_gradient: "from-cocoa-900 via-maroon-900 to-maroon-700",
-    tags: ["first-time manager", "free", "webinar"],
+    cover_gradient: "from-blue-700 via-blue-900 to-cocoa-900",
+    cover_image: "/events/leading-teams.jpg",
+    register_url: "https://bit.ly/ATSAugust28",
+    tags: ["leading-teams", "free", "webinar"],
     source_url:
-      "https://www.facebook.com/tinasiosonn/posts/pfbid0MdcjrZvsFZ1NACvwMD4ArHsY5MpFato7ijkUWFZTZN7WBWx6Gh6CJqLJ1EEz98j9l",
+      "https://www.facebook.com/tinasiosonn/posts/pfbid0nbR3hLT6eNWtAaTj32yJ1JJtper9hrdPyC6AJtyC1qzhYzcskQUcNiJk1SYNHq1xl",
   },
 ];
 

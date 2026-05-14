@@ -504,9 +504,9 @@ function seedPublicEventRegistrations(): EventRegistration[] {
 
   // Distribute the sample registrants across the three webinars.
   const eventSlugs = [
-    "people-first-leadership-webinar-may",
-    "feedback-fluency-free-webinar",
-    "first-time-manager-free-webinar",
+    "individual-contributor-people-manager",
+    "personal-leadership",
+    "leading-teams",
   ];
 
   return samples.map((s, i) => ({
@@ -524,7 +524,7 @@ function seedEventRegistrations(client: DemoUser): EventRegistration[] {
   return [
     {
       id: "evr-seed-1",
-      event_slug: "feedback-fluency-free-webinar",
+      event_slug: "personal-leadership",
       email: client.email,
       name: client.name,
       organization: client.organization,
@@ -533,7 +533,7 @@ function seedEventRegistrations(client: DemoUser): EventRegistration[] {
     },
     {
       id: "evr-seed-2",
-      event_slug: "people-first-leadership-webinar-may",
+      event_slug: "leading-teams",
       email: client.email,
       name: client.name,
       organization: client.organization,

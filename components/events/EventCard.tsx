@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { type Event, formatEventDate } from "@/data/events";
 import {
@@ -36,13 +37,27 @@ export function EventCard({ event }: { event: Event }) {
         {/* Cover */}
         <div
           className={cn(
-            "relative flex h-36 items-end overflow-hidden bg-gradient-to-br p-5 text-cream-50",
+            "relative flex h-48 items-start overflow-hidden bg-gradient-to-br p-4 text-cream-50",
             event.cover_gradient,
           )}
         >
+          {event.cover_image ? (
+            <Image
+              src={event.cover_image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 33vw, 100vw"
+              className="object-cover object-top"
+            />
+          ) : null}
           <div aria-hidden className="absolute inset-0 bg-grain opacity-25" />
+          {/* Tint so the chips at top read cleanly over the poster. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-cocoa-900/55 to-transparent"
+          />
           <div className="relative flex w-full items-center justify-between">
-            <span className="rounded-full bg-cream-50/15 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] backdrop-blur">
+            <span className="rounded-full bg-cocoa-900/55 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] backdrop-blur">
               {KIND_LABEL[event.kind]}
             </span>
             <span
