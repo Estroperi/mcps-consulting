@@ -296,9 +296,14 @@ function emptyStore(): FileShape {
  * the data feels current regardless of when the project is built.
  */
 function daysFromNow(days: number, hour = 9, minute = 0): string {
+  // Construct in PHT (UTC+8). Using setHours+local would render
+  // wrong on a UTC server (Vercel) — seeded 10 AM PHT ended up
+  // stored as 10 AM UTC, which renders as 6 PM PHT in the browser.
+  // Force the offset explicitly so the seed works regardless of
+  // where the server runs.
   const d = new Date();
-  d.setDate(d.getDate() + days);
-  d.setHours(hour, minute, 0, 0);
+  d.setUTCDate(d.getUTCDate() + days);
+  d.setUTCHours(hour - 8, minute, 0, 0);
   return d.toISOString();
 }
 

@@ -9,6 +9,8 @@ import {
   IconBookOpen,
   IconBriefcase,
   IconPlus,
+  IconChevronLeft,
+  IconSparkle,
 } from "@/components/icons/Icon";
 
 /**
@@ -56,6 +58,22 @@ export function AdminTopNav() {
       className="mb-8 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-3 shadow-soft"
     >
       <div className="flex flex-wrap items-center gap-1.5 xl:gap-2">
+        {/* Mobile-friendly home/overview shortcuts — sidebar is hidden under lg, so these are the only way back. */}
+        <Link
+          href="/admin"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-medium text-ink-900 transition hover:bg-bone-100 lg:hidden"
+        >
+          <IconSparkle className="h-3.5 w-3.5 text-maroon-800" />
+          Overview
+        </Link>
+        <Link
+          href="/"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-cocoa-700/15 px-3 py-2 text-xs font-medium text-maroon-800 transition hover:border-maroon-700/40 hover:bg-maroon-50/40"
+        >
+          <IconChevronLeft className="h-3.5 w-3.5" />
+          Public site
+        </Link>
+        <div className="hidden h-6 w-px shrink-0 bg-cocoa-700/10 lg:inline-block" />
         <span className="hidden shrink-0 px-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400 2xl:inline">
           Compose
         </span>

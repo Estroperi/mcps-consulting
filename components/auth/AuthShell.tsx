@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { IconLogomark } from "@/components/icons/Icon";
+import { IconLogomark, IconChevronLeft } from "@/components/icons/Icon";
 
 interface AuthShellProps {
   title: string;
@@ -23,12 +23,21 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
 
       <div className="container-x flex min-h-[calc(100vh-5rem)] items-center justify-center py-16">
         <div className="w-full max-w-md">
-          <Link href="/" className="mb-8 inline-flex items-center gap-2.5">
-            <IconLogomark className="h-9 w-9" />
-            <span className="font-display text-lg font-semibold tracking-tight text-ink-900">
-              MCPS
-            </span>
-          </Link>
+          <div className="mb-8 flex items-center justify-between">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <IconLogomark className="h-9 w-9" />
+              <span className="font-display text-lg font-semibold tracking-tight text-ink-900">
+                MCPS
+              </span>
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-bone-50/80 px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-maroon-800 transition hover:border-maroon-700/40 hover:text-maroon-700"
+            >
+              <IconChevronLeft className="h-3.5 w-3.5" />
+              Back to home
+            </Link>
+          </div>
 
           <div className="card overflow-hidden p-8">
             <h1 className="font-display text-3xl text-ink-900">{title}</h1>

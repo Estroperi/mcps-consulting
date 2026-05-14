@@ -84,7 +84,7 @@ export function Hero() {
               </span>
             </motion.div>
 
-            <h1 className="mt-6 max-w-5xl font-display text-[clamp(2.75rem,7vw,5.75rem)] leading-[1.02] text-ink-900">
+            <h1 className="mt-6 max-w-[44rem] font-display text-[clamp(2.25rem,5.5vw,4.5rem)] leading-[1.02] text-ink-900">
               <KineticLine words={["Better", "leaders."]} delay={0.15} accent="leaders." />
               <KineticLine words={["Better", "workplaces."]} delay={0.4} accent="workplaces." />
               <KineticLine
