@@ -6,6 +6,7 @@ import {
   Bookings,
   Enrollments,
   EventRegistrations,
+  Payments,
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { events as eventCatalog, formatEventDate } from "@/data/events";
@@ -20,6 +21,7 @@ import {
   IconArrowUpRight,
   IconCheck,
   IconBriefcase,
+  IconClock,
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -33,11 +35,20 @@ export default async function DashboardPage() {
   if (user.role === "admin" || user.role === "employee") redirect("/admin");
 
   // Pull everything in parallel
-  const [allBookings, enrollments] = await Promise.all([
+  const [allBookings, enrollments, payments] = await Promise.all([
     // Demo bookings are tied to a user_id; collect by id and email-match as fallback
     Bookings.listAll(),
     Enrollments.listForUser(user.id),
+    Payments.listForUser(user.id),
   ]);
+
+  // course_id → latest payment status, so premium cards can show "under review".
+  const paymentByCourse = new Map<string, string>();
+  for (const p of payments) {
+    if (p.course_id && !paymentByCourse.has(p.course_id)) {
+      paymentByCourse.set(p.course_id, p.status);
+    }
+  }
 
   const myBookings = allBookings.filter(
     (b) =>
@@ -334,6 +345,17 @@ export default async function DashboardPage() {
                         <h3 className="mt-1 font-display text-lg text-ink-900">
                           {course.title}
                         </h3>
+                        {course.tier === "premium" &&
+                        paymentByCourse.get(course.id) === "pending" ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gold-500/15 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-900">
+                            <IconClock className="h-3 w-3" /> Payment under review
+                          </span>
+                        ) : course.tier === "premium" &&
+                          paymentByCourse.get(course.id) === "rejected" ? (
+                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-cocoa-900 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
+                            Payment needs attention
+                          </span>
+                        ) : null}
                         <p className="mt-1 text-xs text-ink-400">
                           Enrolled {formatDate(enrolled_at)}
                         </p>

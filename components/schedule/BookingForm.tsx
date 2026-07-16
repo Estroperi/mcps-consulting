@@ -2,8 +2,13 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconArrowRight, IconCheck, IconCalendar } from "@/components/icons/Icon";
+import { IconArrowRight, IconCheck, IconCalendar, IconClock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { SESSION_OPTIONS, type SessionType } from "@/lib/pricing";
+import {
+  PaymentModal,
+  type PaymentSubmission,
+} from "@/components/learning/PaymentModal";
 
 interface BookingFormProps {
   date: Date | null;
@@ -29,14 +34,19 @@ export function BookingForm({
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const [sessionType, setSessionType] = React.useState<SessionType>("discovery");
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [payOpen, setPayOpen] = React.useState(false);
+  const [paid, setPaid] = React.useState(false);
+
+  const session =
+    SESSION_OPTIONS.find((s) => s.type === sessionType) ?? SESSION_OPTIONS[0]!;
 
   const ready =
     Boolean(date) && times.length > 0 && Boolean(name) && /.+@.+\..+/.test(email);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitBooking(payment?: PaymentSubmission) {
     if (!ready || !date || times.length === 0) return;
     setStatus("loading");
     setErrorMsg(null);
@@ -57,22 +67,26 @@ export function BookingForm({
         body: JSON.stringify({
           date: date.toISOString(),
           time: primary,
-          type: "discovery",
+          type: sessionType,
           name,
           email,
           org: org || undefined,
           notes: composedNotes || undefined,
+          payment,
         }),
       });
       const j = await res.json().catch(() => ({}));
 
       if (res.ok && j.ok) {
+        setPaid(j.paymentStatus === "pending");
+        setPayOpen(false);
         setStatus("ok");
         onSuccess?.();
         return;
       }
 
       if (res.status === 409) {
+        setPayOpen(false);
         setStatus("conflict");
         setErrorMsg(j?.error ?? "That slot was just taken.");
         onConflict?.();
@@ -81,10 +95,24 @@ export function BookingForm({
 
       setStatus("error");
       setErrorMsg(j?.error ?? "Something went wrong. Please try again.");
-    } catch {
+      // Bubble up so the payment sheet shows the error inline too.
+      if (payment) throw new Error(j?.error ?? "failed");
+    } catch (err) {
+      if (payment) throw err;
       setStatus("error");
       setErrorMsg("Network error. Please try again.");
     }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready) return;
+    // Paid sessions route through the GCash/Maya sheet first.
+    if (session.price > 0) {
+      setPayOpen(true);
+      return;
+    }
+    void submitBooking();
   }
 
   if (status === "ok") {
@@ -103,6 +131,12 @@ export function BookingForm({
           <span className="font-medium text-ink-900">{email}</span>. We'll lock in
           the time that works best and send the meeting link 24 hours ahead.
         </p>
+        {paid ? (
+          <p className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-gold-500/15 px-4 py-2 text-xs font-medium text-cocoa-900">
+            <IconClock className="h-4 w-4" />
+            Payment under review — we&rsquo;ll confirm once it&rsquo;s verified.
+          </p>
+        ) : null}
         <button
           type="button"
           onClick={() => {
@@ -111,6 +145,8 @@ export function BookingForm({
             setEmail("");
             setOrg("");
             setNotes("");
+            setSessionType("discovery");
+            setPaid(false);
             setErrorMsg(null);
             onReset();
           }}
@@ -124,6 +160,57 @@ export function BookingForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
+      {/* Session type — free discovery call, or a paid session that
+          routes through the GCash/Maya checkout sheet. */}
+      <fieldset>
+        <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          Session type
+        </legend>
+        <div className="mt-2 grid gap-2">
+          {SESSION_OPTIONS.map((opt) => {
+            const active = sessionType === opt.type;
+            return (
+              <button
+                key={opt.type}
+                type="button"
+                onClick={() => setSessionType(opt.type)}
+                aria-pressed={active}
+                className={cn(
+                  "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors",
+                  active
+                    ? "border-maroon-700 bg-maroon-50/60 ring-2 ring-maroon-700/15"
+                    : "border-ink-900/10 bg-white hover:border-maroon-700/40",
+                )}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-ink-900">
+                    {opt.label}
+                  </span>
+                  <span className="block text-xs text-ink-400">{opt.blurb}</span>
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
+                    opt.price > 0
+                      ? "bg-gold-500/15 text-cocoa-900"
+                      : "bg-maroon-50 text-maroon-800",
+                  )}
+                  data-tnum
+                >
+                  {opt.price > 0 ? `₱${opt.price.toLocaleString()}` : "Free"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {session.price > 0 ? (
+          <p className="mt-2 text-xs text-ink-400">
+            Paid via GCash or Maya at the next step. Your slot is reserved
+            while we verify the payment.
+          </p>
+        ) : null}
+      </fieldset>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
@@ -193,7 +280,11 @@ export function BookingForm({
         disabled={!ready || status === "loading"}
         className="btn-primary w-full justify-center"
       >
-        {status === "loading" ? "Booking…" : "Confirm booking"}
+        {status === "loading"
+          ? "Booking…"
+          : session.price > 0
+            ? `Continue to payment · ₱${session.price.toLocaleString()}`
+            : "Confirm booking"}
         <IconArrowRight />
       </button>
 
@@ -210,6 +301,18 @@ export function BookingForm({
           {errorMsg}
         </p>
       ) : null}
+
+      <PaymentModal
+        open={payOpen}
+        amount={session.price}
+        itemLabel={`${session.label}${
+          date
+            ? ` — ${date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+            : ""
+        }${times[0] ? `, ${to12h(times[0])}` : ""}`}
+        onClose={() => setPayOpen(false)}
+        onSubmit={(payment) => submitBooking(payment)}
+      />
     </form>
   );
 }

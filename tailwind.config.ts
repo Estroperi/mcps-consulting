@@ -100,10 +100,11 @@ const config: Config = {
       },
 
       fontFamily: {
-        display: ['"Fraunces"', "ui-serif", "Georgia", "serif"],
-        sans: ['"Plus Jakarta Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
-        script: ['"Caveat"', '"Fraunces"', "cursive"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+        // Backed by next/font variables set on <html> in app/layout.tsx.
+        display: ["var(--font-fraunces)", "ui-serif", "Georgia", "serif"],
+        sans: ["var(--font-jakarta)", "ui-sans-serif", "system-ui", "sans-serif"],
+        script: ["var(--font-caveat)", "cursive"],
+        mono: ["var(--font-jetbrains)", "ui-monospace", "monospace"],
       },
 
       // Bumped one notch — everything reads larger at 100% zoom now.
@@ -148,8 +149,8 @@ const config: Config = {
       },
 
       animation: {
-        "fade-up": "fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both",
-        "fade-in": "fadeIn 0.6s ease-out both",
+        "fade-up": "fadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "fade-in": "fadeIn 0.45s ease-out both",
         "marquee": "marquee 40s linear infinite",
         "marquee-slow": "marquee 70s linear infinite",
         "shimmer": "shimmer 2.4s linear infinite",
@@ -167,7 +168,7 @@ const config: Config = {
 
       keyframes: {
         fadeUp: {
-          "0%": { opacity: "0", transform: "translateY(24px)" },
+          "0%": { opacity: "0", transform: "translateY(14px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         fadeIn: {

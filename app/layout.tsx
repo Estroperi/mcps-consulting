@@ -1,4 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import {
+  Fraunces,
+  Plus_Jakarta_Sans,
+  Caveat,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
 import {
   ConditionalHeader,
@@ -8,8 +14,34 @@ import {
 } from "@/components/layout/ConditionalChrome";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { NavProgress } from "@/components/ui/NavProgress";
-import { CursorHalo } from "@/components/ui/CursorHalo";
 import { site } from "@/lib/site";
+
+/* Self-hosted via next/font — no render-blocking Google CSS request,
+   zero layout shift (size-adjusted fallbacks), fonts cached with the app. */
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["SOFT", "opsz"],
+  display: "swap",
+  variable: "--font-fraunces",
+});
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-jakarta",
+});
+const caveat = Caveat({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-caveat",
+});
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-jetbrains",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -62,7 +94,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${jakarta.variable} ${caveat.variable} ${jetbrains.variable}`}
+    >
       <body className="min-h-screen overflow-x-clip">
         <a
           href="#main"
@@ -72,7 +107,6 @@ export default function RootLayout({
         </a>
         <ScrollProgress />
         <NavProgress />
-        <CursorHalo />
         <ConditionalHeader />
         <ConditionalMain>{children}</ConditionalMain>
         <ConditionalFooter />

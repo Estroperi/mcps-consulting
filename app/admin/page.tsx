@@ -7,6 +7,7 @@ import {
   EventRegistrations,
   Notifications,
   ProjectLeads,
+  Payments,
 } from "@/lib/db/store";
 import { events as catalog, upcomingEvents } from "@/data/events";
 import { courses } from "@/data/courses";
@@ -30,13 +31,19 @@ import { cn, formatDate } from "@/lib/utils";
 export const metadata: Metadata = { title: "Admin · Your performance" };
 
 export default async function AdminOverviewPage() {
-  const [allBookings, subs, contacts, notifs, projectLeads] = await Promise.all([
-    Bookings.listAll(),
-    Subscribers.list(),
-    ContactRequests.list(),
-    Notifications.listAll(8),
-    ProjectLeads.list(),
-  ]);
+  const [allBookings, subs, contacts, notifs, projectLeads, payments] =
+    await Promise.all([
+      Bookings.listAll(),
+      Subscribers.list(),
+      ContactRequests.list(),
+      Notifications.listAll(8),
+      ProjectLeads.list(),
+      Payments.listAll(),
+    ]);
+
+  const verifiedRevenue = payments
+    .filter((p) => p.status === "verified")
+    .reduce((sum, p) => sum + p.amount, 0);
 
   const eventStats = await Promise.all(
     catalog.map(async (e) => ({
@@ -177,8 +184,11 @@ export default async function AdminOverviewPage() {
             ))}
           </div>
 
-          <div className="mt-5 grid gap-4 rounded-2xl border border-dashed border-maroon-700/25 bg-bone-50/60 p-5 sm:grid-cols-3">
-            <Tiny label="Newsletter posts" value={posts.length.toString()} />
+          <div className="mt-5 grid gap-4 rounded-2xl border border-dashed border-maroon-700/25 bg-bone-50/60 p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Tiny
+              label="Verified revenue"
+              value={`₱${verifiedRevenue.toLocaleString()}`}
+            />
             <Tiny label="Newsletter subscribers" value={subs.length.toLocaleString()} />
             <Tiny
               label="Event seats filled"
@@ -186,6 +196,7 @@ export default async function AdminOverviewPage() {
                 .reduce((acc, s) => acc + s.event.registered + s.live, 0)
                 .toLocaleString()}
             />
+            <Tiny label="Newsletter posts" value={posts.length.toString()} />
           </div>
         </article>
       </Reveal>

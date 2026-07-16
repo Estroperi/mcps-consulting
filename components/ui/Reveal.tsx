@@ -26,14 +26,14 @@ export function Reveal({
   children,
   direction = "up",
   delay = 0,
-  duration = 0.55,
+  duration = 0.45,
   once = true,
   amount = 0.12,
   className,
 }: RevealProps) {
   const reduced = useReducedMotion();
 
-  const offset = reduced ? 0 : 16;
+  const offset = reduced ? 0 : 12;
   const offsetMap: Record<Direction, { x: number; y: number }> = {
     up: { x: 0, y: offset },
     down: { x: 0, y: -offset },
@@ -105,7 +105,7 @@ export function RevealItem({
   direction?: Direction;
 }) {
   const reduced = useReducedMotion();
-  const offset = reduced ? 0 : 14;
+  const offset = reduced ? 0 : 10;
   const offsetMap: Record<Direction, { x: number; y: number }> = {
     up: { x: 0, y: offset },
     down: { x: 0, y: -offset },
@@ -122,7 +122,7 @@ export function RevealItem({
           opacity: 1,
           x: 0,
           y: 0,
-          transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+          transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] },
         },
       }}
     >

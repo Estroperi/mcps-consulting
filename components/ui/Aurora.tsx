@@ -1,7 +1,3 @@
-"use client";
-
-import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 interface AuroraProps {
@@ -10,44 +6,28 @@ interface AuroraProps {
 }
 
 /**
- * Animated multi-blob aurora background. Three colored circles drift
- * independently and blur into each other. Beige-friendly variants.
+ * Soft multi-tone aurora background.
+ *
+ * Perf note: this used to be three ~48rem circles with `blur-3xl`
+ * drifting on infinite framer-motion loops — the browser had to keep
+ * three enormous blurred textures alive and recomposite them every
+ * frame on every page. Radial gradients already look blurred, so we
+ * now paint the same wash as one static layered-gradient div: identical
+ * mood, zero per-frame cost, no client JS.
  */
 export function Aurora({ variant = "light", className }: AuroraProps) {
-  const reduced = useReducedMotion();
-
-  const palette =
+  const background =
     variant === "deep"
-      ? {
-          a: "rgba(226, 181, 106, 0.45)",
-          b: "rgba(168, 39, 66, 0.50)",
-          c: "rgba(124, 29, 46, 0.55)",
-        }
+      ? `radial-gradient(52rem 44rem at -8% -8%, rgba(226, 181, 106, 0.38), transparent 62%),
+         radial-gradient(48rem 40rem at 104% 6%, rgba(168, 39, 66, 0.42), transparent 62%),
+         radial-gradient(44rem 38rem at 30% 108%, rgba(124, 29, 46, 0.45), transparent 64%)`
       : variant === "honey"
-      ? {
-          a: "rgba(198, 147, 55, 0.55)",
-          b: "rgba(226, 181, 106, 0.55)",
-          c: "rgba(168, 39, 66, 0.30)",
-        }
-      : {
-          a: "rgba(198, 147, 55, 0.42)",
-          b: "rgba(168, 39, 66, 0.32)",
-          c: "rgba(226, 181, 106, 0.45)",
-        };
-
-  const drift = (delay: number, range = 80) =>
-    reduced
-      ? {}
-      : {
-          x: [0, range, -range / 2, 0],
-          y: [0, -range / 2, range, 0],
-          transition: {
-            duration: 22 + delay * 4,
-            repeat: Infinity,
-            ease: "easeInOut",
-            delay,
-          },
-        };
+      ? `radial-gradient(52rem 44rem at -8% -8%, rgba(198, 147, 55, 0.45), transparent 62%),
+         radial-gradient(48rem 40rem at 104% 6%, rgba(226, 181, 106, 0.45), transparent 62%),
+         radial-gradient(44rem 38rem at 30% 108%, rgba(168, 39, 66, 0.24), transparent 64%)`
+      : `radial-gradient(52rem 44rem at -8% -8%, rgba(198, 147, 55, 0.34), transparent 62%),
+         radial-gradient(48rem 40rem at 104% 6%, rgba(168, 39, 66, 0.26), transparent 62%),
+         radial-gradient(44rem 38rem at 30% 108%, rgba(226, 181, 106, 0.36), transparent 64%)`;
 
   return (
     <div
@@ -56,22 +36,7 @@ export function Aurora({ variant = "light", className }: AuroraProps) {
         "pointer-events-none absolute inset-0 -z-10 overflow-hidden",
         className,
       )}
-    >
-      <motion.span
-        animate={drift(0, 100)}
-        className="absolute -left-40 -top-20 h-[48rem] w-[48rem] rounded-full blur-3xl 2xl:h-[60rem] 2xl:w-[60rem]"
-        style={{ background: palette.a }}
-      />
-      <motion.span
-        animate={drift(2, 120)}
-        className="absolute -right-32 top-10 h-[44rem] w-[44rem] rounded-full blur-3xl 2xl:h-[56rem] 2xl:w-[56rem]"
-        style={{ background: palette.b }}
-      />
-      <motion.span
-        animate={drift(4, 80)}
-        className="absolute left-1/4 bottom-[-8rem] h-[38rem] w-[38rem] rounded-full blur-3xl 2xl:h-[52rem] 2xl:w-[52rem]"
-        style={{ background: palette.c }}
-      />
-    </div>
+      style={{ background }}
+    />
   );
 }

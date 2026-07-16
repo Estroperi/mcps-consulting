@@ -16,6 +16,7 @@ import {
   IconLogomark,
   IconShield,
   IconBell,
+  IconLightning,
 } from "@/components/icons/Icon";
 
 type NavItem = {
@@ -50,6 +51,7 @@ const sections: NavSection[] = [
     items: [
       { label: "Notifications", href: "/admin/notifications", icon: IconBell },
       { label: "Bookings", href: "/admin/bookings", icon: IconCalendar },
+      { label: "Payments", href: "/admin/payments", icon: IconLightning },
       { label: "Project Leads", href: "/admin/project-leads", icon: IconBriefcase },
       { label: "Inquiries", href: "/admin/contacts", icon: IconChat },
     ],

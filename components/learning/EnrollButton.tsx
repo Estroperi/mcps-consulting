@@ -3,26 +3,32 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconArrowRight, IconCheck, IconLightning } from "@/components/icons/Icon";
+import { IconArrowRight, IconCheck, IconClock, IconLightning } from "@/components/icons/Icon";
 import { type Course } from "@/data/courses";
-import { PaymentModal } from "./PaymentModal";
+import { PaymentModal, type PaymentSubmission } from "./PaymentModal";
 
 interface EnrollButtonProps {
   course: Course;
 }
 
+type PaymentStatus = "pending" | "verified" | "rejected" | "refunded" | null;
+
 /**
  * Enroll/checkout flow.
- *  - Free courses: enrolls immediately (after auth gate).
- *  - Premium courses: shows the GCash/Maya payment sheet first; on
- *    "I've sent the payment", we hit /api/learning/enroll the same way.
+ *  - Free courses: enroll immediately (after auth gate).
+ *  - Premium courses: open the GCash/Maya sheet, collect a reference
+ *    number, and record a *pending* payment. Access shows "under review"
+ *    until an admin verifies it in /admin/payments.
  */
 export function EnrollButton({ course }: EnrollButtonProps) {
   const router = useRouter();
   const [enrolled, setEnrolled] = React.useState(false);
+  const [paymentStatus, setPaymentStatus] = React.useState<PaymentStatus>(null);
   const [status, setStatus] = React.useState<"idle" | "loading" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [payOpen, setPayOpen] = React.useState(false);
+
+  const isPremium = course.tier === "premium";
 
   React.useEffect(() => {
     let cancelled = false;
@@ -30,21 +36,27 @@ export function EnrollButton({ course }: EnrollButtonProps) {
       cache: "no-store",
     })
       .then((r) => r.json())
-      .then((j) => !cancelled && j?.ok && setEnrolled(Boolean(j.enrolled)))
+      .then((j) => {
+        if (cancelled || !j?.ok) return;
+        setEnrolled(Boolean(j.enrolled));
+        setPaymentStatus((j.paymentStatus as PaymentStatus) ?? null);
+      })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [course.id]);
 
-  async function performEnroll(): Promise<"ok" | "auth" | "err"> {
+  async function performEnroll(
+    payment?: PaymentSubmission,
+  ): Promise<"ok" | "auth" | "err"> {
     setStatus("loading");
     setError(null);
     try {
       const res = await fetch("/api/learning/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course_id: course.id }),
+        body: JSON.stringify({ course_id: course.id, payment }),
       });
       const j = await res.json().catch(() => ({}));
 
@@ -54,6 +66,7 @@ export function EnrollButton({ course }: EnrollButtonProps) {
       }
       if (res.ok && j.ok) {
         setEnrolled(true);
+        setPaymentStatus((j.paymentStatus as PaymentStatus) ?? null);
         setStatus("ok");
         return "ok";
       }
@@ -68,19 +81,36 @@ export function EnrollButton({ course }: EnrollButtonProps) {
   }
 
   function handlePrimary() {
-    if (course.tier === "premium") {
+    if (isPremium) {
       setPayOpen(true);
       return;
     }
     void performEnroll();
   }
 
-  async function handlePayConfirm() {
-    const result = await performEnroll();
+  async function handlePaySubmit(payment: PaymentSubmission) {
+    const result = await performEnroll(payment);
     if (result === "ok") setPayOpen(false);
+    else if (result === "err") throw new Error(error ?? "failed");
   }
 
-  if (enrolled) {
+  // ── Resolved states ───────────────────────────────────────────────
+  // Premium + enrolled but awaiting verification.
+  if (enrolled && isPremium && paymentStatus === "pending") {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="inline-flex items-center gap-2 rounded-full bg-gold-500/15 px-5 py-3 text-sm font-medium text-cocoa-900"
+      >
+        <IconClock className="h-4 w-4" />
+        Payment under review — we&rsquo;ll unlock access shortly.
+      </motion.div>
+    );
+  }
+
+  // Enrolled + access granted (free, or verified premium).
+  if (enrolled && (!isPremium || paymentStatus === "verified")) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 6 }}
@@ -93,7 +123,7 @@ export function EnrollButton({ course }: EnrollButtonProps) {
     );
   }
 
-  const isPremium = course.tier === "premium";
+  const rejected = paymentStatus === "rejected";
 
   return (
     <div className="space-y-2">
@@ -106,7 +136,11 @@ export function EnrollButton({ course }: EnrollButtonProps) {
         {status === "loading" && !payOpen ? (
           "Working…"
         ) : isPremium ? (
-          `Enroll for ₱${course.price?.toLocaleString()}`
+          rejected ? (
+            "Re-submit payment"
+          ) : (
+            `Enroll for ₱${course.price?.toLocaleString()}`
+          )
         ) : (
           <>
             <IconLightning className="h-4 w-4" />
@@ -131,7 +165,9 @@ export function EnrollButton({ course }: EnrollButtonProps) {
 
       {isPremium ? (
         <p className="text-xs text-ink-400">
-          Pay via GCash or Maya. Lifetime access — no subscription.
+          {rejected
+            ? "Your last reference couldn't be matched. Send again and re-enter the number."
+            : "Pay via GCash or Maya. Lifetime access — no subscription."}
         </p>
       ) : null}
 
@@ -139,9 +175,9 @@ export function EnrollButton({ course }: EnrollButtonProps) {
         <PaymentModal
           open={payOpen}
           amount={course.price ?? 0}
-          courseTitle={course.title}
+          itemLabel={course.title}
           onClose={() => setPayOpen(false)}
-          onConfirm={handlePayConfirm}
+          onSubmit={handlePaySubmit}
         />
       ) : null}
     </div>

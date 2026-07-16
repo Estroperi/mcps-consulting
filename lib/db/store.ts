@@ -74,6 +74,33 @@ export type Enrollment = {
   enrolled_at: string;
 };
 
+export type PaymentMethod = "gcash" | "maya" | "bank_transfer" | "other";
+export type PaymentStatus = "pending" | "verified" | "rejected" | "refunded";
+
+export type Payment = {
+  id: string;
+  /** Optional links — use whichever applies to the purchase. */
+  user_id?: string | null;
+  course_id?: string | null;
+  booking_id?: string | null;
+  /** Money — stored as whole PHP pesos for readability in the demo. */
+  amount: number;
+  currency: string;
+  method: PaymentMethod;
+  /** Customer-entered transaction reference from their GCash/Maya receipt. */
+  reference: string;
+  status: PaymentStatus;
+  /** Human label for the line item, e.g. the course title. */
+  description?: string;
+  payer_name?: string;
+  payer_email?: string;
+  notes?: string;
+  /** Who actioned the verification, and when. */
+  reviewed_by?: string;
+  reviewed_at?: string | null;
+  created_at: string;
+};
+
 export type EventRegistration = {
   id: string;
   event_slug: string;
@@ -207,6 +234,7 @@ type FileShape = {
   contact_requests: ContactRequest[];
   enrollments: Enrollment[];
   event_registrations: EventRegistration[];
+  payments: Payment[];
   notifications: Notification[];
   project_leads: ProjectLead[];
   newsletter_drafts: NewsletterDraft[];
@@ -282,6 +310,7 @@ function emptyStore(): FileShape {
       ...(clientEmail ? seedEventRegistrations(client!) : []),
       ...seedPublicEventRegistrations(),
     ],
+    payments: client ? seedPayments(client) : [],
     notifications: seedNotifications(clientId),
     project_leads: seedProjectLeads(),
     newsletter_drafts: [],
@@ -487,6 +516,45 @@ function seedEnrollments(clientUserId: string): Enrollment[] {
       course_id: "the-feedback-fluency-lab",
       progress: 22,
       enrolled_at: daysFromNow(-7, 9, 0),
+    },
+  ];
+}
+
+function seedPayments(client: DemoUser): Payment[] {
+  // Mirrors the seeded premium enrollments so the admin console and the
+  // customer dashboard tell a consistent story: one verified purchase and
+  // one still awaiting manual GCash verification.
+  return [
+    {
+      id: "pay-seed-1",
+      user_id: client.id,
+      course_id: "the-feedback-fluency-lab",
+      amount: 1999,
+      currency: "PHP",
+      method: "gcash",
+      reference: "GC7F2K9Q4M",
+      status: "verified",
+      description: "The Feedback Fluency Lab",
+      payer_name: client.name,
+      payer_email: client.email,
+      reviewed_by: "Coach Tina Sioson",
+      reviewed_at: daysFromNow(-7, 10, 12),
+      created_at: daysFromNow(-7, 9, 58),
+    },
+    {
+      id: "pay-seed-2",
+      user_id: null,
+      course_id: "coach-yourself-first",
+      amount: 2499,
+      currency: "PHP",
+      method: "maya",
+      reference: "MY1188X23B",
+      status: "pending",
+      description: "Coach Yourself First",
+      payer_name: "Marco Villaluz",
+      payer_email: "marco.villaluz@tessera.io",
+      reviewed_at: null,
+      created_at: daysFromNow(0, 8, 41),
     },
   ];
 }
@@ -728,6 +796,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     contact_requests: s.contact_requests ?? [],
     enrollments: s.enrollments ?? [],
     event_registrations: s.event_registrations ?? [],
+    payments: s.payments ?? [],
     notifications: s.notifications ?? [],
     project_leads: s.project_leads && s.project_leads.length > 0 ? s.project_leads : seedProjectLeads(),
     newsletter_drafts: s.newsletter_drafts ?? [],
@@ -1049,6 +1118,199 @@ export const Enrollments = {
     }
     const file = await readFileStore();
     return file.enrollments.filter((e) => e.user_id === user_id);
+  },
+};
+
+/* ─── API: Payments ──────────────────────────────────────────────────── */
+
+/** Maps the file-store Payment shape to the Supabase `payments` row shape. */
+function paymentToRow(p: Payment): Record<string, unknown> {
+  return {
+    id: p.id,
+    user_id: p.user_id ?? null,
+    course_id: p.course_id ?? null,
+    booking_id: p.booking_id ?? null,
+    amount_centavos: Math.round(p.amount * 100),
+    currency: p.currency,
+    method: p.method,
+    status: p.status,
+    reference: p.reference,
+    description: p.description ?? null,
+    payer_name: p.payer_name ?? null,
+    payer_email: p.payer_email ?? null,
+    notes: p.notes ?? null,
+    reviewed_by: p.reviewed_by ?? null,
+    reviewed_at: p.reviewed_at ?? null,
+    created_at: p.created_at,
+  };
+}
+
+function rowToPayment(r: Record<string, unknown>): Payment {
+  return {
+    id: r.id as string,
+    user_id: (r.user_id as string | null) ?? null,
+    course_id: (r.course_id as string | null) ?? null,
+    booking_id: (r.booking_id as string | null) ?? null,
+    amount: Math.round(Number(r.amount_centavos ?? 0)) / 100,
+    currency: (r.currency as string) ?? "PHP",
+    method: (r.method as PaymentMethod) ?? "gcash",
+    status: (r.status as PaymentStatus) ?? "pending",
+    reference: (r.reference as string) ?? "",
+    description: (r.description as string | undefined) ?? undefined,
+    payer_name: (r.payer_name as string | undefined) ?? undefined,
+    payer_email: (r.payer_email as string | undefined) ?? undefined,
+    notes: (r.notes as string | undefined) ?? undefined,
+    reviewed_by: (r.reviewed_by as string | undefined) ?? undefined,
+    reviewed_at: (r.reviewed_at as string | null) ?? null,
+    created_at: r.created_at as string,
+  };
+}
+
+export const Payments = {
+  async create(input: {
+    user_id?: string | null;
+    course_id?: string | null;
+    booking_id?: string | null;
+    amount: number;
+    method: PaymentMethod;
+    reference: string;
+    description?: string;
+    payer_name?: string;
+    payer_email?: string;
+  }): Promise<{ ok: true; payment: Payment }> {
+    const payment: Payment = {
+      // Bare uuid — payments.id is a `uuid` column in Supabase, so a
+      // "pay-" prefix would make every production insert fail.
+      id: uuid(),
+      user_id: input.user_id ?? null,
+      course_id: input.course_id ?? null,
+      booking_id: input.booking_id ?? null,
+      amount: input.amount,
+      currency: "PHP",
+      method: input.method,
+      reference: input.reference.trim().toUpperCase(),
+      status: "pending",
+      description: input.description?.trim(),
+      payer_name: input.payer_name?.trim(),
+      payer_email: input.payer_email?.trim().toLowerCase(),
+      reviewed_at: null,
+      created_at: new Date().toISOString(),
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .insert(paymentToRow(payment))
+        .select("*")
+        .single();
+      if (error) throw error;
+      return { ok: true, payment: rowToPayment(data as Record<string, unknown>) };
+    }
+
+    const file = await readFileStore();
+    file.payments.unshift(payment);
+    await writeFileStore(file);
+    return { ok: true, payment };
+  },
+
+  async listAll(): Promise<Payment[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToPayment);
+    }
+    const file = await readFileStore();
+    return [...file.payments].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
+  },
+
+  async byId(id: string): Promise<Payment | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? rowToPayment(data as Record<string, unknown>) : null;
+    }
+    const file = await readFileStore();
+    return file.payments.find((p) => p.id === id) ?? null;
+  },
+
+  async listForUser(user_id: string): Promise<Payment[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .select("*")
+        .eq("user_id", user_id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToPayment);
+    }
+    const file = await readFileStore();
+    return file.payments
+      .filter((p) => p.user_id === user_id)
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+  },
+
+  /** Latest payment for a user+course — the source of truth for "is access unlocked?". */
+  async latestForCourse(
+    user_id: string,
+    course_id: string,
+  ): Promise<Payment | null> {
+    const list = await this.listForUser(user_id);
+    return list.find((p) => p.course_id === course_id) ?? null;
+  },
+
+  /** Admin-only: verify / reject / refund a payment. */
+  async setStatus(
+    id: string,
+    status: PaymentStatus,
+    reviewed_by?: string,
+  ): Promise<{ ok: true; payment: Payment } | { ok: false; reason: "not_found" }> {
+    const patch = {
+      status,
+      reviewed_by: reviewed_by ?? null,
+      reviewed_at: new Date().toISOString(),
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .update(patch)
+        .eq("id", id)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: false, reason: "not_found" };
+      return { ok: true, payment: rowToPayment(data as Record<string, unknown>) };
+    }
+
+    const file = await readFileStore();
+    const idx = file.payments.findIndex((p) => p.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+    file.payments[idx] = {
+      ...file.payments[idx]!,
+      status,
+      reviewed_by: reviewed_by ?? file.payments[idx]!.reviewed_by,
+      reviewed_at: patch.reviewed_at,
+    };
+    await writeFileStore(file);
+    return { ok: true, payment: file.payments[idx]! };
   },
 };
 

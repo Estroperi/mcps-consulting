@@ -1,7 +1,18 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Bookings, Subscribers } from "@/lib/db/store";
+import { Bookings, Subscribers, Payments, Notifications } from "@/lib/db/store";
 import { getServerSupabase } from "@/lib/supabase/server";
+import { sessionOption } from "@/lib/pricing";
+
+const PaymentInput = z.object({
+  method: z.enum(["gcash", "maya"]),
+  reference: z
+    .string()
+    .trim()
+    .min(6, "Enter the reference number from your receipt")
+    .max(40)
+    .regex(/^[A-Za-z0-9-]+$/, "Reference can only contain letters and numbers"),
+});
 
 const Body = z.object({
   date: z.string(),                                  // ISO date (any time within target day)
@@ -11,6 +22,7 @@ const Body = z.object({
   email: z.string().email(),
   org: z.string().max(160).optional(),
   notes: z.string().max(2000).optional(),
+  payment: PaymentInput.optional(),
 });
 
 export async function POST(req: Request) {
@@ -36,6 +48,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid date" }, { status: 400 });
   }
 
+  // Price is decided here from the session catalog — never by the client.
+  const session = sessionOption(parsed.data.type);
+  if (session.price > 0 && !parsed.data.payment) {
+    return NextResponse.json(
+      { ok: false, error: "Payment details required for this session type" },
+      { status: 400 },
+    );
+  }
+
   const result = await Bookings.create({
     date,
     time: parsed.data.time,
@@ -57,6 +78,37 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
   }
 
+  // Paid sessions: record a *pending* GCash/Maya payment tied to the
+  // booking. The session stays "reserved, payment under review" until
+  // an admin verifies the reference in /admin/payments.
+  let paymentStatus: string | null = null;
+  if (session.price > 0 && parsed.data.payment) {
+    const when = date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
+    const { payment } = await Payments.create({
+      user_id,
+      booking_id: result.id,
+      amount: session.price,
+      method: parsed.data.payment.method,
+      reference: parsed.data.payment.reference,
+      description: `${session.label} — ${when}, ${parsed.data.time}`,
+      payer_name: parsed.data.name,
+      payer_email: parsed.data.email,
+    });
+    paymentStatus = payment.status;
+
+    await Notifications.push({
+      kind: "payment_due",
+      title: `Payment to verify — ${session.label}`,
+      body: `${parsed.data.name} submitted ${parsed.data.payment.method.toUpperCase()} ref ${payment.reference} for ₱${session.price.toLocaleString()} (${when}, ${parsed.data.time}).`,
+      ref_kind: "payment",
+      ref_id: payment.id,
+      href: "/admin/payments",
+    });
+  }
+
   // Booking a session auto-subscribes the email to MCPS site-wide
   // updates (new posts, events, courses). Best-effort — booking still
   // succeeds even if the subscribe side-effect fails.
@@ -66,5 +118,5 @@ export async function POST(req: Request) {
     /* ignore */
   }
 
-  return NextResponse.json({ ok: true, id: result.id });
+  return NextResponse.json({ ok: true, id: result.id, paymentStatus });
 }

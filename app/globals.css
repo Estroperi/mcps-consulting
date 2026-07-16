@@ -8,7 +8,8 @@
  * Caveat — handwritten accent for occasional flourishes (signatures, asides).
  * JetBrains Mono — kept for code/technical labels.
  */
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..700,0..100&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Caveat:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+/* Fonts are self-hosted through next/font in app/layout.tsx — no
+   render-blocking @import request on first paint. */
 
 :root {
   --bg: 248 237 210;       /* sand-50 */
@@ -29,18 +30,15 @@
 
   body {
     @apply text-ink-900 font-sans antialiased;
-    /* Layered rich base — beige + ember + deep cocoa for liveliness.
-       Multiple radial gradients give depth so large flat sections never
-       read as boring; extra side stops make wide viewports feel
-       intentionally lit, not empty. */
-    background-color: #f3e3bf;
+    /* Lighter, calmer base. Three soft radial washes instead of five,
+       lower alphas, and NO background-attachment:fixed — a fixed
+       attachment forces the browser to repaint the full gradient stack
+       on every scroll frame, which was the main source of scroll lag. */
+    background-color: #f7ebce;
     background-image:
-      radial-gradient(1600px circle at 0% -10%, rgba(198, 147, 55, 0.24), transparent 48%),
-      radial-gradient(1200px circle at 100% 0%, rgba(168, 39, 66, 0.14), transparent 52%),
-      radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.20), transparent 55%),
-      radial-gradient(700px circle at -5% 60%, rgba(140, 42, 42, 0.08), transparent 52%),
-      radial-gradient(700px circle at 105% 60%, rgba(198, 147, 55, 0.12), transparent 52%);
-    background-attachment: fixed;
+      radial-gradient(1400px circle at 0% -10%, rgba(198, 147, 55, 0.16), transparent 48%),
+      radial-gradient(1100px circle at 100% 0%, rgba(168, 39, 66, 0.09), transparent 52%),
+      radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.14), transparent 55%);
     /* Plus Jakarta — refined feature settings:
        - calt, liga: standard ligatures & contextual alternates
        - ss01, ss02: stylistic sets (better g, a)
@@ -58,34 +56,28 @@
     font-feature-settings: "tnum", "calt", "liga";
   }
 
-  /* Subtle paper grain over the entire page. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    mix-blend-mode: multiply;
-    opacity: 0.5;
-  }
+  /* NOTE: the old full-page fixed grain overlay (body::before with
+     mix-blend-mode) was removed — a viewport-sized blend layer forces
+     the compositor to re-blend the whole page every frame. Sections
+     that want texture can opt in with .grain-overlay instead. */
 
   ::selection {
     @apply bg-maroon-700 text-sand-50;
   }
 
-  /* Headings use Fraunces with variable axes pushed:
-   *   opsz = larger optical size (sculpted for big sizes)
-   *   SOFT = 70 (warmer terminal shapes — less typewriter-strict)
-   *   wght = 500 (more confident — was 400, now reads formal-but-warm)
-   *   This is what makes display type feel premium vs. generic.
+  /* Headings use Fraunces with variable axes tuned for a crisp,
+   * editorial read:
+   *   opsz = 144 (sculpted for display sizes)
+   *   SOFT = low (near-sharp terminals — the old 60–90 values read
+   *          rounded/casual; low SOFT is what makes it look professional)
+   *   wght = restrained 480–540 so headlines feel confident, not heavy.
    */
   h1, h2, h3, h4 {
     @apply font-display tracking-tight;
-    font-variation-settings: "opsz" 144, "SOFT" 60, "wght" 500;
+    font-variation-settings: "opsz" 144, "SOFT" 12, "wght" 490;
   }
-  h1 { font-variation-settings: "opsz" 144, "SOFT" 90, "wght" 550; }
-  h2 { font-variation-settings: "opsz" 144, "SOFT" 65, "wght" 520; }
+  h1 { font-variation-settings: "opsz" 144, "SOFT" 20, "wght" 540; }
+  h2 { font-variation-settings: "opsz" 144, "SOFT" 16, "wght" 510; }
 
   /* Larger body text by default with refined leading. */
   p { @apply text-base leading-relaxed; }
@@ -167,11 +159,13 @@
       linear-gradient(135deg, rgba(248, 237, 210, 0.6), rgba(253, 246, 227, 0.95));
   }
 
+  /* Lighter lift — smaller travel + shorter duration feels smoother
+     and avoids the heavy multi-layer glow shadow on hover. */
   .card-hover {
-    @apply transition-all duration-300;
+    @apply transition-[transform,box-shadow] duration-200 ease-out;
   }
   .card-hover:hover {
-    @apply -translate-y-1.5 shadow-warm-glow ring-maroon-700/25;
+    @apply -translate-y-1 shadow-card ring-maroon-700/20;
   }
 
   .gradient-text {
@@ -228,7 +222,7 @@
   /* Handwritten flourish — for signatures and emotional asides only.
    * Keep usage rare so it stays special, not playful. */
   .font-script {
-    font-family: "Caveat", "Fraunces", cursive;
+    font-family: var(--font-caveat), "Caveat", cursive;
     font-weight: 600;
     letter-spacing: 0.005em;
   }
