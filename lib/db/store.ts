@@ -317,6 +317,20 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+/**
+ * The demo snapshot, built fresh. Used by the Supabase seeder so the
+ * hosted database starts with exactly the same data the file store has
+ * always had, rather than a second, drifting copy of it.
+ */
+export function buildSeedSnapshot(): FileShape {
+  return emptyStore();
+}
+
+/** Test accounts, for the Supabase seeder to create in auth.users. */
+export function seedAccounts() {
+  return SEED_ACCOUNTS;
+}
+
 export type StoreMode = "supabase" | "file" | "memory";
 
 /**
@@ -1942,8 +1956,92 @@ function humanSize(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+function rowToDoc(r: Record<string, unknown>): ProjectLeadDoc {
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    size: (r.size as string) ?? "",
+    byte_size: Number(r.byte_size ?? 0),
+    kind: (r.kind as ProjectLeadDocKind) ?? "other",
+    label: (r.label as ProjectLeadDocLabel | undefined) ?? undefined,
+    mime_type: (r.mime_type as string) ?? "application/octet-stream",
+    data: (r.data as string | undefined) ?? undefined,
+    uploadedAt: r.uploaded_at as string,
+    uploadedBy: (r.uploaded_by as string) ?? "Coach Tina",
+  };
+}
+
+function docToRow(leadId: string, d: ProjectLeadDoc): Record<string, unknown> {
+  return {
+    id: d.id,
+    lead_id: leadId,
+    name: d.name,
+    size: d.size,
+    byte_size: d.byte_size,
+    kind: d.kind,
+    label: d.label ?? null,
+    mime_type: d.mime_type,
+    data: d.data ?? null,
+    uploaded_at: d.uploadedAt,
+    uploaded_by: d.uploadedBy,
+  };
+}
+
+function rowToLead(r: Record<string, unknown>): ProjectLead {
+  const docs = ((r.docs as Record<string, unknown>[] | null) ?? [])
+    .map(rowToDoc)
+    .sort(
+      (a, b) =>
+        new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
+    );
+  return {
+    id: r.id as string,
+    title: r.title as string,
+    customerName: r.customer_name as string,
+    customerEmail: r.customer_email as string,
+    organization: (r.organization as string) ?? "",
+    owner: (r.owner as string) ?? "Coach Tina Sioson",
+    status: (r.status as ProjectLeadStatus) ?? "active",
+    startedAt: r.started_at as string,
+    summary: (r.summary as string) ?? "",
+    docs,
+  };
+}
+
+function leadToRow(l: ProjectLead): Record<string, unknown> {
+  return {
+    id: l.id,
+    title: l.title,
+    customer_name: l.customerName,
+    customer_email: l.customerEmail,
+    organization: l.organization,
+    owner: l.owner,
+    status: l.status,
+    started_at: l.startedAt,
+    summary: l.summary,
+  };
+}
+
+/** Lead + its docs, in one round trip. Bytes are excluded from lists. */
+const LEAD_SELECT =
+  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)";
+
 export const ProjectLeads = {
   async list(): Promise<ProjectLead[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_leads")
+        .select(LEAD_SELECT)
+        .order("started_at", { ascending: false });
+      if (error) throw error;
+      // The select omits `data`, so flag downloadability explicitly.
+      return (data as Record<string, unknown>[]).map((r) => {
+        const lead = rowToLead(r);
+        return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
+      });
+    }
+
     const file = await readFileStore();
     return [...file.project_leads]
       .sort(
@@ -1953,6 +2051,19 @@ export const ProjectLeads = {
   },
 
   async byId(id: string): Promise<ProjectLead | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_leads")
+        .select(LEAD_SELECT)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const lead = rowToLead(data as Record<string, unknown>);
+      return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
+    }
+
     const file = await readFileStore();
     const lead = file.project_leads.find((l) => l.id === id);
     if (!lead) return null;
@@ -1961,6 +2072,21 @@ export const ProjectLeads = {
 
   async listForCustomer(email: string): Promise<ProjectLead[]> {
     const e = email.trim().toLowerCase();
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_leads")
+        .select(LEAD_SELECT)
+        .ilike("customer_email", e)
+        .order("started_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map((r) => {
+        const lead = rowToLead(r);
+        return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
+      });
+    }
+
     const file = await readFileStore();
     return file.project_leads
       .filter((l) => l.customerEmail.toLowerCase() === e)
@@ -1975,7 +2101,6 @@ export const ProjectLeads = {
     owner?: string;
     summary: string;
   }): Promise<{ ok: true; lead: ProjectLead }> {
-    const file = await readFileStore();
     const lead: ProjectLead = {
       id: `lead-${uuid()}`,
       title: input.title.trim(),
@@ -1988,6 +2113,15 @@ export const ProjectLeads = {
       summary: input.summary.trim(),
       docs: [],
     };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("project_leads").insert(leadToRow(lead));
+      if (error) throw error;
+      return { ok: true, lead };
+    }
+
+    const file = await readFileStore();
     file.project_leads.unshift(lead);
     await writeFileStore(file);
     return { ok: true, lead };
@@ -2007,10 +2141,6 @@ export const ProjectLeads = {
     | { ok: true; doc: ProjectLeadDoc; lead: ProjectLead }
     | { ok: false; reason: "not_found" }
   > {
-    const file = await readFileStore();
-    const lead = file.project_leads.find((l) => l.id === leadId);
-    if (!lead) return { ok: false, reason: "not_found" };
-
     const doc: ProjectLeadDoc = {
       id: `doc-${uuid()}`,
       name: input.name,
@@ -2023,6 +2153,29 @@ export const ProjectLeads = {
       uploadedAt: new Date().toISOString(),
       uploadedBy: input.uploadedBy ?? "Coach Tina",
     };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const lead = await this.byId(leadId);
+      if (!lead) return { ok: false, reason: "not_found" };
+
+      const { error } = await sb
+        .from("project_lead_docs")
+        .insert(docToRow(leadId, doc));
+      if (error) throw error;
+
+      const stripped = stripDocBytes(doc);
+      return {
+        ok: true,
+        doc: stripped,
+        lead: { ...lead, docs: [stripped, ...lead.docs] },
+      };
+    }
+
+    const file = await readFileStore();
+    const lead = file.project_leads.find((l) => l.id === leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+
     lead.docs.unshift(doc);
     await writeFileStore(file);
     return {
@@ -2036,6 +2189,19 @@ export const ProjectLeads = {
     leadId: string,
     docId: string,
   ): Promise<ProjectLeadDoc | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // Bytes included here — this is the download path.
+      const { data, error } = await sb
+        .from("project_lead_docs")
+        .select("*")
+        .eq("lead_id", leadId)
+        .eq("id", docId)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? rowToDoc(data as Record<string, unknown>) : null;
+    }
+
     const file = await readFileStore();
     const lead = file.project_leads.find((l) => l.id === leadId);
     return lead?.docs.find((d) => d.id === docId) ?? null;
@@ -2044,8 +2210,60 @@ export const ProjectLeads = {
 
 /* ─── API: Invoices ──────────────────────────────────────────────────── */
 
+function invoiceToRow(i: Invoice): Record<string, unknown> {
+  return {
+    id: i.id,
+    number: i.number,
+    lead_id: i.lead_id,
+    lead_title: i.lead_title,
+    customer_name: i.customer_name,
+    customer_email: i.customer_email,
+    organization: i.organization,
+    items: i.items,
+    amount_centavos: Math.round(i.amount * 100),
+    currency: i.currency,
+    status: i.status,
+    issued_at: i.issued_at,
+    due_at: i.due_at,
+    paid_at: i.paid_at ?? null,
+    notes: i.notes ?? null,
+    created_by: i.created_by,
+  };
+}
+
+function rowToInvoice(r: Record<string, unknown>): Invoice {
+  return {
+    id: r.id as string,
+    number: r.number as string,
+    lead_id: r.lead_id as string,
+    lead_title: r.lead_title as string,
+    customer_name: r.customer_name as string,
+    customer_email: r.customer_email as string,
+    organization: (r.organization as string) ?? "",
+    items: (r.items as InvoiceItem[]) ?? [],
+    amount: Math.round(Number(r.amount_centavos ?? 0)) / 100,
+    currency: (r.currency as string) ?? "PHP",
+    status: r.status as InvoiceStatus,
+    issued_at: r.issued_at as string,
+    due_at: r.due_at as string,
+    paid_at: (r.paid_at as string | null) ?? null,
+    notes: (r.notes as string | undefined) ?? undefined,
+    created_by: r.created_by as string,
+  };
+}
+
 export const Invoices = {
   async listAll(): Promise<Invoice[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .select("*")
+        .order("issued_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToInvoice);
+    }
+
     const file = await readFileStore();
     return [...file.invoices].sort(
       (a, b) => new Date(b.issued_at).getTime() - new Date(a.issued_at).getTime(),
@@ -2053,11 +2271,33 @@ export const Invoices = {
   },
 
   async listForLead(lead_id: string): Promise<Invoice[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .select("*")
+        .eq("lead_id", lead_id)
+        .order("issued_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToInvoice);
+    }
+
     const all = await this.listAll();
     return all.filter((i) => i.lead_id === lead_id);
   },
 
   async byId(id: string): Promise<Invoice | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return data ? rowToInvoice(data as Record<string, unknown>) : null;
+    }
+
     const file = await readFileStore();
     return file.invoices.find((i) => i.id === id) ?? null;
   },
@@ -2069,14 +2309,26 @@ export const Invoices = {
     notes?: string;
     created_by: string;
   }): Promise<{ ok: true; invoice: Invoice }> {
-    const file = await readFileStore();
+    const sb = getSupabaseAdmin();
+    const year = new Date().getFullYear();
 
     // Numbered at creation and stored, so an issued invoice number never
     // shifts when another is added or voided.
-    const year = new Date().getFullYear();
-    const usedThisYear = file.invoices.filter((i) =>
-      i.number.startsWith(`INV-${year}-`),
-    ).length;
+    let usedThisYear: number;
+    let file: FileShape | null = null;
+    if (sb) {
+      const { count, error } = await sb
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .like("number", `INV-${year}-%`);
+      if (error) throw error;
+      usedThisYear = count ?? 0;
+    } else {
+      file = await readFileStore();
+      usedThisYear = file.invoices.filter((i) =>
+        i.number.startsWith(`INV-${year}-`),
+      ).length;
+    }
 
     const amount = input.items.reduce(
       (sum, it) => sum + it.quantity * it.unit_amount,
@@ -2102,8 +2354,18 @@ export const Invoices = {
       paid_at: null,
     };
 
-    file.invoices.unshift(invoice);
-    await writeFileStore(file);
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .insert(invoiceToRow(invoice))
+        .select("*")
+        .single();
+      if (error) throw error;
+      return { ok: true, invoice: rowToInvoice(data as Record<string, unknown>) };
+    }
+
+    file!.invoices.unshift(invoice);
+    await writeFileStore(file!);
     return { ok: true, invoice };
   },
 
@@ -2111,6 +2373,27 @@ export const Invoices = {
     id: string,
     status: InvoiceStatus,
   ): Promise<{ ok: true; invoice: Invoice } | { ok: false; reason: "not_found" }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const existing = await this.byId(id);
+      if (!existing) return { ok: false, reason: "not_found" };
+      const { data, error } = await sb
+        .from("invoices")
+        .update({
+          status,
+          paid_at:
+            status === "paid"
+              ? (existing.paid_at ?? new Date().toISOString())
+              : null,
+        })
+        .eq("id", id)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: false, reason: "not_found" };
+      return { ok: true, invoice: rowToInvoice(data as Record<string, unknown>) };
+    }
+
     const file = await readFileStore();
     const idx = file.invoices.findIndex((i) => i.id === id);
     if (idx === -1) return { ok: false, reason: "not_found" };
@@ -2130,18 +2413,61 @@ export const Invoices = {
 
 /* ─── API: Audit log ─────────────────────────────────────────────────── */
 
+function auditToRow(e: AuditEvent): Record<string, unknown> {
+  return {
+    id: e.id,
+    at: e.at,
+    actor_name: e.actor_name,
+    actor_email: e.actor_email ?? null,
+    actor_role: e.actor_role,
+    action: e.action,
+    entity_kind: e.entity_kind,
+    entity_id: e.entity_id ?? null,
+    summary: e.summary,
+    amount_centavos:
+      e.amount === undefined ? null : Math.round(e.amount * 100),
+    meta: e.meta ?? null,
+  };
+}
+
+function rowToAudit(r: Record<string, unknown>): AuditEvent {
+  const cents = r.amount_centavos as number | null;
+  return {
+    id: r.id as string,
+    at: r.at as string,
+    actor_name: r.actor_name as string,
+    actor_email: (r.actor_email as string | undefined) ?? undefined,
+    actor_role: r.actor_role as string,
+    action: r.action as AuditAction,
+    entity_kind: r.entity_kind as AuditEvent["entity_kind"],
+    entity_id: (r.entity_id as string | undefined) ?? undefined,
+    summary: r.summary as string,
+    amount: cents === null || cents === undefined ? undefined : cents / 100,
+    meta: (r.meta as Record<string, string> | null) ?? undefined,
+  };
+}
+
 export const Audit = {
   /** Append an event. Never throws — logging must not break the action. */
   async log(
     input: Omit<AuditEvent, "id" | "at"> & { at?: string },
   ): Promise<void> {
+    const event: AuditEvent = {
+      ...input,
+      id: `audit-${uuid()}`,
+      at: input.at ?? new Date().toISOString(),
+    };
+
     try {
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { error } = await sb.from("audit_log").insert(auditToRow(event));
+        if (error) throw error;
+        return;
+      }
+
       const file = await readFileStore();
-      file.audit_log.unshift({
-        ...input,
-        id: `audit-${uuid()}`,
-        at: input.at ?? new Date().toISOString(),
-      });
+      file.audit_log.unshift(event);
       // The demo store lives in memory on Vercel; cap it so a long-running
       // instance can't grow without bound.
       if (file.audit_log.length > 2000) {
@@ -2154,6 +2480,17 @@ export const Audit = {
   },
 
   async list(): Promise<AuditEvent[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("audit_log")
+        .select("*")
+        .order("at", { ascending: false })
+        .limit(2000);
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToAudit);
+    }
+
     const file = await readFileStore();
     return [...file.audit_log].sort(
       (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
@@ -2162,6 +2499,17 @@ export const Audit = {
 
   /** Everything that touched one entity, oldest first — a mini timeline. */
   async forEntity(entityId: string): Promise<AuditEvent[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("audit_log")
+        .select("*")
+        .eq("entity_id", entityId)
+        .order("at", { ascending: true });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToAudit);
+    }
+
     const file = await readFileStore();
     return file.audit_log
       .filter((e) => e.entity_id === entityId)

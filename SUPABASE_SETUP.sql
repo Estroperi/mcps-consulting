@@ -1,0 +1,866 @@
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  MCPS Consulting — complete database setup                            ║
+-- ║                                                                       ║
+-- ║  Paste this whole file into Supabase → SQL Editor → Run.              ║
+-- ║  It is schema.sql + migrations 002–005 concatenated in order, and     ║
+-- ║  every statement is idempotent, so re-running it is safe.             ║
+-- ║                                                                       ║
+-- ║  This creates the TABLES only. To fill them with the demo data and    ║
+-- ║  the four test accounts, run the seeder afterwards — see              ║
+-- ║  SUPABASE_SETUP.md step 5.                                            ║
+-- ║                                                                       ║
+-- ║  Generated from lib/db/*.sql — edit those, not this file.             ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/schema.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  MCPS Consulting — Supabase Postgres schema                          ║
+-- ║                                                                      ║
+-- ║  Run this once in the Supabase SQL editor (Project → SQL → New).    ║
+-- ║  Re-running is safe — every statement is idempotent.                ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── Enable extensions ─────────────────────────────────────────────────
+create extension if not exists "uuid-ossp";
+create extension if not exists "pgcrypto";
+
+-- ─── Enums ─────────────────────────────────────────────────────────────
+do $$ begin
+  create type session_type as enum ('discovery', 'coaching', 'consult', 'speaking');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type booking_status as enum ('pending', 'confirmed', 'cancelled', 'completed');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type contact_reason as enum ('consult', 'training', 'speaking', 'media', 'other');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type course_tier as enum ('free', 'premium');
+exception when duplicate_object then null; end $$;
+
+-- ─── User profiles (extends auth.users) ───────────────────────────────
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  full_name text,
+  organization text,
+  role text default 'client' check (role in ('client', 'admin', 'employee')),
+  avatar_url text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, new.raw_user_meta_data->>'full_name');
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- ─── Newsletter subscribers ────────────────────────────────────────────
+create table if not exists public.subscribers (
+  id uuid primary key default uuid_generate_v4(),
+  email text not null unique,
+  source text default 'site',
+  unsubscribed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists subscribers_email_idx on public.subscribers (email);
+
+-- ─── Bookings (the schedule) ───────────────────────────────────────────
+create table if not exists public.bookings (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users on delete set null,
+  type session_type not null default 'discovery',
+  scheduled_at timestamptz not null,
+  duration_minutes int not null default 30,
+  name text not null,
+  email text not null,
+  organization text,
+  notes text,
+  status booking_status not null default 'confirmed',
+  created_at timestamptz not null default now(),
+  unique (scheduled_at)
+);
+
+create index if not exists bookings_scheduled_at_idx on public.bookings (scheduled_at);
+create index if not exists bookings_user_idx on public.bookings (user_id);
+
+-- ─── Contact requests ──────────────────────────────────────────────────
+create table if not exists public.contact_requests (
+  id uuid primary key default uuid_generate_v4(),
+  reason contact_reason not null default 'other',
+  name text not null,
+  email text not null,
+  message text not null,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Internal CRM ──────────────────────────────────────────────────────
+create table if not exists public.leads (
+  id uuid primary key default uuid_generate_v4(),
+  name text not null,
+  email text not null,
+  organization text,
+  status text default 'new' check (status in ('new', 'qualified', 'won', 'lost')),
+  source text,
+  notes text,
+  owner_id uuid references auth.users,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.projects (
+  id uuid primary key default uuid_generate_v4(),
+  client_name text not null,
+  title text not null,
+  scope text,
+  status text default 'discovery' check (status in ('discovery', 'design', 'delivery', 'embed', 'done')),
+  start_date date,
+  end_date date,
+  owner_id uuid references auth.users,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.documents (
+  id uuid primary key default uuid_generate_v4(),
+  project_id uuid references public.projects on delete cascade,
+  storage_path text not null,
+  filename text not null,
+  kind text default 'other' check (kind in ('contract', 'proposal', 'deck', 'asset', 'other')),
+  uploaded_by uuid references auth.users,
+  created_at timestamptz not null default now()
+);
+
+-- ─── Learning Hub ──────────────────────────────────────────────────────
+create table if not exists public.courses (
+  id text primary key,             -- slug-style, mirrors data/courses.ts
+  title text not null,
+  tagline text,
+  category text,
+  tier course_tier not null default 'free',
+  level text,
+  duration text,
+  lessons int not null default 0,
+  rating numeric(2,1) default 0,
+  ratings_count int default 0,
+  enrolled int default 0,
+  price int,                       -- in PHP cents (or null for free)
+  cover_gradient text,
+  instructor text,
+  highlights jsonb default '[]'::jsonb,
+  published boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.enrollments (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid not null references auth.users on delete cascade,
+  course_id text not null references public.courses on delete cascade,
+  progress int not null default 0 check (progress between 0 and 100),
+  enrolled_at timestamptz not null default now(),
+  unique (user_id, course_id)
+);
+
+-- ─── Newsletter posts ──────────────────────────────────────────────────
+create table if not exists public.posts (
+  slug text primary key,
+  title text not null,
+  excerpt text,
+  body text,
+  category text,
+  read_minutes int default 5,
+  author text,
+  tags jsonb default '[]'::jsonb,
+  featured boolean default false,
+  published_at timestamptz default now()
+);
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Row Level Security                                                  ║
+-- ║  Tighten access — clients only see their own bookings/enrollments,  ║
+-- ║  staff see everything.                                              ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+alter table public.profiles enable row level security;
+alter table public.subscribers enable row level security;
+alter table public.bookings enable row level security;
+alter table public.contact_requests enable row level security;
+alter table public.leads enable row level security;
+alter table public.projects enable row level security;
+alter table public.documents enable row level security;
+alter table public.enrollments enable row level security;
+alter table public.posts enable row level security;
+alter table public.courses enable row level security;
+
+-- Helper: is the current user staff?
+create or replace function public.is_staff()
+returns boolean language sql stable security definer as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin', 'employee')
+  );
+$$;
+
+-- Profiles: owner + staff
+drop policy if exists "profiles self read" on public.profiles;
+create policy "profiles self read" on public.profiles for select
+  using (auth.uid() = id or public.is_staff());
+
+drop policy if exists "profiles self update" on public.profiles;
+create policy "profiles self update" on public.profiles for update
+  using (auth.uid() = id);
+
+-- Subscribers: anyone can insert, only staff can read
+drop policy if exists "subscribers insert" on public.subscribers;
+create policy "subscribers insert" on public.subscribers for insert
+  with check (true);
+
+drop policy if exists "subscribers staff read" on public.subscribers;
+create policy "subscribers staff read" on public.subscribers for select
+  using (public.is_staff());
+
+-- Bookings: anyone can insert, owner + staff can read
+drop policy if exists "bookings insert" on public.bookings;
+create policy "bookings insert" on public.bookings for insert
+  with check (true);
+
+drop policy if exists "bookings owner read" on public.bookings;
+create policy "bookings owner read" on public.bookings for select
+  using (auth.uid() = user_id or public.is_staff());
+
+-- Contact requests: anyone insert, staff read
+drop policy if exists "contact insert" on public.contact_requests;
+create policy "contact insert" on public.contact_requests for insert
+  with check (true);
+
+drop policy if exists "contact staff read" on public.contact_requests;
+create policy "contact staff read" on public.contact_requests for select
+  using (public.is_staff());
+
+-- Internal CRM: staff only
+drop policy if exists "leads staff" on public.leads;
+create policy "leads staff" on public.leads for all using (public.is_staff());
+
+drop policy if exists "projects staff" on public.projects;
+create policy "projects staff" on public.projects for all using (public.is_staff());
+
+drop policy if exists "documents staff" on public.documents;
+create policy "documents staff" on public.documents for all using (public.is_staff());
+
+-- Courses + posts: public read, staff write
+drop policy if exists "courses public read" on public.courses;
+create policy "courses public read" on public.courses for select using (published);
+
+drop policy if exists "courses staff write" on public.courses;
+create policy "courses staff write" on public.courses for all using (public.is_staff());
+
+drop policy if exists "posts public read" on public.posts;
+create policy "posts public read" on public.posts for select
+  using (published_at is not null and published_at <= now());
+
+drop policy if exists "posts staff write" on public.posts;
+create policy "posts staff write" on public.posts for all using (public.is_staff());
+
+-- Enrollments: owner manages own
+drop policy if exists "enrollments self" on public.enrollments;
+create policy "enrollments self" on public.enrollments for all
+  using (auth.uid() = user_id or public.is_staff());
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Slot availability helper                                            ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+create or replace function public.taken_slots_on(d date)
+returns table (slot text) language sql stable as $$
+  select to_char(scheduled_at at time zone 'Asia/Manila', 'HH24:MI') as slot
+  from public.bookings
+  where (scheduled_at at time zone 'Asia/Manila')::date = d
+    and status in ('pending', 'confirmed');
+$$;
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/002_admin_features.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 002 — admin features                                      ║
+-- ║  Adds: rejected booking status, meeting links, notifications,        ║
+-- ║         payments, customer-facing contracts/documents.               ║
+-- ║                                                                      ║
+-- ║  Run this AFTER schema.sql in the Supabase SQL editor. Idempotent.  ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── 1. Booking workflow: rejected status + meeting link + reschedule ──
+do $$ begin
+  alter type booking_status add value if not exists 'rejected';
+exception when others then null; end $$;
+
+alter table public.bookings
+  add column if not exists meeting_link text,
+  add column if not exists meeting_provider text check (meeting_provider in ('zoom', 'meet', 'other')),
+  add column if not exists rescheduled_from uuid references public.bookings(id) on delete set null,
+  add column if not exists rejection_reason text;
+
+create index if not exists bookings_status_idx on public.bookings (status);
+
+-- ─── 2. Notifications (in-app, ready for email transport later) ────────
+create table if not exists public.notifications (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users on delete cascade,
+  -- For pre-account leads we only have an email address.
+  email text,
+  kind text not null check (kind in (
+    'booking_confirmed',
+    'booking_rejected',
+    'booking_rescheduled',
+    'booking_reminder',
+    'session_link_ready',
+    'contract_shared',
+    'payment_due',
+    'payment_received',
+    'general'
+  )),
+  title text not null,
+  body text,
+  /** Optional deep link the user can click on. */
+  href text,
+  /** Whatever entity this is "about" (booking_id, contract_id, etc.) */
+  ref_kind text,
+  ref_id uuid,
+  read_at timestamptz,
+  delivered_email_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists notifications_user_idx
+  on public.notifications (user_id, read_at);
+create index if not exists notifications_email_idx
+  on public.notifications (email, read_at);
+
+alter table public.notifications enable row level security;
+
+drop policy if exists "notifications self" on public.notifications;
+create policy "notifications self" on public.notifications for select
+  using (auth.uid() = user_id or public.is_staff());
+
+drop policy if exists "notifications staff insert" on public.notifications;
+create policy "notifications staff insert" on public.notifications for insert
+  with check (public.is_staff());
+
+drop policy if exists "notifications self mark-read" on public.notifications;
+create policy "notifications self mark-read" on public.notifications for update
+  using (auth.uid() = user_id);
+
+-- ─── 3. Payments (down payments, balances, full payments) ──────────────
+do $$ begin
+  create type payment_method as enum ('gcash', 'paymaya', 'bank_transfer', 'other');
+exception when duplicate_object then null; end $$;
+
+do $$ begin
+  create type payment_status as enum ('pending', 'partial', 'completed', 'refunded', 'failed');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.payments (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users on delete set null,
+  /** Optional links — use whichever applies. */
+  booking_id uuid references public.bookings on delete set null,
+  project_id uuid references public.projects on delete set null,
+  course_id  text   references public.courses  on delete set null,
+  /** Money */
+  amount_centavos bigint not null,           -- store in centavos to avoid float
+  currency text not null default 'PHP',
+  method payment_method not null default 'gcash',
+  status payment_status not null default 'pending',
+  /** External payment processor reference (PayMongo, Xendit, etc.) */
+  external_ref text,
+  receipt_url text,
+  notes text,
+  paid_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists payments_user_idx on public.payments (user_id);
+create index if not exists payments_booking_idx on public.payments (booking_id);
+create index if not exists payments_project_idx on public.payments (project_id);
+
+alter table public.payments enable row level security;
+
+drop policy if exists "payments owner read" on public.payments;
+create policy "payments owner read" on public.payments for select
+  using (auth.uid() = user_id or public.is_staff());
+
+drop policy if exists "payments staff write" on public.payments;
+create policy "payments staff write" on public.payments for all
+  using (public.is_staff());
+
+-- ─── 4. Contracts shared with the customer ─────────────────────────────
+create table if not exists public.contracts (
+  id uuid primary key default uuid_generate_v4(),
+  /** Who can see it */
+  user_id uuid references auth.users on delete cascade,
+  email text,
+  /** Optional links */
+  project_id uuid references public.projects on delete cascade,
+  /** What it is */
+  title text not null,
+  kind text default 'contract' check (kind in ('contract', 'proposal', 'deck', 'asset', 'other')),
+  storage_path text not null,
+  /** Whether the customer has acknowledged/signed */
+  signed_at timestamptz,
+  /** Customer-visible note from the team */
+  message text,
+  created_by uuid references auth.users,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists contracts_user_idx on public.contracts (user_id);
+
+alter table public.contracts enable row level security;
+
+drop policy if exists "contracts owner read" on public.contracts;
+create policy "contracts owner read" on public.contracts for select
+  using (auth.uid() = user_id or public.is_staff());
+
+drop policy if exists "contracts staff write" on public.contracts;
+create policy "contracts staff write" on public.contracts for all
+  using (public.is_staff());
+
+-- ─── 5. Trigger: when bookings.status changes, queue a notification ────
+create or replace function public.queue_booking_notification()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  k text;
+  t text;
+begin
+  if TG_OP = 'INSERT' or NEW.status is distinct from OLD.status then
+    if NEW.status = 'confirmed' then
+      k := 'booking_confirmed';
+      t := 'Your session is confirmed';
+    elsif NEW.status = 'rejected' then
+      k := 'booking_rejected';
+      t := 'Your booking request was declined';
+    elsif NEW.status = 'cancelled' then
+      k := 'booking_rescheduled';
+      t := 'Your session was cancelled';
+    else
+      return NEW;
+    end if;
+
+    insert into public.notifications (user_id, email, kind, title, body, ref_kind, ref_id, href)
+    values (
+      NEW.user_id,
+      NEW.email,
+      k,
+      t,
+      coalesce(NEW.rejection_reason, ''),
+      'booking',
+      NEW.id,
+      '/dashboard'
+    );
+  end if;
+  return NEW;
+end;
+$$;
+
+drop trigger if exists bookings_notify on public.bookings;
+create trigger bookings_notify
+  after insert or update of status on public.bookings
+  for each row execute procedure public.queue_booking_notification();
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/003_payments_checkout.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 003 — manual GCash / Maya checkout                        ║
+-- ║                                                                      ║
+-- ║  Brings the payments table (created in 002) in line with what the    ║
+-- ║  Learning Hub checkout actually records: a customer-entered          ║
+-- ║  transaction reference, payer details, and an admin verification     ║
+-- ║  decision.                                                           ║
+-- ║                                                                      ║
+-- ║  Run AFTER 002_admin_features.sql in the Supabase SQL editor.        ║
+-- ║  Idempotent — safe to re-run.                                        ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── 1. Extend the payment enums to match the app vocabulary ───────────
+-- 'maya' is the current brand name (formerly PayMaya); the app emits it.
+do $$ begin
+  alter type payment_method add value if not exists 'maya';
+exception when others then null; end $$;
+
+-- Manual verification statuses used by the admin Payments console.
+do $$ begin
+  alter type payment_status add value if not exists 'verified';
+exception when others then null; end $$;
+do $$ begin
+  alter type payment_status add value if not exists 'rejected';
+exception when others then null; end $$;
+
+-- ─── 2. Columns the checkout + verification flow needs ─────────────────
+alter table public.payments
+  add column if not exists reference   text,
+  add column if not exists description text,
+  add column if not exists payer_name  text,
+  add column if not exists payer_email text,
+  add column if not exists reviewed_by text,
+  add column if not exists reviewed_at timestamptz,
+  add column if not exists course_id   text references public.courses on delete set null;
+
+-- A customer can re-submit a reference if a payment is rejected, so the
+-- reference is not globally unique — but a verified one should be. This
+-- partial index blocks double-crediting the same GCash receipt.
+create unique index if not exists payments_verified_reference_idx
+  on public.payments (reference)
+  where status = 'verified';
+
+create index if not exists payments_course_idx on public.payments (course_id);
+create index if not exists payments_status_idx on public.payments (status);
+
+-- ─── 3. Notify the customer when a payment is verified ─────────────────
+create or replace function public.queue_payment_notification()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if TG_OP = 'UPDATE' and NEW.status is distinct from OLD.status then
+    if NEW.status = 'verified' then
+      insert into public.notifications (user_id, email, kind, title, body, ref_kind, ref_id, href)
+      values (
+        NEW.user_id,
+        NEW.payer_email,
+        'payment_received',
+        'Payment verified — access unlocked',
+        coalesce(NEW.description, 'Your purchase') || ' is now fully unlocked. Enjoy!',
+        'payment',
+        NEW.id,
+        '/dashboard'
+      );
+    elsif NEW.status = 'rejected' then
+      insert into public.notifications (user_id, email, kind, title, body, ref_kind, ref_id, href)
+      values (
+        NEW.user_id,
+        NEW.payer_email,
+        'payment_due',
+        'We couldn''t verify your payment',
+        'We couldn''t match reference ' || coalesce(NEW.reference, '') ||
+          '. Please double-check and re-submit.',
+        'payment',
+        NEW.id,
+        '/learning-hub'
+      );
+    end if;
+  end if;
+  return NEW;
+end;
+$$;
+
+drop trigger if exists payments_notify on public.payments;
+create trigger payments_notify
+  after update of status on public.payments
+  for each row execute procedure public.queue_payment_notification();
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/004_accountant_role.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 004 — the accountant role + Finance console                ║
+-- ║                                                                       ║
+-- ║  Adds a fourth site role that owns the money and nothing else:        ║
+-- ║  verify / reject / refund GCash + Maya payments, read the ledger,     ║
+-- ║  pull monthly statements. Deliberately NOT an admin — an accountant   ║
+-- ║  must not be able to publish courses or edit bookings.                ║
+-- ║                                                                       ║
+-- ║  Run AFTER 003_payments_checkout.sql in the Supabase SQL editor.      ║
+-- ║  Idempotent — safe to re-run.                                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── 1. Widen the profiles role constraint ─────────────────────────────
+-- The check constraint from schema.sql only allowed client/admin/employee.
+alter table public.profiles
+  drop constraint if exists profiles_role_check;
+
+alter table public.profiles
+  add constraint profiles_role_check
+  check (role in ('client', 'admin', 'employee', 'accountant'));
+
+-- ─── 2. Role predicates used by RLS ────────────────────────────────────
+-- is_staff() (from 002) intentionally still means "runs the business".
+-- is_finance() means "may touch money" — accountants and admins.
+create or replace function public.is_finance()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin', 'accountant')
+  );
+$$;
+
+-- ─── 3. Payments: let finance read and write the ledger ────────────────
+-- The owner-read policy stays as-is so customers still see their own
+-- payments; this adds the finance lane on top.
+drop policy if exists "payments finance read" on public.payments;
+create policy "payments finance read" on public.payments for select
+  using (public.is_finance());
+
+drop policy if exists "payments finance write" on public.payments;
+create policy "payments finance write" on public.payments for update
+  using (public.is_finance())
+  with check (public.is_finance());
+
+-- ─── 4. Notifications: finance decisions notify the customer ───────────
+-- Verifying or rejecting a payment inserts a notification row, so the
+-- accountant needs insert rights even though they aren't staff.
+drop policy if exists "notifications finance insert" on public.notifications;
+create policy "notifications finance insert" on public.notifications for insert
+  with check (public.is_finance());
+
+-- ─── 5. Reconciliation notes ───────────────────────────────────────────
+-- payments.notes already exists from 002; make sure it survived and add
+-- the indexes the Finance console's filters lean on.
+alter table public.payments
+  add column if not exists notes text;
+
+create index if not exists payments_created_idx
+  on public.payments (created_at desc);
+
+create index if not exists payments_method_idx
+  on public.payments (method);
+
+create index if not exists payments_reference_idx
+  on public.payments (reference);
+
+-- ─── 6. Audit log ──────────────────────────────────────────────────────
+-- Checkout auto-verifies payments, so nothing gates the money. This log
+-- is the control that replaces the gate: append-only, and the record of
+-- who did what. Mirrors the AuditEvent type in lib/db/store.ts.
+create table if not exists public.audit_log (
+  id uuid primary key default uuid_generate_v4(),
+  at timestamptz not null default now(),
+  actor_name text not null,
+  actor_email text,
+  actor_role text not null,
+  action text not null,
+  entity_kind text not null,
+  entity_id text,
+  summary text not null,
+  /** Signed: negative for reversals, so a SUM reads as net movement. */
+  amount_centavos bigint,
+  meta jsonb
+);
+
+create index if not exists audit_log_at_idx     on public.audit_log (at desc);
+create index if not exists audit_log_action_idx on public.audit_log (action);
+create index if not exists audit_log_entity_idx on public.audit_log (entity_id);
+
+alter table public.audit_log enable row level security;
+
+drop policy if exists "audit read finance" on public.audit_log;
+create policy "audit read finance" on public.audit_log for select
+  using (public.is_finance());
+
+drop policy if exists "audit append finance" on public.audit_log;
+create policy "audit append finance" on public.audit_log for insert
+  with check (public.is_finance() or public.is_staff());
+
+-- Deliberately NO update or delete policy: an audit entry that can be
+-- edited isn't an audit entry.
+
+-- ─── 7. Document labels on project docs ────────────────────────────────
+-- What a file *is* (contract, invoice…) as opposed to its format, so
+-- finance can find the contract an invoice is raised against.
+alter table public.documents
+  add column if not exists label text
+  check (label is null or label in
+    ('contract', 'invoice', 'receipt', 'proposal', 'brief', 'other'));
+
+-- ─── 8. Invoices raised against a project lead ─────────────────────────
+-- Separate from `payments` on purpose: payments are consumer checkout
+-- (auto-cleared, immutable), invoices are consulting work billed to an
+-- organisation and they legitimately move through states.
+do $$ begin
+  create type invoice_status as enum ('draft', 'sent', 'paid', 'void');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.invoices (
+  id uuid primary key default uuid_generate_v4(),
+  /** Issued once at creation and never recalculated, e.g. INV-2026-0004. */
+  number text not null unique,
+  lead_id uuid references public.leads on delete set null,
+  lead_title text not null,
+  customer_name text not null,
+  customer_email text not null,
+  organization text,
+  /** [{description, quantity, unit_amount}] */
+  items jsonb not null default '[]'::jsonb,
+  /** Sum of items, stored so a historical invoice can't drift. */
+  amount_centavos bigint not null,
+  currency text not null default 'PHP',
+  status invoice_status not null default 'draft',
+  issued_at timestamptz not null default now(),
+  due_at timestamptz not null,
+  paid_at timestamptz,
+  notes text,
+  created_by text not null
+);
+
+create index if not exists invoices_lead_idx   on public.invoices (lead_id);
+create index if not exists invoices_status_idx on public.invoices (status);
+create index if not exists invoices_issued_idx on public.invoices (issued_at desc);
+
+alter table public.invoices enable row level security;
+
+drop policy if exists "invoices finance all" on public.invoices;
+create policy "invoices finance all" on public.invoices for all
+  using (public.is_finance())
+  with check (public.is_finance());
+
+-- Customers may read their own invoices.
+drop policy if exists "invoices owner read" on public.invoices;
+create policy "invoices owner read" on public.invoices for select
+  using (customer_email = auth.jwt() ->> 'email' or public.is_finance());
+
+-- ─── 9. Reporting view ─────────────────────────────────────────────────
+-- Monthly net revenue = verified less refunds, matching lib/finance.ts
+-- exactly. Handy for BI tools that shouldn't re-derive the rule.
+create or replace view public.payments_monthly as
+select
+  date_trunc('month', created_at)                                    as month,
+  count(*)                                                            as transactions,
+  count(*) filter (where status = 'verified')                        as verified_count,
+  sum(amount_centavos) filter (where status = 'verified') / 100.0    as verified_php,
+  sum(amount_centavos) filter (where status = 'refunded') / 100.0    as refunded_php,
+  (
+    coalesce(sum(amount_centavos) filter (where status = 'verified'), 0)
+    - coalesce(sum(amount_centavos) filter (where status = 'refunded'), 0)
+  ) / 100.0                                                           as net_php
+from public.payments
+group by 1
+order by 1 desc;
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/005_leads_invoices_audit.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 005 — project leads, their documents, and the invoice     ║
+-- ║  foreign key                                                          ║
+-- ║                                                                       ║
+-- ║  004 created audit_log and invoices, but project leads had no table   ║
+-- ║  at all — they only ever lived in the demo file store. That's why     ║
+-- ║  leads, contracts, invoices, and the audit log all vanished on        ║
+-- ║  Vercel even with Supabase configured: those three APIs had no        ║
+-- ║  Postgres path to route to.                                           ║
+-- ║                                                                       ║
+-- ║  Run AFTER 004_accountant_role.sql. Idempotent — safe to re-run.      ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── 1. Project leads ──────────────────────────────────────────────────
+-- ids are app-generated strings ("lead-<uuid>"), not bare uuids, so the
+-- column is text. Matches ProjectLead in lib/db/store.ts.
+create table if not exists public.project_leads (
+  id             text primary key,
+  title          text not null,
+  customer_name  text not null,
+  customer_email text not null,
+  organization   text not null default '',
+  owner          text not null default 'Coach Tina Sioson',
+  status         text not null default 'active'
+                 check (status in ('active', 'draft', 'archived')),
+  started_at     timestamptz not null default now(),
+  summary        text not null default ''
+);
+
+create index if not exists project_leads_email_idx
+  on public.project_leads (lower(customer_email));
+create index if not exists project_leads_status_idx
+  on public.project_leads (status);
+
+-- ─── 2. Documents attached to a lead ───────────────────────────────────
+-- `data` holds base64 bytes. Fine for the demo and for contracts in the
+-- low MBs; Supabase Storage is the upgrade when files get large.
+create table if not exists public.project_lead_docs (
+  id          text primary key,
+  lead_id     text not null references public.project_leads on delete cascade,
+  name        text not null,
+  size        text not null default '',
+  byte_size   bigint not null default 0,
+  kind        text not null default 'other',
+  /** What the document *is*, as opposed to its file format. */
+  label       text check (label is null or label in
+                ('contract', 'invoice', 'receipt', 'proposal', 'brief', 'other')),
+  mime_type   text not null default 'application/octet-stream',
+  data        text,
+  uploaded_at timestamptz not null default now(),
+  uploaded_by text not null default 'Coach Tina'
+);
+
+create index if not exists project_lead_docs_lead_idx
+  on public.project_lead_docs (lead_id);
+create index if not exists project_lead_docs_label_idx
+  on public.project_lead_docs (label);
+
+-- ─── 3. Point invoices at the real leads table ─────────────────────────
+-- 004 declared lead_id as uuid referencing public.leads. App lead ids are
+-- text, so re-point it at project_leads.
+do $$ begin
+  alter table public.invoices drop constraint if exists invoices_lead_id_fkey;
+exception when others then null; end $$;
+
+do $$ begin
+  alter table public.invoices alter column lead_id type text using lead_id::text;
+exception when others then null; end $$;
+
+do $$ begin
+  alter table public.invoices
+    add constraint invoices_lead_id_fkey
+    foreign key (lead_id) references public.project_leads on delete set null;
+exception when duplicate_object then null; end $$;
+
+-- ─── 4. RLS ────────────────────────────────────────────────────────────
+alter table public.project_leads     enable row level security;
+alter table public.project_lead_docs enable row level security;
+
+-- Staff and finance run engagements; customers see only their own lead.
+drop policy if exists "leads staff all" on public.project_leads;
+create policy "leads staff all" on public.project_leads for all
+  using (public.is_staff() or public.is_finance())
+  with check (public.is_staff() or public.is_finance());
+
+drop policy if exists "leads owner read" on public.project_leads;
+create policy "leads owner read" on public.project_leads for select
+  using (lower(customer_email) = lower(auth.jwt() ->> 'email'));
+
+drop policy if exists "lead docs staff all" on public.project_lead_docs;
+create policy "lead docs staff all" on public.project_lead_docs for all
+  using (public.is_staff() or public.is_finance())
+  with check (public.is_staff() or public.is_finance());
+
+drop policy if exists "lead docs owner read" on public.project_lead_docs;
+create policy "lead docs owner read" on public.project_lead_docs for select
+  using (exists (
+    select 1 from public.project_leads l
+    where l.id = project_lead_docs.lead_id
+      and lower(l.customer_email) = lower(auth.jwt() ->> 'email')
+  ));
