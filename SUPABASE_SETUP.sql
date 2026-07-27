@@ -374,12 +374,20 @@ create policy "notifications self mark-read" on public.notifications for update
   using (auth.uid() = user_id);
 
 -- ─── 3. Payments (down payments, balances, full payments) ──────────────
+-- 'maya', 'verified' and 'rejected' belong to migration 003 by history,
+-- but they are declared here at type-creation time on purpose. Postgres
+-- forbids *using* a value added by ALTER TYPE ... ADD VALUE inside the
+-- same transaction that added it, and 003 needs 'verified' immediately
+-- for a partial index. Declaring them up front means a fresh database
+-- gets the complete type in one statement; 003 still carries the ALTER
+-- statements so databases created before this change catch up.
 do $$ begin
-  create type payment_method as enum ('gcash', 'paymaya', 'bank_transfer', 'other');
+  create type payment_method as enum ('gcash', 'paymaya', 'maya', 'bank_transfer', 'other');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type payment_status as enum ('pending', 'partial', 'completed', 'refunded', 'failed');
+  create type payment_status as enum
+    ('pending', 'partial', 'completed', 'verified', 'rejected', 'refunded', 'failed');
 exception when duplicate_object then null; end $$;
 
 create table if not exists public.payments (
@@ -531,17 +539,24 @@ alter table public.payments
   add column if not exists reviewed_at timestamptz,
   add column if not exists course_id   text references public.courses on delete set null;
 
--- A customer can re-submit a reference if a payment is rejected, so the
--- reference is not globally unique — but a verified one should be. This
--- partial index blocks double-crediting the same GCash receipt.
--- status is cast to text on purpose. 'verified' is added to the enum a
--- few lines above, and Postgres refuses to *use* a new enum value in the
--- same transaction that added it — which is exactly what happens when
--- this file is pasted into the SQL editor in one go. Comparing as text
--- sidesteps that and behaves identically.
-create unique index if not exists payments_verified_reference_idx
-  on public.payments (reference)
-  where status::text = 'verified';
+-- A customer can re-submit a reference, so the reference is not globally
+-- unique — but a verified one should be. This partial index blocks
+-- double-crediting the same GCash receipt.
+--
+-- Wrapped in an exception handler for one specific case: on a database
+-- created before 'verified' was part of the enum declaration, the ALTER
+-- above adds it and Postgres then refuses to use it in an index
+-- predicate in the same transaction. Rather than aborting the whole
+-- script, we skip and report — re-running the file afterwards creates
+-- the index, because by then the value is committed. On a fresh database
+-- the value already exists and this succeeds first time.
+do $$ begin
+  create unique index if not exists payments_verified_reference_idx
+    on public.payments (reference)
+    where status = 'verified';
+exception when others then
+  raise notice 'payments_verified_reference_idx skipped (%). Re-run this file once to create it.', sqlerrm;
+end $$;
 
 create index if not exists payments_course_idx on public.payments (course_id);
 create index if not exists payments_status_idx on public.payments (status);
@@ -755,9 +770,9 @@ create or replace view public.payments_monthly as
 select
   date_trunc('month', created_at)                                    as month,
   count(*)                                                            as transactions,
-  -- ::text for the same reason as the partial index in 003 — 'verified'
-  -- is a newly added enum value and can't be used untyped in the
-  -- transaction that added it.
+  -- ::text here is harmless (a view body isn't an index predicate, so
+  -- IMMUTABLE isn't required) and keeps the view creatable in the same
+  -- transaction on databases where 'verified' was added by ALTER TYPE.
   count(*) filter (where status::text = 'verified')                     as verified_count,
   sum(amount_centavos) filter (where status::text = 'verified') / 100.0 as verified_php,
   sum(amount_centavos) filter (where status::text = 'refunded') / 100.0 as refunded_php,

@@ -68,12 +68,20 @@ create policy "notifications self mark-read" on public.notifications for update
   using (auth.uid() = user_id);
 
 -- ─── 3. Payments (down payments, balances, full payments) ──────────────
+-- 'maya', 'verified' and 'rejected' belong to migration 003 by history,
+-- but they are declared here at type-creation time on purpose. Postgres
+-- forbids *using* a value added by ALTER TYPE ... ADD VALUE inside the
+-- same transaction that added it, and 003 needs 'verified' immediately
+-- for a partial index. Declaring them up front means a fresh database
+-- gets the complete type in one statement; 003 still carries the ALTER
+-- statements so databases created before this change catch up.
 do $$ begin
-  create type payment_method as enum ('gcash', 'paymaya', 'bank_transfer', 'other');
+  create type payment_method as enum ('gcash', 'paymaya', 'maya', 'bank_transfer', 'other');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type payment_status as enum ('pending', 'partial', 'completed', 'refunded', 'failed');
+  create type payment_status as enum
+    ('pending', 'partial', 'completed', 'verified', 'rejected', 'refunded', 'failed');
 exception when duplicate_object then null; end $$;
 
 create table if not exists public.payments (

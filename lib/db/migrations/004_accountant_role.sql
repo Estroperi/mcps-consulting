@@ -161,9 +161,9 @@ create or replace view public.payments_monthly as
 select
   date_trunc('month', created_at)                                    as month,
   count(*)                                                            as transactions,
-  -- ::text for the same reason as the partial index in 003 — 'verified'
-  -- is a newly added enum value and can't be used untyped in the
-  -- transaction that added it.
+  -- ::text here is harmless (a view body isn't an index predicate, so
+  -- IMMUTABLE isn't required) and keeps the view creatable in the same
+  -- transaction on databases where 'verified' was added by ALTER TYPE.
   count(*) filter (where status::text = 'verified')                     as verified_count,
   sum(amount_centavos) filter (where status::text = 'verified') / 100.0 as verified_php,
   sum(amount_centavos) filter (where status::text = 'refunded') / 100.0 as refunded_php,
