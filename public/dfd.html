@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCPS Consulting — System Diagrams</title>
-<meta name="description" content="Levels 0-3 data flow diagrams and the UML use case model for the MCPS Consulting platform — a web-based consultancy management system for HR and organisational development.">
+<meta name="description" content="Levels 0-3 data flow diagrams and the UML use case model for the MCPS Consulting platform.">
 <style>*{margin:0;padding:0}</style>
 </head>
 <body>
@@ -225,6 +225,24 @@
   }
   .sheet-body { padding: 20px 12px; overflow-x: auto; }
   .sheet .mermaid { display: flex; justify-content: center; min-width: 640px; }
+
+  /* Mermaid caps every SVG at the container width, which shrinks a dense
+     diagram until the labels are unreadable. These sheets opt out and
+     scroll horizontally instead — legible beats fully visible. */
+  .sheet--wide .mermaid { justify-content: flex-start; }
+  .sheet--wide .mermaid svg { max-width: none !important; height: auto !important; }
+  .scroll-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px 0;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: #a08a63;
+  }
+  .scroll-hint::before { content: "↔"; font-size: 14px; }
 
   .title-block {
     display: grid;
@@ -554,10 +572,12 @@ flowchart LR
       control that replaces manual payment approval.
     </p>
 
-    <div class="sheet">
+    <p class="scroll-hint">Scroll the sheet sideways to follow every flow</p>
+
+    <div class="sheet sheet--wide">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"useMaxWidth":false,"nodeSpacing":34,"rankSpacing":64},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart TB
   V["Client /<br/>Visitor"]:::ent
   A["Admin /<br/>Employee"]:::ent
@@ -683,7 +703,7 @@ flowchart TB
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13.5px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart TB
   V["Client"]:::ent
   F["Accountant"]:::ent
@@ -767,7 +787,7 @@ flowchart TB
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13.5px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart TB
   F["Accountant"]:::ent
   C["Client<br/>organisation"]:::ent
@@ -839,7 +859,7 @@ flowchart TB
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13.5px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart TB
   F["Accountant"]:::ent
 
@@ -931,18 +951,20 @@ flowchart TB
       calls on them, not the other way round.
     </p>
 
-    <div class="sheet">
+    <p class="scroll-hint">Scroll the sheet sideways to follow the full boundary</p>
+
+    <div class="sheet sheet--wide">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"useMaxWidth":false,"nodeSpacing":30,"rankSpacing":70},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart LR
-  CL["👤<br/>Client"]:::actor
-  AD["👤<br/>Admin"]:::actor
-  EM["👤<br/>Employee"]:::actor
-  AC["👤<br/>Accountant"]:::actor
+  CL["👤<br/><b>Client</b>"]:::actor
+  AD["👤<br/><b>Admin</b>"]:::actor
+  EM["👤<br/><b>Employee</b>"]:::actor
+  AC["👤<br/><b>Accountant</b>"]:::actor
 
-  RAIL["🏦<br/>GCash / Maya"]:::sysactor
-  NOTIF["✉️<br/>Notification<br/>service"]:::sysactor
+  RAIL["🏦<br/><b>GCash / Maya</b>"]:::sysactor
+  NOTIF["✉️<br/><b>Notification<br/>service</b>"]:::sysactor
 
   subgraph BOUNDARY["MCPS Consulting Platform"]
     direction TB
