@@ -43,13 +43,9 @@ export default async function AdminOverviewPage() {
 
   // Read-only headline figure. Payment *management* lives entirely in
   // the Finance console now; admin only ever sees the summary.
-  // Same rule as lib/finance.ts: verified less refunds.
-  const netRevenue = payments.reduce(
-    (sum, p) =>
-      sum +
-      (p.status === "verified" ? p.amount : p.status === "refunded" ? -p.amount : 0),
-    0,
-  );
+  const netRevenue = payments
+    .filter((p) => p.status === "verified")
+    .reduce((sum, p) => sum + p.amount, 0);
 
   const eventStats = await Promise.all(
     catalog.map(async (e) => ({

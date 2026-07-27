@@ -77,13 +77,13 @@ export type Enrollment = {
 export type PaymentMethod = "gcash" | "maya" | "bank_transfer" | "other";
 /**
  * Payments are auto-verified the moment the customer submits a GCash or
- * Maya reference — there is no manual approval step. `refunded` is the
- * only status a human sets, and it's an accounting reversal rather than
- * a verification decision.
+ * Maya reference, and the status never changes again — no approval, no
+ * rejection, no reversal. The ledger is immutable; corrections go in the
+ * internal note and the audit log rather than by rewriting a row.
  *
- * `pending` / `rejected` are retained so historical rows (and the
- * Supabase enum from migration 003) still parse, but nothing in the app
- * produces them any more.
+ * `pending` / `rejected` / `refunded` are retained so historical rows
+ * (and the Supabase enum from migration 003) still parse, but nothing
+ * in the app produces them any more.
  */
 export type PaymentStatus = "pending" | "verified" | "rejected" | "refunded";
 
@@ -170,6 +170,46 @@ export type ProjectLead = {
   docs: ProjectLeadDoc[];
 };
 
+/**
+ * An invoice raised against a project lead.
+ *
+ * Payments in the ledger are consumer checkout (GCash/Maya, auto-cleared).
+ * Invoices are the other half of the business: consulting engagements
+ * billed to an organisation, entered by hand with line items. They are
+ * deliberately separate from `payments` — different lifecycle, different
+ * source of truth.
+ */
+export type InvoiceStatus = "draft" | "sent" | "paid" | "void";
+
+export type InvoiceItem = {
+  description: string;
+  quantity: number;
+  /** PHP per unit. */
+  unit_amount: number;
+};
+
+export type Invoice = {
+  id: string;
+  /** Issued once at creation and never recalculated, e.g. INV-2026-0004. */
+  number: string;
+  lead_id: string;
+  lead_title: string;
+  customer_name: string;
+  customer_email: string;
+  organization: string;
+  items: InvoiceItem[];
+  /** Sum of items — stored so a historical invoice can't drift. */
+  amount: number;
+  currency: string;
+  status: InvoiceStatus;
+  issued_at: string;
+  due_at: string;
+  notes?: string;
+  created_by: string;
+  /** Set when status moves to "paid". */
+  paid_at?: string | null;
+};
+
 export type NewsletterDraft = {
   id: string;
   title: string;
@@ -224,10 +264,11 @@ export type Notification = {
  */
 export type AuditAction =
   | "payment.recorded"
-  | "payment.refunded"
   | "payment.note_added"
   | "lead.created"
   | "lead.document_attached"
+  | "invoice.created"
+  | "invoice.status_changed"
   | "receipt.viewed"
   | "ledger.exported";
 
@@ -240,7 +281,7 @@ export type AuditEvent = {
   actor_role: string;
   action: AuditAction;
   /** What it happened to. */
-  entity_kind: "payment" | "lead" | "document" | "ledger";
+  entity_kind: "payment" | "lead" | "document" | "ledger" | "invoice";
   entity_id?: string;
   /** One-line human summary, written at log time so it never re-derives wrong. */
   summary: string;
@@ -301,6 +342,7 @@ type FileShape = {
   newsletter_drafts: NewsletterDraft[];
   newsletter_comments: NewsletterComment[];
   audit_log: AuditEvent[];
+  invoices: Invoice[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -391,6 +433,7 @@ function emptyStore(): FileShape {
     newsletter_drafts: [],
     newsletter_comments: seedNewsletterComments(),
     audit_log: seedAuditLog(payments, project_leads),
+    invoices: seedInvoices(project_leads),
   };
 }
 
@@ -664,8 +707,6 @@ function seedLedgerHistory(): Payment[] {
     payer_email: string;
     course_id?: string;
     booking_id?: string;
-    /** Hours between submission and the finance decision. */
-    reviewLagH?: number;
     notes?: string;
   };
 
@@ -685,109 +726,101 @@ function seedLedgerHistory(): Payment[] {
       payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
 
     // ─── Recent ────────────────────────────────────────────────────────
-    { ago: 3, hour: 10, minute: 14, amount: 3499, method: "gcash", status: "verified", reviewLagH: 3,
+    { ago: 3, hour: 10, minute: 14, amount: 3499, method: "gcash", status: "verified",
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
-    { ago: 4, hour: 13, minute: 37, amount: 2500, method: "maya", status: "verified", reviewLagH: 20,
+    { ago: 4, hour: 13, minute: 37, amount: 2500, method: "maya", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph" },
-    { ago: 6, hour: 8, minute: 55, amount: 1999, method: "gcash", status: "refunded", reviewLagH: 26,
+    { ago: 6, hour: 8, minute: 55, amount: 1999, method: "gcash", status: "verified",
       description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
       payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph",
-      notes: "Payer enrolled twice by mistake and asked for the second charge back. Returned in full via GCash." },
-    { ago: 8, hour: 15, minute: 12, amount: 3999, method: "maya", status: "verified", reviewLagH: 5,
+      notes: "Matched to the Jul 21 GCash statement, line 14." },
+    { ago: 8, hour: 15, minute: 12, amount: 3999, method: "maya", status: "verified",
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
-    { ago: 11, hour: 9, minute: 40, amount: 3500, method: "gcash", status: "verified", reviewLagH: 2,
+    { ago: 11, hour: 9, minute: 40, amount: 3500, method: "gcash", status: "verified",
       description: "HR/OD consult — 90 min",
       payer_name: "Miguel Ramos", payer_email: "miguel.ramos@kapitalpartners.com" },
-    { ago: 13, hour: 17, minute: 26, amount: 2299, method: "maya", status: "verified", reviewLagH: 15,
+    { ago: 13, hour: 17, minute: 26, amount: 2299, method: "maya", status: "verified",
       description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
       payer_name: "Vania Cruz", payer_email: "vania.cruz@sunlifefoundation.com" },
-    { ago: 16, hour: 11, minute: 9, amount: 2499, method: "gcash", status: "verified", reviewLagH: 4,
+    { ago: 16, hour: 11, minute: 9, amount: 2499, method: "gcash", status: "verified",
       description: "Coach Yourself First", course_id: "coach-yourself-first",
       payer_name: "Joana Pacheco", payer_email: "j.pacheco@altavista.com.ph" },
-    { ago: 19, hour: 14, minute: 51, amount: 2500, method: "gcash", status: "refunded", reviewLagH: 6,
+    { ago: 19, hour: 14, minute: 51, amount: 2500, method: "gcash", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Marco Villaluz", payer_email: "marco.villaluz@tessera.io",
-      notes: "Client rescheduled twice then withdrew. Refunded in full via GCash on the same reference." },
-    { ago: 22, hour: 10, minute: 2, amount: 3499, method: "maya", status: "verified", reviewLagH: 9,
+      notes: "Client rescheduled twice — session finally held on the third booking." },
+    { ago: 22, hour: 10, minute: 2, amount: 3499, method: "maya", status: "verified",
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
-    { ago: 25, hour: 16, minute: 33, amount: 3500, method: "gcash", status: "verified", reviewLagH: 3,
+    { ago: 25, hour: 16, minute: 33, amount: 3500, method: "gcash", status: "verified",
       description: "HR/OD consult — 90 min",
       payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
 
     // ─── Last month ────────────────────────────────────────────────────
-    { ago: 33, hour: 9, minute: 18, amount: 1999, method: "gcash", status: "verified", reviewLagH: 7,
+    { ago: 33, hour: 9, minute: 18, amount: 1999, method: "gcash", status: "verified",
       description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
       payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph" },
-    { ago: 37, hour: 13, minute: 44, amount: 2499, method: "maya", status: "verified", reviewLagH: 21,
+    { ago: 37, hour: 13, minute: 44, amount: 2499, method: "maya", status: "verified",
       description: "Coach Yourself First", course_id: "coach-yourself-first",
       payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
-    { ago: 41, hour: 8, minute: 27, amount: 2500, method: "gcash", status: "verified", reviewLagH: 2,
+    { ago: 41, hour: 8, minute: 27, amount: 2500, method: "gcash", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph" },
-    { ago: 44, hour: 15, minute: 55, amount: 3999, method: "gcash", status: "refunded", reviewLagH: 30,
+    { ago: 44, hour: 15, minute: 55, amount: 3999, method: "gcash", status: "verified",
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph",
-      notes: "Payer switched to the corporate cohort instead. Individual seat refunded in full." },
-    { ago: 48, hour: 11, minute: 31, amount: 3499, method: "maya", status: "verified", reviewLagH: 12,
+      notes: "Paid on behalf of the NU Fairview cohort — invoice raised separately." },
+    { ago: 48, hour: 11, minute: 31, amount: 3499, method: "maya", status: "verified",
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
-    { ago: 52, hour: 10, minute: 7, amount: 3500, method: "gcash", status: "verified", reviewLagH: 4,
+    { ago: 52, hour: 10, minute: 7, amount: 3500, method: "gcash", status: "verified",
       description: "HR/OD consult — 90 min",
       payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
 
     // ─── Two to six months back — enough for the trend + reports ───────
-    { ago: 61, hour: 14, minute: 20, amount: 2299, method: "gcash", status: "verified", reviewLagH: 5,
+    { ago: 61, hour: 14, minute: 20, amount: 2299, method: "gcash", status: "verified",
       description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
       payer_name: "Miguel Ramos", payer_email: "miguel.ramos@kapitalpartners.com" },
-    { ago: 66, hour: 9, minute: 49, amount: 2500, method: "maya", status: "verified", reviewLagH: 18,
+    { ago: 66, hour: 9, minute: 49, amount: 2500, method: "maya", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Vania Cruz", payer_email: "vania.cruz@sunlifefoundation.com" },
-    { ago: 72, hour: 16, minute: 11, amount: 1999, method: "gcash", status: "verified", reviewLagH: 3,
+    { ago: 72, hour: 16, minute: 11, amount: 1999, method: "gcash", status: "verified",
       description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
       payer_name: "Joana Pacheco", payer_email: "j.pacheco@altavista.com.ph" },
-    { ago: 79, hour: 11, minute: 38, amount: 3999, method: "maya", status: "verified", reviewLagH: 8,
+    { ago: 79, hour: 11, minute: 38, amount: 3999, method: "maya", status: "verified",
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
-    { ago: 86, hour: 10, minute: 25, amount: 3500, method: "gcash", status: "verified", reviewLagH: 6,
+    { ago: 86, hour: 10, minute: 25, amount: 3500, method: "gcash", status: "verified",
       description: "HR/OD consult — 90 min",
       payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
-    { ago: 94, hour: 13, minute: 2, amount: 2499, method: "gcash", status: "refunded", reviewLagH: 9,
+    { ago: 94, hour: 13, minute: 2, amount: 2499, method: "gcash", status: "verified",
       description: "Coach Yourself First", course_id: "coach-yourself-first",
       payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph",
-      notes: "Duplicate charge — payer submitted the same receipt twice. Second one refunded." },
-    { ago: 103, hour: 15, minute: 17, amount: 3499, method: "maya", status: "verified", reviewLagH: 14,
+      notes: "Reference confirmed against the Apr 24 statement." },
+    { ago: 103, hour: 15, minute: 17, amount: 3499, method: "maya", status: "verified",
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
-    { ago: 112, hour: 9, minute: 6, amount: 2500, method: "gcash", status: "verified", reviewLagH: 2,
+    { ago: 112, hour: 9, minute: 6, amount: 2500, method: "gcash", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
-    { ago: 124, hour: 14, minute: 43, amount: 2299, method: "gcash", status: "verified", reviewLagH: 7,
+    { ago: 124, hour: 14, minute: 43, amount: 2299, method: "gcash", status: "verified",
       description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
       payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph" },
-    { ago: 139, hour: 10, minute: 58, amount: 1999, method: "maya", status: "verified", reviewLagH: 11,
+    { ago: 139, hour: 10, minute: 58, amount: 1999, method: "maya", status: "verified",
       description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
       payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph" },
-    { ago: 156, hour: 16, minute: 29, amount: 3999, method: "gcash", status: "verified", reviewLagH: 4,
+    { ago: 156, hour: 16, minute: 29, amount: 3999, method: "gcash", status: "verified",
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
   ];
 
-  const reviewers = ["Joana Marquez", "Coach Tina Sioson"];
-
   return specs.map((s, i) => {
+    // Payments clear instantly at checkout, so the verification
+    // timestamp is the submission itself.
     const created_at = daysFromNow(-s.ago, s.hour, s.minute);
-    // Verified payments clear instantly at checkout, so their timestamp
-    // is the submission itself. Only a refund has a later human action.
-    const reviewed =
-      s.status === "refunded"
-        ? new Date(
-            new Date(created_at).getTime() + (s.reviewLagH ?? 4) * 3_600_000,
-          ).toISOString()
-        : created_at;
 
     return {
       id: `pay-seed-h${i + 1}`,
@@ -809,12 +842,60 @@ function seedLedgerHistory(): Payment[] {
       payer_name: s.payer_name,
       payer_email: s.payer_email,
       notes: s.notes,
-      reviewed_by:
-        s.status === "refunded" ? reviewers[i % reviewers.length] : AUTO_VERIFIER,
-      reviewed_at: reviewed,
+      reviewed_by: AUTO_VERIFIER,
+      reviewed_at: created_at,
       created_at,
     } satisfies Payment;
   });
+}
+
+/** Two invoices on the first active lead, so the surface isn't empty. */
+function seedInvoices(leads: ProjectLead[]): Invoice[] {
+  const lead = leads.find((l) => l.status === "active");
+  if (!lead) return [];
+
+  const base = {
+    lead_id: lead.id,
+    lead_title: lead.title,
+    customer_name: lead.customerName,
+    customer_email: lead.customerEmail,
+    organization: lead.organization,
+    currency: "PHP",
+    created_by: "Joana Marquez",
+  };
+
+  return [
+    {
+      ...base,
+      id: "inv-seed-1",
+      number: "INV-2026-0001",
+      items: [
+        { description: "Discovery & diagnostic workshop", quantity: 1, unit_amount: 85_000 },
+        { description: "Stakeholder interviews", quantity: 12, unit_amount: 4_500 },
+      ],
+      amount: 85_000 + 12 * 4_500,
+      status: "paid",
+      issued_at: daysFromNow(-58, 9, 0),
+      due_at: daysFromNow(-28, 9, 0),
+      paid_at: daysFromNow(-33, 14, 20),
+      notes: "Settled by bank transfer, ref BPI-449021.",
+    },
+    {
+      ...base,
+      id: "inv-seed-2",
+      number: "INV-2026-0002",
+      items: [
+        { description: "Cohort 1 facilitation — 6 sessions", quantity: 6, unit_amount: 32_000 },
+        { description: "Materials & workbooks", quantity: 24, unit_amount: 1_200 },
+      ],
+      amount: 6 * 32_000 + 24 * 1_200,
+      status: "sent",
+      issued_at: daysFromNow(-12, 10, 30),
+      due_at: daysFromNow(18, 10, 30),
+      paid_at: null,
+      notes: "Net 30. PO reference MAR-2026-114.",
+    },
+  ];
 }
 
 /**
@@ -847,21 +928,18 @@ function seedAuditLog(
       },
     });
 
-    if (p.status === "refunded" && p.reviewed_at) {
+    if (p.notes) {
       events.push({
-        id: `audit-refund-${p.id}`,
-        at: p.reviewed_at,
-        actor_name: p.reviewed_by ?? "Joana Marquez",
+        id: `audit-note-${p.id}`,
+        at: p.created_at,
+        actor_name: "Joana Marquez",
+        actor_email: "accountant@mcps.test",
         actor_role: "accountant",
-        action: "payment.refunded",
+        action: "payment.note_added",
         entity_kind: "payment",
         entity_id: p.id,
-        summary: `Refunded ₱${p.amount.toLocaleString()} to ${p.payer_name ?? "the payer"}.`,
-        amount: -p.amount,
-        meta: {
-          reference: p.reference,
-          reason: p.notes ?? "No reason recorded",
-        },
+        summary: `Annotated ${p.reference} (₱${p.amount.toLocaleString()}).`,
+        meta: { reference: p.reference, note: p.notes.slice(0, 200) },
       });
     }
   }
@@ -1146,6 +1224,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     notifications: s.notifications ?? [],
     project_leads,
     newsletter_drafts: s.newsletter_drafts ?? [],
+    invoices: s.invoices ?? seedInvoices(project_leads),
     newsletter_comments:
       s.newsletter_comments && s.newsletter_comments.length > 0
         ? s.newsletter_comments
@@ -1656,52 +1735,14 @@ export const Payments = {
     return list.find((p) => p.course_id === course_id) ?? null;
   },
 
-  /** Staff-only: verify / reject / refund a payment. */
-  async setStatus(
-    id: string,
-    status: PaymentStatus,
-    reviewed_by?: string,
-    /** Optional reconciliation note recorded with the decision. */
-    notes?: string,
-  ): Promise<{ ok: true; payment: Payment } | { ok: false; reason: "not_found" }> {
-    const patch: Record<string, unknown> = {
-      status,
-      reviewed_by: reviewed_by ?? null,
-      reviewed_at: new Date().toISOString(),
-    };
-    // Only overwrite notes when the caller actually supplied one, so a
-    // plain status flip never wipes an existing note.
-    const trimmedNote = notes?.trim();
-    if (trimmedNote) patch.notes = trimmedNote;
-
-    const sb = getSupabaseAdmin();
-    if (sb) {
-      const { data, error } = await sb
-        .from("payments")
-        .update(patch)
-        .eq("id", id)
-        .select("*")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return { ok: false, reason: "not_found" };
-      return { ok: true, payment: rowToPayment(data as Record<string, unknown>) };
-    }
-
-    const file = await readFileStore();
-    const idx = file.payments.findIndex((p) => p.id === id);
-    if (idx === -1) return { ok: false, reason: "not_found" };
-    file.payments[idx] = {
-      ...file.payments[idx]!,
-      status,
-      reviewed_by: reviewed_by ?? file.payments[idx]!.reviewed_by,
-      reviewed_at: patch.reviewed_at as string,
-      notes: trimmedNote ?? file.payments[idx]!.notes,
-    };
-    await writeFileStore(file);
-    return { ok: true, payment: file.payments[idx]! };
-  },
-
-  /** Attach or replace the internal reconciliation note without touching status. */
+  /**
+   * Attach or replace the internal reconciliation note.
+   *
+   * This is the only write the console performs on a payment. Status is
+   * set once, at creation, and nothing changes it afterwards — an
+   * immutable ledger is the point, and corrections go in the note and
+   * the audit log rather than by rewriting history.
+   */
   async setNotes(
     id: string,
     notes: string,
@@ -1981,6 +2022,92 @@ export const ProjectLeads = {
     const file = await readFileStore();
     const lead = file.project_leads.find((l) => l.id === leadId);
     return lead?.docs.find((d) => d.id === docId) ?? null;
+  },
+};
+
+/* ─── API: Invoices ──────────────────────────────────────────────────── */
+
+export const Invoices = {
+  async listAll(): Promise<Invoice[]> {
+    const file = await readFileStore();
+    return [...file.invoices].sort(
+      (a, b) => new Date(b.issued_at).getTime() - new Date(a.issued_at).getTime(),
+    );
+  },
+
+  async listForLead(lead_id: string): Promise<Invoice[]> {
+    const all = await this.listAll();
+    return all.filter((i) => i.lead_id === lead_id);
+  },
+
+  async byId(id: string): Promise<Invoice | null> {
+    const file = await readFileStore();
+    return file.invoices.find((i) => i.id === id) ?? null;
+  },
+
+  async create(input: {
+    lead: ProjectLead;
+    items: InvoiceItem[];
+    due_at: string;
+    notes?: string;
+    created_by: string;
+  }): Promise<{ ok: true; invoice: Invoice }> {
+    const file = await readFileStore();
+
+    // Numbered at creation and stored, so an issued invoice number never
+    // shifts when another is added or voided.
+    const year = new Date().getFullYear();
+    const usedThisYear = file.invoices.filter((i) =>
+      i.number.startsWith(`INV-${year}-`),
+    ).length;
+
+    const amount = input.items.reduce(
+      (sum, it) => sum + it.quantity * it.unit_amount,
+      0,
+    );
+
+    const invoice: Invoice = {
+      id: `inv-${uuid()}`,
+      number: `INV-${year}-${String(usedThisYear + 1).padStart(4, "0")}`,
+      lead_id: input.lead.id,
+      lead_title: input.lead.title,
+      customer_name: input.lead.customerName,
+      customer_email: input.lead.customerEmail,
+      organization: input.lead.organization,
+      items: input.items,
+      amount,
+      currency: "PHP",
+      status: "draft",
+      issued_at: new Date().toISOString(),
+      due_at: input.due_at,
+      notes: input.notes?.trim() || undefined,
+      created_by: input.created_by,
+      paid_at: null,
+    };
+
+    file.invoices.unshift(invoice);
+    await writeFileStore(file);
+    return { ok: true, invoice };
+  },
+
+  async setStatus(
+    id: string,
+    status: InvoiceStatus,
+  ): Promise<{ ok: true; invoice: Invoice } | { ok: false; reason: "not_found" }> {
+    const file = await readFileStore();
+    const idx = file.invoices.findIndex((i) => i.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+
+    file.invoices[idx] = {
+      ...file.invoices[idx]!,
+      status,
+      paid_at:
+        status === "paid"
+          ? (file.invoices[idx]!.paid_at ?? new Date().toISOString())
+          : null,
+    };
+    await writeFileStore(file);
+    return { ok: true, invoice: file.invoices[idx]! };
   },
 };
 

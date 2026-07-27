@@ -24,12 +24,13 @@ import type {
 export type TxSource = "course" | "session" | "other";
 
 /**
- * Statuses the app still produces. Checkout auto-verifies, so a payment
- * is `verified` on arrival and only ever moves to `refunded`. The legacy
- * `pending` / `rejected` values remain in the type for old rows but are
- * deliberately absent from the filter UI.
+ * Statuses the app still produces — exactly one. Checkout auto-verifies,
+ * and nothing afterwards changes a payment's status: the ledger is
+ * immutable. `pending` / `rejected` / `refunded` remain in the type so
+ * legacy rows and the Supabase enum still parse, but nothing produces
+ * them and the filter UI doesn't offer them.
  */
-export const TX_STATUSES: PaymentStatus[] = ["verified", "refunded"];
+export const TX_STATUSES: PaymentStatus[] = ["verified"];
 
 export const TX_METHODS: PaymentMethod[] = [
   "gcash",
@@ -62,7 +63,7 @@ export const statusMeta: Record<
   },
   refunded: {
     label: "Refunded",
-    blurb: "Money returned to the payer",
+    blurb: "Legacy status — refunds are handled outside the app",
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
     dot: "bg-cocoa-400",
   },
@@ -291,22 +292,18 @@ export function filterPayments(
 
 export type FinanceSummary = {
   count: number;
-  /** Money actually earned: verified minus refunded. */
+  /**
+   * Money actually earned. Equals verifiedRevenue for anything the app
+   * produces today; the refund subtraction only matters for legacy rows
+   * written before refunds were removed.
+   */
   netRevenue: number;
   verifiedRevenue: number;
   refundedTotal: number;
-  pendingTotal: number;
-  rejectedTotal: number;
-  /** Everything submitted, regardless of outcome. */
+  /** Everything submitted, regardless of status. */
   grossSubmitted: number;
   counts: Record<PaymentStatus, number>;
   averageTicket: number;
-  /** Share of decided transactions that were verified, 0–1. */
-  verificationRate: number;
-  /** Mean time from submission to decision, in ms. null when nothing decided. */
-  averageDecisionMs: number | null;
-  /** Oldest still-pending submission, for the "aging" warning. */
-  oldestPending: Payment | null;
 };
 
 export function summarize(payments: Payment[]): FinanceSummary {
@@ -319,12 +316,7 @@ export function summarize(payments: Payment[]): FinanceSummary {
 
   let verifiedRevenue = 0;
   let refundedTotal = 0;
-  let pendingTotal = 0;
-  let rejectedTotal = 0;
   let grossSubmitted = 0;
-  let decisionMsTotal = 0;
-  let decisionCount = 0;
-  let oldestPending: Payment | null = null;
 
   for (const p of payments) {
     counts[p.status] = (counts[p.status] ?? 0) + 1;
@@ -332,45 +324,17 @@ export function summarize(payments: Payment[]): FinanceSummary {
 
     if (p.status === "verified") verifiedRevenue += p.amount;
     else if (p.status === "refunded") refundedTotal += p.amount;
-    else if (p.status === "rejected") rejectedTotal += p.amount;
-    else if (p.status === "pending") {
-      pendingTotal += p.amount;
-      if (
-        !oldestPending ||
-        new Date(p.created_at) < new Date(oldestPending.created_at)
-      ) {
-        oldestPending = p;
-      }
-    }
-
-    if (p.reviewed_at && p.status !== "pending") {
-      const lag =
-        new Date(p.reviewed_at).getTime() - new Date(p.created_at).getTime();
-      if (lag >= 0) {
-        decisionMsTotal += lag;
-        decisionCount++;
-      }
-    }
   }
-
-  const decided = counts.verified + counts.rejected + counts.refunded;
 
   return {
     count: payments.length,
-    // A refund reverses a payment we already counted as verified, so net
-    // revenue subtracts it rather than ignoring it.
     netRevenue: verifiedRevenue - refundedTotal,
     verifiedRevenue,
     refundedTotal,
-    pendingTotal,
-    rejectedTotal,
     grossSubmitted,
     counts,
     averageTicket:
       counts.verified > 0 ? Math.round(verifiedRevenue / counts.verified) : 0,
-    verificationRate: decided > 0 ? counts.verified / decided : 0,
-    averageDecisionMs: decisionCount > 0 ? decisionMsTotal / decisionCount : null,
-    oldestPending,
   };
 }
 
@@ -612,7 +576,7 @@ export function receiptNumbers(payments: Payment[]): Map<string, string> {
 
 /** A receipt exists for money that was actually collected. */
 export function isReceiptable(p: Payment): boolean {
-  return p.status === "verified" || p.status === "refunded";
+  return p.status === "verified";
 }
 
 /* ─── Audit log ──────────────────────────────────────────────────────── */
@@ -625,11 +589,6 @@ export const auditMeta: Record<
     label: "Payment recorded",
     chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
     dot: "bg-maroon-700",
-  },
-  "payment.refunded": {
-    label: "Refund issued",
-    chip: "bg-cocoa-900 text-cream-50 ring-cocoa-900",
-    dot: "bg-cocoa-900",
   },
   "payment.note_added": {
     label: "Note added",
@@ -645,6 +604,16 @@ export const auditMeta: Record<
     label: "Document attached",
     chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
     dot: "bg-gold-500",
+  },
+  "invoice.created": {
+    label: "Invoice raised",
+    chip: "bg-maroon-800 text-cream-50 ring-maroon-800",
+    dot: "bg-maroon-800",
+  },
+  "invoice.status_changed": {
+    label: "Invoice updated",
+    chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
+    dot: "bg-maroon-700",
   },
   "receipt.viewed": {
     label: "Receipt opened",
@@ -787,6 +756,77 @@ export function filterLeads<T extends LeadLike>(
     default:
       return rows.sort(newest);
   }
+}
+
+/* ─── Invoices ───────────────────────────────────────────────────────── */
+
+export const invoiceStatusMeta: Record<
+  string,
+  { label: string; chip: string; blurb: string }
+> = {
+  draft: {
+    label: "Draft",
+    chip: "bg-bone-100 text-ink-400 ring-cocoa-700/15",
+    blurb: "Not yet sent to the client",
+  },
+  sent: {
+    label: "Sent",
+    chip: "bg-gold-500/20 text-cocoa-900 ring-gold-500/30",
+    blurb: "Awaiting settlement",
+  },
+  paid: {
+    label: "Paid",
+    chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
+    blurb: "Settled in full",
+  },
+  void: {
+    label: "Void",
+    chip: "bg-cocoa-900 text-cream-50 ring-cocoa-900",
+    blurb: "Cancelled — excluded from totals",
+  },
+};
+
+export type InvoiceTotals = {
+  count: number;
+  /** Settled money. */
+  paid: number;
+  /** Issued and awaiting payment. */
+  outstanding: number;
+  /** Not yet sent. */
+  draft: number;
+  /** Sent, past its due date, still unpaid. */
+  overdue: number;
+};
+
+export function summarizeInvoices(
+  invoices: Array<{
+    amount: number;
+    status: string;
+    due_at: string;
+  }>,
+): InvoiceTotals {
+  const now = Date.now();
+  let paid = 0;
+  let outstanding = 0;
+  let draft = 0;
+  let overdue = 0;
+
+  for (const i of invoices) {
+    // Void invoices are cancelled claims — they belong in no total.
+    if (i.status === "paid") paid += i.amount;
+    else if (i.status === "sent") {
+      outstanding += i.amount;
+      if (new Date(i.due_at).getTime() < now) overdue += i.amount;
+    } else if (i.status === "draft") draft += i.amount;
+  }
+
+  return { count: invoices.length, paid, outstanding, draft, overdue };
+}
+
+export function isOverdue(invoice: { status: string; due_at: string }): boolean {
+  return (
+    invoice.status === "sent" && new Date(invoice.due_at).getTime() < Date.now()
+  );
 }
 
 export const docLabelMeta: Record<string, { label: string; chip: string }> = {

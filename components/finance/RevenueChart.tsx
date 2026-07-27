@@ -117,7 +117,7 @@ export function RevenueChart({
       </div>
 
       <p className="mt-3 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
-        Peak {pesoCompact(max)} · verified less refunds
+        Peak {pesoCompact(max)} · verified payments
       </p>
     </div>
   );

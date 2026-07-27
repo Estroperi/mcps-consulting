@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectLeads, Payments, docLabel } from "@/lib/db/store";
+import { ProjectLeads, Payments, Invoices, docLabel } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
+import { InvoiceEncoder } from "@/components/finance/InvoiceEncoder";
+import { InvoiceList } from "@/components/finance/InvoiceList";
 import {
   Panel,
   StatCard,
@@ -16,6 +18,7 @@ import {
   formatDateShort,
   formatDateTime,
   summarize,
+  summarizeInvoices,
   docLabelMeta,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
@@ -46,7 +49,14 @@ export default async function FinanceLeadDetail({
   const lead = await ProjectLeads.byId(params.id);
   if (!lead) notFound();
 
-  const allPayments = await Payments.listAll();
+  const [allPayments, invoices] = await Promise.all([
+    Payments.listAll(),
+    Invoices.listForLead(params.id),
+  ]);
+  const billing = summarizeInvoices(invoices);
+  // Only a live engagement can be billed — a draft isn't scoped yet and
+  // an archived one is closed. The API enforces this too.
+  const canInvoice = lead.status === "active";
   // Money from this customer — the lead's commercial side, which is the
   // reason finance opens a lead at all.
   const billed = allPayments.filter(
@@ -163,9 +173,13 @@ export default async function FinanceLeadDetail({
             Icon={IconLightning}
           />
           <StatCard
-            label="Refunded"
-            value={peso(money.refundedTotal)}
-            sub={`${money.counts.refunded} reversal${money.counts.refunded === 1 ? "" : "s"}`}
+            label="Average payment"
+            value={peso(money.averageTicket)}
+            sub={
+              billed.length > 0
+                ? `Latest ${formatDateShort(billed[0]!.created_at)}`
+                : "Nothing billed yet"
+            }
             Icon={IconArrowRight}
           />
           <StatCard
@@ -180,6 +194,55 @@ export default async function FinanceLeadDetail({
             Icon={IconBriefcase}
           />
         </div>
+      </Reveal>
+
+      {/* ─── Invoicing ───────────────────────────────────────────────── */}
+      <Reveal>
+        <Panel
+          className="mt-6"
+          eyebrow="Billing"
+          title={`Invoices · ${invoices.length}`}
+        >
+          {/* Billing position, ahead of the list. */}
+          <div className="mb-5 grid gap-3 sm:grid-cols-4">
+            <Figure label="Settled" value={peso(billing.paid)} strong />
+            <Figure
+              label="Outstanding"
+              value={peso(billing.outstanding)}
+              sub={
+                billing.overdue > 0
+                  ? `${peso(billing.overdue)} overdue`
+                  : "None overdue"
+              }
+              warn={billing.overdue > 0}
+            />
+            <Figure label="In draft" value={peso(billing.draft)} />
+            <Figure
+              label="Contract"
+              value={contract ? "On file" : "Missing"}
+              sub={contract ? contract.name : "Attach it below"}
+              warn={!contract}
+            />
+          </div>
+
+          {canInvoice ? (
+            <div className="mb-5">
+              <InvoiceEncoder
+                leadId={lead.id}
+                leadTitle={lead.title}
+                customerName={lead.customerName}
+              />
+            </div>
+          ) : (
+            <p className="mb-5 rounded-2xl border border-cocoa-700/10 bg-bone-100/60 p-4 text-xs text-ink-400">
+              This engagement is <strong className="text-ink-900">{lead.status}</strong>,
+              so new invoices can&rsquo;t be raised against it. Existing
+              invoices stay readable and can still be marked paid.
+            </p>
+          )}
+
+          <InvoiceList invoices={invoices} />
+        </Panel>
       </Reveal>
 
       {/* Documents + contract upload */}
@@ -238,6 +301,45 @@ export default async function FinanceLeadDetail({
         </Panel>
       </Reveal>
     </>
+  );
+}
+
+function Figure({
+  label,
+  value,
+  sub,
+  strong,
+  warn,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  strong?: boolean;
+  warn?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border p-4",
+        warn
+          ? "border-gold-500/40 bg-gold-500/10"
+          : strong
+            ? "border-maroon-700/20 bg-maroon-50/60"
+            : "border-cocoa-700/10 bg-bone-50",
+      )}
+    >
+      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+        {label}
+      </p>
+      <p className="mt-0.5 font-display text-xl text-ink-900 tabular-nums">
+        {value}
+      </p>
+      {sub ? (
+        <p className="truncate text-[0.62rem] text-ink-400" title={sub}>
+          {sub}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

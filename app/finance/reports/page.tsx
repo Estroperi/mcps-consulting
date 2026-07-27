@@ -110,7 +110,7 @@ export default async function ReportsPage({
         <FinanceHeader
           script="the statement,"
           title="Reports."
-          blurb="Month-by-month revenue for the books. Every figure is verified money less refunds — the same numbers the ledger and the CSV export produce."
+          blurb="Month-by-month revenue for the books — the same numbers the ledger and the CSV export produce."
           actions={
             <>
               {years.length > 1 ? (
@@ -173,19 +173,19 @@ export default async function ReportsPage({
                 Icon={IconCheck}
               />
               <StatCard
-                label="Refunded"
-                value={peso(yearStats.refundedTotal)}
-                sub={`${yearStats.counts.refunded} refund${yearStats.counts.refunded === 1 ? "" : "s"} issued`}
+                label="Average ticket"
+                value={peso(yearStats.averageTicket)}
+                sub={`Across ${yearStats.count} payment${yearStats.count === 1 ? "" : "s"}`}
                 Icon={IconArrowRight}
               />
               <StatCard
-                label="Average decision time"
-                value={
-                  yearStats.averageDecisionMs !== null
-                    ? formatDuration(yearStats.averageDecisionMs)
-                    : "—"
+                label="Best month"
+                value={bestMonth ? bestMonth.name : "—"}
+                sub={
+                  bestMonth
+                    ? `${peso(bestMonth.stats.netRevenue)} across ${bestMonth.stats.count} payments`
+                    : "No activity yet"
                 }
-                sub={`${(yearStats.verificationRate * 100).toFixed(0)}% of decided payments verified`}
                 tone="dark"
                 Icon={IconClock}
               />
@@ -210,12 +210,10 @@ export default async function ReportsPage({
                   <thead>
                     <tr className="border-b border-cocoa-700/15 text-left">
                       <Th>Month</Th>
-                      <Th className="text-right">Submitted</Th>
-                      <Th className="text-right">Verified</Th>
-                      <Th className="text-right">Refunded</Th>
+                      <Th className="text-right">Collected</Th>
                       <Th className="text-right">Net revenue</Th>
                       <Th className="text-right">Txns</Th>
-                      <Th className="text-right">Verified %</Th>
+                      <Th className="text-right">Average ticket</Th>
                       <Th />
                     </tr>
                   </thead>
@@ -236,16 +234,8 @@ export default async function ReportsPage({
                             </span>
                           ) : null}
                         </Td>
-                        <Td className="text-right tabular-nums text-ink-400">
-                          {peso(m.stats.grossSubmitted)}
-                        </Td>
                         <Td className="text-right tabular-nums text-ink-900">
                           {peso(m.stats.verifiedRevenue)}
-                        </Td>
-                        <Td className="text-right tabular-nums text-ink-400">
-                          {m.stats.refundedTotal > 0
-                            ? `−${peso(m.stats.refundedTotal)}`
-                            : "—"}
                         </Td>
                         <Td className="text-right">
                           <span className="font-display text-base tabular-nums text-ink-900">
@@ -256,7 +246,7 @@ export default async function ReportsPage({
                           {m.stats.count}
                         </Td>
                         <Td className="text-right tabular-nums text-ink-400">
-                          {(m.stats.verificationRate * 100).toFixed(0)}%
+                          {peso(m.stats.averageTicket)}
                         </Td>
                         <Td className="text-right">
                           <Link
@@ -276,16 +266,8 @@ export default async function ReportsPage({
                           {year} total
                         </span>
                       </Td>
-                      <Td className="text-right tabular-nums text-ink-400">
-                        {peso(yearStats.grossSubmitted)}
-                      </Td>
                       <Td className="text-right tabular-nums text-ink-900">
                         {peso(yearStats.verifiedRevenue)}
-                      </Td>
-                      <Td className="text-right tabular-nums text-ink-400">
-                        {yearStats.refundedTotal > 0
-                          ? `−${peso(yearStats.refundedTotal)}`
-                          : "—"}
                       </Td>
                       <Td className="text-right">
                         <span className="font-display text-lg tabular-nums text-maroon-800">
@@ -296,7 +278,7 @@ export default async function ReportsPage({
                         {yearStats.count}
                       </Td>
                       <Td className="text-right tabular-nums text-ink-400">
-                        {(yearStats.verificationRate * 100).toFixed(0)}%
+                        {peso(yearStats.averageTicket)}
                       </Td>
                       <Td />
                     </tr>
@@ -305,9 +287,8 @@ export default async function ReportsPage({
               </div>
 
               <p className="mt-4 text-xs text-ink-400">
-                Net revenue = verified payments less refunds. Rejected
-                submissions never counted as income, so they are excluded
-                rather than deducted.
+                Every payment is verified at checkout and the ledger is
+                immutable — no reversals, so collected equals net revenue.
               </p>
             </Panel>
           </Reveal>

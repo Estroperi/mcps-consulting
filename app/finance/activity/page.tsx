@@ -86,7 +86,7 @@ export default async function ActivityLogPage({
         <FinanceHeader
           script="the paper trail,"
           title="Activity Log."
-          blurb="Every payment recorded, refund issued, note written, contract attached, and export taken — with the name attached. Append-only; nothing here can be edited or removed."
+          blurb="Every payment recorded, note written, contract attached, and export taken — with the name attached. Append-only; nothing here can be edited or removed."
         />
       </Reveal>
 

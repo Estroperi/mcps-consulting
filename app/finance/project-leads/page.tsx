@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ProjectLeads, docLabel } from "@/lib/db/store";
+import { ProjectLeads, Invoices, docLabel } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { LeadFilters } from "@/components/finance/LeadFilters";
 import {
@@ -14,6 +14,8 @@ import {
   filterLeads,
   docLabelMeta,
   formatDateShort,
+  summarizeInvoices,
+  peso,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import {
@@ -47,9 +49,21 @@ export default async function FinanceProjectLeadsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const all = await ProjectLeads.list();
+  const [all, allInvoices] = await Promise.all([
+    ProjectLeads.list(),
+    Invoices.listAll(),
+  ]);
   const filters = parseLeadFilters(searchParams);
   const leads = filterLeads(all, filters);
+
+  // Billing position per lead, so the list answers "who owes us?"
+  // without opening each engagement.
+  const billingByLead = new Map(
+    all.map((l) => [
+      l.id,
+      summarizeInvoices(allInvoices.filter((i) => i.lead_id === l.id)),
+    ]),
+  );
 
   const withContract = all.filter((l) =>
     l.docs.some((d) => docLabel(d) === "contract"),
@@ -129,6 +143,7 @@ export default async function FinanceProjectLeadsPage({
         ) : (
           leads.map((lead) => {
             const contract = lead.docs.find((d) => docLabel(d) === "contract");
+            const billing = billingByLead.get(lead.id);
             return (
               <Reveal key={lead.id}>
                 <Link
@@ -215,10 +230,42 @@ export default async function FinanceProjectLeadsPage({
                       ) : null}
                     </div>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition group-hover:gap-2">
-                      Open
-                      <IconArrowRight className="h-3.5 w-3.5" />
-                    </span>
+                    <div className="shrink-0 text-right">
+                      {billing && billing.count > 0 ? (
+                        <>
+                          <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                            {billing.outstanding > 0 ? "Outstanding" : "Billed"}
+                          </p>
+                          <p
+                            className={cn(
+                              "font-display text-xl tabular-nums",
+                              billing.overdue > 0
+                                ? "text-cocoa-900"
+                                : "text-ink-900",
+                            )}
+                          >
+                            {peso(
+                              billing.outstanding > 0
+                                ? billing.outstanding
+                                : billing.paid,
+                            )}
+                          </p>
+                          <p className="text-[0.6rem] text-ink-400">
+                            {billing.count} invoice
+                            {billing.count === 1 ? "" : "s"}
+                            {billing.overdue > 0 ? " · overdue" : ""}
+                          </p>
+                        </>
+                      ) : lead.status === "active" ? (
+                        <p className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                          Not yet invoiced
+                        </p>
+                      ) : null}
+                      <span className="mt-2 inline-flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition group-hover:gap-2">
+                        {lead.status === "active" ? "Open & bill" : "Open"}
+                        <IconArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               </Reveal>

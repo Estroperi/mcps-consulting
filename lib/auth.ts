@@ -79,8 +79,9 @@ export async function requireUser(): Promise<CurrentUser> {
 
 /* ─── Finance access ──────────────────────────────────────────────────
  *
- * The accountant is deliberately NOT an admin: they own the money
- * (verify, reject, refund, reconcile, report) and nothing else. Admins
+ * The accountant is deliberately NOT an admin: they own the books
+ * (ledger, receipts, contracts, reports, audit log) and nothing else.
+ * The ledger itself is immutable — see lib/db/store.ts. Admins
  * keep finance access because they already had it via /admin/payments —
  * removing it would be a regression for Coach Tina.
  */

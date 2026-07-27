@@ -145,7 +145,7 @@ export function AuthMenu() {
                   </>
                 ) : isAccountant ? (
                   <>
-                    <MenuItem href="/finance/receipts">Receipts</MenuItem>
+                    <MenuItem href="/finance/project-leads">Project leads</MenuItem>
                     <MenuItem href="/finance/transactions" highlight>
                       Finance console
                     </MenuItem>

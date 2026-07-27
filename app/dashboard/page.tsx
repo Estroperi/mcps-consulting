@@ -351,11 +351,6 @@ export default async function DashboardPage() {
                           <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
                             <IconCheck className="h-3 w-3" /> Paid
                           </span>
-                        ) : course.tier === "premium" &&
-                          paymentByCourse.get(course.id) === "refunded" ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-cocoa-900 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
-                            Refunded
-                          </span>
                         ) : null}
                         <p className="mt-1 text-xs text-ink-400">
                           Enrolled {formatDate(enrolled_at)}

@@ -68,31 +68,47 @@ doesn't lose tooling she already had.
 
 ### The Finance console (`/finance`)
 
-GCash and Maya payments **auto-verify at checkout** — the customer gets
-access immediately and finance reviews the ledger afterwards. There is
-no approve/reject queue. What replaces the gate is the **audit log**:
+Two kinds of money flow through MCPS, and they work differently:
+
+* **Ledger payments** — consumer checkout (course, coaching session) via
+  GCash or Maya. These **auto-verify at checkout**: access unlocks
+  immediately, and the status is set once and **never changes**. No
+  approve, no reject, no refund. The ledger is immutable.
+* **Invoices** — consulting engagements billed to an organisation.
+  Entered by hand with line items, and these *do* move through states,
+  because an invoice is a claim on money rather than a record of it.
+
+Nothing gates the ledger, so the control is the **audit log**:
 append-only, and the record of who did what.
 
 | Page | What it does |
 |---|---|
-| `/finance/transactions` | The ledger, and the console's landing page. Filter by status, method, source, date range, and free-text search across reference / payer / email / amount / notes. Running totals reflect the current filter. Filters live in the URL, so a view is shareable and the CSV export always matches what's on screen |
-| `/finance/transactions/[id]` | One transaction: payer, line item, catalog price match, audit trail read from the log, internal notes, duplicate-reference warnings, and the payer's other transactions |
-| `/finance/receipts` | Every issued receipt, grouped by month, numbered `MCPS-2026-0007` |
-| `/finance/receipts/[id]` | The receipt itself, laid out as a document with letterhead, line items, and a PAID / REFUNDED watermark. `print:` styles strip the console chrome so the browser's Save-as-PDF is the export path |
-| `/finance/project-leads` | Engagements from finance's angle, leading with whether a contract is on file. Search across title / customer / organisation / owner / filenames, filter by status, and sort by date, title, customer, or document count |
-| `/finance/project-leads/[id]` | Attach the signed contract, see money collected from that customer, and their full billing history |
-| `/finance/activity` | The audit log — every payment recorded, refund issued, note written, contract attached, and export taken, with the actor's name, role, and email. Filter by action type, date range, or free text |
-| `/finance/reports` | Month-by-month statement per year — submitted, collected, refunded, net, transaction count — plus per-year method and source mix, and a CSV export |
+| `/finance/transactions` | The ledger, and the console's landing page. Filter by method, source, date range, and free-text search across reference / payer / email / amount / notes. Running totals reflect the current filter. Filters live in the URL, so a view is shareable and the CSV export always matches what's on screen |
+| `/finance/transactions/[id]` | One transaction, end to end: payer, line item, catalog price match, audit trail read from the log, internal note, duplicate-reference warnings, the payer's other transactions — **and the issued receipt itself**, rendered as a document with letterhead and a PAID watermark. Everything but the receipt is `print:hidden`, so Print gives you the receipt alone |
+| `/finance/project-leads` | Engagements from finance's angle, leading with whether a contract is on file and what's outstanding. Search across title / customer / organisation / owner / filenames, filter by status, sort by date, title, customer, or document count |
+| `/finance/project-leads/[id]` | Attach the signed contract, **encode invoices** against the engagement, and see money collected from that customer |
+| `/finance/activity` | The audit log — every payment recorded, note written, contract attached, invoice raised or moved, and export taken, with the actor's name, role, and email. Filter by action type, date range, or free text |
+| `/finance/reports` | Month-by-month statement per year — collected, net, transaction count, average ticket — plus per-year method and source mix, and a CSV export |
 
-**Only two things change a payment now:** a **refund** (always requires a
-written reason, which the payer receives) and an **internal note**. Both
-are appended to the audit log against the actor's name.
+**Receipts have no tab of their own.** One payment, one place to open:
+the receipt lives inside the transaction record. Numbers (`MCPS-2026-0007`)
+are issued in order of payment date and never reassigned, and they also
+appear in the ledger and the CSV.
 
-**One rule, one place.** Net revenue = verified payments less refunds.
-That rule lives once in `lib/finance.ts`, which the ledger, the receipts,
-the reports, and the CSV export all share — so the same figure can never
-disagree between two screens. Receipt numbers are issued in order of
-payment date and never reassigned.
+**Invoicing** is only offered on **active** engagements — billing a draft
+or archived lead is almost always a mistake, and the server enforces the
+same rule the UI shows. Line items are typed in with a live running
+total; the invoice is numbered at creation (`INV-2026-0004`) and saved as
+a draft, then moved `draft → sent → paid` (or voided). Void invoices are
+excluded from every total.
+
+**The only write on a payment is an internal note.** Corrections go in
+the note and the audit log rather than by rewriting a row.
+
+**One rule, one place.** `lib/finance.ts` owns the revenue arithmetic,
+filters, receipt numbering, and CSV shape — the ledger, the reports, the
+receipts, and the export all share it, so the same figure can never
+disagree between two screens.
 
 **Admin keeps a read-only view.** `/admin` shows a net-revenue tile and
 nothing else; all payment tooling lives in `/finance`.
@@ -189,7 +205,8 @@ app/                                # Next.js App Router pages + API routes
     learning/enroll/                # Course enrollment (auth-gated)
     newsletter/subscribe/           # Newsletter persistence
     schedule/{book,availability}/   # Booking + taken slots
-    finance/payments/[id]/          # Verify / reject / refund / note (finance-gated)
+    finance/payments/[id]/          # Internal note only — the ledger is immutable
+    finance/invoices/[id]/          # Raise an invoice / move its status
     finance/export/                 # Filtered CSV export of the ledger
   about, services, portfolio,
   learning-hub/[id], newsletter/[slug],
@@ -204,7 +221,8 @@ components/
   newsletter/  # PostList
   schedule/    # Calendar, TimeSlots, BookingForm
   finance/     # FinanceNav, FinanceUI, RevenueChart, TransactionFilters,
-               #   TransactionActions, AuditFilters, LeadFilters, PrintButton
+               #   TransactionNote, ReceiptDocument, InvoiceEncoder,
+               #   InvoiceList, AuditFilters, LeadFilters, PrintButton
   leads/       # NewLeadForm — shared by the Admin and Finance consoles
   auth/        # AuthShell, AuthForm
   clairea/     # ClaireaWidget

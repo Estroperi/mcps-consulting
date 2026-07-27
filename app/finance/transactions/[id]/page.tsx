@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Payments, Bookings, Audit } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { Reveal } from "@/components/ui/Reveal";
-import { TransactionActions } from "@/components/finance/TransactionActions";
+import { TransactionNote } from "@/components/finance/TransactionNote";
+import { ReceiptDocument } from "@/components/finance/ReceiptDocument";
+import { PrintButton } from "@/components/finance/PrintButton";
 import {
   Panel,
   StatusChip,
@@ -75,7 +77,10 @@ export default async function TransactionDetailPage({
   const source = txSource(payment);
 
   return (
+    // Everything except the receipt is print:hidden, so hitting Print on
+    // this page yields the receipt document alone.
     <>
+      <div className="print:hidden">
       <Reveal>
         <Link
           href="/finance/transactions"
@@ -109,13 +114,13 @@ export default async function TransactionDetailPage({
                 {statusMeta[payment.status].blurb}
               </p>
               {isReceiptable(payment) ? (
-                <Link
-                  href={`/finance/receipts/${payment.id}`}
+                <a
+                  href="#receipt"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-4 py-1.5 text-xs font-medium text-cocoa-700 transition hover:border-cocoa-900 hover:text-cocoa-900"
                 >
-                  View receipt
-                  <IconArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                  Jump to receipt
+                  <IconArrowRight className="h-3.5 w-3.5 rotate-90" />
+                </a>
               ) : null}
             </div>
             <div className="text-right">
@@ -137,7 +142,7 @@ export default async function TransactionDetailPage({
           </div>
 
           <div className="mt-6 border-t border-cocoa-700/10 pt-5">
-            <TransactionActions payment={payment} variant="detail" />
+            <TransactionNote payment={payment} />
           </div>
         </header>
       </Reveal>
@@ -292,13 +297,7 @@ export default async function TransactionDetailPage({
               trail.map((e) => (
                 <TimelineItem
                   key={e.id}
-                  tone={
-                    e.action === "payment.refunded"
-                      ? "bad"
-                      : e.action === "payment.recorded"
-                        ? "good"
-                        : "neutral"
-                  }
+                  tone={e.action === "payment.recorded" ? "good" : "neutral"}
                   title={`${auditMeta[e.action].label} · ${e.actor_name}`}
                   when={formatDateTime(e.at)}
                   detail={
@@ -321,7 +320,30 @@ export default async function TransactionDetailPage({
         </Panel>
       </Reveal>
 
+      </div>
+
+      {/* ─── The receipt ──────────────────────────────────────────────── */}
+      {isReceiptable(payment) && receiptNo ? (
+        <Reveal>
+          <section id="receipt" className="mt-10 scroll-mt-24">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-3 print:hidden">
+              <div>
+                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+                  Issued document
+                </p>
+                <h2 className="font-display text-xl text-ink-900">
+                  Receipt {receiptNo}
+                </h2>
+              </div>
+              <PrintButton />
+            </div>
+            <ReceiptDocument payment={payment} receiptNo={receiptNo} />
+          </section>
+        </Reveal>
+      ) : null}
+
       {/* ─── Payer history ────────────────────────────────────────────── */}
+      <div className="print:hidden">
       <Reveal>
         <Panel
           className="mt-6"
@@ -361,6 +383,7 @@ export default async function TransactionDetailPage({
           )}
         </Panel>
       </Reveal>
+      </div>
     </>
   );
 }

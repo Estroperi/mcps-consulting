@@ -108,7 +108,53 @@ alter table public.documents
   check (label is null or label in
     ('contract', 'invoice', 'receipt', 'proposal', 'brief', 'other'));
 
--- ─── 8. Reporting view ─────────────────────────────────────────────────
+-- ─── 8. Invoices raised against a project lead ─────────────────────────
+-- Separate from `payments` on purpose: payments are consumer checkout
+-- (auto-cleared, immutable), invoices are consulting work billed to an
+-- organisation and they legitimately move through states.
+do $$ begin
+  create type invoice_status as enum ('draft', 'sent', 'paid', 'void');
+exception when duplicate_object then null; end $$;
+
+create table if not exists public.invoices (
+  id uuid primary key default uuid_generate_v4(),
+  /** Issued once at creation and never recalculated, e.g. INV-2026-0004. */
+  number text not null unique,
+  lead_id uuid references public.leads on delete set null,
+  lead_title text not null,
+  customer_name text not null,
+  customer_email text not null,
+  organization text,
+  /** [{description, quantity, unit_amount}] */
+  items jsonb not null default '[]'::jsonb,
+  /** Sum of items, stored so a historical invoice can't drift. */
+  amount_centavos bigint not null,
+  currency text not null default 'PHP',
+  status invoice_status not null default 'draft',
+  issued_at timestamptz not null default now(),
+  due_at timestamptz not null,
+  paid_at timestamptz,
+  notes text,
+  created_by text not null
+);
+
+create index if not exists invoices_lead_idx   on public.invoices (lead_id);
+create index if not exists invoices_status_idx on public.invoices (status);
+create index if not exists invoices_issued_idx on public.invoices (issued_at desc);
+
+alter table public.invoices enable row level security;
+
+drop policy if exists "invoices finance all" on public.invoices;
+create policy "invoices finance all" on public.invoices for all
+  using (public.is_finance())
+  with check (public.is_finance());
+
+-- Customers may read their own invoices.
+drop policy if exists "invoices owner read" on public.invoices;
+create policy "invoices owner read" on public.invoices for select
+  using (customer_email = auth.jwt() ->> 'email' or public.is_finance());
+
+-- ─── 9. Reporting view ─────────────────────────────────────────────────
 -- Monthly net revenue = verified less refunds, matching lib/finance.ts
 -- exactly. Handy for BI tools that shouldn't re-derive the rule.
 create or replace view public.payments_monthly as

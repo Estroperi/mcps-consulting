@@ -95,14 +95,14 @@ export default async function TransactionsPage({
             sub={`${totals.counts.verified} txn`}
           />
           <Total
-            label="Refunded"
-            value={peso(totals.refundedTotal)}
-            sub={`${totals.counts.refunded} txn`}
-          />
-          <Total
             label="Average ticket"
             value={peso(totals.averageTicket)}
             sub={`across ${totals.count} txn`}
+          />
+          <Total
+            label="Receipts issued"
+            value={totals.counts.verified.toLocaleString()}
+            sub="one per payment"
           />
         </div>
       </Reveal>
@@ -171,14 +171,7 @@ export default async function TransactionsPage({
                             </span>
                           </Td>
                           <Td className="text-right">
-                            <span
-                              className={cn(
-                                "font-display text-base tabular-nums",
-                                p.status === "refunded"
-                                  ? "text-ink-400 line-through"
-                                  : "text-ink-900",
-                              )}
-                            >
+                            <span className="font-display text-base tabular-nums text-ink-900">
                               {peso(p.amount)}
                             </span>
                           </Td>

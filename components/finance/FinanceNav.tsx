@@ -27,25 +27,19 @@ type NavItem = {
 
 export type FinanceCounts = {
   transactions: number;
-  receipts: number;
   leads: number;
 };
 
 function buildItems(counts: FinanceCounts): NavItem[] {
   return [
     {
+      // Receipts live inside a transaction rather than in their own tab —
+      // one payment, one place to open.
       label: "Transactions",
       href: "/finance/transactions",
-      hint: "The full ledger",
+      hint: "Ledger & receipts",
       icon: IconLightning,
       badge: counts.transactions,
-    },
-    {
-      label: "Receipts",
-      href: "/finance/receipts",
-      hint: "Issued, by date",
-      icon: IconMail,
-      badge: counts.receipts,
     },
     {
       label: "Project Leads",

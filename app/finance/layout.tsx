@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessFinance, homeForRole } from "@/lib/auth";
 import { Payments, ProjectLeads } from "@/lib/db/store";
-import { isReceiptable } from "@/lib/finance";
 import { FinanceSidebar, FinanceMobileNav } from "@/components/finance/FinanceNav";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +26,7 @@ export default async function FinanceLayout({
     Payments.listAll(),
     ProjectLeads.list(),
   ]);
-  const counts = {
-    transactions: all.length,
-    receipts: all.filter(isReceiptable).length,
-    leads: leads.length,
-  };
+  const counts = { transactions: all.length, leads: leads.length };
 
   return (
     // print:* strips the console chrome so printing a receipt yields the
