@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MCPS Consulting — Data Flow Diagrams</title>
-<meta name="description" content="Levels 0-3 data flow diagrams for the MCPS Consulting platform — a web-based consultancy management system for HR and organisational development.">
+<title>MCPS Consulting — System Diagrams</title>
+<meta name="description" content="Levels 0-3 data flow diagrams and the UML use case model for the MCPS Consulting platform — a web-based consultancy management system for HR and organisational development.">
 <style>*{margin:0;padding:0}</style>
 </head>
 <body>
@@ -283,6 +283,13 @@
     vertical-align: top;
   }
   tbody tr:hover { background: var(--paper); }
+  /* Spec tables put the label in a row header rather than a column head. */
+  tbody th {
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+    color: var(--ink);
+    white-space: normal;
+  }
   td code, .mono { font-family: var(--f-mono); font-size: 12.5px; }
   td code {
     background: var(--paper);
@@ -385,20 +392,21 @@
 <div class="wrap">
 
   <header class="masthead">
-    <p class="eyebrow">System Documentation · Data Flow Diagrams</p>
+    <p class="eyebrow">System Documentation · Data Flow &amp; Use Cases</p>
     <h1>MCPS Consulting<br><em>Platform data flow</em></h1>
     <p class="standfirst">
       A four-level decomposition of the MCPS Consulting web platform — a
       web-based consultancy management system for HR and organisational
-      development. Levels descend from a single context bubble to the
-      individual validation steps inside invoice encoding.
+      development — followed by the UML use case model. The levels descend
+      from a single context bubble to the individual validation steps
+      inside invoice encoding.
     </p>
 
     <dl class="meta-grid">
       <div><dt>System</dt><dd>MCPS Consulting Platform</dd></div>
-      <div><dt>Notation</dt><dd>Yourdon &amp; DeMarco</dd></div>
-      <div><dt>Levels</dt><dd>0 · 1 · 2 · 3</dd></div>
-      <div><dt>Stack</dt><dd>Next.js 14 · Supabase</dd></div>
+      <div><dt>DFD notation</dt><dd>Yourdon &amp; DeMarco</dd></div>
+      <div><dt>DFD levels</dt><dd>0 · 1 · 2 · 3</dd></div>
+      <div><dt>Use cases</dt><dd>29</dd></div>
       <div><dt>Actors</dt><dd>4 roles + 2 externals</dd></div>
       <div><dt>Data stores</dt><dd>10</dd></div>
     </dl>
@@ -412,6 +420,7 @@
       <li><a href="#level2a">Level 2 — Payments</a></li>
       <li><a href="#level2b">Level 2 — Billing</a></li>
       <li><a href="#level3">Level 3 — Encode invoice</a></li>
+      <li><a href="#usecase">Use cases</a></li>
       <li><a href="#dictionary">Data dictionary</a></li>
     </ul>
   </nav>
@@ -908,6 +917,264 @@ flowchart TB
     </div>
   </section>
 
+  <!-- ─── Use cases ────────────────────────────────────────────── -->
+  <section id="usecase">
+    <div class="sec-head">
+      <span class="sec-num">UML</span>
+      <h2>Use case diagram</h2>
+    </div>
+    <p class="lede">
+      Where the data flow diagrams describe what moves, this describes
+      what each actor can <em>do</em>. Twenty-nine use cases inside the
+      system boundary, grouped by the console they live in. Actors on the
+      left initiate; the two on the right are secondary — the system
+      calls on them, not the other way round.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  CL["👤<br/>Client"]:::actor
+  AD["👤<br/>Admin"]:::actor
+  EM["👤<br/>Employee"]:::actor
+  AC["👤<br/>Accountant"]:::actor
+
+  RAIL["🏦<br/>GCash / Maya"]:::sysactor
+  NOTIF["✉️<br/>Notification<br/>service"]:::sysactor
+
+  subgraph BOUNDARY["MCPS Consulting Platform"]
+    direction TB
+
+    subgraph PUB[" Public site "]
+      U1(["UC-01 Browse services"]):::uc
+      U2(["UC-02 Subscribe to newsletter"]):::uc
+      U3(["UC-03 Submit enquiry"]):::uc
+      U11(["UC-11 Ask Clairéa"]):::uc
+    end
+
+    subgraph ACCT[" Account "]
+      U4(["UC-04 Register account"]):::uc
+      U5(["UC-05 Sign in"]):::uc
+    end
+
+    subgraph LEARN[" Booking & learning "]
+      U6(["UC-06 Book a session"]):::uc
+      U7(["UC-07 Register for event"]):::uc
+      U8(["UC-08 Enrol — free course"]):::uc
+      U9(["UC-09 Buy premium course"]):::uc
+      U10(["UC-10 Track my progress"]):::uc
+    end
+
+    subgraph ADMINC[" Admin console "]
+      U12(["UC-12 Decide on booking"]):::uc
+      U13(["UC-13 Publish post"]):::uc
+      U14(["UC-14 Publish event"]):::uc
+      U15(["UC-15 Manage catalog"]):::uc
+      U16(["UC-16 Open project lead"]):::uc
+      U17(["UC-17 Attach document"]):::uc
+      U18(["UC-18 View analytics"]):::uc
+    end
+
+    subgraph FIN[" Finance console "]
+      U19(["UC-19 Review ledger"]):::uc
+      U20(["UC-20 View / print receipt"]):::uc
+      U21(["UC-21 Encode invoice"]):::hotuc
+      U22(["UC-22 Advance invoice status"]):::uc
+      U23(["UC-23 Annotate transaction"]):::uc
+      U24(["UC-24 Export ledger"]):::uc
+      U25(["UC-25 Review activity log"]):::uc
+      U26(["UC-26 Attach contract"]):::uc
+    end
+
+    subgraph SHARED[" Shared behaviour "]
+      U27(["UC-27 Submit payment"]):::uc
+      U28(["UC-28 Auto-verify payment"]):::uc
+      U29(["UC-29 Record audit entry"]):::uc
+    end
+  end
+
+  CL --- U1
+  CL --- U2
+  CL --- U3
+  CL --- U4
+  CL --- U5
+  CL --- U6
+  CL --- U7
+  CL --- U8
+  CL --- U9
+  CL --- U10
+  CL --- U11
+
+  AD --- U12
+  AD --- U13
+  AD --- U14
+  AD --- U15
+  AD --- U16
+  AD --- U18
+  EM --- U16
+  EM --- U17
+  EM --- U12
+
+  AC --- U19
+  AC --- U20
+  AC --- U21
+  AC --- U22
+  AC --- U23
+  AC --- U24
+  AC --- U25
+  AC --- U26
+
+  U27 --- RAIL
+  U29 -.-> NOTIF
+  U28 -.-> NOTIF
+
+  U6 -.->|"«include»"| U27
+  U9 -.->|"«include»"| U27
+  U27 -.->|"«include»"| U28
+  U28 -.->|"«include»"| U29
+  U21 -.->|"«include»"| U29
+  U22 -.->|"«include»"| U29
+  U26 -.->|"«include»"| U29
+  U20 -.->|"«extend»"| U19
+
+  classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+  classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
+  classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  style BOUNDARY fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  style PUB fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style ACCT fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style LEARN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style ADMINC fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style FIN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style SHARED fill:#f2e7cf,stroke:#c9ab74,color:#6b573c
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>UC-1 Use cases</span></div>
+        <div><b>Use cases</b><span>29</span></div>
+        <div><b>Primary actors</b><span>4</span></div>
+        <div><b>Secondary actors</b><span>2</span></div>
+        <div><b>Relationships</b><span>7 include · 1 extend</span></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Why three use cases sit in “shared behaviour”.</strong>
+      UC-27, 28 and 29 are never started by an actor — they are pulled in
+      by other use cases via <span class="mono">«include»</span>. That's
+      what makes auto-verification and audit logging unskippable: buying
+      a course and booking a paid session both route through the same
+      payment path, and every write reaches the same audit entry.
+    </div>
+
+    <h3>Use case index</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Use case</th><th>Primary actor</th><th>Trigger</th><th>DFD process</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="id">UC-01</td><td>Browse services &amp; portfolio</td><td>Client</td><td>Visits the site</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-02</td><td>Subscribe to newsletter</td><td>Client</td><td>Submits email</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-03</td><td>Submit enquiry</td><td>Client</td><td>Sends contact form</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-04</td><td>Register account</td><td>Client</td><td>Chooses sign-up</td><td class="mono">2.0</td></tr>
+          <tr><td class="id">UC-05</td><td>Sign in</td><td>All</td><td>Enters credentials</td><td class="mono">2.0</td></tr>
+          <tr><td class="id">UC-06</td><td>Book a session</td><td>Client</td><td>Picks a free slot</td><td class="mono">3.0</td></tr>
+          <tr><td class="id">UC-07</td><td>Register for an event</td><td>Client</td><td>Opens an event</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-08</td><td>Enrol in a free course</td><td>Client</td><td>Clicks enrol</td><td class="mono">4.0</td></tr>
+          <tr><td class="id">UC-09</td><td>Buy a premium course</td><td>Client</td><td>Clicks enrol on premium</td><td class="mono">4.0 → 5.0</td></tr>
+          <tr><td class="id">UC-10</td><td>Track my progress</td><td>Client</td><td>Opens dashboard</td><td class="mono">4.0</td></tr>
+          <tr><td class="id">UC-11</td><td>Ask Clairéa</td><td>Client</td><td>Opens the assistant</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-12</td><td>Decide on a booking</td><td>Admin, Employee</td><td>Reviews the queue</td><td class="mono">3.0</td></tr>
+          <tr><td class="id">UC-13</td><td>Publish a newsletter post</td><td>Admin</td><td>Writes a draft</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-14</td><td>Publish an event</td><td>Admin</td><td>Creates an event</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-15</td><td>Manage the course catalog</td><td>Admin</td><td>Edits a course</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-16</td><td>Open a project lead</td><td>Admin, Employee</td><td>Wins an engagement</td><td class="mono">7.0</td></tr>
+          <tr><td class="id">UC-17</td><td>Attach a document</td><td>Employee</td><td>Has a file to share</td><td class="mono">7.0</td></tr>
+          <tr><td class="id">UC-18</td><td>View analytics</td><td>Admin</td><td>Opens analytics</td><td class="mono">1.0</td></tr>
+          <tr><td class="id">UC-19</td><td>Review the ledger</td><td>Accountant</td><td>Opens Finance</td><td class="mono">5.0</td></tr>
+          <tr><td class="id">UC-20</td><td>View / print a receipt</td><td>Accountant</td><td>Opens a transaction</td><td class="mono">5.5</td></tr>
+          <tr><td class="id">UC-21</td><td>Encode an invoice</td><td>Accountant</td><td>Work is billable</td><td class="mono">6.1</td></tr>
+          <tr><td class="id">UC-22</td><td>Advance invoice status</td><td>Accountant</td><td>Invoice sent or settled</td><td class="mono">6.3</td></tr>
+          <tr><td class="id">UC-23</td><td>Annotate a transaction</td><td>Accountant</td><td>Reconciling</td><td class="mono">5.7</td></tr>
+          <tr><td class="id">UC-24</td><td>Export the ledger</td><td>Accountant</td><td>Needs it for the books</td><td class="mono">6.5</td></tr>
+          <tr><td class="id">UC-25</td><td>Review the activity log</td><td>Accountant</td><td>Audit question</td><td class="mono">8.0</td></tr>
+          <tr><td class="id">UC-26</td><td>Attach a contract</td><td>Accountant</td><td>Contract is signed</td><td class="mono">7.0</td></tr>
+          <tr><td class="id">UC-27</td><td>Submit payment <em>(included)</em></td><td>—</td><td>Included by UC-06, UC-09</td><td class="mono">5.1</td></tr>
+          <tr><td class="id">UC-28</td><td>Auto-verify payment <em>(included)</em></td><td>—</td><td>Included by UC-27</td><td class="mono">5.3</td></tr>
+          <tr><td class="id">UC-29</td><td>Record audit entry <em>(included)</em></td><td>—</td><td>Included by every write</td><td class="mono">8.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Specification — UC-21 Encode an invoice</h3>
+    <p>
+      Written out in full because it's the use case the level 3 diagram
+      decomposes, so the two documents can be read against each other.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><th style="width:12rem">Primary actor</th><td>Accountant</td></tr>
+          <tr><th>Goal</th><td>Raise a numbered invoice against an active engagement so the client can be billed.</td></tr>
+          <tr><th>Preconditions</th><td>Actor is signed in with the accountant or admin role; the target project lead exists and its status is <em>active</em>.</td></tr>
+          <tr><th>Main flow</th><td>
+            1. Accountant opens the project lead.<br>
+            2. Selects <em>Encode new invoice</em>.<br>
+            3. Enters one or more line items — description, quantity, unit amount.<br>
+            4. System shows a running total as each line is typed.<br>
+            5. Accountant sets a due date (defaults to net 30) and optional terms.<br>
+            6. Accountant submits.<br>
+            7. System validates role, payload, lead status and every line item.<br>
+            8. System recomputes the total server-side, assigns the next number for the year, and saves the invoice as a draft.<br>
+            9. System records an audit entry naming the actor and amount.<br>
+            10. Invoice appears in the lead's billing list.
+          </td></tr>
+          <tr><th>Alternate flows</th><td>
+            <strong>7a.</strong> Actor lacks a finance role → rejected, 403.<br>
+            <strong>7b.</strong> Engagement is draft or archived → rejected with “only active engagements can be invoiced”.<br>
+            <strong>7c.</strong> A line item has no description, or quantity ≤ 0 → rejected naming the rule; entered data is retained.<br>
+            <strong>7d.</strong> Network failure → nothing is written; the form keeps its contents.
+          </td></tr>
+          <tr><th>Postconditions</th><td>One invoice exists in <span class="mono">D7</span> with status <em>draft</em>; one entry exists in <span class="mono">D8</span>. Nothing else changes.</td></tr>
+          <tr><th>Includes</th><td>UC-29 Record audit entry</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Specification — UC-09 Buy a premium course</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><th style="width:12rem">Primary actor</th><td>Client</td></tr>
+          <tr><th>Secondary actor</th><td>GCash / Maya</td></tr>
+          <tr><th>Goal</th><td>Gain immediate access to a paid course after settling it on a payment rail.</td></tr>
+          <tr><th>Preconditions</th><td>Client is signed in; the course exists, is published and priced.</td></tr>
+          <tr><th>Main flow</th><td>
+            1. Client opens the course and selects enrol.<br>
+            2. System presents the payment sheet with the amount and the MCPS account details.<br>
+            3. Client pays outside the system using GCash or Maya.<br>
+            4. Client enters the transaction reference from their receipt.<br>
+            5. System validates the reference format and resolves the price from the catalog — never from the client.<br>
+            6. System records the payment as verified, stamps the automatic verifier, and writes an immutable ledger entry.<br>
+            7. System issues a numbered receipt and unlocks the course.<br>
+            8. System records an audit entry and notifies the client.
+          </td></tr>
+          <tr><th>Alternate flows</th><td>
+            <strong>1a.</strong> Client isn't signed in → redirected to sign in, then returned to the course.<br>
+            <strong>4a.</strong> Reference is too short or has invalid characters → rejected inline; nothing is recorded.<br>
+            <strong>6a.</strong> Reference already exists on a verified payment → blocked by a unique index, preventing double-crediting the same receipt.
+          </td></tr>
+          <tr><th>Postconditions</th><td>An enrolment and one verified payment exist; a receipt number is issued; the audit log has one new entry.</td></tr>
+          <tr><th>Includes</th><td>UC-27 Submit payment → UC-28 Auto-verify → UC-29 Record audit entry</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- ─── Dictionary ───────────────────────────────────────────── -->
   <section id="dictionary">
     <div class="sec-head">
@@ -949,8 +1216,8 @@ flowchart TB
   </section>
 
   <footer>
-    <span>MCPS Consulting — Data Flow Diagrams</span>
-    <span>Levels 0–3 · Yourdon &amp; DeMarco notation</span>
+    <span>MCPS Consulting — System Diagrams</span>
+    <span>DFD levels 0–3 · 29 use cases</span>
   </footer>
 
 </div>
