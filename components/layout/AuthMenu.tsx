@@ -139,15 +139,14 @@ export function AuthMenu() {
                 {isAdmin ? (
                   <>
                     <MenuItem href="/admin/notifications">Notifications</MenuItem>
-                    <MenuItem href="/finance">Finance console</MenuItem>
                     <MenuItem href="/admin" highlight>
                       Admin console
                     </MenuItem>
                   </>
                 ) : isAccountant ? (
                   <>
-                    <MenuItem href="/finance/reconcile">Reconcile payments</MenuItem>
-                    <MenuItem href="/finance" highlight>
+                    <MenuItem href="/finance/receipts">Receipts</MenuItem>
+                    <MenuItem href="/finance/transactions" highlight>
                       Finance console
                     </MenuItem>
                   </>

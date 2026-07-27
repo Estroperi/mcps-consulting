@@ -64,7 +64,51 @@ create index if not exists payments_method_idx
 create index if not exists payments_reference_idx
   on public.payments (reference);
 
--- ─── 6. Reporting view ─────────────────────────────────────────────────
+-- ─── 6. Audit log ──────────────────────────────────────────────────────
+-- Checkout auto-verifies payments, so nothing gates the money. This log
+-- is the control that replaces the gate: append-only, and the record of
+-- who did what. Mirrors the AuditEvent type in lib/db/store.ts.
+create table if not exists public.audit_log (
+  id uuid primary key default uuid_generate_v4(),
+  at timestamptz not null default now(),
+  actor_name text not null,
+  actor_email text,
+  actor_role text not null,
+  action text not null,
+  entity_kind text not null,
+  entity_id text,
+  summary text not null,
+  /** Signed: negative for reversals, so a SUM reads as net movement. */
+  amount_centavos bigint,
+  meta jsonb
+);
+
+create index if not exists audit_log_at_idx     on public.audit_log (at desc);
+create index if not exists audit_log_action_idx on public.audit_log (action);
+create index if not exists audit_log_entity_idx on public.audit_log (entity_id);
+
+alter table public.audit_log enable row level security;
+
+drop policy if exists "audit read finance" on public.audit_log;
+create policy "audit read finance" on public.audit_log for select
+  using (public.is_finance());
+
+drop policy if exists "audit append finance" on public.audit_log;
+create policy "audit append finance" on public.audit_log for insert
+  with check (public.is_finance() or public.is_staff());
+
+-- Deliberately NO update or delete policy: an audit entry that can be
+-- edited isn't an audit entry.
+
+-- ─── 7. Document labels on project docs ────────────────────────────────
+-- What a file *is* (contract, invoice…) as opposed to its format, so
+-- finance can find the contract an invoice is raised against.
+alter table public.documents
+  add column if not exists label text
+  check (label is null or label in
+    ('contract', 'invoice', 'receipt', 'proposal', 'brief', 'other'));
+
+-- ─── 8. Reporting view ─────────────────────────────────────────────────
 -- Monthly net revenue = verified less refunds, matching lib/finance.ts
 -- exactly. Handy for BI tools that shouldn't re-derive the rule.
 create or replace view public.payments_monthly as

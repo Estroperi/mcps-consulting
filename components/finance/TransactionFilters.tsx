@@ -26,13 +26,22 @@ export function TransactionFilters({
   filters,
   resultCount,
   totalCount,
+  /** Where "clear" resets to. Defaults to the current route. */
+  basePath,
+  searchPlaceholder = "Search reference, payer, email, amount, or note…",
+  noun = "transactions",
 }: {
   filters: FinanceFilters;
   resultCount: number;
   totalCount: number;
+  basePath?: string;
+  searchPlaceholder?: string;
+  noun?: string;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
+  // Hooks can't be conditional, so always read the route then override.
+  const currentPath = usePathname();
+  const pathname = basePath ?? currentPath;
   const searchParams = useSearchParams();
   const [pending, startTransition] = React.useTransition();
 
@@ -71,9 +80,15 @@ export function TransactionFilters({
     (filters.source !== "all" ? 1 : 0) +
     (filters.from || filters.to ? 1 : 0);
 
+  // The export honours whatever is on screen — same params, same rows.
   const exportHref = `/api/finance/export${
     searchParams?.toString() ? `?${searchParams.toString()}` : ""
   }`;
+
+  const statusOptions = [
+    { value: "all", label: "All statuses" },
+    ...TX_STATUSES.map((s) => ({ value: s, label: statusMeta[s].label })),
+  ];
 
   return (
     <div className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-4 shadow-soft md:p-5">
@@ -85,8 +100,8 @@ export function TransactionFilters({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search reference, payer, email, amount, or note…"
-            aria-label="Search transactions"
+            placeholder={searchPlaceholder}
+            aria-label="Search"
             className="w-full rounded-full border border-cocoa-700/15 bg-bone-100/60 py-2.5 pl-10 pr-4 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-maroon-700/50 focus:bg-bone-50 focus:ring-2 focus:ring-maroon-700/15"
           />
           {q ? (
@@ -120,13 +135,7 @@ export function TransactionFilters({
           label="Status"
           value={filters.status}
           onChange={(v) => push({ status: v })}
-          options={[
-            { value: "all", label: "All statuses" },
-            ...TX_STATUSES.map((s) => ({
-              value: s,
-              label: statusMeta[s].label,
-            })),
-          ]}
+          options={statusOptions}
         />
         <Select
           label="Method"
@@ -190,7 +199,7 @@ export function TransactionFilters({
               {resultCount.toLocaleString()}
             </motion.span>
           </AnimatePresence>{" "}
-          of {totalCount.toLocaleString()} transactions
+          of {totalCount.toLocaleString()} {noun}
           {pending ? <span className="ml-2 text-cocoa-400">updating…</span> : null}
         </p>
 

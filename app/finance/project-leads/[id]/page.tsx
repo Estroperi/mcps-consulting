@@ -1,0 +1,253 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ProjectLeads, Payments, docLabel } from "@/lib/db/store";
+import { Reveal } from "@/components/ui/Reveal";
+import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
+import {
+  Panel,
+  StatCard,
+  StatusChip,
+  MethodChip,
+  EmptyState,
+} from "@/components/finance/FinanceUI";
+import {
+  peso,
+  formatDateShort,
+  formatDateTime,
+  summarize,
+  docLabelMeta,
+} from "@/lib/finance";
+import { cn } from "@/lib/utils";
+import {
+  IconChevronLeft,
+  IconMail,
+  IconBriefcase,
+  IconCheck,
+  IconClose,
+  IconArrowRight,
+  IconLightning,
+} from "@/components/icons/Icon";
+
+export const metadata: Metadata = { title: "Finance · Project Lead" };
+export const dynamic = "force-dynamic";
+
+const statusStyles: Record<string, string> = {
+  active: "bg-maroon-50 text-maroon-800",
+  draft: "bg-gold-500/15 text-cocoa-900",
+  archived: "bg-bone-100 text-ink-400",
+};
+
+export default async function FinanceLeadDetail({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const lead = await ProjectLeads.byId(params.id);
+  if (!lead) notFound();
+
+  const allPayments = await Payments.listAll();
+  // Money from this customer — the lead's commercial side, which is the
+  // reason finance opens a lead at all.
+  const billed = allPayments.filter(
+    (p) => p.payer_email?.toLowerCase() === lead.customerEmail.toLowerCase(),
+  );
+  const money = summarize(billed);
+
+  const firstName = lead.customerName.split(" ")[0] ?? lead.customerName;
+  const contract = lead.docs.find((d) => docLabel(d) === "contract");
+
+  return (
+    <>
+      <Reveal>
+        <Link
+          href="/finance/project-leads"
+          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+        >
+          <IconChevronLeft className="h-3.5 w-3.5" />
+          Back to project leads
+        </Link>
+      </Reveal>
+
+      <Reveal>
+        <header className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-soft md:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.18em]",
+                statusStyles[lead.status],
+              )}
+            >
+              {lead.status}
+            </span>
+            <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+              Owner · {lead.owner}
+            </span>
+            <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+              Started {formatDateShort(lead.startedAt)}
+            </span>
+          </div>
+
+          <h1 className="mt-3 font-display text-display-sm text-ink-900">
+            {lead.title}
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm text-ink-400">{lead.summary}</p>
+
+          <div className="mt-5 grid gap-4 border-t border-cocoa-700/10 pt-5 sm:grid-cols-3">
+            <Info label="Customer" value={lead.customerName} />
+            <Info
+              label="Email"
+              value={
+                <a
+                  href={`mailto:${lead.customerEmail}`}
+                  className="inline-flex items-center gap-1.5 text-maroon-800 hover:underline"
+                >
+                  <IconMail className="h-3.5 w-3.5" />
+                  {lead.customerEmail}
+                </a>
+              }
+            />
+            <Info label="Organisation" value={lead.organization} />
+          </div>
+        </header>
+      </Reveal>
+
+      {/* Contract status — the reason finance is here. */}
+      <Reveal>
+        <div
+          className={cn(
+            "mt-4 flex flex-wrap items-center gap-3 rounded-3xl border p-5",
+            contract
+              ? "border-maroon-700/20 bg-maroon-50/50"
+              : "border-gold-500/40 bg-gold-500/10",
+          )}
+        >
+          {contract ? (
+            <IconCheck className="h-5 w-5 shrink-0 text-maroon-800" />
+          ) : (
+            <IconClose className="h-5 w-5 shrink-0 text-cocoa-700" />
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-base text-ink-900">
+              {contract
+                ? `Contract on file — ${contract.name}`
+                : "No contract attached to this engagement yet."}
+            </p>
+            <p className="text-xs text-cocoa-700">
+              {contract
+                ? `${contract.size} · uploaded by ${contract.uploadedBy} on ${formatDateTime(contract.uploadedAt)}`
+                : "Attach the signed contract below so invoices raised against this lead have a paper trail."}
+            </p>
+          </div>
+          {contract?.has_bytes ? (
+            <a
+              href={`/api/admin/project-leads/${lead.id}/docs/${contract.id}`}
+              download={contract.name}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
+            >
+              Download contract
+              <IconArrowRight className="h-3.5 w-3.5" />
+            </a>
+          ) : null}
+        </div>
+      </Reveal>
+
+      {/* Commercials */}
+      <Reveal>
+        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Collected from this customer"
+            value={peso(money.netRevenue)}
+            sub={`${money.counts.verified} payment${money.counts.verified === 1 ? "" : "s"} on record`}
+            tone="good"
+            Icon={IconLightning}
+          />
+          <StatCard
+            label="Refunded"
+            value={peso(money.refundedTotal)}
+            sub={`${money.counts.refunded} reversal${money.counts.refunded === 1 ? "" : "s"}`}
+            Icon={IconArrowRight}
+          />
+          <StatCard
+            label="Documents"
+            value={String(lead.docs.length)}
+            sub={
+              [...new Set(lead.docs.map((d) => docLabel(d)))]
+                .map((l) => docLabelMeta[l]?.label ?? l)
+                .join(", ") || "Nothing attached yet"
+            }
+            tone="dark"
+            Icon={IconBriefcase}
+          />
+        </div>
+      </Reveal>
+
+      {/* Documents + contract upload */}
+      <Reveal>
+        <div className="mt-6">
+          <ProjectLeadDocs
+            leadId={lead.id}
+            customerFirstName={firstName}
+            docs={lead.docs}
+            context="finance"
+          />
+        </div>
+      </Reveal>
+
+      {/* Payments from this customer */}
+      <Reveal>
+        <Panel
+          className="mt-6"
+          eyebrow="Billing history"
+          title={`Payments from ${firstName}`}
+          href={`/finance/transactions?q=${encodeURIComponent(lead.customerEmail)}`}
+          hrefLabel="In ledger"
+        >
+          {billed.length === 0 ? (
+            <EmptyState
+              text="nothing billed yet"
+              sub="No payments on record for this customer's email address."
+            />
+          ) : (
+            <ul className="divide-y divide-cocoa-700/8">
+              {billed.slice(0, 10).map((p) => (
+                <li key={p.id}>
+                  <Link
+                    href={`/finance/transactions/${p.id}`}
+                    className="group flex flex-wrap items-center gap-3 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink-900">
+                        {p.description ?? "Payment"}
+                      </p>
+                      <p className="font-mono text-[0.68rem] text-ink-400">
+                        {p.reference} · {formatDateTime(p.created_at)}
+                      </p>
+                    </div>
+                    <MethodChip method={p.method} />
+                    <span className="font-display text-base text-ink-900 tabular-nums">
+                      {peso(p.amount)}
+                    </span>
+                    <StatusChip status={p.status} />
+                    <IconArrowRight className="h-3.5 w-3.5 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-maroon-800" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </Reveal>
+    </>
+  );
+}
+
+function Info({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+        {label}
+      </p>
+      <p className="mt-0.5 text-sm text-ink-900">{value}</p>
+    </div>
+  );
+}

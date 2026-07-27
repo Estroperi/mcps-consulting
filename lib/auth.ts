@@ -95,6 +95,16 @@ export function canAccessAdmin(user: CurrentUser | null): boolean {
   return user?.role === "admin" || user?.role === "employee";
 }
 
+/**
+ * Project leads are shared ground: admins run the engagement, finance
+ * attaches and reads the contract it gets invoiced against. Both
+ * consoles hit the same endpoints — the guard is what matters, not the
+ * URL prefix they happen to live under.
+ */
+export function canManageLeads(user: CurrentUser | null): boolean {
+  return canAccessAdmin(user) || user?.role === "accountant";
+}
+
 export async function requireFinance(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) throw new Error("UNAUTHENTICATED");

@@ -60,7 +60,8 @@ interface PaymentModalProps {
  *   2. "confirm" — paste the transaction reference from the receipt.
  *
  * On submit we hand the { method, reference } up to the caller, which
- * records a *pending* payment. An admin then verifies it in the console.
+ * records the payment. It auto-verifies on submission — finance reviews
+ * the ledger afterwards rather than gating access.
  * This mirrors how almost every Filipino SME actually collects payment.
  */
 export function PaymentModal({
@@ -305,8 +306,8 @@ export function PaymentModal({
                     ) : (
                       <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-400">
                         <IconClock className="h-3.5 w-3.5" />
-                        Access unlocks once our team verifies it — usually within
-                        a few hours.
+                        Access unlocks straight away. Keep your receipt — we
+                        reconcile references against our statements.
                       </p>
                     )}
                   </div>
@@ -323,7 +324,7 @@ export function PaymentModal({
                       ) : (
                         <>
                           <IconCheck className="h-4 w-4" />
-                          Submit for verification
+                          Confirm payment &amp; unlock
                           <IconArrowUpRight className="h-4 w-4" />
                         </>
                       )}

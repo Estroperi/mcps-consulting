@@ -10,19 +10,26 @@
  * Money is whole PHP pesos throughout, matching lib/db/store.ts.
  */
 
-import type { Payment, PaymentMethod, PaymentStatus } from "@/lib/db/store";
+import type {
+  Payment,
+  PaymentMethod,
+  PaymentStatus,
+  AuditAction,
+  AuditEvent,
+} from "@/lib/db/store";
 
 /* ─── Vocabulary ─────────────────────────────────────────────────────── */
 
 /** Which side of the business the money came from. */
 export type TxSource = "course" | "session" | "other";
 
-export const TX_STATUSES: PaymentStatus[] = [
-  "pending",
-  "verified",
-  "rejected",
-  "refunded",
-];
+/**
+ * Statuses the app still produces. Checkout auto-verifies, so a payment
+ * is `verified` on arrival and only ever moves to `refunded`. The legacy
+ * `pending` / `rejected` values remain in the type for old rows but are
+ * deliberately absent from the filter UI.
+ */
+export const TX_STATUSES: PaymentStatus[] = ["verified", "refunded"];
 
 export const TX_METHODS: PaymentMethod[] = [
   "gcash",
@@ -37,19 +44,19 @@ export const statusMeta: Record<
 > = {
   pending: {
     label: "Pending",
-    blurb: "Waiting on a finance decision",
+    blurb: "Legacy status — checkout now clears payments on arrival",
     chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
     dot: "bg-gold-500",
   },
   verified: {
     label: "Verified",
-    blurb: "Matched to the statement and credited",
+    blurb: "Cleared automatically at checkout and credited",
     chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
     dot: "bg-maroon-700",
   },
   rejected: {
     label: "Rejected",
-    blurb: "Reference could not be matched",
+    blurb: "Legacy status — no longer produced by the app",
     chip: "bg-cocoa-900 text-cream-50 ring-cocoa-900",
     dot: "bg-cocoa-900",
   },
@@ -564,9 +571,237 @@ export function ageMs(p: Payment, now = Date.now()): number {
   return now - new Date(p.created_at).getTime();
 }
 
+/* ─── Receipts ───────────────────────────────────────────────────────── */
+
+/**
+ * Official receipt numbers, in the form `MCPS-2026-0007`.
+ *
+ * Numbered by ascending submission time within each calendar year. New
+ * payments always carry the newest timestamp, so they take the next
+ * number and never renumber anything already issued — which is the
+ * whole point of a receipt number.
+ *
+ * Returns a Map so the ledger, the receipts list, and a single receipt
+ * page all resolve the same number from the same input.
+ */
+export function receiptNumbers(payments: Payment[]): Map<string, string> {
+  const byYear = new Map<number, Payment[]>();
+
+  for (const p of payments) {
+    const year = new Date(p.created_at).getFullYear();
+    const list = byYear.get(year) ?? [];
+    list.push(p);
+    byYear.set(year, list);
+  }
+
+  const out = new Map<string, string>();
+  for (const [year, list] of byYear) {
+    list
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime() ||
+          a.id.localeCompare(b.id),
+      )
+      .forEach((p, i) => {
+        out.set(p.id, `MCPS-${year}-${String(i + 1).padStart(4, "0")}`);
+      });
+  }
+  return out;
+}
+
+/** A receipt exists for money that was actually collected. */
+export function isReceiptable(p: Payment): boolean {
+  return p.status === "verified" || p.status === "refunded";
+}
+
+/* ─── Audit log ──────────────────────────────────────────────────────── */
+
+export const auditMeta: Record<
+  AuditAction,
+  { label: string; chip: string; dot: string }
+> = {
+  "payment.recorded": {
+    label: "Payment recorded",
+    chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
+    dot: "bg-maroon-700",
+  },
+  "payment.refunded": {
+    label: "Refund issued",
+    chip: "bg-cocoa-900 text-cream-50 ring-cocoa-900",
+    dot: "bg-cocoa-900",
+  },
+  "payment.note_added": {
+    label: "Note added",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
+  "lead.created": {
+    label: "Project lead opened",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
+  "lead.document_attached": {
+    label: "Document attached",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
+  "receipt.viewed": {
+    label: "Receipt opened",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
+  "ledger.exported": {
+    label: "Ledger exported",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
+};
+
+export const AUDIT_ACTIONS = Object.keys(auditMeta) as AuditAction[];
+
+export type AuditFilters = {
+  q: string;
+  action: AuditAction | "all";
+  from: string;
+  to: string;
+};
+
+export function parseAuditFilters(params: RawParams): AuditFilters {
+  const action = one(params.action);
+  const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
+  return {
+    q: one(params.q).slice(0, 120),
+    action: (AUDIT_ACTIONS as string[]).includes(action)
+      ? (action as AuditAction)
+      : "all",
+    from: isDate(one(params.from)) ? one(params.from) : "",
+    to: isDate(one(params.to)) ? one(params.to) : "",
+  };
+}
+
+export function filterAudit(
+  events: AuditEvent[],
+  f: AuditFilters,
+): AuditEvent[] {
+  const q = f.q.toLowerCase();
+  const fromMs = f.from ? new Date(`${f.from}T00:00:00`).getTime() : -Infinity;
+  const toMs = f.to ? new Date(`${f.to}T23:59:59.999`).getTime() : Infinity;
+
+  return events.filter((e) => {
+    if (f.action !== "all" && e.action !== f.action) return false;
+    const ms = new Date(e.at).getTime();
+    if (ms < fromMs || ms > toMs) return false;
+    if (q) {
+      const hay = [
+        e.summary,
+        e.actor_name,
+        e.actor_email,
+        e.action,
+        ...Object.values(e.meta ?? {}),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/* ─── Project leads: search + sort ───────────────────────────────────── */
+
+export type LeadSort = "newest" | "oldest" | "title" | "documents" | "customer";
+
+export type LeadFilters = {
+  q: string;
+  status: "all" | "active" | "draft" | "archived";
+  sort: LeadSort;
+};
+
+export function parseLeadFilters(params: RawParams): LeadFilters {
+  const status = one(params.status);
+  const sort = one(params.sort);
+  return {
+    q: one(params.q).slice(0, 120),
+    status: (["active", "draft", "archived"] as const).includes(
+      status as "active",
+    )
+      ? (status as LeadFilters["status"])
+      : "all",
+    sort: (["newest", "oldest", "title", "documents", "customer"] as const).includes(
+      sort as LeadSort,
+    )
+      ? (sort as LeadSort)
+      : "newest",
+  };
+}
+
+type LeadLike = {
+  title: string;
+  customerName: string;
+  customerEmail: string;
+  organization: string;
+  owner: string;
+  summary: string;
+  status: string;
+  startedAt: string;
+  docs: Array<{ name: string }>;
+};
+
+export function filterLeads<T extends LeadLike>(
+  leads: T[],
+  f: LeadFilters,
+): T[] {
+  const q = f.q.toLowerCase();
+
+  const rows = leads.filter((l) => {
+    if (f.status !== "all" && l.status !== f.status) return false;
+    if (!q) return true;
+    const hay = [
+      l.title,
+      l.customerName,
+      l.customerEmail,
+      l.organization,
+      l.owner,
+      l.summary,
+      ...l.docs.map((d) => d.name),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
+  const newest = (a: T, b: T) =>
+    new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime();
+
+  switch (f.sort) {
+    case "oldest":
+      return rows.sort((a, b) => -newest(a, b));
+    case "title":
+      return rows.sort((a, b) => a.title.localeCompare(b.title));
+    case "customer":
+      return rows.sort((a, b) => a.customerName.localeCompare(b.customerName));
+    case "documents":
+      return rows.sort((a, b) => b.docs.length - a.docs.length || newest(a, b));
+    default:
+      return rows.sort(newest);
+  }
+}
+
+export const docLabelMeta: Record<string, { label: string; chip: string }> = {
+  contract: { label: "Contract", chip: "bg-maroon-800 text-cream-50" },
+  invoice: { label: "Invoice", chip: "bg-gold-500/20 text-cocoa-900" },
+  receipt: { label: "Receipt", chip: "bg-gold-500/20 text-cocoa-900" },
+  proposal: { label: "Proposal", chip: "bg-bone-100 text-cocoa-700" },
+  brief: { label: "Brief", chip: "bg-bone-100 text-cocoa-700" },
+  other: { label: "Document", chip: "bg-bone-100 text-ink-400" },
+};
+
 /* ─── Export ─────────────────────────────────────────────────────────── */
 
 const CSV_COLUMNS = [
+  "Receipt no.",
   "Transaction ID",
   "Date submitted",
   "Time submitted",
@@ -591,14 +826,23 @@ function csvCell(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** Accountant-facing CSV — one row per transaction, Excel-safe. */
-export function toCsv(payments: Payment[]): string {
+/**
+ * Accountant-facing CSV — one row per transaction, Excel-safe.
+ *
+ * `receipts` must come from receiptNumbers() over the *full* ledger, not
+ * the filtered slice, or the numbers won't match the issued receipts.
+ */
+export function toCsv(
+  payments: Payment[],
+  receipts?: Map<string, string>,
+): string {
   const lines = [CSV_COLUMNS.map(csvCell).join(",")];
 
   for (const p of payments) {
     const created = new Date(p.created_at);
     lines.push(
       [
+        receipts?.get(p.id) ?? "",
         p.id,
         created.toLocaleDateString("en-PH"),
         created.toLocaleTimeString("en-PH", {

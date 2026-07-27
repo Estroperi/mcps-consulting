@@ -41,9 +41,15 @@ export default async function AdminOverviewPage() {
       Payments.listAll(),
     ]);
 
-  const verifiedRevenue = payments
-    .filter((p) => p.status === "verified")
-    .reduce((sum, p) => sum + p.amount, 0);
+  // Read-only headline figure. Payment *management* lives entirely in
+  // the Finance console now; admin only ever sees the summary.
+  // Same rule as lib/finance.ts: verified less refunds.
+  const netRevenue = payments.reduce(
+    (sum, p) =>
+      sum +
+      (p.status === "verified" ? p.amount : p.status === "refunded" ? -p.amount : 0),
+    0,
+  );
 
   const eventStats = await Promise.all(
     catalog.map(async (e) => ({
@@ -186,8 +192,8 @@ export default async function AdminOverviewPage() {
 
           <div className="mt-5 grid gap-4 rounded-2xl border border-dashed border-maroon-700/25 bg-bone-50/60 p-5 sm:grid-cols-2 lg:grid-cols-4">
             <Tiny
-              label="Verified revenue"
-              value={`₱${verifiedRevenue.toLocaleString()}`}
+              label="Net revenue"
+              value={`₱${netRevenue.toLocaleString()}`}
             />
             <Tiny label="Newsletter subscribers" value={subs.length.toLocaleString()} />
             <Tiny

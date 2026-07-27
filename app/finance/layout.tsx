@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessFinance, homeForRole } from "@/lib/auth";
-import { Payments } from "@/lib/db/store";
+import { Payments, ProjectLeads } from "@/lib/db/store";
+import { isReceiptable } from "@/lib/finance";
 import { FinanceSidebar, FinanceMobileNav } from "@/components/finance/FinanceNav";
 
 export const dynamic = "force-dynamic";
@@ -21,20 +22,33 @@ export default async function FinanceLayout({
   if (!user) redirect("/login?next=/finance");
   if (!canAccessFinance(user)) redirect(homeForRole(user.role));
 
-  // The backlog count drives the nav badge on every finance page.
-  const all = await Payments.listAll();
-  const pendingCount = all.filter((p) => p.status === "pending").length;
+  // Counts drive the nav badges on every finance page.
+  const [all, leads] = await Promise.all([
+    Payments.listAll(),
+    ProjectLeads.list(),
+  ]);
+  const counts = {
+    transactions: all.length,
+    receipts: all.filter(isReceiptable).length,
+    leads: leads.length,
+  };
 
   return (
-    <div className="container-x py-10 md:py-14">
-      <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <FinanceSidebar
-          pendingCount={pendingCount}
-          user={{ name: user.name, email: user.email, role: user.role }}
-          isAdmin={user.role === "admin"}
-        />
+    // print:* strips the console chrome so printing a receipt yields the
+    // receipt alone — see /finance/receipts/[id].
+    <div className="container-x py-10 md:py-14 print:p-0">
+      <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] print:block">
+        <div className="print:hidden">
+          <FinanceSidebar
+            counts={counts}
+            user={{ name: user.name, email: user.email, role: user.role }}
+            isAdmin={user.role === "admin"}
+          />
+        </div>
         <main className="min-w-0">
-          <FinanceMobileNav pendingCount={pendingCount} />
+          <div className="print:hidden">
+            <FinanceMobileNav counts={counts} />
+          </div>
           {children}
         </main>
       </div>

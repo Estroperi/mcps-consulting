@@ -68,26 +68,34 @@ doesn't lose tooling she already had.
 
 ### The Finance console (`/finance`)
 
-Manual GCash and Maya checkout means a human matches every reference
-against the bank statement. This is the surface where that happens.
+GCash and Maya payments **auto-verify at checkout** — the customer gets
+access immediately and finance reviews the ledger afterwards. There is
+no approve/reject queue. What replaces the gate is the **audit log**:
+append-only, and the record of who did what.
 
 | Page | What it does |
 |---|---|
-| `/finance` | Net revenue, pending value, verification rate, average ticket — with 30d / 90d / 12mo windows, a revenue trend chart, GCash-vs-Maya mix, revenue by business line, top earners, and top payers |
-| `/finance/reconcile` | The work queue: pending payments oldest-first, each with automated pre-checks (does the amount match the catalog price? is the reference a duplicate? is the payer a registered account?). Verify in one click; rejecting requires a reason, which the customer receives verbatim |
-| `/finance/transactions` | The full ledger — filter by status, method, source, date range, and free-text search across reference / payer / email / amount / notes. Filters live in the URL, so a filtered view is shareable and the CSV export always matches what's on screen |
-| `/finance/transactions/[id]` | One transaction: payer, line item, catalog price match, full audit trail, internal notes, duplicate-reference warnings, and the payer's other transactions |
-| `/finance/reports` | Month-by-month statement per year — submitted, verified, refunded, net, transaction count, verification rate — plus per-year method and source mix, and a CSV export |
+| `/finance/transactions` | The ledger, and the console's landing page. Filter by status, method, source, date range, and free-text search across reference / payer / email / amount / notes. Running totals reflect the current filter. Filters live in the URL, so a view is shareable and the CSV export always matches what's on screen |
+| `/finance/transactions/[id]` | One transaction: payer, line item, catalog price match, audit trail read from the log, internal notes, duplicate-reference warnings, and the payer's other transactions |
+| `/finance/receipts` | Every issued receipt, grouped by month, numbered `MCPS-2026-0007` |
+| `/finance/receipts/[id]` | The receipt itself, laid out as a document with letterhead, line items, and a PAID / REFUNDED watermark. `print:` styles strip the console chrome so the browser's Save-as-PDF is the export path |
+| `/finance/project-leads` | Engagements from finance's angle, leading with whether a contract is on file. Search across title / customer / organisation / owner / filenames, filter by status, and sort by date, title, customer, or document count |
+| `/finance/project-leads/[id]` | Attach the signed contract, see money collected from that customer, and their full billing history |
+| `/finance/activity` | The audit log — every payment recorded, refund issued, note written, contract attached, and export taken, with the actor's name, role, and email. Filter by action type, date range, or free text |
+| `/finance/reports` | Month-by-month statement per year — submitted, collected, refunded, net, transaction count — plus per-year method and source mix, and a CSV export |
+
+**Only two things change a payment now:** a **refund** (always requires a
+written reason, which the payer receives) and an **internal note**. Both
+are appended to the audit log against the actor's name.
 
 **One rule, one place.** Net revenue = verified payments less refunds.
-Rejected submissions never counted as income, so they're excluded rather
-than deducted. That rule lives once in `lib/finance.ts`, which the
-dashboard, the ledger, the reports, and the CSV export all share — so
-the same figure can never disagree between two screens.
+That rule lives once in `lib/finance.ts`, which the ledger, the receipts,
+the reports, and the CSV export all share — so the same figure can never
+disagree between two screens. Receipt numbers are issued in order of
+payment date and never reassigned.
 
-Every decision writes an audit record (`reviewed_by`, `reviewed_at`) and
-notifies the customer automatically. Re-saving a note on an
-already-decided payment does *not* re-notify them.
+**Admin keeps a read-only view.** `/admin` shows a net-revenue tile and
+nothing else; all payment tooling lives in `/finance`.
 
 ---
 
@@ -117,7 +125,7 @@ The app upgrades automatically once env vars are set — no code changes needed.
    |---|---|
    | `lib/db/migrations/002_admin_features.sql` | Notifications, payments, contracts, CRM |
    | `lib/db/migrations/003_payments_checkout.sql` | Manual GCash/Maya checkout fields |
-   | `lib/db/migrations/004_accountant_role.sql` | The `accountant` role, finance RLS, ledger indexes, `payments_monthly` view |
+   | `lib/db/migrations/004_accountant_role.sql` | The `accountant` role, finance RLS, ledger indexes, the append-only `audit_log` table, document labels, `payments_monthly` view |
 
 3. **Copy keys** from Project Settings → API into `.env.local` (use `.env.example` as a template):
 
@@ -196,7 +204,8 @@ components/
   newsletter/  # PostList
   schedule/    # Calendar, TimeSlots, BookingForm
   finance/     # FinanceNav, FinanceUI, RevenueChart, TransactionFilters,
-               #   TransactionActions, ReconcileRow
+               #   TransactionActions, AuditFilters, LeadFilters, PrintButton
+  leads/       # NewLeadForm — shared by the Admin and Finance consoles
   auth/        # AuthShell, AuthForm
   clairea/     # ClaireaWidget
   icons/       # Custom hand-built SVG icon set

@@ -24,10 +24,10 @@ const Body = z.object({
  * Enroll the signed-in user in a course.
  *
  * - Free courses: enroll immediately.
- * - Premium courses: require a payment block ({ method, reference }). We
- *   record a *pending* payment and create the enrollment so the course
- *   shows up in the dashboard, but access stays flagged "under review"
- *   until an admin verifies the payment in /admin/payments.
+ * - Premium courses: require a payment block ({ method, reference }).
+ *   The payment is auto-verified on submission, so access unlocks right
+ *   away — finance reviews the ledger after the fact rather than gating
+ *   it. Every payment is written to the audit log by Payments.create.
  */
 export async function POST(req: Request) {
   const json = await req.json().catch(() => ({}));
@@ -80,15 +80,17 @@ export async function POST(req: Request) {
     });
     payment = created.payment;
 
-    // Drop a heads-up into the admin notification feed so verification
-    // doesn't depend on someone refreshing the Payments page.
+    // Confirm to the customer rather than queueing work for staff —
+    // there is nothing left to approve.
     await Notifications.push({
-      kind: "payment_due",
-      title: `Payment to verify — ${course.title}`,
-      body: `${user.name ?? user.email} submitted ${parsed.data.payment.method.toUpperCase()} ref ${payment.reference} for ₱${(course.price ?? 0).toLocaleString()}.`,
+      user_id: user.id,
+      email: user.email,
+      kind: "payment_received",
+      title: `Payment confirmed — ${course.title}`,
+      body: `Your ${parsed.data.payment.method === "maya" ? "Maya" : "GCash"} payment of ₱${(course.price ?? 0).toLocaleString()} (ref ${payment.reference}) is confirmed. The course is unlocked.`,
       ref_kind: "payment",
       ref_id: payment.id,
-      href: "/admin/payments",
+      href: `/learning-hub/${course.id}`,
     });
   }
 

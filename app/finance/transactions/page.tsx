@@ -15,15 +15,14 @@ import {
   filterPayments,
   filtersToQuery,
   summarize,
+  receiptNumbers,
   peso,
   formatDateTime,
-  formatDuration,
   sourceMeta,
   txSource,
-  ageMs,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
-import { IconArrowRight, IconClock } from "@/components/icons/Icon";
+import { IconArrowRight } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Finance · Transactions" };
 export const dynamic = "force-dynamic";
@@ -38,6 +37,9 @@ export default async function TransactionsPage({
   const all = await Payments.listAll();
   const filters = parseFilters(searchParams);
   const rows = filterPayments(all, filters);
+  // Numbered over the whole ledger so the number shown here is the one
+  // on the customer's receipt, whatever filter is applied.
+  const numbers = receiptNumbers(all);
 
   // Totals reflect the *filtered* set — that's what an accountant is
   // reconciling against, not the whole book.
@@ -88,19 +90,19 @@ export default async function TransactionsPage({
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Total label="Net revenue" value={peso(totals.netRevenue)} strong />
           <Total
-            label="Verified"
+            label="Collected"
             value={peso(totals.verifiedRevenue)}
             sub={`${totals.counts.verified} txn`}
-          />
-          <Total
-            label="Pending"
-            value={peso(totals.pendingTotal)}
-            sub={`${totals.counts.pending} txn`}
           />
           <Total
             label="Refunded"
             value={peso(totals.refundedTotal)}
             sub={`${totals.counts.refunded} txn`}
+          />
+          <Total
+            label="Average ticket"
+            value={peso(totals.averageTicket)}
+            sub={`across ${totals.count} txn`}
           />
         </div>
       </Reveal>
@@ -140,12 +142,9 @@ export default async function TransactionsPage({
                             <span className="whitespace-nowrap text-xs text-ink-400">
                               {formatDateTime(p.created_at)}
                             </span>
-                            {p.status === "pending" ? (
-                              <span className="mt-0.5 flex items-center gap-1 text-[0.6rem] uppercase tracking-[0.16em] text-gold-600">
-                                <IconClock className="h-3 w-3" />
-                                {formatDuration(ageMs(p))} old
-                              </span>
-                            ) : null}
+                            <span className="mt-0.5 block font-mono text-[0.6rem] text-maroon-800">
+                              {numbers.get(p.id)}
+                            </span>
                           </Td>
                           <Td>
                             <div className="flex flex-col gap-1">

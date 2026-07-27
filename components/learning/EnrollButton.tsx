@@ -17,8 +17,8 @@ type PaymentStatus = "pending" | "verified" | "rejected" | "refunded" | null;
  * Enroll/checkout flow.
  *  - Free courses: enroll immediately (after auth gate).
  *  - Premium courses: open the GCash/Maya sheet, collect a reference
- *    number, and record a *pending* payment. Access shows "under review"
- *    until an admin verifies it in /admin/payments.
+ *    number. The payment auto-verifies on submission, so access unlocks
+ *    immediately; finance reviews the ledger afterwards.
  */
 export function EnrollButton({ course }: EnrollButtonProps) {
   const router = useRouter();

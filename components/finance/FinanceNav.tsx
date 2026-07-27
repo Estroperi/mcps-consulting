@@ -6,11 +6,13 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   IconSparkle,
-  IconCheck,
+  IconBriefcase,
   IconLightning,
   IconShield,
   IconArrowRight,
   IconLogomark,
+  IconClock,
+  IconMail,
 } from "@/components/icons/Icon";
 
 type NavItem = {
@@ -19,31 +21,44 @@ type NavItem = {
   hint: string;
   icon: typeof IconSparkle;
   exact?: boolean;
-  /** Renders a count pill — used for the reconciliation backlog. */
+  /** Renders a count pill next to the label. */
   badge?: number;
 };
 
-function buildItems(pendingCount: number): NavItem[] {
+export type FinanceCounts = {
+  transactions: number;
+  receipts: number;
+  leads: number;
+};
+
+function buildItems(counts: FinanceCounts): NavItem[] {
   return [
-    {
-      label: "Overview",
-      href: "/finance",
-      hint: "Money at a glance",
-      icon: IconSparkle,
-      exact: true,
-    },
-    {
-      label: "Reconcile",
-      href: "/finance/reconcile",
-      hint: "Verify what came in",
-      icon: IconCheck,
-      badge: pendingCount,
-    },
     {
       label: "Transactions",
       href: "/finance/transactions",
       hint: "The full ledger",
       icon: IconLightning,
+      badge: counts.transactions,
+    },
+    {
+      label: "Receipts",
+      href: "/finance/receipts",
+      hint: "Issued, by date",
+      icon: IconMail,
+      badge: counts.receipts,
+    },
+    {
+      label: "Project Leads",
+      href: "/finance/project-leads",
+      hint: "Contracts & engagements",
+      icon: IconBriefcase,
+      badge: counts.leads,
+    },
+    {
+      label: "Activity Log",
+      href: "/finance/activity",
+      hint: "Who did what, when",
+      icon: IconClock,
     },
     {
       label: "Reports",
@@ -67,16 +82,16 @@ function isActive(item: NavItem, pathname: string): boolean {
  * which console you're standing in.
  */
 export function FinanceSidebar({
-  pendingCount,
+  counts,
   user,
   isAdmin,
 }: {
-  pendingCount: number;
+  counts: FinanceCounts;
   user: { name?: string; email: string; role: string };
   isAdmin: boolean;
 }) {
   const pathname = usePathname() ?? "";
-  const items = buildItems(pendingCount);
+  const items = buildItems(counts);
 
   return (
     <aside className="hidden lg:block">
@@ -133,7 +148,7 @@ export function FinanceSidebar({
                       "shrink-0 rounded-full px-2 py-0.5 text-[0.6rem] font-bold tabular-nums",
                       active
                         ? "bg-cream-50/20 text-cream-50"
-                        : "bg-gold-500/20 text-cocoa-900",
+                        : "bg-bone-100 text-ink-400",
                     )}
                   >
                     {item.badge}
@@ -179,9 +194,9 @@ export function FinanceSidebar({
 }
 
 /** Horizontal tab strip shown below `lg`, where the rail is hidden. */
-export function FinanceMobileNav({ pendingCount }: { pendingCount: number }) {
+export function FinanceMobileNav({ counts }: { counts: FinanceCounts }) {
   const pathname = usePathname() ?? "";
-  const items = buildItems(pendingCount);
+  const items = buildItems(counts);
 
   return (
     <nav
@@ -208,7 +223,7 @@ export function FinanceMobileNav({ pendingCount }: { pendingCount: number }) {
               <span
                 className={cn(
                   "rounded-full px-1.5 py-0.5 text-[0.55rem] font-bold tabular-nums",
-                  active ? "bg-cream-50/20" : "bg-gold-500/20 text-cocoa-900",
+                  active ? "bg-cream-50/20" : "bg-bone-100 text-ink-400",
                 )}
               >
                 {item.badge}

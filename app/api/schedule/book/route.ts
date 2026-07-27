@@ -78,9 +78,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
   }
 
-  // Paid sessions: record a *pending* GCash/Maya payment tied to the
-  // booking. The session stays "reserved, payment under review" until
-  // an admin verifies the reference in /admin/payments.
+  // Paid sessions: record the GCash/Maya payment against the booking.
+  // It auto-verifies on submission, so the seat is confirmed straight
+  // away; finance reviews the ledger afterwards.
   let paymentStatus: string | null = null;
   if (session.price > 0 && parsed.data.payment) {
     const when = date.toLocaleDateString("en-US", {
@@ -100,12 +100,14 @@ export async function POST(req: Request) {
     paymentStatus = payment.status;
 
     await Notifications.push({
-      kind: "payment_due",
-      title: `Payment to verify — ${session.label}`,
-      body: `${parsed.data.name} submitted ${parsed.data.payment.method.toUpperCase()} ref ${payment.reference} for ₱${session.price.toLocaleString()} (${when}, ${parsed.data.time}).`,
+      user_id,
+      email: parsed.data.email,
+      kind: "payment_received",
+      title: `Payment confirmed — ${session.label}`,
+      body: `Your ${parsed.data.payment.method === "maya" ? "Maya" : "GCash"} payment of ₱${session.price.toLocaleString()} (ref ${payment.reference}) is confirmed for ${when}, ${parsed.data.time}.`,
       ref_kind: "payment",
       ref_id: payment.id,
-      href: "/admin/payments",
+      href: "/dashboard",
     });
   }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Payments, Bookings } from "@/lib/db/store";
+import { Payments, Bookings, Audit } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { Reveal } from "@/components/ui/Reveal";
 import { TransactionActions } from "@/components/finance/TransactionActions";
@@ -14,12 +14,13 @@ import {
 import {
   peso,
   formatDateTime,
-  formatDuration,
   statusMeta,
   sourceMeta,
   txSource,
-  ageMs,
   methodLabel,
+  receiptNumbers,
+  isReceiptable,
+  auditMeta,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import {
@@ -42,10 +43,13 @@ export default async function TransactionDetailPage({
   const payment = await Payments.byId(params.id);
   if (!payment) notFound();
 
-  const [all, allBookings] = await Promise.all([
+  const [all, allBookings, trail] = await Promise.all([
     Payments.listAll(),
     Bookings.listAll(),
+    Audit.forEntity(params.id),
   ]);
+
+  const receiptNo = receiptNumbers(all).get(payment.id);
 
   const course = payment.course_id
     ? courses.find((c) => c.id === payment.course_id)
@@ -69,11 +73,6 @@ export default async function TransactionDetailPage({
   );
 
   const source = txSource(payment);
-  const decisionMs =
-    payment.reviewed_at && payment.status !== "pending"
-      ? new Date(payment.reviewed_at).getTime() -
-        new Date(payment.created_at).getTime()
-      : null;
 
   return (
     <>
@@ -104,10 +103,20 @@ export default async function TransactionDetailPage({
               </h1>
               <p className="mt-1 font-mono text-sm text-ink-400">
                 Ref {payment.reference}
+                {receiptNo ? ` · Receipt ${receiptNo}` : ""}
               </p>
               <p className="mt-1 text-xs text-ink-400">
                 {statusMeta[payment.status].blurb}
               </p>
+              {isReceiptable(payment) ? (
+                <Link
+                  href={`/finance/receipts/${payment.id}`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-4 py-1.5 text-xs font-medium text-cocoa-700 transition hover:border-cocoa-900 hover:text-cocoa-900"
+                >
+                  View receipt
+                  <IconArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              ) : null}
             </div>
             <div className="text-right">
               <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
@@ -126,13 +135,6 @@ export default async function TransactionDetailPage({
               <p className="text-xs text-ink-400">{payment.currency}</p>
             </div>
           </div>
-
-          {payment.status === "pending" ? (
-            <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gold-500/15 px-3 py-1 text-xs font-medium text-cocoa-900">
-              <IconClock className="h-3.5 w-3.5" />
-              Waiting {formatDuration(ageMs(payment))} for a decision
-            </p>
-          ) : null}
 
           <div className="mt-6 border-t border-cocoa-700/10 pt-5">
             <TransactionActions payment={payment} variant="detail" />
@@ -268,41 +270,49 @@ export default async function TransactionDetailPage({
 
       {/* ─── Audit trail ──────────────────────────────────────────────── */}
       <Reveal>
-        <Panel className="mt-6" eyebrow="Audit trail" title="What happened, when">
+        <Panel
+          className="mt-6"
+          eyebrow="Audit trail"
+          title="What happened, when"
+          href="/finance/activity"
+          hrefLabel="Full log"
+        >
           <ol className="relative space-y-6 border-l border-cocoa-700/15 pl-6">
-            <TimelineItem
-              tone="neutral"
-              title="Payment submitted by the customer"
-              when={formatDateTime(payment.created_at)}
-              detail={`${payment.payer_name ?? "Guest"} entered ${methodLabel(payment.method)} reference ${payment.reference} for ${peso(payment.amount)}.`}
-            />
-            {payment.status === "pending" ? (
+            {/* Read straight from the append-only log rather than
+                re-derived from the payment row — this is the record of
+                record, and it must not be able to disagree with itself. */}
+            {trail.length === 0 ? (
               <TimelineItem
-                tone="pending"
-                title="Awaiting a finance decision"
-                when={`${formatDuration(ageMs(payment))} and counting`}
-                detail="The customer's access stays locked until this is verified."
+                tone="neutral"
+                title="Payment submitted by the customer"
+                when={formatDateTime(payment.created_at)}
+                detail={`${payment.payer_name ?? "Guest"} entered ${methodLabel(payment.method)} reference ${payment.reference} for ${peso(payment.amount)}.`}
               />
             ) : (
-              <TimelineItem
-                tone={payment.status === "verified" ? "good" : "bad"}
-                title={`Marked ${statusMeta[payment.status].label.toLowerCase()}${payment.reviewed_by ? ` by ${payment.reviewed_by}` : ""}`}
-                when={
-                  payment.reviewed_at
-                    ? formatDateTime(payment.reviewed_at)
-                    : "Time not recorded"
-                }
-                detail={
-                  decisionMs !== null
-                    ? `Decided ${formatDuration(decisionMs)} after submission. The customer was notified automatically.`
-                    : "The customer was notified automatically."
-                }
-              />
+              trail.map((e) => (
+                <TimelineItem
+                  key={e.id}
+                  tone={
+                    e.action === "payment.refunded"
+                      ? "bad"
+                      : e.action === "payment.recorded"
+                        ? "good"
+                        : "neutral"
+                  }
+                  title={`${auditMeta[e.action].label} · ${e.actor_name}`}
+                  when={formatDateTime(e.at)}
+                  detail={
+                    e.meta?.reason
+                      ? `${e.summary} Reason: ${e.meta.reason}`
+                      : e.summary
+                  }
+                />
+              ))
             )}
             {payment.notes ? (
               <TimelineItem
                 tone="neutral"
-                title="Internal note"
+                title="Internal note (current)"
                 when="On record"
                 detail={payment.notes}
               />

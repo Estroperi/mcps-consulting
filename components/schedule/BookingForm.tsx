@@ -78,7 +78,8 @@ export function BookingForm({
       const j = await res.json().catch(() => ({}));
 
       if (res.ok && j.ok) {
-        setPaid(j.paymentStatus === "pending");
+        // Payments clear on submission, so a returned status means paid.
+        setPaid(j.paymentStatus === "verified");
         setPayOpen(false);
         setStatus("ok");
         onSuccess?.();
@@ -132,9 +133,9 @@ export function BookingForm({
           the time that works best and send the meeting link 24 hours ahead.
         </p>
         {paid ? (
-          <p className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-gold-500/15 px-4 py-2 text-xs font-medium text-cocoa-900">
-            <IconClock className="h-4 w-4" />
-            Payment under review — we&rsquo;ll confirm once it&rsquo;s verified.
+          <p className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-maroon-50 px-4 py-2 text-xs font-medium text-maroon-800">
+            <IconCheck className="h-4 w-4" />
+            Payment confirmed — your receipt is on the way.
           </p>
         ) : null}
         <button
@@ -205,8 +206,8 @@ export function BookingForm({
         </div>
         {session.price > 0 ? (
           <p className="mt-2 text-xs text-ink-400">
-            Paid via GCash or Maya at the next step. Your slot is reserved
-            while we verify the payment.
+            Paid via GCash or Maya at the next step. Your slot is confirmed as
+            soon as the payment goes through.
           </p>
         ) : null}
       </fieldset>

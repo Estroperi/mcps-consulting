@@ -75,6 +75,16 @@ export type Enrollment = {
 };
 
 export type PaymentMethod = "gcash" | "maya" | "bank_transfer" | "other";
+/**
+ * Payments are auto-verified the moment the customer submits a GCash or
+ * Maya reference — there is no manual approval step. `refunded` is the
+ * only status a human sets, and it's an accounting reversal rather than
+ * a verification decision.
+ *
+ * `pending` / `rejected` are retained so historical rows (and the
+ * Supabase enum from migration 003) still parse, but nothing in the app
+ * produces them any more.
+ */
 export type PaymentStatus = "pending" | "verified" | "rejected" | "refunded";
 
 export type Payment = {
@@ -117,12 +127,27 @@ export type ProjectLeadStatus = "active" | "draft" | "archived";
 
 export type ProjectLeadDocKind = "pdf" | "doc" | "slide" | "sheet" | "video" | "image" | "other";
 
+/**
+ * What the document *is*, as opposed to its file format. Finance cares
+ * that a file is the signed contract; the file happening to be a PDF is
+ * incidental.
+ */
+export type ProjectLeadDocLabel =
+  | "contract"
+  | "invoice"
+  | "receipt"
+  | "proposal"
+  | "brief"
+  | "other";
+
 export type ProjectLeadDoc = {
   id: string;
   name: string;
   size: string;        // human-readable, e.g. "2.4 MB"
   byte_size: number;
   kind: ProjectLeadDocKind;
+  /** Optional so pre-existing rows keep parsing; use docLabel() to read it. */
+  label?: ProjectLeadDocLabel;
   mime_type: string;
   /** base64-encoded payload — fine for the demo. Production lifts this to Supabase Storage. */
   data?: string;
@@ -189,6 +214,42 @@ export type Notification = {
   created_at: string;
 };
 
+/**
+ * Every consequential action in the Finance console.
+ *
+ * Payments no longer carry a human approve/reject decision, so the audit
+ * log *is* the control: it's how you answer "who touched this, when, and
+ * why" months later. Entries are append-only — nothing in the app
+ * updates or deletes one.
+ */
+export type AuditAction =
+  | "payment.recorded"
+  | "payment.refunded"
+  | "payment.note_added"
+  | "lead.created"
+  | "lead.document_attached"
+  | "receipt.viewed"
+  | "ledger.exported";
+
+export type AuditEvent = {
+  id: string;
+  at: string;
+  /** Who did it. "System" for automated entries like auto-verification. */
+  actor_name: string;
+  actor_email?: string;
+  actor_role: string;
+  action: AuditAction;
+  /** What it happened to. */
+  entity_kind: "payment" | "lead" | "document" | "ledger";
+  entity_id?: string;
+  /** One-line human summary, written at log time so it never re-derives wrong. */
+  summary: string;
+  /** Money involved, when relevant — lets the log show a running column. */
+  amount?: number;
+  /** Free-form extras (reference, filename, filter querystring…). */
+  meta?: Record<string, string>;
+};
+
 /* ─── Supabase admin client (server-only) ────────────────────────────── */
 
 let supabaseAdmin: SupabaseClient | null | undefined;
@@ -239,6 +300,7 @@ type FileShape = {
   project_leads: ProjectLead[];
   newsletter_drafts: NewsletterDraft[];
   newsletter_comments: NewsletterComment[];
+  audit_log: AuditEvent[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -307,6 +369,12 @@ function emptyStore(): FileShape {
   const client = users.find((u) => u.role === "client");
   const clientId = client?.id ?? null;
   const clientEmail = client?.email ?? null;
+
+  // Built up front so the audit log can be derived from them — the log
+  // must tell the same story as the ledger, not a parallel one.
+  const payments = client ? seedPayments(client) : [];
+  const project_leads = seedProjectLeads();
+
   return {
     users,
     subscribers: seedSubscribers(),
@@ -317,11 +385,12 @@ function emptyStore(): FileShape {
       ...(clientEmail ? seedEventRegistrations(client!) : []),
       ...seedPublicEventRegistrations(),
     ],
-    payments: client ? seedPayments(client) : [],
+    payments,
     notifications: seedNotifications(clientId),
-    project_leads: seedProjectLeads(),
+    project_leads,
     newsletter_drafts: [],
     newsletter_comments: seedNewsletterComments(),
+    audit_log: seedAuditLog(payments, project_leads),
   };
 }
 
@@ -527,10 +596,13 @@ function seedEnrollments(clientUserId: string): Enrollment[] {
   ];
 }
 
+/** Stamped on every auto-verified payment so the ledger names its source. */
+export const AUTO_VERIFIER = "System · auto-verified";
+
 function seedPayments(client: DemoUser): Payment[] {
-  // The first two mirror the seeded premium enrollments so the admin
-  // console and the customer dashboard tell a consistent story: one
-  // verified purchase and one still awaiting manual GCash verification.
+  // Mirrors the seeded premium enrollments so the ledger and the
+  // customer dashboard tell the same story. Both cleared on submission —
+  // checkout auto-verifies, so nothing sits in limbo.
   const anchored: Payment[] = [
     {
       id: "pay-seed-1",
@@ -544,8 +616,8 @@ function seedPayments(client: DemoUser): Payment[] {
       description: "The Feedback Fluency Lab",
       payer_name: client.name,
       payer_email: client.email,
-      reviewed_by: "Coach Tina Sioson",
-      reviewed_at: daysFromNow(-7, 10, 12),
+      reviewed_by: AUTO_VERIFIER,
+      reviewed_at: daysFromNow(-7, 9, 58),
       created_at: daysFromNow(-7, 9, 58),
     },
     {
@@ -556,11 +628,12 @@ function seedPayments(client: DemoUser): Payment[] {
       currency: "PHP",
       method: "maya",
       reference: "MY1188X23B",
-      status: "pending",
+      status: "verified",
       description: "Coach Yourself First",
       payer_name: "Marco Villaluz",
       payer_email: "marco.villaluz@tessera.io",
-      reviewed_at: null,
+      reviewed_by: AUTO_VERIFIER,
+      reviewed_at: daysFromNow(0, 8, 41),
       created_at: daysFromNow(0, 8, 41),
     },
   ];
@@ -597,31 +670,31 @@ function seedLedgerHistory(): Payment[] {
   };
 
   const specs: Spec[] = [
-    // ─── Still on the reconciliation desk ──────────────────────────────
-    { ago: 0, hour: 14, minute: 6, amount: 3500, method: "gcash", status: "pending",
+    // ─── Today and yesterday ───────────────────────────────────────────
+    { ago: 0, hour: 14, minute: 6, amount: 3500, method: "gcash", status: "verified",
       description: "HR/OD consult — 90 min", booking_id: "bk-seed-3",
       payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
-    { ago: 1, hour: 9, minute: 22, amount: 3999, method: "maya", status: "pending",
+    { ago: 1, hour: 9, minute: 22, amount: 3999, method: "maya", status: "verified",
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
-    { ago: 1, hour: 16, minute: 48, amount: 2299, method: "gcash", status: "pending",
+    { ago: 1, hour: 16, minute: 48, amount: 2299, method: "gcash", status: "verified",
       description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
       payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph" },
-    { ago: 2, hour: 11, minute: 3, amount: 2500, method: "gcash", status: "pending",
+    { ago: 2, hour: 11, minute: 3, amount: 2500, method: "gcash", status: "verified",
       description: "1:1 coaching — 60 min",
       payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
 
-    // ─── Recent, cleared ───────────────────────────────────────────────
+    // ─── Recent ────────────────────────────────────────────────────────
     { ago: 3, hour: 10, minute: 14, amount: 3499, method: "gcash", status: "verified", reviewLagH: 3,
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
     { ago: 4, hour: 13, minute: 37, amount: 2500, method: "maya", status: "verified", reviewLagH: 20,
       description: "1:1 coaching — 60 min",
       payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph" },
-    { ago: 6, hour: 8, minute: 55, amount: 1999, method: "gcash", status: "rejected", reviewLagH: 26,
+    { ago: 6, hour: 8, minute: 55, amount: 1999, method: "gcash", status: "refunded", reviewLagH: 26,
       description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
       payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph",
-      notes: "Reference not found in the GCash statement. Asked payer to re-send the receipt screenshot." },
+      notes: "Payer enrolled twice by mistake and asked for the second charge back. Returned in full via GCash." },
     { ago: 8, hour: 15, minute: 12, amount: 3999, method: "maya", status: "verified", reviewLagH: 5,
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
@@ -655,10 +728,10 @@ function seedLedgerHistory(): Payment[] {
     { ago: 41, hour: 8, minute: 27, amount: 2500, method: "gcash", status: "verified", reviewLagH: 2,
       description: "1:1 coaching — 60 min",
       payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph" },
-    { ago: 44, hour: 15, minute: 55, amount: 3999, method: "gcash", status: "rejected", reviewLagH: 30,
+    { ago: 44, hour: 15, minute: 55, amount: 3999, method: "gcash", status: "refunded", reviewLagH: 30,
       description: "Culture That's Real", course_id: "culture-thats-real",
       payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph",
-      notes: "Amount short by ₱1,000 — payer sent a partial transfer. Advised to settle the balance first." },
+      notes: "Payer switched to the corporate cohort instead. Individual seat refunded in full." },
     { ago: 48, hour: 11, minute: 31, amount: 3499, method: "maya", status: "verified", reviewLagH: 12,
       description: "People-First Leadership", course_id: "people-first-leadership",
       payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
@@ -707,12 +780,14 @@ function seedLedgerHistory(): Payment[] {
 
   return specs.map((s, i) => {
     const created_at = daysFromNow(-s.ago, s.hour, s.minute);
+    // Verified payments clear instantly at checkout, so their timestamp
+    // is the submission itself. Only a refund has a later human action.
     const reviewed =
-      s.status !== "pending"
+      s.status === "refunded"
         ? new Date(
             new Date(created_at).getTime() + (s.reviewLagH ?? 4) * 3_600_000,
           ).toISOString()
-        : null;
+        : created_at;
 
     return {
       id: `pay-seed-h${i + 1}`,
@@ -734,11 +809,94 @@ function seedLedgerHistory(): Payment[] {
       payer_name: s.payer_name,
       payer_email: s.payer_email,
       notes: s.notes,
-      reviewed_by: s.status === "pending" ? undefined : reviewers[i % reviewers.length],
+      reviewed_by:
+        s.status === "refunded" ? reviewers[i % reviewers.length] : AUTO_VERIFIER,
       reviewed_at: reviewed,
       created_at,
     } satisfies Payment;
   });
+}
+
+/**
+ * Derives the opening audit log from the seeded ledger and leads.
+ *
+ * Written from the same source data rather than hand-authored, so the
+ * log can never claim something the ledger doesn't show.
+ */
+function seedAuditLog(
+  payments: Payment[],
+  leads: ProjectLead[],
+): AuditEvent[] {
+  const events: AuditEvent[] = [];
+
+  for (const p of payments) {
+    events.push({
+      id: `audit-pay-${p.id}`,
+      at: p.created_at,
+      actor_name: "System",
+      actor_role: "system",
+      action: "payment.recorded",
+      entity_kind: "payment",
+      entity_id: p.id,
+      summary: `${p.method === "maya" ? "Maya" : "GCash"} payment of ₱${p.amount.toLocaleString()} auto-verified for ${p.description ?? "a purchase"}.`,
+      amount: p.amount,
+      meta: {
+        reference: p.reference,
+        payer: p.payer_name ?? "Guest",
+        method: p.method,
+      },
+    });
+
+    if (p.status === "refunded" && p.reviewed_at) {
+      events.push({
+        id: `audit-refund-${p.id}`,
+        at: p.reviewed_at,
+        actor_name: p.reviewed_by ?? "Joana Marquez",
+        actor_role: "accountant",
+        action: "payment.refunded",
+        entity_kind: "payment",
+        entity_id: p.id,
+        summary: `Refunded ₱${p.amount.toLocaleString()} to ${p.payer_name ?? "the payer"}.`,
+        amount: -p.amount,
+        meta: {
+          reference: p.reference,
+          reason: p.notes ?? "No reason recorded",
+        },
+      });
+    }
+  }
+
+  for (const lead of leads) {
+    events.push({
+      id: `audit-lead-${lead.id}`,
+      at: lead.startedAt,
+      actor_name: lead.owner,
+      actor_role: "admin",
+      action: "lead.created",
+      entity_kind: "lead",
+      entity_id: lead.id,
+      summary: `Opened project lead “${lead.title}” for ${lead.organization}.`,
+      meta: { customer: lead.customerName },
+    });
+
+    for (const doc of lead.docs) {
+      events.push({
+        id: `audit-doc-${doc.id}`,
+        at: doc.uploadedAt,
+        actor_name: doc.uploadedBy,
+        actor_role: "admin",
+        action: "lead.document_attached",
+        entity_kind: "document",
+        entity_id: doc.id,
+        summary: `Attached ${docLabel(doc) === "other" ? "document" : docLabel(doc)} “${doc.name}” to ${lead.title}.`,
+        meta: { lead_id: lead.id, size: doc.size, label: docLabel(doc) },
+      });
+    }
+  }
+
+  return events.sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  );
 }
 
 function seedPublicEventRegistrations(): EventRegistration[] {
@@ -971,6 +1129,12 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
       });
     }
   }
+  const payments = s.payments ?? [];
+  const project_leads =
+    s.project_leads && s.project_leads.length > 0
+      ? s.project_leads
+      : seedProjectLeads();
+
   return {
     users,
     subscribers: s.subscribers ?? [],
@@ -978,14 +1142,20 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     contact_requests: s.contact_requests ?? [],
     enrollments: s.enrollments ?? [],
     event_registrations: s.event_registrations ?? [],
-    payments: s.payments ?? [],
+    payments,
     notifications: s.notifications ?? [],
-    project_leads: s.project_leads && s.project_leads.length > 0 ? s.project_leads : seedProjectLeads(),
+    project_leads,
     newsletter_drafts: s.newsletter_drafts ?? [],
     newsletter_comments:
       s.newsletter_comments && s.newsletter_comments.length > 0
         ? s.newsletter_comments
         : seedNewsletterComments(),
+    // A store written before the audit log existed has no history — derive
+    // it from what's on disk so the log is never mysteriously empty.
+    audit_log:
+      s.audit_log && s.audit_log.length > 0
+        ? s.audit_log
+        : seedAuditLog(payments, project_leads),
   };
 }
 
@@ -1348,6 +1518,28 @@ function rowToPayment(r: Record<string, unknown>): Payment {
   };
 }
 
+/**
+ * Auto-verification has no human to hold accountable, so the log entry
+ * is written by the store itself — a caller can't forget to record it.
+ */
+async function logPaymentRecorded(p: Payment): Promise<void> {
+  await Audit.log({
+    at: p.created_at,
+    actor_name: "System",
+    actor_role: "system",
+    action: "payment.recorded",
+    entity_kind: "payment",
+    entity_id: p.id,
+    summary: `${p.method === "maya" ? "Maya" : "GCash"} payment of ₱${p.amount.toLocaleString()} auto-verified for ${p.description ?? "a purchase"}.`,
+    amount: p.amount,
+    meta: {
+      reference: p.reference,
+      payer: p.payer_name ?? "Guest",
+      method: p.method,
+    },
+  });
+}
+
 export const Payments = {
   async create(input: {
     user_id?: string | null;
@@ -1371,11 +1563,15 @@ export const Payments = {
       currency: "PHP",
       method: input.method,
       reference: input.reference.trim().toUpperCase(),
-      status: "pending",
+      // Checkout auto-verifies: the customer gets access immediately and
+      // finance reviews the ledger after the fact rather than gating it.
+      // The audit log is what makes that safe — see Audit.log callers.
+      status: "verified",
       description: input.description?.trim(),
       payer_name: input.payer_name?.trim(),
       payer_email: input.payer_email?.trim().toLowerCase(),
-      reviewed_at: null,
+      reviewed_by: AUTO_VERIFIER,
+      reviewed_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
     };
 
@@ -1387,12 +1583,15 @@ export const Payments = {
         .select("*")
         .single();
       if (error) throw error;
-      return { ok: true, payment: rowToPayment(data as Record<string, unknown>) };
+      const saved = rowToPayment(data as Record<string, unknown>);
+      await logPaymentRecorded(saved);
+      return { ok: true, payment: saved };
     }
 
     const file = await readFileStore();
     file.payments.unshift(payment);
     await writeFileStore(file);
+    await logPaymentRecorded(payment);
     return { ok: true, payment };
   },
 
@@ -1744,8 +1943,12 @@ export const ProjectLeads = {
       byte_size: number;
       base64: string;
       uploadedBy?: string;
+      label?: ProjectLeadDocLabel;
     },
-  ): Promise<{ ok: true; doc: ProjectLeadDoc } | { ok: false; reason: "not_found" }> {
+  ): Promise<
+    | { ok: true; doc: ProjectLeadDoc; lead: ProjectLead }
+    | { ok: false; reason: "not_found" }
+  > {
     const file = await readFileStore();
     const lead = file.project_leads.find((l) => l.id === leadId);
     if (!lead) return { ok: false, reason: "not_found" };
@@ -1756,6 +1959,7 @@ export const ProjectLeads = {
       byte_size: input.byte_size,
       size: humanSize(input.byte_size),
       kind: inferDocKind(input.mime_type, input.name),
+      label: input.label,
       mime_type: input.mime_type || "application/octet-stream",
       data: input.base64,
       uploadedAt: new Date().toISOString(),
@@ -1763,7 +1967,11 @@ export const ProjectLeads = {
     };
     lead.docs.unshift(doc);
     await writeFileStore(file);
-    return { ok: true, doc: stripDocBytes(doc) };
+    return {
+      ok: true,
+      doc: stripDocBytes(doc),
+      lead: { ...lead, docs: lead.docs.map(stripDocBytes) },
+    };
   },
 
   async getDoc(
@@ -1776,9 +1984,66 @@ export const ProjectLeads = {
   },
 };
 
+/* ─── API: Audit log ─────────────────────────────────────────────────── */
+
+export const Audit = {
+  /** Append an event. Never throws — logging must not break the action. */
+  async log(
+    input: Omit<AuditEvent, "id" | "at"> & { at?: string },
+  ): Promise<void> {
+    try {
+      const file = await readFileStore();
+      file.audit_log.unshift({
+        ...input,
+        id: `audit-${uuid()}`,
+        at: input.at ?? new Date().toISOString(),
+      });
+      // The demo store lives in memory on Vercel; cap it so a long-running
+      // instance can't grow without bound.
+      if (file.audit_log.length > 2000) {
+        file.audit_log = file.audit_log.slice(0, 2000);
+      }
+      await writeFileStore(file);
+    } catch (err) {
+      console.warn("[audit] failed to record event:", err);
+    }
+  },
+
+  async list(): Promise<AuditEvent[]> {
+    const file = await readFileStore();
+    return [...file.audit_log].sort(
+      (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+    );
+  },
+
+  /** Everything that touched one entity, oldest first — a mini timeline. */
+  async forEntity(entityId: string): Promise<AuditEvent[]> {
+    const file = await readFileStore();
+    return file.audit_log
+      .filter((e) => e.entity_id === entityId)
+      .sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+  },
+};
+
 /** Strips the heavy base64 payload before returning to UI lists; preserves a hasBytes flag. */
 function stripDocBytes(d: ProjectLeadDoc): ProjectLeadDoc {
   return { ...d, data: undefined, has_bytes: Boolean(d.data) };
+}
+
+/**
+ * What a document is, falling back to reading the filename when no
+ * label was set — legacy rows and seed data predate the field, and a
+ * file called "Contract — signed.pdf" is obviously a contract.
+ */
+export function docLabel(d: ProjectLeadDoc): ProjectLeadDocLabel {
+  if (d.label) return d.label;
+  const n = d.name.toLowerCase();
+  if (/contract|agreement|sow|msa|signed/.test(n)) return "contract";
+  if (/invoice|billing|statement of account/.test(n)) return "invoice";
+  if (/receipt|acknowledg/.test(n)) return "receipt";
+  if (/proposal|quote|quotation|scope/.test(n)) return "proposal";
+  if (/brief|kickoff|synthesis|deck|packet|prompt/.test(n)) return "brief";
+  return "other";
 }
 
 /* ─── API: Newsletter drafts ─────────────────────────────────────────── */

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { ProjectLeads } from "@/lib/db/store";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, canManageLeads } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
-/** Streams the file payload back. Admin can always read; customers can read their own leads only. */
+/** Streams the file payload back. Staff and finance can always read; customers can read their own leads only. */
 export async function GET(
   _req: Request,
   ctx: { params: { id: string; docId: string } },
@@ -19,10 +19,9 @@ export async function GET(
     return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
   }
 
-  const isStaff = user.role === "admin" || user.role === "employee";
   const isOwner =
     user.email.toLowerCase() === lead.customerEmail.toLowerCase();
-  if (!isStaff && !isOwner) {
+  if (!canManageLeads(user) && !isOwner) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

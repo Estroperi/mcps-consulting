@@ -4,39 +4,32 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { Payment, PaymentStatus } from "@/lib/db/store";
+import type { Payment } from "@/lib/db/store";
 import { peso } from "@/lib/finance";
-import {
-  IconCheck,
-  IconClose,
-  IconArrowRight,
-  IconSend,
-} from "@/components/icons/Icon";
+import { IconCheck, IconArrowRight, IconSend } from "@/components/icons/Icon";
 
 /**
- * The one place a payment's status changes.
+ * What finance can still do to a payment.
  *
- * Rejecting and refunding always ask for a reason first: the note is
- * what the customer receives in their notification, and it's what the
- * accountant reads six months later when a client disputes a charge.
- * Verifying is one click — the happy path shouldn't be taxed.
+ * Checkout auto-verifies, so there is no approve/reject here. Only two
+ * actions remain, and both are logged:
+ *
+ *   refund — an accounting reversal, gated on a written reason because
+ *            that reason is what the payer receives
+ *   note   — annotate the record without changing the money
  */
 export function TransactionActions({
   payment,
   variant = "row",
-  onDone,
 }: {
   payment: Payment;
   variant?: "row" | "detail";
-  /** Fired after a successful write, before the route refreshes. */
-  onDone?: (status: PaymentStatus) => void;
 }) {
   const router = useRouter();
-  const [busy, setBusy] = React.useState<PaymentStatus | "note" | null>(null);
+  const [busy, setBusy] = React.useState<"refund" | "note" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [done, setDone] = React.useState<PaymentStatus | null>(null);
-  /** Which action is currently collecting a reason. */
-  const [prompting, setPrompting] = React.useState<PaymentStatus | null>(null);
+  const [saved, setSaved] = React.useState<string | null>(null);
+  const [prompting, setPrompting] = React.useState(false);
   const [reason, setReason] = React.useState("");
   const [note, setNote] = React.useState(payment.notes ?? "");
 
@@ -45,7 +38,11 @@ export function TransactionActions({
     if (prompting) reasonRef.current?.focus();
   }, [prompting]);
 
-  async function send(body: Record<string, unknown>, key: PaymentStatus | "note") {
+  async function send(
+    body: Record<string, unknown>,
+    key: "refund" | "note",
+    successLabel: string,
+  ) {
     setBusy(key);
     setError(null);
     try {
@@ -58,121 +55,54 @@ export function TransactionActions({
       if (!res.ok || !j.ok) {
         setError(j?.error ?? "Update failed — try again.");
         setBusy(null);
-        return false;
+        return;
       }
-      if (key !== "note") {
-        setDone(key);
-        onDone?.(key);
-      }
-      setPrompting(null);
+      setSaved(successLabel);
+      setPrompting(false);
       setReason("");
       setBusy(null);
       router.refresh();
-      return true;
+      setTimeout(() => setSaved(null), 2600);
     } catch {
       setError("Network error — check your connection.");
       setBusy(null);
-      return false;
     }
   }
 
-  function setStatus(status: PaymentStatus, notes?: string) {
-    return send(notes ? { status, notes } : { status }, status);
-  }
-
-  /** Reject/refund need a reason; verify goes straight through. */
-  function request(status: PaymentStatus) {
-    setError(null);
-    if (status === "verified") return setStatus(status);
-    setPrompting((cur) => (cur === status ? null : status));
-  }
-
-  const compact = variant === "row";
-  const btn = compact
-    ? "px-3.5 py-1.5 text-xs"
-    : "px-5 py-2.5 text-sm";
+  const alreadyRefunded = payment.status === "refunded";
+  const btn = variant === "row" ? "px-3.5 py-1.5 text-xs" : "px-5 py-2.5 text-sm";
 
   return (
-    <div className={compact ? "" : "space-y-4"}>
-      <div className="flex flex-wrap items-center gap-2">
-        {payment.status === "pending" ? (
-          <>
-            <button
-              type="button"
-              onClick={() => request("verified")}
-              disabled={!!busy}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full bg-maroon-800 font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700 disabled:translate-y-0 disabled:opacity-50",
-                btn,
-              )}
-            >
-              <IconCheck className="h-3.5 w-3.5" />
-              {busy === "verified" ? "Verifying…" : `Verify ${peso(payment.amount)}`}
-            </button>
-            <button
-              type="button"
-              onClick={() => request("rejected")}
-              disabled={!!busy}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border font-medium transition disabled:opacity-50",
-                prompting === "rejected"
-                  ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
-                  : "border-cocoa-700/25 text-cocoa-700 hover:border-cocoa-900 hover:text-cocoa-900",
-                btn,
-              )}
-            >
-              <IconClose className="h-3.5 w-3.5" />
-              Reject
-            </button>
-          </>
-        ) : null}
-
-        {payment.status === "verified" ? (
+    <div className={variant === "row" ? "" : "space-y-4"}>
+      <div className="flex flex-wrap items-center gap-3">
+        {alreadyRefunded ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-bone-100 px-3.5 py-1.5 text-xs text-cocoa-700">
+            <IconArrowRight className="h-3.5 w-3.5 rotate-180" />
+            Refunded {peso(payment.amount)} — no further action
+          </span>
+        ) : (
           <button
             type="button"
-            onClick={() => request("refunded")}
+            onClick={() => {
+              setError(null);
+              setPrompting((v) => !v);
+            }}
             disabled={!!busy}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border font-medium transition disabled:opacity-50",
-              prompting === "refunded"
+              prompting
                 ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
                 : "border-cocoa-700/25 text-cocoa-700 hover:border-cocoa-900 hover:text-cocoa-900",
               btn,
             )}
           >
             <IconArrowRight className="h-3.5 w-3.5 rotate-180" />
-            Mark refunded
+            Refund {peso(payment.amount)}
           </button>
-        ) : null}
-
-        {payment.status === "rejected" || payment.status === "refunded" ? (
-          <button
-            type="button"
-            onClick={() => setStatus("verified")}
-            disabled={!!busy}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border border-maroon-800 font-medium text-maroon-800 transition hover:bg-maroon-50 disabled:opacity-50",
-              btn,
-            )}
-          >
-            <IconCheck className="h-3.5 w-3.5" />
-            {busy === "verified" ? "Verifying…" : "Verify after all"}
-          </button>
-        ) : null}
-
-        {payment.status !== "pending" ? (
-          <button
-            type="button"
-            onClick={() => setStatus("pending")}
-            disabled={!!busy}
-            className="text-[0.62rem] uppercase tracking-[0.2em] text-ink-400 transition hover:text-cocoa-900 disabled:opacity-50"
-          >
-            {busy === "pending" ? "Reopening…" : "Reopen"}
-          </button>
-        ) : null}
+        )}
 
         <AnimatePresence>
-          {done ? (
+          {saved ? (
             <motion.span
               initial={{ opacity: 0, x: -4 }}
               animate={{ opacity: 1, x: 0 }}
@@ -180,13 +110,13 @@ export function TransactionActions({
               className="inline-flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-maroon-800"
             >
               <IconCheck className="h-3.5 w-3.5" />
-              Saved
+              {saved}
             </motion.span>
           ) : null}
         </AnimatePresence>
       </div>
 
-      {/* Reason capture for reject / refund */}
+      {/* Reason capture for a refund */}
       <AnimatePresence>
         {prompting ? (
           <motion.div
@@ -201,14 +131,11 @@ export function TransactionActions({
                 htmlFor={`reason-${payment.id}`}
                 className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-cocoa-700"
               >
-                {prompting === "rejected"
-                  ? "Why can't this be matched?"
-                  : "Why is this being refunded?"}
+                Why is this being refunded?
               </label>
               <p className="mt-1 text-xs text-ink-400">
-                {prompting === "rejected"
-                  ? "The payer sees this text in their notification, so write it for them."
-                  : "Kept on the transaction record for your books."}
+                Recorded on the transaction and written into the activity log
+                against your name.
               </p>
               <textarea
                 id={`reason-${payment.id}`}
@@ -217,31 +144,25 @@ export function TransactionActions({
                 onChange={(e) => setReason(e.target.value)}
                 rows={2}
                 maxLength={2000}
-                placeholder={
-                  prompting === "rejected"
-                    ? "e.g. Reference GC7F2K9Q4M isn't in the GCash statement for that date."
-                    : "e.g. Client cancelled ahead of the session — full refund sent."
-                }
+                placeholder="e.g. Client cancelled ahead of the session — full refund sent via GCash."
                 className="mt-2 w-full resize-y rounded-xl border border-cocoa-700/15 bg-bone-50 px-3 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
               />
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   disabled={!!busy || reason.trim().length < 4}
-                  onClick={() => setStatus(prompting, reason)}
+                  onClick={() =>
+                    send({ action: "refund", reason }, "refund", "Refund recorded")
+                  }
                   className="inline-flex items-center gap-1.5 rounded-full bg-cocoa-900 px-4 py-1.5 text-xs font-medium text-cream-50 transition hover:bg-cocoa-800 disabled:opacity-40"
                 >
                   <IconSend className="h-3.5 w-3.5" />
-                  {busy
-                    ? "Saving…"
-                    : prompting === "rejected"
-                      ? "Reject & notify payer"
-                      : "Confirm refund"}
+                  {busy === "refund" ? "Recording…" : "Confirm refund"}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    setPrompting(null);
+                    setPrompting(false);
                     setReason("");
                   }}
                   className="text-[0.62rem] uppercase tracking-[0.2em] text-ink-400 hover:text-cocoa-900"
@@ -259,7 +180,7 @@ export function TransactionActions({
         ) : null}
       </AnimatePresence>
 
-      {/* Free-standing internal note — detail page only */}
+      {/* Internal note — detail page only */}
       {variant === "detail" ? (
         <div className="rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4">
           <label
@@ -284,7 +205,7 @@ export function TransactionActions({
             <button
               type="button"
               disabled={busy === "note" || note === (payment.notes ?? "")}
-              onClick={() => send({ notes: note }, "note")}
+              onClick={() => send({ action: "note", notes: note }, "note", "Note saved")}
               className="rounded-full border border-cocoa-700/25 px-4 py-1.5 text-xs font-medium text-cocoa-700 transition hover:border-cocoa-900 hover:text-cocoa-900 disabled:opacity-40"
             >
               {busy === "note" ? "Saving…" : "Save note"}

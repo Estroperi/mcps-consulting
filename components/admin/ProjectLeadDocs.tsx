@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import type { ProjectLeadDoc } from "@/lib/db/store";
+import type { ProjectLeadDoc, ProjectLeadDocLabel } from "@/lib/db/store";
+import { docLabelMeta } from "@/lib/finance";
 import {
   IconPlus,
   IconCheck,
@@ -23,17 +24,47 @@ const kindStyles: Record<string, string> = {
   other: "bg-bone-100 text-ink-400",
 };
 
+const DOC_LABELS: ProjectLeadDocLabel[] = [
+  "contract",
+  "invoice",
+  "receipt",
+  "proposal",
+  "brief",
+  "other",
+];
+
+/** Filename-based guess, so the right chip is preselected on pick. */
+function guessLabel(name: string): ProjectLeadDocLabel {
+  const n = name.toLowerCase();
+  if (/contract|agreement|sow|msa|signed/.test(n)) return "contract";
+  if (/invoice|billing/.test(n)) return "invoice";
+  if (/receipt|acknowledg/.test(n)) return "receipt";
+  if (/proposal|quote|quotation|scope/.test(n)) return "proposal";
+  if (/brief|kickoff|synthesis|deck|packet/.test(n)) return "brief";
+  return "other";
+}
+
 interface Props {
   leadId: string;
   customerFirstName: string;
   docs: ProjectLeadDoc[];
+  /** Copy shifts when finance is the one attaching a contract. */
+  context?: "admin" | "finance";
 }
 
-export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Props) {
+export function ProjectLeadDocs({
+  leadId,
+  customerFirstName,
+  docs: initial,
+  context = "admin",
+}: Props) {
   const router = useRouter();
   const [docs, setDocs] = React.useState<ProjectLeadDoc[]>(initial);
   const [open, setOpen] = React.useState(false);
   const [file, setFile] = React.useState<File | null>(null);
+  const [label, setLabel] = React.useState<ProjectLeadDocLabel>(
+    context === "finance" ? "contract" : "other",
+  );
   const [state, setState] = React.useState<"idle" | "uploading" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -41,6 +72,7 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
   function pickFile(f: File | null) {
     setFile(f);
     setError(null);
+    if (f) setLabel(guessLabel(f.name));
   }
 
   async function upload(e: React.FormEvent) {
@@ -51,6 +83,7 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
     try {
       const form = new FormData();
       form.set("file", file);
+      form.set("label", label);
       const res = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
         method: "POST",
         body: form,
@@ -84,9 +117,13 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
     <article className="card p-6 md:p-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl text-ink-900">Shared documents</h2>
+          <h2 className="font-display text-xl text-ink-900">
+            {context === "finance" ? "Contracts & documents" : "Shared documents"}
+          </h2>
           <p className="mt-1 text-xs text-ink-400">
-            {customerFirstName} sees these inside their dashboard.
+            {context === "finance"
+              ? `Attach the signed contract this engagement is billed against. ${customerFirstName} sees these too.`
+              : `${customerFirstName} sees these inside their dashboard.`}
           </p>
         </div>
         <button
@@ -95,7 +132,11 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
           className="btn-primary"
         >
           <IconPlus className="h-4 w-4" />
-          {open ? "Cancel upload" : "Upload a document"}
+          {open
+            ? "Cancel upload"
+            : context === "finance"
+              ? "Attach contract or document"
+              : "Upload a document"}
         </button>
       </div>
 
@@ -122,6 +163,36 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
             <p className="mt-2 text-[0.7rem] text-ink-400">
               Max 25 MB. PDF, DOCX, PPTX, XLSX, images, and video all supported.
             </p>
+
+            {/* What the file *is* — finance filters on this to find the
+                contract behind an invoice. Guessed from the filename,
+                overridable here. */}
+            <fieldset className="mt-4">
+              <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Document type
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {DOC_LABELS.map((l) => {
+                  const selected = label === l;
+                  return (
+                    <button
+                      key={l}
+                      type="button"
+                      onClick={() => setLabel(l)}
+                      aria-pressed={selected}
+                      className={cn(
+                        "rounded-full px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] transition",
+                        selected
+                          ? "bg-maroon-800 text-cream-50 shadow-soft"
+                          : "bg-bone-100 text-ink-400 hover:text-cocoa-900",
+                      )}
+                    >
+                      {docLabelMeta[l]?.label ?? l}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             {error ? (
               <p className="mt-3 text-xs text-maroon-800">{error}</p>
@@ -183,12 +254,30 @@ export function ProjectLeadDocs({ leadId, customerFirstName, docs: initial }: Pr
                   {d.kind}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink-900">
-                    {d.name}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-medium text-ink-900">
+                      {d.name}
+                    </p>
+                    {d.label && d.label !== "other" ? (
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
+                          docLabelMeta[d.label]?.chip ?? docLabelMeta.other!.chip,
+                        )}
+                      >
+                        {docLabelMeta[d.label]?.label ?? d.label}
+                      </span>
+                    ) : null}
+                  </div>
                   <p className="text-xs text-ink-400">
                     {d.size} · uploaded by {d.uploadedBy} ·{" "}
-                    {new Date(d.uploadedAt).toLocaleDateString()}
+                    {new Date(d.uploadedAt).toLocaleString("en-PH", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
                   </p>
                 </div>
               </div>
