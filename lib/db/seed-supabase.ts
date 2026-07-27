@@ -31,6 +31,22 @@ function uuid(): string {
   return globalThis.crypto.randomUUID();
 }
 
+/**
+ * Supabase errors are plain objects, not Errors — String()-ing one gives
+ * "[object Object]", which tells you nothing when a step fails.
+ */
+function describe(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (err && typeof err === "object") {
+    const e = err as Record<string, unknown>;
+    return (
+      [e.message, e.details, e.hint, e.code].filter(Boolean).join(" · ") ||
+      JSON.stringify(err)
+    );
+  }
+  return String(err);
+}
+
 function admin(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -54,8 +70,24 @@ export async function seedSupabase(): Promise<SeedReport> {
 
   const fail = (step: string, err: unknown) => {
     report.ok = false;
-    const msg = err instanceof Error ? err.message : String(err);
-    report.errors.push(`${step}: ${msg}`);
+    report.errors.push(`${step}: ${describe(err)}`);
+  };
+
+  /**
+   * Skips a step whose table already holds rows.
+   *
+   * Several steps below use plain inserts rather than upserts, because
+   * their ids are generated fresh each run — so without this guard a
+   * second run would silently duplicate the whole ledger. Making the
+   * seeder re-runnable matters: the first run usually fixes one thing
+   * and needs repeating.
+   */
+  const alreadyPopulated = async (table: string): Promise<boolean> => {
+    const { count, error } = await sb
+      .from(table)
+      .select("*", { count: "exact", head: true });
+    if (error) return false;
+    return (count ?? 0) > 0;
   };
 
   /* ─── 1. Auth users + profiles ──────────────────────────────────────
@@ -176,9 +208,13 @@ export async function seedSupabase(): Promise<SeedReport> {
       message: c.message,
       created_at: c.created_at,
     }));
-    const { error } = await sb.from("contact_requests").insert(rows);
-    if (error) throw error;
-    record("contact requests", rows.length);
+    if (await alreadyPopulated("contact_requests")) {
+      record("contact requests", 0, "already populated — skipped");
+    } else {
+      const { error } = await sb.from("contact_requests").insert(rows);
+      if (error) throw error;
+      record("contact requests", rows.length);
+    }
   } catch (err) {
     fail("contact requests", err);
   }
@@ -222,9 +258,13 @@ export async function seedSupabase(): Promise<SeedReport> {
         progress: e.progress,
         enrolled_at: e.enrolled_at,
       }));
-      const { error } = await sb.from("enrollments").insert(rows);
-      if (error) throw error;
-      record("enrollments", rows.length);
+      if (await alreadyPopulated("enrollments")) {
+        record("enrollments", 0, "already populated — skipped");
+      } else {
+        const { error } = await sb.from("enrollments").insert(rows);
+        if (error) throw error;
+        record("enrollments", rows.length);
+      }
     }
   } catch (err) {
     fail("enrollments", err);
@@ -257,9 +297,13 @@ export async function seedSupabase(): Promise<SeedReport> {
         created_at: p.created_at,
       };
     });
-    const { error } = await sb.from("payments").insert(rows);
-    if (error) throw error;
-    record("payments", rows.length);
+    if (await alreadyPopulated("payments")) {
+      record("payments", 0, "already populated — skipped");
+    } else {
+      const { error } = await sb.from("payments").insert(rows);
+      if (error) throw error;
+      record("payments", rows.length);
+    }
   } catch (err) {
     fail("payments", err);
   }
@@ -355,9 +399,13 @@ export async function seedSupabase(): Promise<SeedReport> {
         e.amount === undefined ? null : Math.round(e.amount * 100),
       meta: e.meta ?? null,
     }));
-    const { error } = await sb.from("audit_log").insert(rows);
-    if (error) throw error;
-    record("audit log", rows.length);
+    if (await alreadyPopulated("audit_log")) {
+      record("audit log", 0, "already populated — skipped");
+    } else {
+      const { error } = await sb.from("audit_log").insert(rows);
+      if (error) throw error;
+      record("audit log", rows.length);
+    }
   } catch (err) {
     fail("audit log", err);
   }
@@ -377,9 +425,13 @@ export async function seedSupabase(): Promise<SeedReport> {
       read_at: n.read_at ?? null,
       created_at: n.created_at,
     }));
-    const { error } = await sb.from("notifications").insert(rows);
-    if (error) throw error;
-    record("notifications", rows.length);
+    if (await alreadyPopulated("notifications")) {
+      record("notifications", 0, "already populated — skipped");
+    } else {
+      const { error } = await sb.from("notifications").insert(rows);
+      if (error) throw error;
+      record("notifications", rows.length);
+    }
   } catch (err) {
     fail("notifications", err);
   }
