@@ -1,13 +1,16 @@
 -- ╔══════════════════════════════════════════════════════════════════════╗
 -- ║  MCPS Consulting — complete database setup                            ║
 -- ║                                                                       ║
--- ║  Paste this whole file into Supabase → SQL Editor → Run.              ║
--- ║  It is schema.sql + migrations 002–005 concatenated in order, and     ║
--- ║  every statement is idempotent, so re-running it is safe.             ║
+-- ║  1. Supabase dashboard → SQL Editor → New query                       ║
+-- ║  2. Paste this ENTIRE file                                            ║
+-- ║  3. Run                                                               ║
 -- ║                                                                       ║
--- ║  This creates the TABLES only. To fill them with the demo data and    ║
--- ║  the four test accounts, run the seeder afterwards — see              ║
--- ║  SUPABASE_SETUP.md step 5.                                            ║
+-- ║  Expect "Success. No rows returned." Every statement is idempotent,   ║
+-- ║  so re-running it is safe if you're unsure whether it finished.       ║
+-- ║                                                                       ║
+-- ║  This creates the TABLES only — they'll be empty. The demo data and   ║
+-- ║  the four login accounts come from the seeder, because Supabase Auth  ║
+-- ║  users can't be created from SQL. See SUPABASE_SETUP.md step 5.       ║
 -- ║                                                                       ║
 -- ║  Generated from lib/db/*.sql — edit those, not this file.             ║
 -- ╚══════════════════════════════════════════════════════════════════════╝
@@ -531,9 +534,14 @@ alter table public.payments
 -- A customer can re-submit a reference if a payment is rejected, so the
 -- reference is not globally unique — but a verified one should be. This
 -- partial index blocks double-crediting the same GCash receipt.
+-- status is cast to text on purpose. 'verified' is added to the enum a
+-- few lines above, and Postgres refuses to *use* a new enum value in the
+-- same transaction that added it — which is exactly what happens when
+-- this file is pasted into the SQL editor in one go. Comparing as text
+-- sidesteps that and behaves identically.
 create unique index if not exists payments_verified_reference_idx
   on public.payments (reference)
-  where status = 'verified';
+  where status::text = 'verified';
 
 create index if not exists payments_course_idx on public.payments (course_id);
 create index if not exists payments_status_idx on public.payments (status);
@@ -747,13 +755,16 @@ create or replace view public.payments_monthly as
 select
   date_trunc('month', created_at)                                    as month,
   count(*)                                                            as transactions,
-  count(*) filter (where status = 'verified')                        as verified_count,
-  sum(amount_centavos) filter (where status = 'verified') / 100.0    as verified_php,
-  sum(amount_centavos) filter (where status = 'refunded') / 100.0    as refunded_php,
+  -- ::text for the same reason as the partial index in 003 — 'verified'
+  -- is a newly added enum value and can't be used untyped in the
+  -- transaction that added it.
+  count(*) filter (where status::text = 'verified')                     as verified_count,
+  sum(amount_centavos) filter (where status::text = 'verified') / 100.0 as verified_php,
+  sum(amount_centavos) filter (where status::text = 'refunded') / 100.0 as refunded_php,
   (
-    coalesce(sum(amount_centavos) filter (where status = 'verified'), 0)
-    - coalesce(sum(amount_centavos) filter (where status = 'refunded'), 0)
-  ) / 100.0                                                           as net_php
+    coalesce(sum(amount_centavos) filter (where status::text = 'verified'), 0)
+    - coalesce(sum(amount_centavos) filter (where status::text = 'refunded'), 0)
+  ) / 100.0                                                              as net_php
 from public.payments
 group by 1
 order by 1 desc;

@@ -37,9 +37,14 @@ alter table public.payments
 -- A customer can re-submit a reference if a payment is rejected, so the
 -- reference is not globally unique — but a verified one should be. This
 -- partial index blocks double-crediting the same GCash receipt.
+-- status is cast to text on purpose. 'verified' is added to the enum a
+-- few lines above, and Postgres refuses to *use* a new enum value in the
+-- same transaction that added it — which is exactly what happens when
+-- this file is pasted into the SQL editor in one go. Comparing as text
+-- sidesteps that and behaves identically.
 create unique index if not exists payments_verified_reference_idx
   on public.payments (reference)
-  where status = 'verified';
+  where status::text = 'verified';
 
 create index if not exists payments_course_idx on public.payments (course_id);
 create index if not exists payments_status_idx on public.payments (status);

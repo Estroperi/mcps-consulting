@@ -161,13 +161,16 @@ create or replace view public.payments_monthly as
 select
   date_trunc('month', created_at)                                    as month,
   count(*)                                                            as transactions,
-  count(*) filter (where status = 'verified')                        as verified_count,
-  sum(amount_centavos) filter (where status = 'verified') / 100.0    as verified_php,
-  sum(amount_centavos) filter (where status = 'refunded') / 100.0    as refunded_php,
+  -- ::text for the same reason as the partial index in 003 — 'verified'
+  -- is a newly added enum value and can't be used untyped in the
+  -- transaction that added it.
+  count(*) filter (where status::text = 'verified')                     as verified_count,
+  sum(amount_centavos) filter (where status::text = 'verified') / 100.0 as verified_php,
+  sum(amount_centavos) filter (where status::text = 'refunded') / 100.0 as refunded_php,
   (
-    coalesce(sum(amount_centavos) filter (where status = 'verified'), 0)
-    - coalesce(sum(amount_centavos) filter (where status = 'refunded'), 0)
-  ) / 100.0                                                           as net_php
+    coalesce(sum(amount_centavos) filter (where status::text = 'verified'), 0)
+    - coalesce(sum(amount_centavos) filter (where status::text = 'refunded'), 0)
+  ) / 100.0                                                              as net_php
 from public.payments
 group by 1
 order by 1 desc;
