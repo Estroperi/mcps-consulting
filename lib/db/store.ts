@@ -29,7 +29,7 @@ export type DemoUser = {
   organization?: string;
   /** scrypt-hashed; never returned from any public API */
   password_hash: string;
-  role: "client" | "employee" | "admin";
+  role: "client" | "employee" | "admin" | "accountant";
   created_at: string;
 };
 
@@ -258,7 +258,7 @@ const SEED_ACCOUNTS: Array<{
   email: string;
   password: string;
   name: string;
-  role: "client" | "employee" | "admin";
+  role: "client" | "employee" | "admin" | "accountant";
   organization?: string;
 }> = [
   {
@@ -272,6 +272,13 @@ const SEED_ACCOUNTS: Array<{
     password: "employee123",
     name: "Wesly Dela Cruz",
     role: "employee",
+  },
+  {
+    email: "accountant@mcps.test",
+    password: "accountant123",
+    name: "Joana Marquez",
+    organization: "MCPS Finance",
+    role: "accountant",
   },
   {
     email: "client@mcps.test",
@@ -521,10 +528,10 @@ function seedEnrollments(clientUserId: string): Enrollment[] {
 }
 
 function seedPayments(client: DemoUser): Payment[] {
-  // Mirrors the seeded premium enrollments so the admin console and the
-  // customer dashboard tell a consistent story: one verified purchase and
-  // one still awaiting manual GCash verification.
-  return [
+  // The first two mirror the seeded premium enrollments so the admin
+  // console and the customer dashboard tell a consistent story: one
+  // verified purchase and one still awaiting manual GCash verification.
+  const anchored: Payment[] = [
     {
       id: "pay-seed-1",
       user_id: client.id,
@@ -557,6 +564,181 @@ function seedPayments(client: DemoUser): Payment[] {
       created_at: daysFromNow(0, 8, 41),
     },
   ];
+
+  return [...anchored, ...seedLedgerHistory()];
+}
+
+/**
+ * Six months of believable transaction history.
+ *
+ * The finance console is only convincing if it has a ledger to work on:
+ * trend lines need months, the method mix needs both rails, and the
+ * reconciliation queue needs a realistic backlog. Everything is derived
+ * from a fixed table (no randomness) so the numbers are stable across
+ * reloads and match between the dashboard, reports, and CSV export.
+ */
+function seedLedgerHistory(): Payment[] {
+  type Spec = {
+    /** Days ago the customer submitted. */
+    ago: number;
+    hour: number;
+    minute: number;
+    amount: number;
+    method: PaymentMethod;
+    status: PaymentStatus;
+    description: string;
+    payer_name: string;
+    payer_email: string;
+    course_id?: string;
+    booking_id?: string;
+    /** Hours between submission and the finance decision. */
+    reviewLagH?: number;
+    notes?: string;
+  };
+
+  const specs: Spec[] = [
+    // ─── Still on the reconciliation desk ──────────────────────────────
+    { ago: 0, hour: 14, minute: 6, amount: 3500, method: "gcash", status: "pending",
+      description: "HR/OD consult — 90 min", booking_id: "bk-seed-3",
+      payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
+    { ago: 1, hour: 9, minute: 22, amount: 3999, method: "maya", status: "pending",
+      description: "Culture That's Real", course_id: "culture-thats-real",
+      payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
+    { ago: 1, hour: 16, minute: 48, amount: 2299, method: "gcash", status: "pending",
+      description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
+      payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph" },
+    { ago: 2, hour: 11, minute: 3, amount: 2500, method: "gcash", status: "pending",
+      description: "1:1 coaching — 60 min",
+      payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
+
+    // ─── Recent, cleared ───────────────────────────────────────────────
+    { ago: 3, hour: 10, minute: 14, amount: 3499, method: "gcash", status: "verified", reviewLagH: 3,
+      description: "People-First Leadership", course_id: "people-first-leadership",
+      payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
+    { ago: 4, hour: 13, minute: 37, amount: 2500, method: "maya", status: "verified", reviewLagH: 20,
+      description: "1:1 coaching — 60 min",
+      payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph" },
+    { ago: 6, hour: 8, minute: 55, amount: 1999, method: "gcash", status: "rejected", reviewLagH: 26,
+      description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
+      payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph",
+      notes: "Reference not found in the GCash statement. Asked payer to re-send the receipt screenshot." },
+    { ago: 8, hour: 15, minute: 12, amount: 3999, method: "maya", status: "verified", reviewLagH: 5,
+      description: "Culture That's Real", course_id: "culture-thats-real",
+      payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
+    { ago: 11, hour: 9, minute: 40, amount: 3500, method: "gcash", status: "verified", reviewLagH: 2,
+      description: "HR/OD consult — 90 min",
+      payer_name: "Miguel Ramos", payer_email: "miguel.ramos@kapitalpartners.com" },
+    { ago: 13, hour: 17, minute: 26, amount: 2299, method: "maya", status: "verified", reviewLagH: 15,
+      description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
+      payer_name: "Vania Cruz", payer_email: "vania.cruz@sunlifefoundation.com" },
+    { ago: 16, hour: 11, minute: 9, amount: 2499, method: "gcash", status: "verified", reviewLagH: 4,
+      description: "Coach Yourself First", course_id: "coach-yourself-first",
+      payer_name: "Joana Pacheco", payer_email: "j.pacheco@altavista.com.ph" },
+    { ago: 19, hour: 14, minute: 51, amount: 2500, method: "gcash", status: "refunded", reviewLagH: 6,
+      description: "1:1 coaching — 60 min",
+      payer_name: "Marco Villaluz", payer_email: "marco.villaluz@tessera.io",
+      notes: "Client rescheduled twice then withdrew. Refunded in full via GCash on the same reference." },
+    { ago: 22, hour: 10, minute: 2, amount: 3499, method: "maya", status: "verified", reviewLagH: 9,
+      description: "People-First Leadership", course_id: "people-first-leadership",
+      payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
+    { ago: 25, hour: 16, minute: 33, amount: 3500, method: "gcash", status: "verified", reviewLagH: 3,
+      description: "HR/OD consult — 90 min",
+      payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
+
+    // ─── Last month ────────────────────────────────────────────────────
+    { ago: 33, hour: 9, minute: 18, amount: 1999, method: "gcash", status: "verified", reviewLagH: 7,
+      description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
+      payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph" },
+    { ago: 37, hour: 13, minute: 44, amount: 2499, method: "maya", status: "verified", reviewLagH: 21,
+      description: "Coach Yourself First", course_id: "coach-yourself-first",
+      payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
+    { ago: 41, hour: 8, minute: 27, amount: 2500, method: "gcash", status: "verified", reviewLagH: 2,
+      description: "1:1 coaching — 60 min",
+      payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph" },
+    { ago: 44, hour: 15, minute: 55, amount: 3999, method: "gcash", status: "rejected", reviewLagH: 30,
+      description: "Culture That's Real", course_id: "culture-thats-real",
+      payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph",
+      notes: "Amount short by ₱1,000 — payer sent a partial transfer. Advised to settle the balance first." },
+    { ago: 48, hour: 11, minute: 31, amount: 3499, method: "maya", status: "verified", reviewLagH: 12,
+      description: "People-First Leadership", course_id: "people-first-leadership",
+      payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
+    { ago: 52, hour: 10, minute: 7, amount: 3500, method: "gcash", status: "verified", reviewLagH: 4,
+      description: "HR/OD consult — 90 min",
+      payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
+
+    // ─── Two to six months back — enough for the trend + reports ───────
+    { ago: 61, hour: 14, minute: 20, amount: 2299, method: "gcash", status: "verified", reviewLagH: 5,
+      description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
+      payer_name: "Miguel Ramos", payer_email: "miguel.ramos@kapitalpartners.com" },
+    { ago: 66, hour: 9, minute: 49, amount: 2500, method: "maya", status: "verified", reviewLagH: 18,
+      description: "1:1 coaching — 60 min",
+      payer_name: "Vania Cruz", payer_email: "vania.cruz@sunlifefoundation.com" },
+    { ago: 72, hour: 16, minute: 11, amount: 1999, method: "gcash", status: "verified", reviewLagH: 3,
+      description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
+      payer_name: "Joana Pacheco", payer_email: "j.pacheco@altavista.com.ph" },
+    { ago: 79, hour: 11, minute: 38, amount: 3999, method: "maya", status: "verified", reviewLagH: 8,
+      description: "Culture That's Real", course_id: "culture-thats-real",
+      payer_name: "Grace De los Reyes", payer_email: "grace.delosreyes@bpi.com" },
+    { ago: 86, hour: 10, minute: 25, amount: 3500, method: "gcash", status: "verified", reviewLagH: 6,
+      description: "HR/OD consult — 90 min",
+      payer_name: "Celine Ngo", payer_email: "celine.ngo@onestopretail.ph" },
+    { ago: 94, hour: 13, minute: 2, amount: 2499, method: "gcash", status: "refunded", reviewLagH: 9,
+      description: "Coach Yourself First", course_id: "coach-yourself-first",
+      payer_name: "Karen Bautista", payer_email: "k.bautista@northwave.ph",
+      notes: "Duplicate charge — payer submitted the same receipt twice. Second one refunded." },
+    { ago: 103, hour: 15, minute: 17, amount: 3499, method: "maya", status: "verified", reviewLagH: 14,
+      description: "People-First Leadership", course_id: "people-first-leadership",
+      payer_name: "Abby Lim", payer_email: "abby.lim@globe-impact.com" },
+    { ago: 112, hour: 9, minute: 6, amount: 2500, method: "gcash", status: "verified", reviewLagH: 2,
+      description: "1:1 coaching — 60 min",
+      payer_name: "Lorenzo Cruz", payer_email: "lorenzo.cruz@aboitiz.com" },
+    { ago: 124, hour: 14, minute: 43, amount: 2299, method: "gcash", status: "verified", reviewLagH: 7,
+      description: "Career Pivot Clinic", course_id: "career-pivot-clinic",
+      payer_name: "Hannah Tanjuatco", payer_email: "h.tanjuatco@apc.ph" },
+    { ago: 139, hour: 10, minute: 58, amount: 1999, method: "maya", status: "verified", reviewLagH: 11,
+      description: "The Feedback Fluency Lab", course_id: "the-feedback-fluency-lab",
+      payer_name: "Ian Santos", payer_email: "iansantos@nu-fairview.edu.ph" },
+    { ago: 156, hour: 16, minute: 29, amount: 3999, method: "gcash", status: "verified", reviewLagH: 4,
+      description: "Culture That's Real", course_id: "culture-thats-real",
+      payer_name: "Reyna Calderon", payer_email: "rcalderon@mariposa.ph" },
+  ];
+
+  const reviewers = ["Joana Marquez", "Coach Tina Sioson"];
+
+  return specs.map((s, i) => {
+    const created_at = daysFromNow(-s.ago, s.hour, s.minute);
+    const reviewed =
+      s.status !== "pending"
+        ? new Date(
+            new Date(created_at).getTime() + (s.reviewLagH ?? 4) * 3_600_000,
+          ).toISOString()
+        : null;
+
+    return {
+      id: `pay-seed-h${i + 1}`,
+      user_id: null,
+      course_id: s.course_id ?? null,
+      booking_id: s.booking_id ?? null,
+      amount: s.amount,
+      currency: "PHP",
+      method: s.method,
+      // Reference prefixes match the rail so the ledger scans naturally.
+      reference: `${s.method === "gcash" ? "GC" : "MY"}${(
+        (i + 3) * 7919
+      )
+        .toString(36)
+        .toUpperCase()
+        .padStart(6, "0")}${String(s.ago).padStart(3, "0")}`,
+      status: s.status,
+      description: s.description,
+      payer_name: s.payer_name,
+      payer_email: s.payer_email,
+      notes: s.notes,
+      reviewed_by: s.status === "pending" ? undefined : reviewers[i % reviewers.length],
+      reviewed_at: reviewed,
+      created_at,
+    } satisfies Payment;
+  });
 }
 
 function seedPublicEventRegistrations(): EventRegistration[] {
@@ -1275,17 +1457,23 @@ export const Payments = {
     return list.find((p) => p.course_id === course_id) ?? null;
   },
 
-  /** Admin-only: verify / reject / refund a payment. */
+  /** Staff-only: verify / reject / refund a payment. */
   async setStatus(
     id: string,
     status: PaymentStatus,
     reviewed_by?: string,
+    /** Optional reconciliation note recorded with the decision. */
+    notes?: string,
   ): Promise<{ ok: true; payment: Payment } | { ok: false; reason: "not_found" }> {
-    const patch = {
+    const patch: Record<string, unknown> = {
       status,
       reviewed_by: reviewed_by ?? null,
       reviewed_at: new Date().toISOString(),
     };
+    // Only overwrite notes when the caller actually supplied one, so a
+    // plain status flip never wipes an existing note.
+    const trimmedNote = notes?.trim();
+    if (trimmedNote) patch.notes = trimmedNote;
 
     const sb = getSupabaseAdmin();
     if (sb) {
@@ -1307,8 +1495,37 @@ export const Payments = {
       ...file.payments[idx]!,
       status,
       reviewed_by: reviewed_by ?? file.payments[idx]!.reviewed_by,
-      reviewed_at: patch.reviewed_at,
+      reviewed_at: patch.reviewed_at as string,
+      notes: trimmedNote ?? file.payments[idx]!.notes,
     };
+    await writeFileStore(file);
+    return { ok: true, payment: file.payments[idx]! };
+  },
+
+  /** Attach or replace the internal reconciliation note without touching status. */
+  async setNotes(
+    id: string,
+    notes: string,
+  ): Promise<{ ok: true; payment: Payment } | { ok: false; reason: "not_found" }> {
+    const value = notes.trim() || null;
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .update({ notes: value })
+        .eq("id", id)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: false, reason: "not_found" };
+      return { ok: true, payment: rowToPayment(data as Record<string, unknown>) };
+    }
+
+    const file = await readFileStore();
+    const idx = file.payments.findIndex((p) => p.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+    file.payments[idx] = { ...file.payments[idx]!, notes: value ?? undefined };
     await writeFileStore(file);
     return { ok: true, payment: file.payments[idx]! };
   },

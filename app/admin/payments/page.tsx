@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Payments } from "@/lib/db/store";
 import { PaymentRow } from "@/components/admin/PaymentRow";
 import { Reveal } from "@/components/ui/Reveal";
+import { IconArrowRight } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Admin · Payments" };
 export const dynamic = "force-dynamic";
@@ -41,12 +43,33 @@ export default async function AdminPaymentsPage() {
               reference. Each decision notifies the customer automatically.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-ink-400">
-            <Tag value={counts.pending} label="to verify" tone="gold" />
-            <Tag value={counts.verified} label="verified" tone="maroon" />
-            <Tag value={counts.rejected} label="rejected" tone="dark" />
+          <div className="flex flex-col items-end gap-3">
+            <div className="flex flex-wrap gap-2 text-xs text-ink-400">
+              <Tag value={counts.pending} label="to verify" tone="gold" />
+              <Tag value={counts.verified} label="verified" tone="maroon" />
+              <Tag value={counts.rejected} label="rejected" tone="dark" />
+            </div>
+            <Link
+              href="/finance"
+              className="inline-flex items-center gap-1.5 rounded-full bg-cocoa-900 px-4 py-2 text-xs font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-cocoa-800"
+            >
+              Open the Finance console
+              <IconArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </header>
+      </Reveal>
+
+      <Reveal>
+        <p className="mb-6 rounded-2xl border border-cocoa-700/10 bg-bone-100/60 p-4 text-xs text-ink-400">
+          This page is the quick verify/reject queue. For reconciliation
+          checks, filterable ledgers, monthly statements, and CSV exports,
+          the accountant works in the{" "}
+          <Link href="/finance" className="font-medium text-maroon-800 underline">
+            Finance console
+          </Link>
+          .
+        </p>
       </Reveal>
 
       <Reveal>

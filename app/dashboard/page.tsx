@@ -31,8 +31,9 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/dashboard");
-  // Staff have their own admin console — /dashboard is for customers only.
+  // Staff have their own consoles — /dashboard is for customers only.
   if (user.role === "admin" || user.role === "employee") redirect("/admin");
+  if (user.role === "accountant") redirect("/finance");
 
   // Pull everything in parallel
   const [allBookings, enrollments, payments] = await Promise.all([

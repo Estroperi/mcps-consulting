@@ -11,7 +11,7 @@ type CurrentUser = {
   id: string;
   email: string;
   name?: string;
-  role: "admin" | "employee" | "client";
+  role: "admin" | "employee" | "client" | "accountant";
 };
 
 /**
@@ -78,7 +78,10 @@ export function AuthMenu() {
     );
   }
 
-  const isStaff = user.role === "admin" || user.role === "employee";
+  const isAdmin = user.role === "admin" || user.role === "employee";
+  const isAccountant = user.role === "accountant";
+  // Anyone with a back-office console gets the gradient avatar + role pill.
+  const isStaff = isAdmin || isAccountant;
 
   return (
     <div className="hidden lg:flex">
@@ -133,11 +136,19 @@ export function AuthMenu() {
                 <p className="truncate text-sm text-ink-900">{user.email}</p>
               </div>
               <div className="p-1.5">
-                {isStaff ? (
+                {isAdmin ? (
                   <>
                     <MenuItem href="/admin/notifications">Notifications</MenuItem>
+                    <MenuItem href="/finance">Finance console</MenuItem>
                     <MenuItem href="/admin" highlight>
                       Admin console
+                    </MenuItem>
+                  </>
+                ) : isAccountant ? (
+                  <>
+                    <MenuItem href="/finance/reconcile">Reconcile payments</MenuItem>
+                    <MenuItem href="/finance" highlight>
+                      Finance console
                     </MenuItem>
                   </>
                 ) : (

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, canAccessAdmin, homeForRole } from "@/lib/auth";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopNav } from "@/components/admin/AdminTopNav";
 
@@ -12,9 +12,9 @@ export default async function AdminLayout({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/admin");
-  if (user.role !== "admin" && user.role !== "employee") {
-    redirect("/dashboard");
-  }
+  // Send people straight to their own console — an accountant bounced to
+  // /dashboard would only be redirected again to /finance.
+  if (!canAccessAdmin(user)) redirect(homeForRole(user.role));
 
   return (
     <div className="container-x py-10 md:py-14">

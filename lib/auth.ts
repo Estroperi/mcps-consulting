@@ -3,7 +3,7 @@ import { getServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/db/store";
 import { getCurrentSession } from "@/lib/auth/session";
 
-export type SiteRole = "client" | "employee" | "admin";
+export type SiteRole = "client" | "employee" | "admin" | "accountant";
 
 export type CurrentUser = {
   id: string;
@@ -75,4 +75,36 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) throw new Error("UNAUTHENTICATED");
   return user;
+}
+
+/* ─── Finance access ──────────────────────────────────────────────────
+ *
+ * The accountant is deliberately NOT an admin: they own the money
+ * (verify, reject, refund, reconcile, report) and nothing else. Admins
+ * keep finance access because they already had it via /admin/payments —
+ * removing it would be a regression for Coach Tina.
+ */
+
+/** True when the user may open /finance and action payments. */
+export function canAccessFinance(user: CurrentUser | null): boolean {
+  return user?.role === "accountant" || user?.role === "admin";
+}
+
+/** True when the user may open /admin. */
+export function canAccessAdmin(user: CurrentUser | null): boolean {
+  return user?.role === "admin" || user?.role === "employee";
+}
+
+export async function requireFinance(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("UNAUTHENTICATED");
+  if (!canAccessFinance(user)) throw new Error("FORBIDDEN");
+  return user;
+}
+
+/** Where a freshly signed-in user belongs. */
+export function homeForRole(role: SiteRole): string {
+  if (role === "accountant") return "/finance";
+  if (role === "admin" || role === "employee") return "/admin";
+  return "/dashboard";
 }

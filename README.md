@@ -33,8 +33,61 @@ Open <http://localhost:3000>. **Everything is functional out of the box** — bo
 | `/contact` | Contact form (reason chips + persistence) |
 | `/login`, `/register` | Supabase auth pages (email + password, magic link) |
 | `/dashboard` | Signed-in client portal (real once Supabase is connected) |
+| `/admin` | Operations console — bookings, project leads, events, courses, subscribers |
+| `/finance` | **Accounting console** — see below |
 | `/privacy`, `/terms` | Legal pages |
 | Floating, every page | **Clairéa** — your AI guide |
+
+---
+
+## Roles & consoles
+
+Four roles, three back-office surfaces. Everyone lands on their own home
+after login — there is no shared "staff" dashboard.
+
+| Role | Lands on | Can do |
+|---|---|---|
+| `client` | `/dashboard` | Their own bookings, courses, payments |
+| `employee` | `/admin` | Run the business: bookings, leads, content |
+| `admin` | `/admin` | Everything, including `/finance` |
+| `accountant` | `/finance` | **Money only** — cannot touch `/admin` |
+
+The accountant is deliberately *not* an admin. They own the ledger and
+nothing else: an accountant can verify a payment but cannot publish a
+course or edit a booking. Admins keep finance access so Coach Tina
+doesn't lose tooling she already had.
+
+**Demo accounts** (seeded automatically when Supabase isn't configured):
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@mcps.test` | `admin123` | admin |
+| `employee@mcps.test` | `employee123` | employee |
+| `accountant@mcps.test` | `accountant123` | accountant |
+| `client@mcps.test` | `client123` | client |
+
+### The Finance console (`/finance`)
+
+Manual GCash and Maya checkout means a human matches every reference
+against the bank statement. This is the surface where that happens.
+
+| Page | What it does |
+|---|---|
+| `/finance` | Net revenue, pending value, verification rate, average ticket — with 30d / 90d / 12mo windows, a revenue trend chart, GCash-vs-Maya mix, revenue by business line, top earners, and top payers |
+| `/finance/reconcile` | The work queue: pending payments oldest-first, each with automated pre-checks (does the amount match the catalog price? is the reference a duplicate? is the payer a registered account?). Verify in one click; rejecting requires a reason, which the customer receives verbatim |
+| `/finance/transactions` | The full ledger — filter by status, method, source, date range, and free-text search across reference / payer / email / amount / notes. Filters live in the URL, so a filtered view is shareable and the CSV export always matches what's on screen |
+| `/finance/transactions/[id]` | One transaction: payer, line item, catalog price match, full audit trail, internal notes, duplicate-reference warnings, and the payer's other transactions |
+| `/finance/reports` | Month-by-month statement per year — submitted, verified, refunded, net, transaction count, verification rate — plus per-year method and source mix, and a CSV export |
+
+**One rule, one place.** Net revenue = verified payments less refunds.
+Rejected submissions never counted as income, so they're excluded rather
+than deducted. That rule lives once in `lib/finance.ts`, which the
+dashboard, the ledger, the reports, and the CSV export all share — so
+the same figure can never disagree between two screens.
+
+Every decision writes an audit record (`reviewed_by`, `reviewed_at`) and
+notifies the customer automatically. Re-saving a note on an
+already-decided payment does *not* re-notify them.
 
 ---
 
@@ -58,6 +111,14 @@ The app upgrades automatically once env vars are set — no code changes needed.
 
 2. **Run the schema**: Project → SQL Editor → paste the entire contents of `lib/db/schema.sql` → Run. Idempotent, safe to re-run.
 
+   Then run the migrations **in order**, same way:
+
+   | File | Adds |
+   |---|---|
+   | `lib/db/migrations/002_admin_features.sql` | Notifications, payments, contracts, CRM |
+   | `lib/db/migrations/003_payments_checkout.sql` | Manual GCash/Maya checkout fields |
+   | `lib/db/migrations/004_accountant_role.sql` | The `accountant` role, finance RLS, ledger indexes, `payments_monthly` view |
+
 3. **Copy keys** from Project Settings → API into `.env.local` (use `.env.example` as a template):
 
    ```env
@@ -71,7 +132,7 @@ The app upgrades automatically once env vars are set — no code changes needed.
 ### What the schema gives you
 
 * `auth.users` (managed by Supabase Auth)
-* `profiles` — extends users with role (`client` / `admin` / `employee`)
+* `profiles` — extends users with role (`client` / `admin` / `employee` / `accountant`)
 * `subscribers` — newsletter list
 * `bookings` — schedule (with unique constraint on `scheduled_at` so conflicts are enforced at the DB)
 * `contact_requests` — incoming inquiries
@@ -120,6 +181,8 @@ app/                                # Next.js App Router pages + API routes
     learning/enroll/                # Course enrollment (auth-gated)
     newsletter/subscribe/           # Newsletter persistence
     schedule/{book,availability}/   # Booking + taken slots
+    finance/payments/[id]/          # Verify / reject / refund / note (finance-gated)
+    finance/export/                 # Filtered CSV export of the ledger
   about, services, portfolio,
   learning-hub/[id], newsletter/[slug],
   schedule, contact, dashboard,
@@ -132,6 +195,8 @@ components/
   learning/    # CourseCard, CourseFilters, CourseGrid, EnrollButton
   newsletter/  # PostList
   schedule/    # Calendar, TimeSlots, BookingForm
+  finance/     # FinanceNav, FinanceUI, RevenueChart, TransactionFilters,
+               #   TransactionActions, ReconcileRow
   auth/        # AuthShell, AuthForm
   clairea/     # ClaireaWidget
   icons/       # Custom hand-built SVG icon set
@@ -139,7 +204,9 @@ components/
 data/          # Static seed content (services, courses, posts, etc.)
 lib/
   clairea/     # knowledge.ts (training corpus) + engine.ts (intent matcher)
-  db/          # store.ts (Supabase ↔ file fallback) + schema.sql
+  db/          # store.ts (Supabase ↔ file fallback) + schema.sql + migrations/
+  finance.ts   # Revenue rules, filters, aggregation, CSV — shared by every finance surface
+  auth.ts      # getCurrentUser, requireAdmin, requireFinance, homeForRole
   supabase/    # browser.ts + server.ts clients
   site.ts      # nav config, brand strings
   utils.ts     # cn(), formatDate(), formatCompact(), slugify()
