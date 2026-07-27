@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessFinance, homeForRole } from "@/lib/auth";
 import { Payments, ProjectLeads } from "@/lib/db/store";
 import { FinanceSidebar, FinanceMobileNav } from "@/components/finance/FinanceNav";
+import { StoreModeBanner } from "@/components/finance/StoreModeBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export default async function FinanceLayout({
         <main className="min-w-0">
           <div className="print:hidden">
             <FinanceMobileNav counts={counts} />
+            <StoreModeBanner />
           </div>
           {children}
         </main>

@@ -30,6 +30,7 @@ import {
   IconClose,
   IconArrowRight,
   IconLightning,
+  IconPlus,
 } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Finance · Project Lead" };
@@ -158,7 +159,15 @@ export default async function FinanceLeadDetail({
               Download contract
               <IconArrowRight className="h-3.5 w-3.5" />
             </a>
-          ) : null}
+          ) : (
+            <a
+              href="#documents"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
+            >
+              <IconPlus className="h-3.5 w-3.5" />
+              Attach contract
+            </a>
+          )}
         </div>
       </Reveal>
 
@@ -220,7 +229,7 @@ export default async function FinanceLeadDetail({
             <Figure
               label="Contract"
               value={contract ? "On file" : "Missing"}
-              sub={contract ? contract.name : "Attach it below"}
+              sub={contract ? contract.name : "Attach it in Documents below"}
               warn={!contract}
             />
           </div>
@@ -247,7 +256,7 @@ export default async function FinanceLeadDetail({
 
       {/* Documents + contract upload */}
       <Reveal>
-        <div className="mt-6">
+        <div id="documents" className="mt-6 scroll-mt-24">
           <ProjectLeadDocs
             leadId={lead.id}
             customerFirstName={firstName}

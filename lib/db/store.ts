@@ -317,6 +317,23 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
+export type StoreMode = "supabase" | "file" | "memory";
+
+/**
+ * Which backend is actually serving reads and writes right now.
+ *
+ * "memory" is the one that matters: on Vercel the filesystem is
+ * read-only, so the demo store lives in module memory — and Next.js
+ * runs API routes and page renders as *separate* serverless functions
+ * with separate module state. A write made in an API route is therefore
+ * invisible to the page that reads it back. The console surfaces this
+ * (see StoreModeBanner) rather than silently losing the write.
+ */
+export function storeMode(): StoreMode {
+  if (isSupabaseConfigured()) return "supabase";
+  return isServerlessRuntime ? "memory" : "file";
+}
+
 /* ─── File-backed fallback store ─────────────────────────────────────────
  *
  * Three-tier resolution for the demo store (used only when Supabase isn't

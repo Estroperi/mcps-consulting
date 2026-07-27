@@ -206,7 +206,7 @@ export default async function FinanceProjectLeadsPage({
                         ) : (
                           <>
                             <IconClose className="h-3.5 w-3.5" />
-                            No contract attached yet
+                            No contract attached — open to upload one
                           </>
                         )}
                       </p>

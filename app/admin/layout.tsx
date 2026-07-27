@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessAdmin, homeForRole } from "@/lib/auth";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminTopNav } from "@/components/admin/AdminTopNav";
+import { StoreModeBanner } from "@/components/finance/StoreModeBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function AdminLayout({
         <AdminSidebar />
         <main className="min-w-0">
           <AdminTopNav />
+          <StoreModeBanner />
           {children}
         </main>
       </div>
