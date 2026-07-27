@@ -829,6 +829,34 @@ export function isOverdue(invoice: { status: string; due_at: string }): boolean 
   );
 }
 
+/* ─── Lead documents ─────────────────────────────────────────────────── */
+
+export const DOC_LABELS = [
+  "contract",
+  "invoice",
+  "receipt",
+  "proposal",
+  "brief",
+  "other",
+] as const;
+
+export type DocLabel = (typeof DOC_LABELS)[number];
+
+/**
+ * Filename-based guess, so the right type is preselected the moment a
+ * file is picked. Mirrors docLabel() in lib/db/store.ts, which does the
+ * same inference server-side for rows that never carried a label.
+ */
+export function guessDocLabel(name: string): DocLabel {
+  const n = name.toLowerCase();
+  if (/contract|agreement|sow|msa|signed/.test(n)) return "contract";
+  if (/invoice|billing/.test(n)) return "invoice";
+  if (/receipt|acknowledg/.test(n)) return "receipt";
+  if (/proposal|quote|quotation|scope/.test(n)) return "proposal";
+  if (/brief|kickoff|synthesis|deck|packet/.test(n)) return "brief";
+  return "other";
+}
+
 export const docLabelMeta: Record<string, { label: string; chip: string }> = {
   contract: { label: "Contract", chip: "bg-maroon-800 text-cream-50" },
   invoice: { label: "Invoice", chip: "bg-gold-500/20 text-cocoa-900" },

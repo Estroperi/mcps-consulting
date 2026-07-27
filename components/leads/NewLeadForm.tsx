@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
+import { cn } from "@/lib/utils";
+import { DOC_LABELS, docLabelMeta, guessDocLabel, type DocLabel } from "@/lib/finance";
 import {
   IconChevronLeft,
   IconArrowRight,
   IconCheck,
   IconBriefcase,
+  IconClose,
 } from "@/components/icons/Icon";
 
 /**
@@ -29,6 +32,20 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [createdId, setCreatedId] = React.useState<string | null>(null);
+
+  // Optional contract attached at creation time. The lead has no id
+  // until it exists, so this uploads as a second step once we have one.
+  const [file, setFile] = React.useState<File | null>(null);
+  const [label, setLabel] = React.useState<DocLabel>("contract");
+  const [attached, setAttached] = React.useState<string | null>(null);
+  const [attachWarning, setAttachWarning] = React.useState<string | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  function pickFile(f: File | null) {
+    setFile(f);
+    setAttachWarning(null);
+    if (f) setLabel(guessDocLabel(f.name));
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,7 +77,41 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         );
         return;
       }
-      setCreatedId(j.lead.id);
+      const leadId = j.lead.id;
+      setCreatedId(leadId);
+
+      // Second step: attach the file, if one was picked. A failure here
+      // must not read as "the lead failed" — the lead exists either way,
+      // so we surface it as a warning and point at the lead page.
+      if (file) {
+        try {
+          const form = new FormData();
+          form.set("file", file);
+          form.set("label", label);
+          const up = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
+            method: "POST",
+            body: form,
+          });
+          const uj = (await up.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+          };
+          if (!up.ok || !uj.ok) {
+            setAttachWarning(
+              uj.error === "too_large"
+                ? "The lead was created, but the file was over 25 MB and wasn't attached."
+                : "The lead was created, but the file couldn't be attached. Try again from the lead page.",
+            );
+          } else {
+            setAttached(file.name);
+          }
+        } catch {
+          setAttachWarning(
+            "The lead was created, but the upload failed. Try again from the lead page.",
+          );
+        }
+      }
+
       setState("ok");
       router.refresh();
     } catch {
@@ -107,9 +158,24 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   Project Lead created.
                 </h2>
                 <p className="mt-2 text-ink-400">
-                  {customerName || "Your customer"} has been invited. Open the
-                  lead to attach the contract.
+                  {customerName || "Your customer"} has been invited.
                 </p>
+
+                {attached ? (
+                  <p className="mx-auto mt-4 inline-flex max-w-md items-center gap-2 rounded-full bg-maroon-50 px-4 py-2 text-xs font-medium text-maroon-800">
+                    <IconCheck className="h-4 w-4 shrink-0" />
+                    {docLabelMeta[label]?.label ?? "File"} attached —{" "}
+                    {attached}
+                  </p>
+                ) : attachWarning ? (
+                  <p className="mx-auto mt-4 max-w-md rounded-2xl bg-gold-500/15 px-4 py-3 text-xs text-cocoa-900">
+                    {attachWarning}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-400">
+                    Open the lead to attach the contract.
+                  </p>
+                )}
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
                   <Link href={basePath} className="btn-ghost">
                     Back to all leads
@@ -169,6 +235,71 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   placeholder="What's the engagement, scope, and timeline?"
                 />
 
+                {/* Optional contract at creation — most engagements
+                    arrive with the signed paperwork already in hand, and
+                    making people create-then-navigate-then-upload loses
+                    contracts. */}
+                <fieldset className="rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5">
+                  <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    Attach contract or file (optional)
+                  </legend>
+
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+                    aria-label="Attach a contract or file"
+                    className="mt-1 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
+                  />
+                  <p className="mt-2 text-[0.7rem] text-ink-400">
+                    Max 25 MB. PDF, DOCX, PPTX, XLSX, images, and video all
+                    supported. You can also attach it later from the lead.
+                  </p>
+
+                  {file ? (
+                    <>
+                      <div className="mt-4">
+                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                          Document type
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {DOC_LABELS.map((l) => {
+                            const selected = label === l;
+                            return (
+                              <button
+                                key={l}
+                                type="button"
+                                onClick={() => setLabel(l)}
+                                aria-pressed={selected}
+                                className={cn(
+                                  "rounded-full px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] transition",
+                                  selected
+                                    ? "bg-maroon-800 text-cream-50 shadow-soft"
+                                    : "bg-bone-100 text-ink-400 hover:text-cocoa-900",
+                                )}
+                              >
+                                {docLabelMeta[l]?.label ?? l}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFile(null);
+                          if (fileInputRef.current) fileInputRef.current.value = "";
+                        }}
+                        className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
+                      >
+                        <IconClose className="h-3 w-3" />
+                        Remove {file.name}
+                      </button>
+                    </>
+                  ) : null}
+                </fieldset>
+
                 {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-5">
@@ -181,7 +312,13 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                     disabled={state === "saving"}
                     className="btn-primary"
                   >
-                    {state === "saving" ? "Creating…" : "Create lead"}
+                    {state === "saving"
+                      ? file
+                        ? "Creating & attaching…"
+                        : "Creating…"
+                      : file
+                        ? "Create lead & attach file"
+                        : "Create lead"}
                     <IconArrowRight />
                   </button>
                 </div>

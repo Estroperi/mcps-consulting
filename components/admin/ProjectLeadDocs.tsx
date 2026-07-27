@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectLeadDoc, ProjectLeadDocLabel } from "@/lib/db/store";
-import { docLabelMeta } from "@/lib/finance";
+import { docLabelMeta, DOC_LABELS, guessDocLabel } from "@/lib/finance";
 import {
   IconPlus,
   IconCheck,
@@ -23,26 +23,6 @@ const kindStyles: Record<string, string> = {
   image: "bg-sand-100 text-cocoa-700",
   other: "bg-bone-100 text-ink-400",
 };
-
-const DOC_LABELS: ProjectLeadDocLabel[] = [
-  "contract",
-  "invoice",
-  "receipt",
-  "proposal",
-  "brief",
-  "other",
-];
-
-/** Filename-based guess, so the right chip is preselected on pick. */
-function guessLabel(name: string): ProjectLeadDocLabel {
-  const n = name.toLowerCase();
-  if (/contract|agreement|sow|msa|signed/.test(n)) return "contract";
-  if (/invoice|billing/.test(n)) return "invoice";
-  if (/receipt|acknowledg/.test(n)) return "receipt";
-  if (/proposal|quote|quotation|scope/.test(n)) return "proposal";
-  if (/brief|kickoff|synthesis|deck|packet/.test(n)) return "brief";
-  return "other";
-}
 
 interface Props {
   leadId: string;
@@ -72,7 +52,7 @@ export function ProjectLeadDocs({
   function pickFile(f: File | null) {
     setFile(f);
     setError(null);
-    if (f) setLabel(guessLabel(f.name));
+    if (f) setLabel(guessDocLabel(f.name));
   }
 
   async function upload(e: React.FormEvent) {
