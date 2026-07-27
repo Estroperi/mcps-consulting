@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCPS Consulting — Data Flow Diagrams</title>
+<meta name="description" content="Levels 0-3 data flow diagrams for the MCPS Consulting platform — a web-based consultancy management system for HR and organisational development.">
+<style>*{margin:0;padding:0}</style>
+</head>
+<body>
+
+<style>
+  /* ─── Tokens ──────────────────────────────────────────────────────
+     Palette taken from the platform's own Tailwind theme so the
+     documentation reads as part of the system, not about it.        */
+  :root {
+    --paper:      #fdf6e3;
+    --page:       #f8edd2;
+    --surface:    #fffdf6;
+    --ink:        #2b1f10;
+    --ink-soft:   #6b573c;
+    --ink-faint:  #93805f;
+    --rule:       #e3d3ac;
+    --rule-soft:  #eee0bd;
+    --maroon:     #7c1d2e;
+    --maroon-lit: #a82742;
+    --gold:       #9c7322;
+    --gold-lit:   #c69337;
+    --cocoa:      #3f2e19;
+    --shadow:     0 1px 2px rgba(63,46,25,.06), 0 8px 24px -12px rgba(63,46,25,.18);
+
+    --f-display: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+    --f-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --f-mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
+
+    --measure: 68ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:     #17110a;
+      --page:      #100c07;
+      --surface:   #1e1710;
+      --ink:       #f2e6cd;
+      --ink-soft:  #bda98a;
+      --ink-faint: #8c7a5e;
+      --rule:      #3a2d1c;
+      --rule-soft: #2a2013;
+      --maroon:    #d98ba0;
+      --maroon-lit:#e9a8ba;
+      --gold:      #d9ae5c;
+      --gold-lit:  #e8c583;
+      --cocoa:     #d8c6a4;
+      --shadow:    0 1px 2px rgba(0,0,0,.5), 0 8px 28px -14px rgba(0,0,0,.8);
+    }
+  }
+  /* The viewer's toggle must win over the OS preference, both ways. */
+  :root[data-theme="dark"] {
+    --paper:#17110a; --page:#100c07; --surface:#1e1710;
+    --ink:#f2e6cd; --ink-soft:#bda98a; --ink-faint:#8c7a5e;
+    --rule:#3a2d1c; --rule-soft:#2a2013;
+    --maroon:#d98ba0; --maroon-lit:#e9a8ba; --gold:#d9ae5c; --gold-lit:#e8c583;
+    --cocoa:#d8c6a4;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 28px -14px rgba(0,0,0,.8);
+  }
+  :root[data-theme="light"] {
+    --paper:#fdf6e3; --page:#f8edd2; --surface:#fffdf6;
+    --ink:#2b1f10; --ink-soft:#6b573c; --ink-faint:#93805f;
+    --rule:#e3d3ac; --rule-soft:#eee0bd;
+    --maroon:#7c1d2e; --maroon-lit:#a82742; --gold:#9c7322; --gold-lit:#c69337;
+    --cocoa:#3f2e19;
+    --shadow:0 1px 2px rgba(63,46,25,.06), 0 8px 24px -12px rgba(63,46,25,.18);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+
+  /* ─── Masthead ─────────────────────────────────────────────────── */
+  header.masthead {
+    padding: 64px 0 32px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--maroon);
+    margin: 0 0 14px;
+  }
+  h1 {
+    font-family: var(--f-display);
+    font-size: clamp(2.1rem, 5.2vw, 3.4rem);
+    line-height: 1.06;
+    letter-spacing: -.02em;
+    font-weight: 400;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 em { font-style: italic; color: var(--maroon); }
+  .standfirst {
+    max-width: var(--measure);
+    color: var(--ink-soft);
+    margin: 18px 0 0;
+    font-size: 1.02rem;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin-top: 32px;
+  }
+  .meta-grid div { background: var(--paper); padding: 12px 14px; }
+  .meta-grid dt {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 3px;
+  }
+  .meta-grid dd {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  /* ─── Level navigation ─────────────────────────────────────────── */
+  nav.levels {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--page) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+    margin: 0 -24px 0;
+    padding: 10px 24px;
+  }
+  .levels ul {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+  }
+  .levels a {
+    display: inline-block;
+    white-space: nowrap;
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--ink-soft);
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .levels a:hover, .levels a:focus-visible {
+    color: var(--maroon);
+    border-color: var(--rule);
+    background: var(--paper);
+  }
+
+  /* ─── Sections ─────────────────────────────────────────────────── */
+  section { padding-top: 72px; scroll-margin-top: 60px; }
+
+  .sec-head { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .sec-num {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    letter-spacing: .16em;
+    color: var(--paper);
+    background: var(--maroon);
+    padding: 5px 10px;
+  }
+  @media (prefers-color-scheme: dark) { .sec-num { color: #17110a; } }
+  :root[data-theme="dark"] .sec-num { color: #17110a; }
+  :root[data-theme="light"] .sec-num { color: #fdf6e3; }
+
+  h2 {
+    font-family: var(--f-display);
+    font-size: clamp(1.5rem, 3vw, 2.05rem);
+    font-weight: 400;
+    letter-spacing: -.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--f-display);
+    font-size: 1.2rem;
+    font-weight: 400;
+    margin: 40px 0 10px;
+  }
+  .lede { max-width: var(--measure); color: var(--ink-soft); margin: 14px 0 0; }
+  p { max-width: var(--measure); }
+
+  /* ─── Drawing sheet ────────────────────────────────────────────────
+     Diagrams sit on a fixed paper tone in both themes. Engineering
+     drawings live on paper; committing to that keeps the Mermaid
+     rendering legible without re-rendering on theme change.        */
+  .sheet {
+    margin-top: 26px;
+    border: 1px solid #d8c49a;
+    background: #fffdf6;
+    box-shadow: var(--shadow);
+  }
+  .sheet-body { padding: 20px 12px; overflow-x: auto; }
+  .sheet .mermaid { display: flex; justify-content: center; min-width: 640px; }
+
+  .title-block {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    border-top: 1px solid #d8c49a;
+    background: #f7eed7;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    color: #6b573c;
+  }
+  .title-block div { padding: 8px 12px; border-right: 1px solid #e6d6b3; }
+  .title-block div:last-child { border-right: 0; }
+  .title-block b {
+    display: block;
+    font-size: 9.5px;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: #a08a63;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .title-block span { color: #2b1f10; font-weight: 600; }
+
+  /* ─── Tables ───────────────────────────────────────────────────── */
+  .table-scroll { overflow-x: auto; margin-top: 22px; }
+  table {
+    width: 100%;
+    min-width: 560px;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  caption {
+    text-align: left;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    padding-bottom: 8px;
+  }
+  th {
+    text-align: left;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 1.5px solid var(--ink);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  tbody tr:hover { background: var(--paper); }
+  td code, .mono { font-family: var(--f-mono); font-size: 12.5px; }
+  td code {
+    background: var(--paper);
+    border: 1px solid var(--rule-soft);
+    padding: 1px 5px;
+    color: var(--cocoa);
+    white-space: nowrap;
+  }
+  .id { font-family: var(--f-mono); font-weight: 700; color: var(--maroon); white-space: nowrap; }
+  .store-id { font-family: var(--f-mono); font-weight: 700; color: var(--gold); white-space: nowrap; }
+
+  /* ─── Legend ───────────────────────────────────────────────────── */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin-top: 26px;
+  }
+  .legend > div { background: var(--paper); padding: 16px; }
+  .legend h4 {
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    margin: 10px 0 5px;
+    color: var(--ink);
+  }
+  .legend p { font-size: 13px; color: var(--ink-soft); margin: 0; max-width: none; }
+  .glyph { height: 34px; display: flex; align-items: center; }
+  .g-entity { width: 74px; height: 30px; border: 2px solid var(--cocoa); background: transparent; }
+  .g-process { width: 74px; height: 30px; border: 2px solid var(--maroon); border-radius: 15px; background: color-mix(in srgb, var(--maroon) 12%, transparent); }
+  .g-store { width: 74px; height: 30px; border: 2px solid var(--gold); border-left-width: 6px; background: color-mix(in srgb, var(--gold) 12%, transparent); }
+  .g-flow { width: 74px; display: flex; align-items: center; }
+  .g-flow i { flex: 1; height: 2px; background: var(--ink-soft); display: block; }
+  .g-flow b { color: var(--ink-soft); font-size: 15px; line-height: 1; }
+
+  /* ─── Notes ────────────────────────────────────────────────────── */
+  .note {
+    border-left: 3px solid var(--gold-lit);
+    background: color-mix(in srgb, var(--gold-lit) 9%, transparent);
+    padding: 14px 18px;
+    margin-top: 26px;
+    font-size: 14.5px;
+    max-width: var(--measure);
+  }
+  .note strong { color: var(--ink); }
+
+  footer {
+    margin-top: 88px;
+    padding-top: 22px;
+    border-top: 2px solid var(--ink);
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  a { color: var(--maroon); }
+  :focus-visible { outline: 2px solid var(--maroon-lit); outline-offset: 2px; }
+
+  /* ─── Print ────────────────────────────────────────────────────────
+     For dropping the sheets into a written defence document: force the
+     paper palette, drop the sticky nav, and keep each diagram whole on
+     one page rather than splitting a flowchart across a break.      */
+  @media print {
+    :root, :root[data-theme="dark"], :root[data-theme="light"] {
+      --paper:#ffffff; --page:#ffffff; --surface:#ffffff;
+      --ink:#1a1108; --ink-soft:#4a3c28; --ink-faint:#6b5c45;
+      --rule:#c9bb9c; --rule-soft:#ded2b6;
+      --maroon:#7c1d2e; --maroon-lit:#a82742;
+      --gold:#8a6520; --gold-lit:#b8892f; --cocoa:#3f2e19;
+      --shadow:none;
+    }
+    body { background:#fff; font-size:11pt; }
+    nav.levels { display:none; }
+    .wrap { max-width:none; padding:0 8mm 8mm; }
+    header.masthead { padding-top:0; }
+    section { padding-top:24pt; break-before:page; }
+    section:first-of-type { break-before:auto; }
+    .sheet, .legend, .note, table, .meta-grid { break-inside:avoid; }
+    .sheet-body { overflow:visible; }
+    .sheet .mermaid { min-width:0; }
+    .sheet { border-color:#9c8a68; }
+    a { text-decoration:none; }
+    footer { break-inside:avoid; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+  html { scroll-behavior: smooth; }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">System Documentation · Data Flow Diagrams</p>
+    <h1>MCPS Consulting<br><em>Platform data flow</em></h1>
+    <p class="standfirst">
+      A four-level decomposition of the MCPS Consulting web platform — a
+      web-based consultancy management system for HR and organisational
+      development. Levels descend from a single context bubble to the
+      individual validation steps inside invoice encoding.
+    </p>
+
+    <dl class="meta-grid">
+      <div><dt>System</dt><dd>MCPS Consulting Platform</dd></div>
+      <div><dt>Notation</dt><dd>Yourdon &amp; DeMarco</dd></div>
+      <div><dt>Levels</dt><dd>0 · 1 · 2 · 3</dd></div>
+      <div><dt>Stack</dt><dd>Next.js 14 · Supabase</dd></div>
+      <div><dt>Actors</dt><dd>4 roles + 2 externals</dd></div>
+      <div><dt>Data stores</dt><dd>10</dd></div>
+    </dl>
+  </header>
+
+  <nav class="levels" aria-label="Diagram levels">
+    <ul>
+      <li><a href="#notation">Notation</a></li>
+      <li><a href="#level0">Level 0 — Context</a></li>
+      <li><a href="#level1">Level 1 — Subsystems</a></li>
+      <li><a href="#level2a">Level 2 — Payments</a></li>
+      <li><a href="#level2b">Level 2 — Billing</a></li>
+      <li><a href="#level3">Level 3 — Encode invoice</a></li>
+      <li><a href="#dictionary">Data dictionary</a></li>
+    </ul>
+  </nav>
+
+  <!-- ─── Notation ─────────────────────────────────────────────── -->
+  <section id="notation">
+    <div class="sec-head">
+      <span class="sec-num">KEY</span>
+      <h2>Reading these diagrams</h2>
+    </div>
+    <p class="lede">
+      Four symbols, used consistently at every level. Process numbers carry
+      the decomposition: process <span class="mono">6.1</span> at level 2
+      explodes into <span class="mono">6.1.1</span>–<span class="mono">6.1.6</span>
+      at level 3, and every flow crossing a process boundary at one level
+      reappears at the next.
+    </p>
+
+    <div class="legend">
+      <div>
+        <div class="glyph"><span class="g-entity"></span></div>
+        <h4>External entity</h4>
+        <p>A person or system outside the platform that supplies or receives data. Cannot store it.</p>
+      </div>
+      <div>
+        <div class="glyph"><span class="g-process"></span></div>
+        <h4>Process</h4>
+        <p>Work that transforms data. Numbered by level: 1.0 → 1.1 → 1.1.1.</p>
+      </div>
+      <div>
+        <div class="glyph"><span class="g-store"></span></div>
+        <h4>Data store</h4>
+        <p>Data at rest — a Postgres table. Labelled D1–D10 and listed in the dictionary.</p>
+      </div>
+      <div>
+        <div class="glyph g-flow"><i></i><b>▸</b></div>
+        <h4>Data flow</h4>
+        <p>Named data moving in one direction. The label is the data, never the action.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Level 0 ──────────────────────────────────────────────── -->
+  <section id="level0">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 0</span>
+      <h2>Context diagram</h2>
+    </div>
+    <p class="lede">
+      The whole platform as one process, showing only what crosses the
+      system boundary. Four human roles, plus the payment rails and the
+      notification channel. No data stores appear at this level by
+      definition — everything internal is hidden.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  V["Client<br/>/ Visitor"]:::ent
+  A["Admin<br/>(Coach Tina)"]:::ent
+  E["Employee<br/>(Consultant)"]:::ent
+  F["Accountant"]:::ent
+  P(["GCash / Maya<br/>payment rail"]):::ext
+  N(["Email &amp; in-app<br/>notification channel"]):::ext
+
+  S((("0<br/>MCPS Consulting<br/>Platform"))):::proc
+
+  V -- "enquiry, booking request,<br/>enrolment, payment reference" --> S
+  S -- "confirmation, course access,<br/>receipt, schedule" --> V
+
+  A -- "content, event, course,<br/>booking decision" --> S
+  S -- "engagement dashboard,<br/>revenue summary" --> A
+
+  E -- "project lead, documents" --> S
+  S -- "assigned engagements" --> E
+
+  F -- "invoice entry, internal note,<br/>contract file" --> S
+  S -- "ledger, receipts, statements,<br/>audit log" --> F
+
+  S -- "payment reference<br/>for reconciliation" --> P
+  P -- "transaction reference" --> S
+
+  S -- "notification payload" --> N
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+  classDef proc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-0 Context</span></div>
+        <div><b>Processes</b><span>1</span></div>
+        <div><b>Entities</b><span>6</span></div>
+        <div><b>Data stores</b><span>0</span></div>
+        <div><b>Balances to</b><span>DFD-1</span></div>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <caption>External entities</caption>
+        <thead>
+          <tr><th>Entity</th><th>Role in the system</th><th>Enters at</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Client / Visitor</strong></td><td>Browses services, books sessions, enrols in courses, pays</td><td><code>/</code>, <code>/schedule</code>, <code>/learning-hub</code>, <code>/dashboard</code></td></tr>
+          <tr><td><strong>Admin</strong></td><td>Runs the business: content, events, bookings, engagements</td><td><code>/admin</code></td></tr>
+          <tr><td><strong>Employee</strong></td><td>Associate consultant; manages assigned project leads</td><td><code>/admin</code></td></tr>
+          <tr><td><strong>Accountant</strong></td><td>Owns the books only — ledger, receipts, invoices, audit</td><td><code>/finance</code></td></tr>
+          <tr><td><strong>GCash / Maya</strong></td><td>External payment rail; the customer pays here and brings back a reference</td><td>Out-of-band</td></tr>
+          <tr><td><strong>Notification channel</strong></td><td>Receives outbound confirmations and alerts</td><td><code>notifications</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── Level 1 ──────────────────────────────────────────────── -->
+  <section id="level1">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 1</span>
+      <h2>Subsystem decomposition</h2>
+    </div>
+    <p class="lede">
+      Process 0 explodes into eight subsystems and the ten data stores they
+      share. Note that <span class="mono">5.0</span> writes the ledger but
+      never re-writes it, and that every write in
+      <span class="mono">5.0</span>–<span class="mono">7.0</span> also
+      lands in <span class="mono">D8 audit_log</span> — that store is the
+      control that replaces manual payment approval.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  V["Client /<br/>Visitor"]:::ent
+  A["Admin /<br/>Employee"]:::ent
+  F["Accountant"]:::ent
+  R(["GCash / Maya"]):::ext
+
+  P1(["1.0<br/>Publish public<br/>content"]):::proc
+  P2(["2.0<br/>Authenticate &amp;<br/>authorise"]):::proc
+  P3(["3.0<br/>Schedule<br/>bookings"]):::proc
+  P4(["4.0<br/>Enrol in<br/>courses"]):::proc
+  P5(["5.0<br/>Capture &amp; record<br/>payment"]):::proc
+  P6(["6.0<br/>Bill engagement<br/>(invoicing)"]):::proc
+  P7(["7.0<br/>Manage project<br/>leads"]):::proc
+  P8(["8.0<br/>Notify &amp;<br/>audit"]):::proc
+
+  D1[("D1 profiles")]:::store
+  D2[("D2 bookings")]:::store
+  D3[("D3 courses")]:::store
+  D4[("D4 enrollments")]:::store
+  D5[("D5 payments")]:::store
+  D6[("D6 project_leads<br/>+ docs")]:::store
+  D7[("D7 invoices")]:::store
+  D8[("D8 audit_log")]:::store
+  D9[("D9 notifications")]:::store
+  D10[("D10 subscribers<br/>+ enquiries")]:::store
+
+  V -->|"page request"| P1
+  P1 -->|"catalog, posts, events"| V
+  P1 --- D3
+  V -->|"enquiry, subscribe"| P1
+  P1 -->|"contact record"| D10
+
+  V -->|"credentials"| P2
+  P2 --- D1
+  P2 -->|"session + role"| V
+  A --> P2
+  F --> P2
+
+  V -->|"slot + details"| P3
+  P3 -->|"booking record"| D2
+  P3 -->|"payable session"| P5
+  A -->|"confirm / reschedule"| P3
+
+  V -->|"course selection"| P4
+  P4 --- D3
+  P4 -->|"enrolment"| D4
+  P4 -->|"premium purchase"| P5
+
+  R -->|"transaction reference"| V
+  V -->|"reference + amount"| P5
+  P5 -->|"verified ledger entry"| D5
+  P5 -->|"receipt"| V
+  P5 -->|"event"| P8
+
+  F -->|"line items, due date"| P6
+  P6 --- D6
+  P6 -->|"invoice"| D7
+  P6 -->|"statement, CSV"| F
+  P6 -->|"event"| P8
+
+  A -->|"engagement + contract file"| P7
+  F -->|"contract file"| P7
+  P7 -->|"lead + document"| D6
+  P7 -->|"event"| P8
+
+  P8 -->|"append-only entry"| D8
+  P8 -->|"message"| D9
+  D9 -->|"alert"| V
+  D8 -->|"activity log"| F
+
+  D5 -->|"ledger, receipts"| F
+  D2 -->|"schedule"| A
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-1 Subsystems</span></div>
+        <div><b>Processes</b><span>8</span></div>
+        <div><b>Data stores</b><span>10</span></div>
+        <div><b>Explodes</b><span>Process 0</span></div>
+        <div><b>Explodes into</b><span>DFD-2</span></div>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <caption>Level 1 processes</caption>
+        <thead>
+          <tr><th>No.</th><th>Process</th><th>What it does</th><th>Implemented in</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="id">1.0</td><td>Publish public content</td><td>Serves the marketing site, course catalog, newsletter, events; captures enquiries and subscriptions</td><td><code>app/(public)</code></td></tr>
+          <tr><td class="id">2.0</td><td>Authenticate &amp; authorise</td><td>Verifies credentials, resolves the role, routes each role to its own console</td><td><code>lib/auth.ts</code></td></tr>
+          <tr><td class="id">3.0</td><td>Schedule bookings</td><td>Offers free slots, prevents double-booking, records the session</td><td><code>api/schedule/book</code></td></tr>
+          <tr><td class="id">4.0</td><td>Enrol in courses</td><td>Grants access to free courses; routes premium ones through 5.0</td><td><code>api/learning/enroll</code></td></tr>
+          <tr><td class="id">5.0</td><td>Capture &amp; record payment</td><td>Takes the GCash/Maya reference, auto-verifies, writes an immutable ledger entry, issues a receipt</td><td><code>Payments.create</code></td></tr>
+          <tr><td class="id">6.0</td><td>Bill engagement</td><td>Encodes invoices against active leads, tracks their lifecycle, produces statements and exports</td><td><code>api/finance/invoices</code></td></tr>
+          <tr><td class="id">7.0</td><td>Manage project leads</td><td>Opens engagements and holds the contract and documents they're billed against</td><td><code>ProjectLeads</code></td></tr>
+          <tr><td class="id">8.0</td><td>Notify &amp; audit</td><td>Appends every consequential action to the audit log and pushes customer notifications</td><td><code>Audit.log</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── Level 2a ─────────────────────────────────────────────── -->
+  <section id="level2a">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 2</span>
+      <h2>Process 5.0 — Capture &amp; record payment</h2>
+    </div>
+    <p class="lede">
+      The design decision that shapes this subsystem: there is no approval
+      step. A submitted reference is verified on arrival, so access unlocks
+      immediately and the ledger entry is written once and never amended.
+      What replaces the gate is <span class="mono">5.6</span> — the audit
+      append, which is the only reason the immutability is safe.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  V["Client"]:::ent
+  F["Accountant"]:::ent
+  P4(["4.0 Enrol"]):::xproc
+  P3(["3.0 Schedule"]):::xproc
+
+  S1(["5.1<br/>Validate<br/>reference format"]):::proc
+  S2(["5.2<br/>Resolve amount<br/>from catalog"]):::proc
+  S3(["5.3<br/>Auto-verify &amp;<br/>stamp verifier"]):::proc
+  S4(["5.4<br/>Write ledger<br/>entry"]):::proc
+  S5(["5.5<br/>Issue numbered<br/>receipt"]):::proc
+  S6(["5.6<br/>Append audit<br/>entry"]):::proc
+  S7(["5.7<br/>Annotate<br/>(internal note)"]):::proc
+
+  D3[("D3 courses")]:::store
+  D5[("D5 payments")]:::store
+  D8[("D8 audit_log")]:::store
+  D9[("D9 notifications")]:::store
+
+  P4 -->|"course purchase"| S1
+  P3 -->|"paid session"| S1
+  V -->|"reference, method"| S1
+
+  S1 -->|"clean reference"| S2
+  D3 -->|"list price"| S2
+  S2 -->|"priced payment"| S3
+  S3 -->|"status = verified,<br/>reviewed_by = system"| S4
+  S4 -->|"immutable row"| D5
+
+  D5 -->|"payment record"| S5
+  S5 -->|"MCPS-YYYY-NNNN"| V
+
+  S4 -->|"payment.recorded"| S6
+  S7 -->|"payment.note_added"| S6
+  S6 -->|"append-only"| D8
+  S3 -->|"confirmation"| D9
+  D9 -->|"payment confirmed"| V
+
+  F -->|"reconciliation note"| S7
+  S7 -->|"notes field only"| D5
+  D5 -->|"filtered ledger, CSV"| F
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-2 / Process 5.0</span></div>
+        <div><b>Sub-processes</b><span>7</span></div>
+        <div><b>Data stores</b><span>4</span></div>
+        <div><b>Parent</b><span>DFD-1 · 5.0</span></div>
+        <div><b>Amends ledger</b><span>No — append only</span></div>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>Balancing check.</strong> Level 1 showed four flows crossing
+      5.0's boundary — reference in, receipt out, ledger write, audit event.
+      All four reappear here at <span class="mono">5.1</span>,
+      <span class="mono">5.5</span>, <span class="mono">5.4</span> and
+      <span class="mono">5.6</span>. No new external flow is introduced,
+      which is what makes the two diagrams balance.
+    </div>
+  </section>
+
+  <!-- ─── Level 2b ─────────────────────────────────────────────── -->
+  <section id="level2b">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 2</span>
+      <h2>Process 6.0 — Bill engagement</h2>
+    </div>
+    <p class="lede">
+      Invoicing is the mirror image of the ledger. A payment is a record of
+      money already received, so it never changes; an invoice is a
+      <em>claim</em> on money, so it legitimately moves through states.
+      That difference is why the two subsystems use separate stores.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  F["Accountant"]:::ent
+  C["Client<br/>organisation"]:::ent
+
+  B1(["6.1<br/>Encode invoice<br/>(see DFD-3)"]):::hot
+  B2(["6.2<br/>Assign number<br/>&amp; persist"]):::proc
+  B3(["6.3<br/>Advance lifecycle<br/>draft→sent→paid"]):::proc
+  B4(["6.4<br/>Summarise billing<br/>position"]):::proc
+  B5(["6.5<br/>Produce statement<br/>&amp; CSV export"]):::proc
+  B6(["6.6<br/>Append audit<br/>entry"]):::proc
+
+  D6[("D6 project_leads")]:::store
+  D7[("D7 invoices")]:::store
+  D8[("D8 audit_log")]:::store
+  D5[("D5 payments")]:::store
+
+  F -->|"line items, due date, notes"| B1
+  D6 -->|"active engagement,<br/>customer, contract"| B1
+  B1 -->|"validated invoice draft"| B2
+  D7 -->|"count for year"| B2
+  B2 -->|"INV-YYYY-NNNN"| D7
+
+  F -->|"status change"| B3
+  D7 -->|"current state"| B3
+  B3 -->|"status, paid_at"| D7
+
+  D7 -->|"invoice set"| B4
+  B4 -->|"settled / outstanding /<br/>overdue / draft"| F
+
+  D7 --> B5
+  D5 -->|"ledger revenue"| B5
+  B5 -->|"monthly statement"| F
+  B5 -->|"invoice document"| C
+
+  B2 -->|"invoice.created"| B6
+  B3 -->|"invoice.status_changed"| B6
+  B6 -->|"actor, amount, timestamp"| D8
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef hot fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-2 / Process 6.0</span></div>
+        <div><b>Sub-processes</b><span>6</span></div>
+        <div><b>Data stores</b><span>4</span></div>
+        <div><b>Parent</b><span>DFD-1 · 6.0</span></div>
+        <div><b>Explodes</b><span>6.1 → DFD-3</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Level 3 ──────────────────────────────────────────────── -->
+  <section id="level3">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 3</span>
+      <h2>Process 6.1 — Encode invoice</h2>
+    </div>
+    <p class="lede">
+      The deepest level: the individual validation steps inside a single
+      data-entry action, in the order the server performs them. Each
+      rejection path returns to the accountant with a specific reason
+      rather than a generic failure, and nothing is written until every
+      check has passed.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"12px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  F["Accountant"]:::ent
+
+  V1(["6.1.1<br/>Verify finance<br/>role"]):::proc
+  V2(["6.1.2<br/>Parse &amp; type-check<br/>submission"]):::proc
+  V3(["6.1.3<br/>Confirm lead<br/>is active"]):::proc
+  V4(["6.1.4<br/>Validate each<br/>line item"]):::proc
+  V5(["6.1.5<br/>Compute total<br/>Σ qty × unit"]):::proc
+  V6(["6.1.6<br/>Hand to 6.2<br/>for numbering"]):::proc
+
+  RJ["Rejection<br/>+ reason"]:::rej
+
+  D1[("D1 profiles")]:::store
+  D6[("D6 project_leads")]:::store
+
+  F -->|"lead_id, items[],<br/>due_at, notes"| V1
+  D1 -->|"role"| V1
+  V1 -->|"authorised"| V2
+  V1 -.->|"403 Forbidden"| RJ
+
+  V2 -->|"typed payload"| V3
+  V2 -.->|"400 malformed"| RJ
+
+  D6 -->|"lead status"| V3
+  V3 -->|"billable engagement"| V4
+  V3 -.->|"409 not active"| RJ
+
+  V4 -->|"clean line items"| V5
+  V4 -.->|"400 empty / invalid qty"| RJ
+
+  V5 -->|"amount in centavos"| V6
+  V6 -->|"validated draft"| OUT(["6.2 Assign number"]):::xproc
+
+  RJ -.->|"message shown in form"| F
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+  classDef rej fill:#3f2e19,stroke:#2b1f10,stroke-width:2px,color:#f7eed7
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-3 / Process 6.1</span></div>
+        <div><b>Sub-processes</b><span>6</span></div>
+        <div><b>Reject paths</b><span>4</span></div>
+        <div><b>Parent</b><span>DFD-2 · 6.1</span></div>
+        <div><b>Writes</b><span>None until 6.2</span></div>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <caption>Level 3 validation sequence</caption>
+        <thead>
+          <tr><th>No.</th><th>Check</th><th>Fails when</th><th>Response</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="id">6.1.1</td><td>Requester holds a finance role</td><td>Role is client or employee</td><td><code>403</code> Forbidden</td></tr>
+          <tr><td class="id">6.1.2</td><td>Payload parses against the schema</td><td>Missing due date, malformed types</td><td><code>400</code> with the first issue</td></tr>
+          <tr><td class="id">6.1.3</td><td>Target engagement is active</td><td>Lead is draft or archived</td><td><code>409</code> “Only active engagements can be invoiced”</td></tr>
+          <tr><td class="id">6.1.4</td><td>Every line has description, qty &gt; 0, amount ≥ 0</td><td>Empty list, zero quantity, negative amount</td><td><code>400</code> naming the rule</td></tr>
+          <tr><td class="id">6.1.5</td><td>Total computed server-side</td><td>—</td><td>Client total is never trusted</td></tr>
+          <tr><td class="id">6.1.6</td><td>Draft handed on for numbering</td><td>—</td><td>Control passes to 6.2</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>Why the total is recomputed.</strong> The encoder shows a
+      running total as the accountant types, but <span class="mono">6.1.5</span>
+      discards it and recalculates from the line items. The figure on screen
+      and the figure stored come from the same arithmetic — the client's
+      copy is a convenience, never the source.
+    </div>
+  </section>
+
+  <!-- ─── Dictionary ───────────────────────────────────────────── -->
+  <section id="dictionary">
+    <div class="sec-head">
+      <span class="sec-num">REF</span>
+      <h2>Data store dictionary</h2>
+    </div>
+    <p class="lede">
+      Every store referenced above, with the Postgres table behind it and
+      which processes may write to it. Write access is deliberately narrow:
+      four of the ten stores are written by exactly one process.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Store</th><th>Table</th><th>Holds</th><th>Written by</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="store-id">D1</td><td>Profiles</td><td><code>profiles</code></td><td>Identity and role for each account</td><td class="mono">2.0</td></tr>
+          <tr><td class="store-id">D2</td><td>Bookings</td><td><code>bookings</code></td><td>Scheduled sessions, unique per slot</td><td class="mono">3.0</td></tr>
+          <tr><td class="store-id">D3</td><td>Courses</td><td><code>courses</code></td><td>Learning Hub catalog and list prices</td><td class="mono">1.0</td></tr>
+          <tr><td class="store-id">D4</td><td>Enrollments</td><td><code>enrollments</code></td><td>Which learner has access to which course</td><td class="mono">4.0</td></tr>
+          <tr><td class="store-id">D5</td><td>Payments ledger</td><td><code>payments</code></td><td>Verified consumer transactions; immutable except the note field</td><td class="mono">5.0</td></tr>
+          <tr><td class="store-id">D6</td><td>Project leads</td><td><code>project_leads</code>, <code>project_lead_docs</code></td><td>Engagements and their contracts and files</td><td class="mono">7.0</td></tr>
+          <tr><td class="store-id">D7</td><td>Invoices</td><td><code>invoices</code></td><td>Claims on money, with line items and lifecycle state</td><td class="mono">6.0</td></tr>
+          <tr><td class="store-id">D8</td><td>Audit log</td><td><code>audit_log</code></td><td>Append-only record of every consequential action</td><td class="mono">8.0</td></tr>
+          <tr><td class="store-id">D9</td><td>Notifications</td><td><code>notifications</code></td><td>Outbound messages to customers</td><td class="mono">8.0</td></tr>
+          <tr><td class="store-id">D10</td><td>Audience</td><td><code>subscribers</code>, <code>contact_requests</code></td><td>Newsletter list and inbound enquiries</td><td class="mono">1.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>D8 has no update or delete path.</strong> Not by convention —
+      the table is created without update or delete policies, so the
+      database itself refuses an amendment. That is what allows D5 to be
+      immutable and payments to clear without human approval.
+    </div>
+  </section>
+
+  <footer>
+    <span>MCPS Consulting — Data Flow Diagrams</span>
+    <span>Levels 0–3 · Yourdon &amp; DeMarco notation</span>
+  </footer>
+
+</div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, securityLevel: "loose" });
+</script>
+</body>
+</html>

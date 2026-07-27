@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Users } from "@/lib/db/store";
+import { Users, isSupabaseConfigured } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
 
 const Body = z.object({
@@ -9,10 +9,27 @@ const Body = z.object({
 });
 
 /**
- * Demo-mode login. When Supabase is configured, the front-end uses
- * Supabase's signInWithPassword directly and never reaches this route.
+ * Demo-mode login, for when Supabase isn't configured.
+ *
+ * Once it is, the browser signs in through Supabase directly and never
+ * reaches this route — and this route must refuse rather than issue a
+ * demo cookie, because getCurrentUser() ignores that cookie in Supabase
+ * mode. Serving one anyway produced the worst possible outcome: a 200
+ * that looked like a successful login, followed by every page bouncing
+ * back to /login.
  */
 export async function POST(req: Request) {
+  if (isSupabaseConfigured()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "This deployment uses Supabase Auth — sign in through the login page.",
+      },
+      { status: 410 },
+    );
+  }
+
   const json = await req.json().catch(() => ({}));
   const parsed = Body.safeParse(json);
   if (!parsed.success) {

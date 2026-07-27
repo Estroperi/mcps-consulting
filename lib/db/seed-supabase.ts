@@ -239,11 +239,15 @@ export async function seedSupabase(): Promise<SeedReport> {
         created_at: b.created_at,
       };
     });
-    const { error } = await sb
-      .from("bookings")
-      .upsert(rows, { onConflict: "scheduled_at" });
-    if (error) throw error;
-    record("bookings", rows.length);
+    // Guarded rather than upserted: an upsert replaces the row, and a
+    // seeded payment already references its booking id.
+    if (await alreadyPopulated("bookings")) {
+      record("bookings", 0, "already populated — skipped");
+    } else {
+      const { error } = await sb.from("bookings").insert(rows);
+      if (error) throw error;
+      record("bookings", rows.length);
+    }
   } catch (err) {
     fail("bookings", err);
   }
