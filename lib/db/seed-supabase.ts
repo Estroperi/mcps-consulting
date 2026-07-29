@@ -274,6 +274,28 @@ export async function seedSupabase(): Promise<SeedReport> {
     fail("enrollments", err);
   }
 
+  /* ─── 5b. Event registrations ───────────────────────────────────── */
+  try {
+    const rows = snap.event_registrations.map((r) => ({
+      id: uuid(),
+      event_slug: r.event_slug,
+      name: r.name,
+      email: r.email,
+      organization: r.organization ?? null,
+      notes: r.notes ?? null,
+      attended: r.attended ?? false,
+      user_id: r.user_id ? (uuidBySeedUserId.get(r.user_id) ?? null) : null,
+      created_at: r.created_at,
+    }));
+    const { error } = await sb
+      .from("event_registrations")
+      .upsert(rows, { onConflict: "event_slug,email" });
+    if (error) throw error;
+    record("event registrations", rows.length);
+  } catch (err) {
+    fail("event registrations", err);
+  }
+
   /* ─── 6. Payments (the ledger) ──────────────────────────────────── */
   const uuidBySeedPaymentId = new Map<string, string>();
   try {
