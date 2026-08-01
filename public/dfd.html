@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCPS Consulting — System Diagrams</title>
-<meta name="description" content="Complete Gane and Sarson data flow diagrams (levels 0-3, all 11 processes decomposed) and the UML use case model for the MCPS Consulting platform.">
+<meta name="description" content="Complete Gane and Sarson data flow diagrams (levels 0-3) and the full UML use case model for the MCPS Consulting platform.">
 <style>*{margin:0;padding:0}</style>
 </head>
 <body>
@@ -507,7 +507,7 @@
 
     <div class="note">
       <strong>Every level 1 process is decomposed.</strong> All eleven
-      have a level 2 sheet, and 11.1 goes one further to level 3. Where a
+      have a level 2 sheet, and three of those go one further to level 3. Where a
       sheet references a process outside its own boundary, that process
       is drawn dashed and grey — it belongs to another sheet.
     </div>
@@ -607,6 +607,8 @@ flowchart LR
 flowchart TB
   VIS["Visitor"]:::ent
   CUS["Customer"]:::ent
+  ADM["Admin"]:::ent
+  ACC["Accountant"]:::ent
   PAY["GCash / Maya Gateway"]:::ext
 
   P1("1.0<br/><b>Manage User Account</b>"):::proc
@@ -625,9 +627,13 @@ flowchart TB
 
   VIS -->|"Registration Details"| P1
   CUS -->|"Login Credentials"| P1
+  ADM -->|"Login Credentials"| P1
+  ACC -->|"Login Credentials"| P1
   P1 -->|"User Record"| D1
   D1 -->|"Stored Credentials"| P1
   P1 -->|"Account Confirmation"| CUS
+  P1 -->|"Session Token"| ADM
+  P1 -->|"Session Token"| ACC
 
   VIS -->|"Inquiry Details"| P6
   VIS -->|"Subscription Request"| P6
@@ -668,7 +674,7 @@ flowchart TB
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-1A Customer side</span></div>
         <div><b>Processes</b><span>6 of 11</span></div>
-        <div><b>Entities</b><span>3</span></div>
+        <div><b>Entities</b><span>5</span></div>
         <div><b>Data stores</b><span>6</span></div>
         <div><b>Parent</b><span>DFD-0</span></div>
       </div>
@@ -802,6 +808,8 @@ flowchart TB
 flowchart TB
   VIS["Visitor"]:::ent
   CUS["Customer"]:::ent
+  ADM["Admin"]:::ent
+  ACC["Accountant"]:::ent
 
   A1("1.1<br/><b>Capture Registration Details</b>"):::proc
   A2("1.2<br/><b>Validate Credentials</b>"):::proc
@@ -813,14 +821,23 @@ flowchart TB
 
   VIS -->|"Registration Details"| A1
   A1 -->|"Captured Details"| A2
+
   CUS -->|"Login Credentials"| A2
+  ADM -->|"Login Credentials"| A2
+  ACC -->|"Login Credentials"| A2
   D1 -->|"Stored Credentials"| A2
+
   A2 -->|"Validated Account"| A3
   A3 -->|"User Record"| D1
   A3 -->|"New Account"| A4
+  D1 -->|"Role Record"| A4
   A4 -->|"Role Assignment"| D1
   A4 -->|"Authorised Account"| A5
+
   A5 -->|"Account Confirmation"| CUS
+  A5 -->|"Session Token"| ADM
+  A5 -->|"Session Token"| ACC
+  A2 -->|"Credential Error"| VIS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -831,6 +848,7 @@ flowchart TB
         <div><b>Diagram</b><span>DFD-2 / 1.0</span></div>
         <div><b>Sub-processes</b><span>5</span></div>
         <div><b>Data stores</b><span>1</span></div>
+        <div><b>Entities</b><span>4</span></div>
         <div><b>Parent</b><span>DFD-1A · 1.0</span></div>
       </div>
     </div>
@@ -1323,13 +1341,146 @@ flowchart TB
   <section id="level3">
     <div class="sec-head">
       <span class="sec-num">LEVEL 3</span>
-      <h2>Process 11.1 — Validate Invoice Entry</h2>
+      <h2>Three processes go deeper</h2>
     </div>
     <p class="lede">
-      The deepest level: the validation steps inside a single data-entry
-      action, in the order the server performs them. Every rejection
-      returns a named reason, and nothing is written to a data store
-      until all five checks have passed.
+      A process earns a level 3 sheet when it makes several independent
+      decisions that can each fail differently. Three qualify:
+      <span class="mono">2.3</span> Validate Booking,
+      <span class="mono">10.3</span> Verify Payment, and
+      <span class="mono">11.1</span> Validate Invoice Entry. The other
+      forty-odd sub-processes are single transforms — one input, one
+      output, nothing to explode.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <caption>Which sub-processes decompose, and why</caption>
+        <thead><tr><th>Sub-process</th><th>Level 3?</th><th>Reason</th></tr></thead>
+        <tbody>
+          <tr><td class="id">2.3 Validate Booking</td><td><strong>Yes</strong></td><td>Four independent checks — slot free, no conflict, contact valid, fee determined</td></tr>
+          <tr><td class="id">10.3 Verify Payment</td><td><strong>Yes</strong></td><td>Three checks — reference format, duplicate detection, amount against list price</td></tr>
+          <tr><td class="id">11.1 Validate Invoice Entry</td><td><strong>Yes</strong></td><td>Five checks — role, payload, lead status, line items, total</td></tr>
+          <tr><td class="id">1.2 Validate Credentials</td><td>No</td><td>One comparison against the stored hash</td></tr>
+          <tr><td class="id">4.2 Validate File Size</td><td>No</td><td>Single threshold test</td></tr>
+          <tr><td class="id">5.3 Check Course Tier</td><td>No</td><td>Single branch — free or premium</td></tr>
+          <tr><td class="id">9.4 Compute Revenue Summary</td><td>No</td><td>Arithmetic over a dataset, no decisions</td></tr>
+          <tr><td class="id">All others</td><td>No</td><td>One input, one transform, one output</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="l3-23">3.1 · Process 2.3 — Validate Booking</h3>
+    <p>
+      Explodes from <span class="mono">DFD-2 / 2.0</span>. The slot check
+      and the conflict check are separate on purpose: a slot can be
+      listed as available and still collide with a booking made seconds
+      earlier, which is what 2.3.2 catches.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":34,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  CUS["Customer"]:::ent
+
+  B1("2.3.1<br/><b>Check Slot Availability</b>"):::proc
+  B2("2.3.2<br/><b>Detect Booking Conflict</b>"):::proc
+  B3("2.3.3<br/><b>Validate Contact Details</b>"):::proc
+  B4("2.3.4<br/><b>Determine Session Fee</b>"):::proc
+  B5("2.3.5<br/><b>Return Booking Error</b>"):::proc
+
+  D2[["D2 · Booking Records"]]:::store
+  NEXT("2.4<br/>Update Schedule"):::xproc
+  PAYP("10.0<br/>Process Payment"):::xproc
+
+  CUS -->|"Preferred Schedule"| B1
+  D2 -->|"Taken Slot"| B1
+  B1 -->|"Open Slot"| B2
+  D2 -->|"Existing Booking"| B2
+  B2 -->|"Conflict-free Slot"| B3
+  B3 -->|"Verified Contact"| B4
+  B4 -->|"Validated Booking"| NEXT
+  B4 -->|"Payable Session"| PAYP
+
+  B1 -->|"Unavailable Slot"| B5
+  B2 -->|"Conflict Notice"| B5
+  B3 -->|"Contact Error"| B5
+  B5 -->|"Booking Error"| CUS
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-3 / 2.3</span></div>
+        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Reject paths</b><span>3</span></div>
+        <div><b>Parent</b><span>DFD-2 · 2.3</span></div>
+      </div>
+    </div>
+
+    <h3 id="l3-103">3.2 · Process 10.3 — Verify Payment</h3>
+    <p>
+      Explodes from <span class="mono">DFD-2 / 10.0</span>. This is the
+      sheet that replaces the manual approval step: nobody signs off a
+      payment, so these three checks are the whole control, and 10.3.4
+      stamps the automatic verifier that appears on the receipt.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":34,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  CUS["Customer"]:::ent
+  PAY["GCash / Maya Gateway"]:::ext
+
+  C1("10.3.1<br/><b>Match Reference Format</b>"):::proc
+  C2("10.3.2<br/><b>Detect Duplicate Reference</b>"):::proc
+  C3("10.3.3<br/><b>Compare Amount to Price</b>"):::proc
+  C4("10.3.4<br/><b>Stamp Auto Verifier</b>"):::proc
+  C5("10.3.5<br/><b>Return Verification Error</b>"):::proc
+
+  D5S[["D5 · Course Records"]]:::store
+  D9[["D9 · Payment Records"]]:::store
+  NEXT("10.4<br/>Record Ledger Entry"):::xproc
+
+  CUS -->|"Payment Reference"| C1
+  PAY -->|"Transaction Confirmation"| C1
+  C1 -->|"Well-formed Reference"| C2
+  D9 -->|"Verified Reference"| C2
+  C2 -->|"Unique Reference"| C3
+  D5S -->|"List Price"| C3
+  C3 -->|"Matched Amount"| C4
+  C4 -->|"Verified Payment"| NEXT
+
+  C1 -->|"Format Error"| C5
+  C2 -->|"Duplicate Notice"| C5
+  C3 -->|"Amount Mismatch"| C5
+  C5 -->|"Verification Error"| CUS
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-3 / 10.3</span></div>
+        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Reject paths</b><span>3</span></div>
+        <div><b>Parent</b><span>DFD-2 · 10.3</span></div>
+      </div>
+    </div>
+
+    <h3 id="l3-111">3.3 · Process 11.1 — Validate Invoice Entry</h3>
+    <p>
+      Explodes from <span class="mono">DFD-2 / 11.0</span>. Every
+      rejection returns a named reason, and nothing is written to a data
+      store until all five checks have passed.
     </p>
 
     <div class="sheet">
@@ -1404,69 +1555,177 @@ flowchart TB
     </div>
     <p class="lede">
       Where the data flow diagrams describe what moves, this describes
-      what each actor can <em>do</em>. Twenty-nine use cases inside the
-      system boundary, grouped by the console they live in.
+      what each actor can <em>do</em>.
     </p>
 
     <p>
-      Split across four sheets rather than crammed into one: a single
-      diagram holding all 29 cases renders too small to read. The first
-      sheet is the overview every actor appears on; the three after it
-      open up the cases one actor at a time. The four actors are the same
-      four the data flow diagrams use — Visitor, Customer, Admin and
-      Accountant.
+      The complete model on one sheet, laid out vertically: primary
+      actors across the top, the system boundary beneath them holding all
+      twenty-nine use cases in their five groups, and the two secondary
+      actors at the bottom. Vertical is what makes a diagram this size
+      readable — the page scrolls down naturally, so nothing has to be
+      shrunk to fit a fixed width.
+    </p>
+    <p>
+      The four actors are the same four the data flow diagrams use:
+      Visitor, Customer, Admin and Accountant. Per-actor sheets follow
+      after the full diagram for anyone who wants one role at a time.
     </p>
 
-    <h3>UC-0 · Overview</h3>
+    <h3>UC-0 · Complete use case diagram</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":45,"rankSpacing":90},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"16px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart LR
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":26,"rankSpacing":62},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
   VIS["👤<br/><b>Visitor</b>"]:::actor
   CUS["👤<br/><b>Customer</b>"]:::actor
-  AD["👤<br/><b>Admin</b>"]:::actor
-  AC["👤<br/><b>Accountant</b>"]:::actor
+  ADM["👤<br/><b>Admin</b>"]:::actor
+  ACC["👤<br/><b>Accountant</b>"]:::actor
 
   subgraph SYS["MCPS Consulting Platform"]
     direction TB
-    G1(["Public site<br/>UC-01 – UC-03, UC-11"]):::uc
-    G2(["Account<br/>UC-04 – UC-05"]):::uc
-    G3(["Booking and learning<br/>UC-06 – UC-10"]):::uc
-    G4(["Admin console<br/>UC-12 – UC-18"]):::uc
-    G5(["Finance console<br/>UC-19 – UC-26"]):::uc
-    G6(["Shared behaviour<br/>UC-27 – UC-29"]):::hotuc
+
+    subgraph GPUB["Public site"]
+      direction LR
+      U1(["UC-01<br/>Browse services"]):::uc
+      U2(["UC-02<br/>Subscribe to newsletter"]):::uc
+      U3(["UC-03<br/>Submit enquiry"]):::uc
+      U11(["UC-11<br/>Ask Clairéa"]):::uc
+    end
+
+    subgraph GACC["Account"]
+      direction LR
+      U4(["UC-04<br/>Register account"]):::uc
+      U5(["UC-05<br/>Sign in"]):::uc
+    end
+
+    subgraph GLRN["Booking and learning"]
+      direction LR
+      U6(["UC-06<br/>Book a session"]):::uc
+      U7(["UC-07<br/>Register for an event"]):::uc
+      U8(["UC-08<br/>Enrol — free course"]):::uc
+      U9(["UC-09<br/>Buy a premium course"]):::uc
+      U10(["UC-10<br/>Track my progress"]):::uc
+    end
+
+    subgraph GADM["Admin console"]
+      direction LR
+      U12(["UC-12<br/>Decide on a booking"]):::uc
+      U13(["UC-13<br/>Publish a newsletter post"]):::uc
+      U14(["UC-14<br/>Publish an event"]):::uc
+      U15(["UC-15<br/>Manage the catalog"]):::uc
+      U16(["UC-16<br/>Open a project lead"]):::uc
+      U17(["UC-17<br/>Attach a document"]):::uc
+      U18(["UC-18<br/>View analytics"]):::uc
+    end
+
+    subgraph GFIN["Finance console"]
+      direction LR
+      U19(["UC-19<br/>Review the ledger"]):::uc
+      U20(["UC-20<br/>View / print a receipt"]):::uc
+      U21(["UC-21<br/>Encode an invoice"]):::uc
+      U22(["UC-22<br/>Advance invoice status"]):::uc
+      U23(["UC-23<br/>Annotate a transaction"]):::uc
+      U24(["UC-24<br/>Export the ledger"]):::uc
+      U25(["UC-25<br/>Review the activity log"]):::uc
+      U26(["UC-26<br/>Attach a contract"]):::uc
+    end
+
+    subgraph GSHR["Shared behaviour — included, never started by an actor"]
+      direction LR
+      U27(["UC-27<br/>Submit payment"]):::hotuc
+      U28(["UC-28<br/>Auto-verify payment"]):::hotuc
+      U29(["UC-29<br/>Record audit entry"]):::hotuc
+    end
   end
 
-  RAIL["🏦<br/><b>GCash / Maya</b>"]:::sysactor
-  NOTIF["✉️<br/><b>Notification service</b>"]:::sysactor
+  RAIL["🏦<br/><b>GCash / Maya Gateway</b>"]:::sysactor
+  NOTIF["✉️<br/><b>Notification Service</b>"]:::sysactor
 
-  VIS --- G1
-  VIS --- G2
-  CUS --- G2
-  CUS --- G3
-  AD --- G4
-  AC --- G5
+  VIS --- U1
+  VIS --- U2
+  VIS --- U3
+  VIS --- U11
+  VIS --- U4
 
-  G3 -.->|"«include»"| G6
-  G5 -.->|"«include»"| G6
-  G6 --- RAIL
-  G6 -.-> NOTIF
+  CUS --- U5
+  CUS --- U11
+  CUS --- U6
+  CUS --- U7
+  CUS --- U8
+  CUS --- U9
+  CUS --- U10
+
+  ADM --- U5
+  ADM --- U12
+  ADM --- U13
+  ADM --- U14
+  ADM --- U15
+  ADM --- U16
+  ADM --- U17
+  ADM --- U18
+
+  ACC --- U5
+  ACC --- U19
+  ACC --- U21
+  ACC --- U22
+  ACC --- U23
+  ACC --- U24
+  ACC --- U25
+  ACC --- U26
+
+  U6 -.->|"«include»"| U27
+  U9 -.->|"«include»"| U27
+  U27 -.->|"«include»"| U28
+  U28 -.->|"«include»"| U29
+  U21 -.->|"«include»"| U29
+  U22 -.->|"«include»"| U29
+  U23 -.->|"«include»"| U29
+  U26 -.->|"«include»"| U29
+  U16 -.->|"«include»"| U29
+  U17 -.->|"«include»"| U29
+  U20 -.->|"«extend»"| U19
+
+  U27 --- RAIL
+  U29 -.-> NOTIF
+  U14 -.-> NOTIF
+  U12 -.-> NOTIF
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
   classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
-  style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2.5px,color:#2b1f10
+  style GPUB fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style GACC fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style GLRN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style GADM fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style GFIN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
+  style GSHR fill:#f2e7cf,stroke:#c9ab74,color:#6b573c
 </pre>
       </div>
       <div class="title-block">
-        <div><b>Diagram</b><span>UC-0 Overview</span></div>
+        <div><b>Diagram</b><span>UC-0 Complete</span></div>
         <div><b>Use cases</b><span>29 in 6 groups</span></div>
         <div><b>Primary actors</b><span>4</span></div>
         <div><b>Secondary actors</b><span>2</span></div>
+        <div><b>Relationships</b><span>10 include · 1 extend</span></div>
       </div>
     </div>
+
+    <div class="note">
+      <strong>UC-05 Sign in is shared by three actors.</strong> Customer,
+      Admin and Accountant all authenticate through it — which is why
+      process 1.0 on the data flow sheets now shows all three sending
+      Login Credentials, not just the Customer. A Visitor reaches it only
+      by completing UC-04 first.
+    </div>
+
+    <h3>Per-actor breakdown</h3>
+    <p>
+      The same model split by role, for reading one actor at a time.
+    </p>
 
     <h3>UC-1 · Visitor and Customer</h3>
     <div class="sheet">
