@@ -577,7 +577,7 @@ flowchart LR
         <thead><tr><th>Entity</th><th>Sends</th><th>Receives</th></tr></thead>
         <tbody>
           <tr><td><strong>Visitor</strong></td><td>Inquiry Details, Subscription Request, Registration Details</td><td>Website Content, Course Catalog</td></tr>
-          <tr><td><strong>Customer</strong></td><td>Login Credentials, Booking Request, Enrollment Request, Payment Reference</td><td>Booking Status, Course Access, Official Receipt, Notification Alert</td></tr>
+          <tr><td><strong>Customer</strong></td><td>Login Credentials, Password Reset Request, Booking Request, Enrollment Request, Payment Reference</td><td>Booking Status, Course Access, Official Receipt, Notification Alert</td></tr>
           <tr><td><strong>Admin</strong></td><td>Content Details, Event Details, Project Details, Document File, Booking Decision, Report Request</td><td>Analytics Report, Engagement Summary</td></tr>
           <tr><td><strong>Accountant</strong></td><td>Invoice Details, Reconciliation Note, Contract File, Report Request</td><td>Financial Report, Invoice Summary, Audit Trail</td></tr>
           <tr><td><strong>GCash / Maya Gateway</strong></td><td>Transaction Confirmation</td><td>—</td></tr>
@@ -617,6 +617,7 @@ flowchart TB
   P2("2.0<br/><b>Manage Consultation Booking</b>"):::proc
   P5("5.0<br/><b>Manage Course Enrollment</b>"):::proc
   P10("10.0<br/><b>Process Payment</b>"):::proc
+  P8X("8.0<br/>Send Notification"):::xproc
 
   D1[["D1 · User Records"]]:::store
   D6S[["D6 · Content Records"]]:::store
@@ -629,11 +630,16 @@ flowchart TB
   CUS -->|"Login Credentials"| P1
   ADM -->|"Login Credentials"| P1
   ACC -->|"Login Credentials"| P1
+  CUS -->|"Password Reset Request"| P1
+  ADM -->|"Password Reset Request"| P1
+  ACC -->|"Password Reset Request"| P1
   P1 -->|"User Record"| D1
   D1 -->|"Stored Credentials"| P1
   P1 -->|"Account Confirmation"| CUS
   P1 -->|"Session Token"| ADM
   P1 -->|"Session Token"| ACC
+  P1 -->|"Reset Confirmation"| CUS
+  P1 -->|"Notification Details"| P8X
 
   VIS -->|"Inquiry Details"| P6
   VIS -->|"Subscription Request"| P6
@@ -668,6 +674,7 @@ flowchart TB
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
@@ -771,7 +778,7 @@ flowchart TB
         <caption>Level 1 processes — verb + noun</caption>
         <thead><tr><th>No.</th><th>Process</th><th>Sheet</th><th>Sub-processes</th><th>Writes to</th></tr></thead>
         <tbody>
-          <tr><td class="id">1.0</td><td>Manage User Account</td><td>1A</td><td>1.1 – 1.5</td><td class="store-id">D1</td></tr>
+          <tr><td class="id">1.0</td><td>Manage User Account</td><td>1A</td><td>1.1 – 1.7</td><td class="store-id">D1</td></tr>
           <tr><td class="id">2.0</td><td>Manage Consultation Booking</td><td>1A</td><td>2.1 – 2.5</td><td class="store-id">D2</td></tr>
           <tr><td class="id">3.0</td><td>Manage Project Lead</td><td>1B</td><td>3.1 – 3.5</td><td class="store-id">D3, D11</td></tr>
           <tr><td class="id">4.0</td><td>Manage Document</td><td>1B</td><td>4.1 – 4.5</td><td class="store-id">D4, D11</td></tr>
@@ -816,8 +823,11 @@ flowchart TB
   A3("1.3<br/><b>Create User Record</b>"):::proc
   A4("1.4<br/><b>Assign User Role</b>"):::proc
   A5("1.5<br/><b>Generate Session Token</b>"):::proc
+  A6("1.6<br/><b>Request Password Reset</b>"):::proc
+  A7("1.7<br/><b>Reset Password</b>"):::proc
 
   D1[["D1 · User Records"]]:::store
+  P8X("8.0<br/>Send Notification"):::xproc
 
   VIS -->|"Registration Details"| A1
   A1 -->|"Captured Details"| A2
@@ -839,14 +849,29 @@ flowchart TB
   A5 -->|"Session Token"| ACC
   A2 -->|"Credential Error"| VIS
 
+  CUS -->|"Password Reset Request"| A6
+  ADM -->|"Password Reset Request"| A6
+  ACC -->|"Password Reset Request"| A6
+  D1 -->|"Account Record"| A6
+  A6 -->|"Reset Token"| D1
+  A6 -->|"Notification Details"| P8X
+  A6 -->|"Reset Notice"| CUS
+
+  CUS -->|"New Password"| A7
+  D1 -->|"Reset Token"| A7
+  A7 -->|"Updated Credentials"| D1
+  A7 -->|"Reset Confirmation"| CUS
+  A7 -->|"Expired Token Error"| CUS
+
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 1.0</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Sub-processes</b><span>7</span></div>
         <div><b>Data stores</b><span>1</span></div>
         <div><b>Entities</b><span>4</span></div>
         <div><b>Parent</b><span>DFD-1A · 1.0</span></div>
@@ -1547,7 +1572,6 @@ flowchart TB
     </div>
   </section>
 
-  <!-- ─── Use cases ────────────────────────────────────────────── -->
   <section id="usecase">
     <div class="sec-head">
       <span class="sec-num">UML</span>
@@ -1598,6 +1622,8 @@ flowchart TB
       direction LR
       U4(["UC-04<br/>Register account"]):::uc
       U5(["UC-05<br/>Sign in"]):::uc
+    U30(["UC-30<br/>Reset my password"]):::uc
+      U30(["UC-30<br/>Reset my password"]):::uc
     end
 
     subgraph GLRN["Booking and learning"]
@@ -1650,6 +1676,7 @@ flowchart TB
   VIS --- U4
 
   CUS --- U5
+  CUS --- U30
   CUS --- U11
   CUS --- U6
   CUS --- U7
@@ -1657,6 +1684,9 @@ flowchart TB
   CUS --- U9
   CUS --- U10
 
+  CUS --- U30
+  ADM --- U30
+  ACC --- U30
   ADM --- U5
   ADM --- U12
   ADM --- U13
@@ -1668,6 +1698,7 @@ flowchart TB
 
   ACC --- U5
   ACC --- U19
+  U30 -.->|"«include»"| U29
   ACC --- U21
   ACC --- U22
   ACC --- U23
@@ -1691,6 +1722,7 @@ flowchart TB
   U29 -.-> NOTIF
   U14 -.-> NOTIF
   U12 -.-> NOTIF
+  U30 -.-> NOTIF
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -1707,10 +1739,10 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-0 Complete</span></div>
-        <div><b>Use cases</b><span>29 in 6 groups</span></div>
+        <div><b>Use cases</b><span>30 in 6 groups</span></div>
         <div><b>Primary actors</b><span>4</span></div>
         <div><b>Secondary actors</b><span>2</span></div>
-        <div><b>Relationships</b><span>10 include · 1 extend</span></div>
+        <div><b>Relationships</b><span>11 include · 1 extend</span></div>
       </div>
     </div>
 
@@ -1950,6 +1982,7 @@ flowchart LR
           <tr><td class="id">UC-27</td><td>Submit payment <em>(included)</em></td><td>—</td><td>Included by UC-06, UC-09</td><td class="mono">10.1</td></tr>
           <tr><td class="id">UC-28</td><td>Auto-verify payment <em>(included)</em></td><td>—</td><td>Included by UC-27</td><td class="mono">10.3</td></tr>
           <tr><td class="id">UC-29</td><td>Record audit entry <em>(included)</em></td><td>—</td><td>Included by every write</td><td class="mono">10.5, 11.3</td></tr>
+          <tr><td class="id">UC-30</td><td>Reset my password</td><td>Customer, Admin, Accountant</td><td>Forgot the password</td><td class="mono">1.6 – 1.7</td></tr>
         </tbody>
       </table>
     </div>
