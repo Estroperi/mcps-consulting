@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { PostList } from "@/components/newsletter/PostList";
-import { NewsletterCTA } from "@/components/home/NewsletterCTA";
 
 export const metadata: Metadata = {
   title: "Newsletter",
@@ -22,11 +21,11 @@ export default function NewsletterPage() {
         description="Quiet ideas on people, work, and leading well — written from real engagements, not from a content calendar. New pieces every other Friday."
       />
 
-      <section className="container-x py-12">
+      {/* The Field Notes promo band is deliberately absent here — on the
+          archive itself it would only link back to this page. */}
+      <section className="container-x py-12 pb-28">
         <PostList />
       </section>
-
-      <NewsletterCTA />
     </>
   );
 }

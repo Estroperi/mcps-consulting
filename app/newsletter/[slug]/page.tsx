@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { posts, getPost } from "@/data/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
-import { NewsletterCTA } from "@/components/home/NewsletterCTA";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import { NewsletterComments } from "@/components/newsletter/NewsletterComments";
 import {
@@ -132,9 +131,6 @@ export default function PostPage({ params }: RouteProps) {
 
       {/* ─── Comments ──────────────────────────────────────────────── */}
       <NewsletterComments postSlug={post.slug} />
-
-      {/* ─── Newsletter sign-up ────────────────────────────────────── */}
-      <NewsletterCTA />
 
       {/* ─── Related ───────────────────────────────────────────────── */}
       {related.length > 0 ? (

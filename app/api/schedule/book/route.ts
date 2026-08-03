@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Bookings, Subscribers, Payments, Notifications } from "@/lib/db/store";
+import { Bookings, Payments, Notifications } from "@/lib/db/store";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { sessionOption } from "@/lib/pricing";
 
@@ -111,14 +111,9 @@ export async function POST(req: Request) {
     });
   }
 
-  // Booking a session auto-subscribes the email to MCPS site-wide
-  // updates (new posts, events, courses). Best-effort — booking still
-  // succeeds even if the subscribe side-effect fails.
-  try {
-    await Subscribers.add(parsed.data.email, "booking");
-  } catch {
-    /* ignore */
-  }
+  // Booking used to silently add the email to the newsletter list. That
+  // was the one signup path a person couldn't see or decline, so it went
+  // with the public subscribe form rather than outliving it.
 
   return NextResponse.json({ ok: true, id: result.id, paymentStatus });
 }

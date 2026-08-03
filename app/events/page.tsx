@@ -168,10 +168,11 @@ export default function EventsPage() {
                 nothing on the calendar yet
               </p>
               <p className="mt-3 text-ink-400">
-                We're between events. Subscribe to the newsletter and we'll let you know the moment the next one is open.
+                We're between events. Field Notes is where the next one gets
+                announced first — no sign-up needed.
               </p>
               <Link href="/newsletter" className="btn-ghost mt-6">
-                Subscribe to the newsletter
+                Read Field Notes
               </Link>
             </div>
           </Reveal>
