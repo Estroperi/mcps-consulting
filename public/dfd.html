@@ -672,6 +672,11 @@ flowchart TB
   P10 -->|"Official Receipt"| CUS
   P10 -->|"Audit Record"| D11
 
+  P2 -->|"Notification Details"| P8X
+  P5 -->|"Notification Details"| P8X
+  P6 -->|"Notification Details"| P8X
+  P10 -->|"Notification Details"| P8X
+
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -741,6 +746,7 @@ flowchart TB
   D4 -->|"Stored Document"| P4
   P4 -->|"Document Copy"| ADM
   P4 -->|"Audit Record"| D11
+  P4 -->|"Notification Details"| P8
 
   ACC -->|"Invoice Details"| P11
   D3 -->|"Active Engagement"| P11
@@ -909,6 +915,7 @@ flowchart TB
 
   D2[["D2 · Booking Records"]]:::store
   P10("10.0<br/>Process Payment"):::xproc
+  P8X("8.0<br/>Send Notification"):::xproc
 
   CUS -->|"Booking Request"| S1
   D2 -->|"Taken Slot"| S1
@@ -920,6 +927,7 @@ flowchart TB
   S4 -->|"Confirmed Slot"| S5
   S5 -->|"Booking Status"| CUS
   S5 -->|"Booking Status"| ADM
+  S5 -->|"Booking Confirmation"| P8X
   ADM -->|"Booking Decision"| S4
   S3 -->|"Payable Session"| P10
 
@@ -999,6 +1007,7 @@ flowchart TB
 
   D4[["D4 · Document Records"]]:::store
   D11[["D11 · Audit Records"]]:::store
+  P8X("8.0<br/>Send Notification"):::xproc
 
   ADM -->|"Document File"| M1
   ACC -->|"Contract File"| M1
@@ -1007,6 +1016,7 @@ flowchart TB
   M3 -->|"Labelled Document"| M4
   M4 -->|"Document Record"| D4
   M4 -->|"Audit Record"| D11
+  M4 -->|"Document Shared Notice"| P8X
   D4 -->|"Stored Document"| M5
   M5 -->|"Document Copy"| ADM
   M5 -->|"Contract Copy"| ACC
@@ -1041,6 +1051,7 @@ flowchart TB
 
   D5S[["D5 · Course Records"]]:::store
   P10("10.0<br/>Process Payment"):::xproc
+  P8N("8.0<br/>Send Notification"):::xproc
 
   CUS -->|"Catalog Request"| E1
   D5S -->|"Course Details"| E1
@@ -1054,6 +1065,7 @@ flowchart TB
   E4 -->|"Enrollment Record"| D5S
   E4 -->|"Confirmed Enrollment"| E5
   E5 -->|"Course Access"| CUS
+  E5 -->|"Enrollment Confirmation"| P8N
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -1094,12 +1106,14 @@ flowchart TB
   N2 -->|"Published Post"| D6S
   D6S -->|"Newsletter Post"| N2
   N2 -->|"Website Content"| VIS
+  N2 -->|"Publication Announcement"| P8
 
   ADM -->|"Event Details"| N3
   N3 -->|"Event Draft"| N4
   N4 -->|"Published Event"| D6S
   D6S -->|"Event Listing"| N4
   N4 -->|"Event Announcement"| VIS
+  N4 -->|"Publication Announcement"| P8
 
   CUS -->|"Event Registration"| N5
   N5 -->|"Attendee Record"| D6S
@@ -1165,6 +1179,13 @@ flowchart TB
     </div>
 
     <h3 id="p8">2.8 · Process 8.0 — Send Notification</h3>
+    <p>
+      Every process that changes something the Customer cares about ends
+      by handing Notification Details to 8.1 — booking, enrolment,
+      payment, a document shared, a newsletter or event published, a new
+      invoice, and a password reset. Seven sources, one path out, so a
+      notification cannot be sent by any route that skips D7.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
@@ -1173,9 +1194,14 @@ flowchart TB
   CUS["Customer"]:::ent
   EML["Email Service"]:::ext
 
+  P1("1.0<br/>Manage User Account"):::xproc
   P2("2.0<br/>Manage Booking"):::xproc
+  P4("4.0<br/>Manage Document"):::xproc
+  P5("5.0<br/>Manage Enrollment"):::xproc
+  P6("6.0<br/>Publish Newsletter and Event"):::xproc
   P10("10.0<br/>Process Payment"):::xproc
   P11("11.0<br/>Manage Invoice"):::xproc
+  P12("12.0<br/>Publish Learning Material"):::xproc
 
   G1("8.1<br/><b>Receive Notification Details</b>"):::proc
   G2("8.2<br/><b>Compose Message</b>"):::proc
@@ -1184,9 +1210,14 @@ flowchart TB
 
   D7[["D7 · Notification Records"]]:::store
 
-  P2 -->|"Notification Details"| G1
-  P10 -->|"Notification Details"| G1
-  P11 -->|"Notification Details"| G1
+  P1 -->|"Password Reset Notice"| G1
+  P2 -->|"Booking Confirmation"| G1
+  P4 -->|"Document Shared Notice"| G1
+  P5 -->|"Enrollment Confirmation"| G1
+  P6 -->|"Publication Announcement"| G1
+  P10 -->|"Payment Confirmation"| G1
+  P11 -->|"Invoice Notice"| G1
+  P12 -->|"New Material Notice"| G1
   G1 -->|"Notification Request"| G2
   G2 -->|"Composed Message"| G3
   G3 -->|"Notification Record"| D7
