@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MCPS Consulting — System Diagrams</title>
-<meta name="description" content="Complete Gane and Sarson data flow diagrams (levels 0-3) and the full UML use case model for the MCPS Consulting platform.">
+<meta name="description" content="Gane and Sarson data flow diagrams (levels 0-3), the UML use case model, and the entity relationship diagram for the MCPS Consulting platform.">
 <style>*{margin:0;padding:0}</style>
 </head>
 <body>
@@ -423,9 +423,9 @@
       <div><dt>System</dt><dd>MCPS Consulting Platform</dd></div>
       <div><dt>DFD notation</dt><dd>Gane &amp; Sarson</dd></div>
       <div><dt>DFD levels</dt><dd>0 · 1 · 2 · 3</dd></div>
-      <div><dt>Diagrams</dt><dd>15 sheets</dd></div>
+      <div><dt>Diagrams</dt><dd>24 sheets</dd></div>
       <div><dt>Entities</dt><dd>4 actors + 2 systems</dd></div>
-      <div><dt>Data stores</dt><dd>10</dd></div>
+      <div><dt>Data stores</dt><dd>11</dd></div>
     </dl>
   </header>
 
@@ -435,9 +435,10 @@
       <li><a href="#level0">Level 0</a></li>
       <li><a href="#level1a">Level 1A</a></li>
       <li><a href="#level1b">Level 1B</a></li>
-      <li><a href="#level2">Level 2 — all 11</a></li>
+      <li><a href="#level2">Level 2 — all 12</a></li>
       <li><a href="#level3">Level 3 — 11.1</a></li>
       <li><a href="#usecase">Use cases</a></li>
+      <li><a href="#erd">ERD</a></li>
       <li><a href="#dictionary">Data dictionary</a></li>
     </ul>
   </nav>
@@ -506,7 +507,7 @@
     </div>
 
     <div class="note">
-      <strong>Every level 1 process is decomposed.</strong> All eleven
+      <strong>Every level 1 process is decomposed.</strong> All twelve
       have a level 2 sheet, and three of those go one further to level 3. Where a
       sheet references a process outside its own boundary, that process
       is drawn dashed and grey — it belongs to another sheet.
@@ -594,7 +595,7 @@ flowchart LR
       <h2>Customer-facing processes</h2>
     </div>
     <p class="lede">
-      Process 0 explodes into eleven processes, drawn across two sheets
+      Process 0 explodes into twelve processes, drawn across two sheets
       so the lines stay readable. This one carries what a Visitor or
       Customer touches. Entities sit at the top, processes in the middle,
       data stores at the bottom, so every arrow runs one way down.
@@ -680,7 +681,7 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-1A Customer side</span></div>
-        <div><b>Processes</b><span>6 of 11</span></div>
+        <div><b>Processes</b><span>6 of 12</span></div>
         <div><b>Entities</b><span>5</span></div>
         <div><b>Data stores</b><span>6</span></div>
         <div><b>Parent</b><span>DFD-0</span></div>
@@ -695,7 +696,7 @@ flowchart TB
       <h2>Back-office processes</h2>
     </div>
     <p class="lede">
-      The other five processes. The Accountant never reads a data store
+      The other six processes. The Accountant never reads a data store
       directly — every figure they see arrives through 9.0
       <span class="mono">Generate Report</span> or 11.0
       <span class="mono">Manage Invoice</span>, which is the
@@ -717,7 +718,10 @@ flowchart TB
   P11("11.0<br/><b>Manage Invoice</b>"):::proc
   P9("9.0<br/><b>Generate Report</b>"):::proc
   P8("8.0<br/><b>Send Notification</b>"):::proc
+  P12("12.0<br/><b>Publish Learning Material</b>"):::proc
 
+  D8M[["D8 · Learning Material Records"]]:::store
+  D5C[["D5 · Course Records"]]:::store
   D3[["D3 · Project Lead Records"]]:::store
   D4[["D4 · Document Records"]]:::store
   D10[["D10 · Invoice Records"]]:::store
@@ -754,6 +758,15 @@ flowchart TB
   P9 -->|"Analytics Report"| ADM
   P9 -->|"Financial Report"| ACC
 
+  ADM -->|"Material Details"| P12
+  ADM -->|"Attachment File"| P12
+  ADM -->|"Course Price"| P12
+  P12 -->|"Material Record"| D8M
+  D8M -->|"Draft Material"| P12
+  P12 -->|"Price Update"| D5C
+  P12 -->|"Catalog Entry"| ADM
+  P12 -->|"Notification Details"| P8
+
   P8 -->|"Notification Record"| D7
   P8 -->|"Email Message"| EML
   P8 -->|"Notification Alert"| CUS
@@ -766,9 +779,9 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-1B Back office</span></div>
-        <div><b>Processes</b><span>5 of 11</span></div>
+        <div><b>Processes</b><span>6 of 12</span></div>
         <div><b>Entities</b><span>4</span></div>
-        <div><b>Data stores</b><span>6</span></div>
+        <div><b>Data stores</b><span>8</span></div>
         <div><b>Parent</b><span>DFD-0</span></div>
       </div>
     </div>
@@ -789,6 +802,7 @@ flowchart TB
           <tr><td class="id">9.0</td><td>Generate Report</td><td>1B</td><td>9.1 – 9.5</td><td>—</td></tr>
           <tr><td class="id">10.0</td><td>Process Payment</td><td>1A</td><td>10.1 – 10.7</td><td class="store-id">D9, D11</td></tr>
           <tr><td class="id">11.0</td><td>Manage Invoice</td><td>1B</td><td>11.1 – 11.5</td><td class="store-id">D10, D11</td></tr>
+          <tr><td class="id">12.0</td><td>Publish Learning Material</td><td>1B</td><td>12.1 – 12.6</td><td class="store-id">D8, D5</td></tr>
         </tbody>
       </table>
     </div>
@@ -801,7 +815,7 @@ flowchart TB
       <h2>Every process, decomposed</h2>
     </div>
     <p class="lede">
-      All eleven level 1 processes explode here — none skipped. Each
+      All twelve level 1 processes explode here — none skipped. Each
       sheet balances against its parent: the flows crossing the process
       boundary at level 1 are exactly the flows entering and leaving the
       sheet below.
@@ -1360,6 +1374,69 @@ flowchart TB
         <div><b>Explodes</b><span>11.1 → DFD-3</span></div>
       </div>
     </div>
+
+    <h3 id="p12">2.12 · Process 12.0 — Publish Learning Material</h3>
+    <p>
+      Where a Learning Hub lesson comes from. Three things arrive
+      separately — the written description, the attachment, and the price
+      the course sells at — and 12.5 is what makes any of it visible to a
+      learner. Material stays a draft until then, which is why 12.4 writes
+      to D8 before 12.5 flips it.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart TB
+  ADM["Admin"]:::ent
+  CUS["Customer"]:::ent
+
+  M1("12.1<br/><b>Compose Material Description</b>"):::proc
+  M2("12.2<br/><b>Attach Material File</b>"):::proc
+  M3("12.3<br/><b>Set Course Price</b>"):::proc
+  M4("12.4<br/><b>Store Draft Material</b>"):::proc
+  M5("12.5<br/><b>Publish Material</b>"):::proc
+  M6("12.6<br/><b>Return Upload Error</b>"):::proc
+
+  D8M[["D8 · Learning Material Records"]]:::store
+  D5C[["D5 · Course Records"]]:::store
+  P8X("8.0<br/>Send Notification"):::xproc
+
+  ADM -->|"Material Details"| M1
+  M1 -->|"Titled Material"| M2
+  ADM -->|"Attachment File"| M2
+  M2 -->|"Material with Attachment"| M3
+  ADM -->|"Course Price"| M3
+  D5C -->|"Course Record"| M3
+  M3 -->|"Price Update"| D5C
+  M3 -->|"Priced Material"| M4
+  M4 -->|"Draft Material Record"| D8M
+
+  ADM -->|"Publish Decision"| M5
+  D8M -->|"Draft Material"| M5
+  M5 -->|"Published Material"| D8M
+  M5 -->|"Catalog Entry"| ADM
+  M5 -->|"Notification Details"| P8X
+  M5 -->|"Course Material"| CUS
+
+  M2 -->|"Oversized File"| M6
+  M3 -->|"Invalid Price"| M6
+  M6 -->|"Upload Error"| ADM
+
+  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
+  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
+  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD-2 / 12.0</span></div>
+        <div><b>Sub-processes</b><span>6</span></div>
+        <div><b>Data stores</b><span>2</span></div>
+        <div><b>Parent</b><span>DFD-1B · 12.0</span></div>
+        <div><b>Reject paths</b><span>2</span></div>
+      </div>
+    </div>
   </section>
 
   <!-- ─── Level 3 ──────────────────────────────────────────────── -->
@@ -1641,6 +1718,8 @@ flowchart TB
       U13(["UC-13<br/>Publish a newsletter post"]):::uc
       U14(["UC-14<br/>Publish an event"]):::uc
       U15(["UC-15<br/>Manage the catalog"]):::uc
+    U31(["UC-31<br/>Publish learning material"]):::uc
+      U31(["UC-31<br/>Publish learning material"]):::uc
       U16(["UC-16<br/>Open a project lead"]):::uc
       U17(["UC-17<br/>Attach a document"]):::uc
       U18(["UC-18<br/>View analytics"]):::uc
@@ -1692,13 +1771,15 @@ flowchart TB
   ADM --- U13
   ADM --- U14
   ADM --- U15
+  ADM --- U31
   ADM --- U16
   ADM --- U17
   ADM --- U18
 
   ACC --- U5
   ACC --- U19
-  U30 -.->|"«include»"| U29
+  U30 -.->  U31 -.->|"«include»"| U29
+|"«include»"| U29
   ACC --- U21
   ACC --- U22
   ACC --- U23
@@ -1739,7 +1820,7 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-0 Complete</span></div>
-        <div><b>Use cases</b><span>30 in 6 groups</span></div>
+        <div><b>Use cases</b><span>31 in 6 groups</span></div>
         <div><b>Primary actors</b><span>4</span></div>
         <div><b>Secondary actors</b><span>2</span></div>
         <div><b>Relationships</b><span>11 include · 1 extend</span></div>
@@ -1855,6 +1936,7 @@ flowchart LR
   AD --- U13
   AD --- U14
   AD --- U15
+  AD --- U31
   AD --- U16
   AD --- U17
   AD --- U18
@@ -1873,7 +1955,7 @@ flowchart LR
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-2 Admin</span></div>
-        <div><b>Use cases</b><span>7 + 1 included</span></div>
+        <div><b>Use cases</b><span>8 + 1 included</span></div>
         <div><b>Actor</b><span>Admin</span></div>
         <div><b>Relationships</b><span>2 include</span></div>
       </div>
@@ -1983,6 +2065,7 @@ flowchart LR
           <tr><td class="id">UC-28</td><td>Auto-verify payment <em>(included)</em></td><td>—</td><td>Included by UC-27</td><td class="mono">10.3</td></tr>
           <tr><td class="id">UC-29</td><td>Record audit entry <em>(included)</em></td><td>—</td><td>Included by every write</td><td class="mono">10.5, 11.3</td></tr>
           <tr><td class="id">UC-30</td><td>Reset my password</td><td>Customer, Admin, Accountant</td><td>Forgot the password</td><td class="mono">1.6 – 1.7</td></tr>
+          <tr><td class="id">UC-31</td><td>Publish learning material</td><td>Admin</td><td>Has a lesson ready</td><td class="mono">12.1 – 12.6</td></tr>
         </tbody>
       </table>
     </div>
@@ -2052,6 +2135,272 @@ flowchart LR
     </div>
   </section>
 
+  <!-- ─── ERD ──────────────────────────────────────────────────── -->
+  <section id="erd">
+    <div class="sec-head">
+      <span class="sec-num">ERD</span>
+      <h2>Entity relationship diagram</h2>
+    </div>
+    <p class="lede">
+      The physical schema, drawn from the tables that actually exist in
+      Postgres — not an idealised model. Column names, types and foreign
+      keys match <span class="mono">SUPABASE_SETUP.sql</span> exactly, so
+      a panel can open the database and check any line on this sheet.
+    </p>
+
+    <h3>ERD-1 · Accounts, learning and money</h3>
+    <p>
+      The core of the system. <span class="mono">auth.users</span> is
+      Supabase's own table — everything else hangs off it.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+erDiagram
+  AUTH_USERS ||--|| PROFILES : "extends"
+  AUTH_USERS ||--o{ BOOKINGS : "makes"
+  AUTH_USERS ||--o{ ENROLLMENTS : "holds"
+  AUTH_USERS ||--o{ PAYMENTS : "pays"
+  AUTH_USERS ||--o{ EVENT_REGISTRATIONS : "registers"
+  AUTH_USERS ||--o{ NOTIFICATIONS : "receives"
+
+  COURSES ||--o{ ENROLLMENTS : "is taken through"
+  COURSES ||--o{ PAYMENTS : "is bought by"
+  COURSES ||--o{ COURSE_MATERIALS : "contains"
+  BOOKINGS ||--o| PAYMENTS : "is settled by"
+
+  AUTH_USERS {
+    uuid id PK
+    text email
+  }
+
+  PROFILES {
+    uuid id PK "FK auth.users"
+    text full_name
+    text organization
+    text role "client admin employee accountant"
+    timestamptz created_at
+  }
+
+  COURSES {
+    text id PK "slug"
+    text title
+    text tagline
+    text category
+    course_tier tier "free premium"
+    text level
+    text duration
+    int lessons
+    numeric rating
+    int enrolled
+    int price "PHP, null when free"
+    text instructor
+    jsonb highlights
+    boolean published
+  }
+
+  COURSE_MATERIALS {
+    uuid id PK
+    text course_id FK
+    text title
+    text description
+    text kind "lesson video worksheet reading assessment"
+    int sort_order
+    text file_name
+    bigint file_size
+    text mime_type
+    text file_data
+    boolean published
+    timestamptz published_at
+    text created_by
+  }
+
+  ENROLLMENTS {
+    uuid id PK
+    uuid user_id FK
+    text course_id FK
+    int progress "0-100"
+    timestamptz enrolled_at
+  }
+
+  BOOKINGS {
+    uuid id PK
+    uuid user_id FK
+    session_type type
+    timestamptz scheduled_at UK
+    int duration_minutes
+    text name
+    text email
+    booking_status status
+    text meeting_link
+  }
+
+  PAYMENTS {
+    uuid id PK
+    uuid user_id FK
+    uuid booking_id FK
+    text course_id FK
+    bigint amount_centavos
+    text currency
+    payment_method method "gcash maya"
+    payment_status status "verified"
+    text reference UK "unique when verified"
+    text payer_name
+    text payer_email
+    text notes
+    text reviewed_by
+    timestamptz created_at
+  }
+
+  EVENT_REGISTRATIONS {
+    uuid id PK
+    text event_slug UK
+    text email UK
+    text name
+    text organization
+    boolean attended
+    uuid user_id FK
+  }
+
+  NOTIFICATIONS {
+    uuid id PK
+    uuid user_id FK
+    text email
+    text kind
+    text title
+    text body
+    timestamptz read_at
+  }
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>ERD-1 Core</span></div>
+        <div><b>Entities</b><span>9</span></div>
+        <div><b>Relationships</b><span>10</span></div>
+        <div><b>Maps to</b><span>D1 · D2 · D5 · D8 · D9</span></div>
+      </div>
+    </div>
+
+    <h3>ERD-2 · Engagements, billing and audit</h3>
+    <p>
+      The consulting side. Note that <span class="mono">audit_log</span>
+      deliberately has no foreign key — it must survive the deletion of
+      whatever it describes, so <span class="mono">entity_id</span> is a
+      plain text reference rather than a constrained one.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body">
+<pre class="mermaid">
+%%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+erDiagram
+  PROJECT_LEADS ||--o{ PROJECT_LEAD_DOCS : "holds"
+  PROJECT_LEADS ||--o{ INVOICES : "is billed by"
+  AUDIT_LOG }o..o{ INVOICES : "references (no FK)"
+  AUDIT_LOG }o..o{ PAYMENTS_REF : "references (no FK)"
+
+  PROJECT_LEADS {
+    text id PK "lead-uuid"
+    text title
+    text customer_name
+    text customer_email
+    text organization
+    text owner
+    text status "active draft archived"
+    timestamptz started_at
+    text summary
+  }
+
+  PROJECT_LEAD_DOCS {
+    text id PK "doc-uuid"
+    text lead_id FK
+    text name
+    text size
+    bigint byte_size
+    text kind
+    text label "contract invoice receipt proposal brief"
+    text mime_type
+    text data
+    timestamptz uploaded_at
+    text uploaded_by
+  }
+
+  INVOICES {
+    uuid id PK
+    text number UK "INV-2026-0004"
+    text lead_id FK
+    text lead_title
+    text customer_name
+    text customer_email
+    jsonb items "description quantity unit_amount"
+    bigint amount_centavos
+    invoice_status status "draft sent paid void"
+    timestamptz issued_at
+    timestamptz due_at
+    timestamptz paid_at
+    text created_by
+  }
+
+  AUDIT_LOG {
+    uuid id PK
+    timestamptz at
+    text actor_name
+    text actor_email
+    text actor_role
+    text action
+    text entity_kind
+    text entity_id "loose reference"
+    text summary
+    bigint amount_centavos
+    jsonb meta
+  }
+
+  PAYMENTS_REF {
+    uuid id PK "see ERD-1"
+  }
+</pre>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>ERD-2 Engagements</span></div>
+        <div><b>Entities</b><span>4</span></div>
+        <div><b>Relationships</b><span>2 FK · 2 loose</span></div>
+        <div><b>Maps to</b><span>D3 · D4 · D10 · D11</span></div>
+      </div>
+    </div>
+
+    <h3>Data store to table mapping</h3>
+    <p>
+      Every data store on the data flow sheets, and the table or tables
+      behind it. This is the join between the two documents.
+    </p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Store</th><th>Table(s)</th><th>Key</th><th>Cardinality note</th></tr></thead>
+        <tbody>
+          <tr><td class="store-id">D1</td><td><code>profiles</code></td><td>id → auth.users</td><td>One profile per account, always</td></tr>
+          <tr><td class="store-id">D2</td><td><code>bookings</code></td><td>id</td><td>Unique on scheduled_at — one session per slot</td></tr>
+          <tr><td class="store-id">D3</td><td><code>project_leads</code></td><td>id (text)</td><td>One customer may hold many leads</td></tr>
+          <tr><td class="store-id">D4</td><td><code>project_lead_docs</code></td><td>lead_id → project_leads</td><td>Cascade delete with the lead</td></tr>
+          <tr><td class="store-id">D5</td><td><code>courses</code>, <code>enrollments</code></td><td>course_id, user_id</td><td>Unique on the pair — no double enrolment</td></tr>
+          <tr><td class="store-id">D6</td><td><code>posts</code>, <code>subscribers</code>, <code>contact_requests</code>, <code>event_registrations</code></td><td>slug, email</td><td>Unique on (event_slug, email)</td></tr>
+          <tr><td class="store-id">D7</td><td><code>notifications</code></td><td>user_id or email</td><td>Pre-account leads have email only</td></tr>
+          <tr><td class="store-id">D8</td><td><code>course_materials</code></td><td>course_id → courses</td><td>Cascade delete with the course</td></tr>
+          <tr><td class="store-id">D9</td><td><code>payments</code></td><td>id</td><td>reference unique <em>only</em> where verified</td></tr>
+          <tr><td class="store-id">D10</td><td><code>invoices</code></td><td>number unique</td><td>lead_id nulls out if the lead is deleted</td></tr>
+          <tr><td class="store-id">D11</td><td><code>audit_log</code></td><td>id</td><td>No FK by design — outlives what it describes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>Why the ledger's unique key is conditional.</strong>
+      <span class="mono">payments.reference</span> is unique through a
+      partial index that applies only to verified rows. A customer whose
+      payment was reversed can re-submit the same GCash receipt, but the
+      same receipt can never be credited twice.
+    </div>
+  </section>
+
   <!-- ─── Dictionary ───────────────────────────────────────────── -->
   <section id="dictionary">
     <div class="sec-head">
@@ -2077,6 +2426,7 @@ flowchart LR
           <tr><td class="store-id">D5</td><td>Course Records</td><td><code>courses</code>, <code>enrollments</code></td><td>Catalog and who has access to what</td><td class="mono">5.0</td></tr>
           <tr><td class="store-id">D6</td><td>Content Records</td><td><code>posts</code>, <code>subscribers</code>, <code>contact_requests</code></td><td>Published content, audience, enquiries</td><td class="mono">6.0</td></tr>
           <tr><td class="store-id">D7</td><td>Notification Records</td><td><code>notifications</code></td><td>Outbound messages to customers</td><td class="mono">8.0</td></tr>
+          <tr><td class="store-id">D8</td><td>Learning Material Records</td><td><code>course_materials</code></td><td>Lesson descriptions and attachments inside a course</td><td class="mono">12.0</td></tr>
           <tr><td class="store-id">D9</td><td>Payment Records</td><td><code>payments</code></td><td>Verified transactions; immutable except the note</td><td class="mono">10.4, 10.7</td></tr>
           <tr><td class="store-id">D10</td><td>Invoice Records</td><td><code>invoices</code></td><td>Claims on money, with line items and status</td><td class="mono">11.0</td></tr>
           <tr><td class="store-id">D11</td><td>Audit Records</td><td><code>audit_log</code></td><td>Append-only record of every consequential action</td><td class="mono">3.0, 4.0, 10.5, 11.0</td></tr>
@@ -2092,20 +2442,11 @@ flowchart LR
       approval.
     </div>
 
-    <h3>Numbering note</h3>
-    <p>
-      D8 is intentionally absent. It held “Report Records” in an earlier
-      draft, but 9.0 <span class="mono">Generate Report</span> reads from
-      D9, D10 and D11 and stores nothing of its own — a report is derived,
-      not persisted. Renumbering the rest would have broken the sheets
-      already reviewed, so the gap is left visible rather than tidied
-      away.
-    </p>
-  </section>
+    </section>
 
   <footer>
     <span>MCPS Consulting — System Diagrams</span>
-    <span>Gane &amp; Sarson · DFD levels 0–3 · 29 use cases</span>
+    <span>Gane &amp; Sarson · DFD levels 0–3 · ERD · 31 use cases</span>
   </footer>
 
 </div>
