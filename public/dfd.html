@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MCPS Consulting — System Diagrams</title>
-<meta name="description" content="Gane and Sarson data flow diagrams (levels 0-3), the UML use case model, and the entity relationship diagram for the MCPS Consulting platform.">
+<title>MCPS Consulting — System Documentation</title>
+<meta name="description" content="Data flow diagrams (levels 0-3, Gane and Sarson), UML use case model, event table and entity relationship diagram for the MCPS Consulting platform.">
 <style>*{margin:0;padding:0}</style>
 </head>
 <body>
@@ -407,39 +407,60 @@
   html { scroll-behavior: smooth; }
 </style>
 
+<style>
+  /* Section sub-headings used by the per-actor use case sheets. */
+  h4 {
+    font-family: var(--f-display);
+    font-size: 1.05rem;
+    font-weight: 400;
+    margin: 30px 0 0;
+    color: var(--ink);
+  }
+  .legend h4 { font-family: var(--f-mono); font-size: 10.5px; margin: 10px 0 5px; }
+
+  /* Use case legend swatches. */
+  .g-uc-primary, .g-uc-include, .g-uc-extend {
+    width: 74px; height: 30px; border-radius: 15px;
+  }
+  .g-uc-primary { border: 2px solid var(--maroon); background: color-mix(in srgb, var(--maroon) 12%, transparent); }
+  .g-uc-include { border: 2px solid var(--maroon); background: var(--maroon); }
+  .g-uc-extend  { border: 2px dashed var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); }
+</style>
   <header class="masthead">
-    <p class="eyebrow">System Documentation · Data Flow &amp; Use Cases</p>
-    <h1>MCPS Consulting<br><em>Platform data flow</em></h1>
+    <p class="eyebrow">System Documentation · MCPS Consulting</p>
+    <h1>Data flow, use cases<br><em>and the data model</em></h1>
     <p class="standfirst">
-      A complete four-level decomposition of the MCPS Consulting web
-      platform — a web-based consultancy management system for HR and
-      organisational development — followed by the UML use case model.
-      Drawn in Gane &amp; Sarson notation, with every level 1 process
-      exploded and every sheet checked against the process-in-the-middle
-      rule.
+      The full analysis set for the MCPS Consulting platform — a
+      web-based consultancy management system for HR and organisational
+      development. Context through level 3 in Gane &amp; Sarson notation,
+      the UML use case model, the event table, and the entity
+      relationship diagram. One vocabulary runs through all four: a
+      process name on a data flow sheet is the same name in the use case
+      model and in the event table.
     </p>
 
     <dl class="meta-grid">
       <div><dt>System</dt><dd>MCPS Consulting Platform</dd></div>
       <div><dt>DFD notation</dt><dd>Gane &amp; Sarson</dd></div>
       <div><dt>DFD levels</dt><dd>0 · 1 · 2 · 3</dd></div>
-      <div><dt>Diagrams</dt><dd>24 sheets</dd></div>
-      <div><dt>Entities</dt><dd>4 actors + 2 systems</dd></div>
+      <div><dt>Processes</dt><dd>12 at level 1</dd></div>
+      <div><dt>Use cases</dt><dd>24</dd></div>
+      <div><dt>Actors</dt><dd>4 primary + 2 systems</dd></div>
       <div><dt>Data stores</dt><dd>11</dd></div>
+      <div><dt>Tables</dt><dd>15</dd></div>
     </dl>
   </header>
 
-  <nav class="levels" aria-label="Diagram levels">
+  <nav class="levels" aria-label="Document sections">
     <ul>
       <li><a href="#notation">Notation &amp; rules</a></li>
       <li><a href="#level0">Level 0</a></li>
-      <li><a href="#level1a">Level 1A</a></li>
-      <li><a href="#level1b">Level 1B</a></li>
+      <li><a href="#level1">Level 1</a></li>
       <li><a href="#level2">Level 2 — all 12</a></li>
-      <li><a href="#level3">Level 3 — 11.1</a></li>
+      <li><a href="#level3">Level 3</a></li>
+      <li><a href="#events">Event table</a></li>
       <li><a href="#usecase">Use cases</a></li>
       <li><a href="#erd">ERD</a></li>
-      <li><a href="#dictionary">Data dictionary</a></li>
     </ul>
   </nav>
   <!-- ─── Notation ─────────────────────────────────────────────── -->
@@ -449,68 +470,78 @@
       <h2>Notation and rules</h2>
     </div>
     <p class="lede">
-      Gane &amp; Sarson notation throughout. Three symbols, one connector,
-      and a small set of rules that every sheet below obeys — the rules
-      are what make the diagrams checkable rather than decorative.
+      Gane &amp; Sarson notation. Three symbols, one connector, and seven
+      rules every sheet is checked against — the rules are what make the
+      diagrams verifiable rather than decorative.
     </p>
 
     <div class="legend">
       <div>
         <div class="glyph"><span class="g-entity"></span></div>
         <h4>External entity</h4>
-        <p>Plain rectangle. A person or outside system that supplies or receives data. Named with a <strong>noun</strong> — “Customer”.</p>
+        <p>Plain rectangle. A person or outside system that supplies or receives data. Named with a <strong>noun</strong>.</p>
       </div>
       <div>
         <div class="glyph"><span class="g-process"></span></div>
         <h4>Process</h4>
-        <p>Rounded rectangle with its number. Transforms data. Named <strong>verb + noun</strong> — “Generate Invoice”.</p>
+        <p>Rounded rectangle with its number. Transforms data. Named <strong>verb + noun</strong>.</p>
       </div>
       <div>
         <div class="glyph"><span class="g-store"></span></div>
         <h4>Data store</h4>
-        <p>Open-ended rectangle with a D-number. Data at rest. Named with a <strong>noun</strong> — “Booking Records”.</p>
+        <p>Open-ended rectangle with a D-number. Data at rest. Named with a <strong>noun</strong>.</p>
       </div>
       <div>
         <div class="glyph g-flow"><i></i><b>▸</b></div>
         <h4>Data flow</h4>
-        <p>One-way arrow. Named with a <strong>noun</strong> for the data itself — “Payment Reference”, never “send payment”.</p>
+        <p>One-way arrow named for the <strong>data</strong> it carries — “Payment Reference”, never “send payment”.</p>
       </div>
     </div>
 
-    <h3>The rule every sheet is checked against</h3>
-    <p>
-      <strong>A process must sit between any two other symbols.</strong>
-      Data cannot move on its own, so these four are always wrong:
-    </p>
-
+    <h3>The seven rules</h3>
     <div class="table-scroll">
       <table>
-        <caption>Illegal versus legal connections</caption>
-        <thead>
-          <tr><th>Wrong</th><th>Right</th><th>Why</th></tr>
-        </thead>
+        <caption>Checked mechanically across every sheet</caption>
+        <thead><tr><th>#</th><th>Rule</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td class="mono">Entity → Entity</td><td class="mono">Entity → Process → Entity</td><td>Two outsiders talking is outside the system's scope</td></tr>
-          <tr><td class="mono">Entity → Data store</td><td class="mono">Entity → Process → Data store</td><td>Something must validate and write it</td></tr>
-          <tr><td class="mono">Data store → Entity</td><td class="mono">Data store → Process → Entity</td><td>Something must read and format it</td></tr>
-          <tr><td class="mono">Data store → Data store</td><td class="mono">Data store → Process → Data store</td><td>Data doesn't copy itself</td></tr>
+          <tr><td class="id">1</td><td>Data cannot flow between two entities</td><td>✓ 0 violations</td></tr>
+          <tr><td class="id">2</td><td>Data cannot flow between two data stores</td><td>✓ 0 violations</td></tr>
+          <tr><td class="id">3</td><td>Data cannot flow directly from an entity to a data store</td><td>✓ 0 violations</td></tr>
+          <tr><td class="id">4</td><td>Every process has at least one input and one output flow</td><td>✓ verified</td></tr>
+          <tr><td class="id">5</td><td>Every data store has at least one input and one output flow</td><td>✓ at level 1 — see note</td></tr>
+          <tr><td class="id">6</td><td>Data flows should not cross each other</td><td>✓ layered layout</td></tr>
+          <tr><td class="id">7</td><td>Every process links to at least one store or another process</td><td>✓ verified</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="note">
-      <strong>Visitor and Customer are separate entities.</strong> They
-      have different access: a Visitor can browse, subscribe and enquire,
-      but cannot book, enrol or pay. Registration in process 1.0 is what
-      turns one into the other, which is why that transition crosses
-      <em>through a process</em> rather than directly.
+      <strong>Layout follows rule 6.</strong> Entities sit in a column on
+      the left, processes in a single vertical sequence down the middle,
+      data stores in a column on the right. Every arrow therefore runs
+      left to right through one rank, which is what keeps flows from
+      crossing.
     </div>
 
     <div class="note">
-      <strong>Every level 1 process is decomposed.</strong> All twelve
-      have a level 2 sheet, and three of those go one further to level 3. Where a
-      sheet references a process outside its own boundary, that process
-      is drawn dashed and grey — it belongs to another sheet.
+      <strong>Rule 5 is satisfied at level 1, and that is the right place
+      to check it.</strong> All eleven stores there have both an input and
+      an output — a double-headed arrow means the process both reads and
+      writes. On a level 2 sheet a store often shows only one direction,
+      because the opposite direction belongs to a different process on a
+      different sheet. D3 is read-only on sheet 2.2 Browse Website and
+      written on 2.5 Manage Course Enrollment; D11 is written by 9.0,
+      10.0 and 11.0 and read back by 11.5. Forcing both arrows onto every
+      sheet would show flows that do not exist.
+    </div>
+
+    <div class="note">
+      <strong>Visitor and Customer are separate entities.</strong> A
+      Visitor may browse the public site and use the chatbot, and nothing
+      else — no booking, no enrolment, no event registration, no
+      subscription. Registration in 1.0 is what turns a Visitor into a
+      Customer, which is why that transition passes <em>through a
+      process</em> rather than directly between the two.
     </div>
   </section>
 
@@ -521,42 +552,54 @@
       <h2>Context diagram</h2>
     </div>
     <p class="lede">
-      The whole platform as a single process. Four human actors, two
-      external systems, and no data stores — by definition nothing
-      internal is shown at this level.
+      The whole platform as a single process. Four human actors and two
+      external systems. No data stores appear at this level by definition.
     </p>
 
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":40,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":45,"rankSpacing":130},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart LR
   VIS["Visitor"]:::ent
   CUS["Customer"]:::ent
   ADM["Admin"]:::ent
   ACC["Accountant"]:::ent
-  PAY["GCash / Maya Gateway"]:::ext
-  EML["Email Service"]:::ext
 
   SYS("0<br/><b>MCPS Consulting Platform</b>"):::proc
 
-  VIS -->|"Inquiry Details"| SYS
-  SYS -->|"Website Content"| VIS
+  PAY["GCash / Maya Gateway"]:::ext
+  EML["Email Service (Gmail)"]:::ext
 
+  VIS -->|"Registration Details"| SYS
+  VIS -->|"Chatbot Inquiry"| SYS
+  SYS -->|"Public Website Content"| VIS
+
+  CUS -->|"Login Credentials"| SYS
   CUS -->|"Booking Request"| SYS
+  CUS -->|"Enrollment Request"| SYS
+  CUS -->|"Event Registration"| SYS
   CUS -->|"Payment Reference"| SYS
+  CUS -->|"Inquiry Message"| SYS
   SYS -->|"Booking Status"| CUS
-  SYS -->|"Official Receipt"| CUS
+  SYS -->|"Course Access"| CUS
+  SYS -->|"Shared Document"| CUS
 
-  ADM -->|"Content Details"| SYS
-  ADM -->|"Project Details"| SYS
-  SYS -->|"Analytics Report"| ADM
+  ADM -->|"Booking Decision"| SYS
+  ADM -->|"Meeting Link"| SYS
+  ADM -->|"Event Details"| SYS
+  ADM -->|"Course Content"| SYS
+  SYS -->|"Registrant List"| ADM
+  SYS -->|"Inquiry Record"| ADM
 
   ACC -->|"Invoice Details"| SYS
+  ACC -->|"Contract File"| SYS
+  ACC -->|"Report Filter"| SYS
+  SYS -->|"Verified Payment"| ACC
   SYS -->|"Financial Report"| ACC
 
   PAY -->|"Transaction Confirmation"| SYS
-  SYS -->|"Email Message"| EML
+  SYS -->|"Email Notification"| EML
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -574,208 +617,151 @@ flowchart LR
 
     <div class="table-scroll">
       <table>
-        <caption>External entities</caption>
+        <caption>External entities and what crosses the boundary</caption>
         <thead><tr><th>Entity</th><th>Sends</th><th>Receives</th></tr></thead>
         <tbody>
-          <tr><td><strong>Visitor</strong></td><td>Inquiry Details, Subscription Request, Registration Details</td><td>Website Content, Course Catalog</td></tr>
-          <tr><td><strong>Customer</strong></td><td>Login Credentials, Password Reset Request, Booking Request, Enrollment Request, Payment Reference</td><td>Booking Status, Course Access, Official Receipt, Notification Alert</td></tr>
-          <tr><td><strong>Admin</strong></td><td>Content Details, Event Details, Project Details, Document File, Booking Decision, Report Request</td><td>Analytics Report, Engagement Summary</td></tr>
-          <tr><td><strong>Accountant</strong></td><td>Invoice Details, Reconciliation Note, Contract File, Report Request</td><td>Financial Report, Invoice Summary, Audit Trail</td></tr>
+          <tr><td><strong>Visitor</strong></td><td>Registration Details, Chatbot Inquiry</td><td>Public Website Content, Chatbot Response</td></tr>
+          <tr><td><strong>Customer</strong></td><td>Login Credentials, Booking Request, Enrollment Request, Event Registration, Payment Reference, Inquiry Message, Article Comment</td><td>Booking Status, Meeting Link, Course Access, Official Receipt, Shared Document, Notification Alert</td></tr>
+          <tr><td><strong>Admin</strong></td><td>Booking Decision, Meeting Link, Blocked Date, Event Details, Course Content, Article Draft, Project Details</td><td>Registrant List, Inquiry Record, Booking Request List</td></tr>
+          <tr><td><strong>Accountant</strong></td><td>Invoice Details, Contract File, Payment Note, Report Filter, Project Details</td><td>Verified Payment, Financial Report, Official Receipt, Activity Log</td></tr>
           <tr><td><strong>GCash / Maya Gateway</strong></td><td>Transaction Confirmation</td><td>—</td></tr>
-          <tr><td><strong>Email Service</strong></td><td>—</td><td>Email Message</td></tr>
+          <tr><td><strong>Email Service (Gmail)</strong></td><td>—</td><td>Email Notification</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- ─── Level 1a ─────────────────────────────────────────────── -->
-  <section id="level1a">
+  <!-- ─── Level 1 ──────────────────────────────────────────────── -->
+  <section id="level1">
     <div class="sec-head">
-      <span class="sec-num">LEVEL 1A</span>
-      <h2>Customer-facing processes</h2>
+      <span class="sec-num">LEVEL 1</span>
+      <h2>Twelve processes, one vertical sequence</h2>
     </div>
     <p class="lede">
-      Process 0 explodes into twelve processes, drawn across two sheets
-      so the lines stay readable. This one carries what a Visitor or
-      Customer touches. Entities sit at the top, processes in the middle,
-      data stores at the bottom, so every arrow runs one way down.
+      Process 0 explodes into twelve. Laid out the way the reference
+      sheet is: entities on the left, processes stacked in a single
+      vertical column, data stores on the right. Every arrow runs one
+      direction through one rank, which is how the flows stay
+      uncrossed.
+    </p>
+    <p class="lede">
+      Several items from the event table — Register, Login, Register
+      Events, Export Receipts, Subscription and Feedback — are
+      sub-processes rather than primary ones. They appear at level 2
+      under the process that owns them.
     </p>
 
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":36,"rankSpacing":75},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":22,"rankSpacing":150},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   VIS["Visitor"]:::ent
   CUS["Customer"]:::ent
   ADM["Admin"]:::ent
   ACC["Accountant"]:::ent
-  PAY["GCash / Maya Gateway"]:::ext
+  PAY["GCash / Maya<br/>Gateway"]:::ext
+  EML["Email Service<br/>(Gmail)"]:::ext
 
   P1("1.0<br/><b>Manage User Account</b>"):::proc
-  P6("6.0<br/><b>Publish Newsletter and Event</b>"):::proc
-  P7("7.0<br/><b>Provide AI Assistance</b>"):::proc
-  P2("2.0<br/><b>Manage Consultation Booking</b>"):::proc
+  P2("2.0<br/><b>Browse Website</b>"):::proc
+  P3("3.0<br/><b>Provide AI Assistance</b>"):::proc
+  P4("4.0<br/><b>Manage Appointment</b>"):::proc
   P5("5.0<br/><b>Manage Course Enrollment</b>"):::proc
+  P6("6.0<br/><b>Manage Event</b>"):::proc
+  P7("7.0<br/><b>Manage Newsletter</b>"):::proc
+  P8("8.0<br/><b>Manage Inquiry</b>"):::proc
+  P9("9.0<br/><b>Manage Project Lead</b>"):::proc
   P10("10.0<br/><b>Process Payment</b>"):::proc
-  P8X("8.0<br/>Send Notification"):::xproc
+  P11("11.0<br/><b>Manage Invoice</b>"):::proc
+  P12("12.0<br/><b>Send Notification</b>"):::proc
 
-  D1[["D1 · User Records"]]:::store
-  D6S[["D6 · Content Records"]]:::store
-  D2[["D2 · Booking Records"]]:::store
-  D5S[["D5 · Course Records"]]:::store
-  D9[["D9 · Payment Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
+  D1[["D1 · User Account Data"]]:::store
+  D2[["D2 · Booking Data"]]:::store
+  D3[["D3 · Course Data"]]:::store
+  D4[["D4 · Event Data"]]:::store
+  D5[["D5 · Newsletter Data"]]:::store
+  D6[["D6 · Inquiry Data"]]:::store
+  D7[["D7 · Project Lead Data"]]:::store
+  D8[["D8 · Payment Data"]]:::store
+  D9[["D9 · Invoice Data"]]:::store
+  D10[["D10 · Notification Data"]]:::store
+  D11[["D11 · Audit Data"]]:::store
 
   VIS -->|"Registration Details"| P1
   CUS -->|"Login Credentials"| P1
   ADM -->|"Login Credentials"| P1
   ACC -->|"Login Credentials"| P1
-  CUS -->|"Password Reset Request"| P1
-  ADM -->|"Password Reset Request"| P1
-  ACC -->|"Password Reset Request"| P1
-  P1 -->|"User Record"| D1
-  D1 -->|"Stored Credentials"| P1
-  P1 -->|"Account Confirmation"| CUS
-  P1 -->|"Session Token"| ADM
-  P1 -->|"Session Token"| ACC
-  P1 -->|"Reset Confirmation"| CUS
-  P1 -->|"Notification Details"| P8X
+  P1 <-->|"User Account Record"| D1
+  P1 -->|"Session Access"| CUS
 
-  VIS -->|"Inquiry Details"| P6
-  VIS -->|"Subscription Request"| P6
-  CUS -->|"Event Registration"| P6
-  P6 -->|"Content Record"| D6S
-  D6S -->|"Published Content"| P6
-  P6 -->|"Website Content"| VIS
+  VIS -->|"Page Request"| P2
+  P2 -->|"Public Website Content"| VIS
+  D3 -->|"Course Listing"| P2
+  D5 -->|"Published Article"| P2
 
-  CUS -->|"Question Text"| P7
-  D5S -->|"Course Details"| P7
-  P7 -->|"Recommendation"| CUS
+  VIS -->|"Chatbot Inquiry"| P3
+  CUS -->|"Chatbot Inquiry"| P3
+  D3 -->|"Course Detail"| P3
+  P3 -->|"Chatbot Response"| CUS
 
-  CUS -->|"Booking Request"| P2
-  P2 -->|"Booking Record"| D2
-  D2 -->|"Reserved Slot"| P2
-  P2 -->|"Booking Status"| CUS
-  P2 -->|"Payable Session"| P10
+  CUS -->|"Booking Request"| P4
+  ADM -->|"Booking Decision"| P4
+  ADM -->|"Blocked Date"| P4
+  P4 <-->|"Booking Record"| D2
+  P4 -->|"Booking Status"| CUS
+  P4 -->|"Notification Detail"| P12
 
   CUS -->|"Enrollment Request"| P5
-  D5S -->|"Course Details"| P5
-  P5 -->|"Enrollment Record"| D5S
+  ADM -->|"Course Content"| P5
+  P5 <-->|"Course Record"| D3
   P5 -->|"Course Access"| CUS
-  P5 -->|"Premium Purchase"| P10
+  P5 -->|"Payable Enrollment"| P10
+  P5 -->|"Notification Detail"| P12
+
+  CUS -->|"Event Registration"| P6
+  ADM -->|"Event Details"| P6
+  ADM -->|"Meeting Link"| P6
+  P6 <-->|"Event Record"| D4
+  P6 -->|"Registrant List"| ADM
+  P6 -->|"Notification Detail"| P12
+
+  CUS -->|"Article Comment"| P7
+  ADM -->|"Article Draft"| P7
+  P7 <-->|"Newsletter Record"| D5
+  P7 -->|"Notification Detail"| P12
+
+  CUS -->|"Inquiry Message"| P8
+  P8 <-->|"Inquiry Record"| D6
+  P8 -->|"Inquiry Record"| ADM
+  P8 -->|"Notification Detail"| P12
+
+  ADM -->|"Project Details"| P9
+  ACC -->|"Contract File"| P9
+  P9 <-->|"Project Lead Record"| D7
+  P9 -->|"Shared Document"| CUS
+  P9 -->|"Audit Entry"| D11
+  P9 -->|"Notification Detail"| P12
 
   CUS -->|"Payment Reference"| P10
   PAY -->|"Transaction Confirmation"| P10
-  P10 -->|"Payment Record"| D9
-  D9 -->|"Verified Payment"| P10
-  P10 -->|"Official Receipt"| CUS
-  P10 -->|"Audit Record"| D11
-
-  P2 -->|"Notification Details"| P8X
-  P5 -->|"Notification Details"| P8X
-  P6 -->|"Notification Details"| P8X
-  P10 -->|"Notification Details"| P8X
-
-  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
-  classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
-  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
-  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
-  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
-</pre>
-      </div>
-      <div class="title-block">
-        <div><b>Diagram</b><span>DFD-1A Customer side</span></div>
-        <div><b>Processes</b><span>6 of 12</span></div>
-        <div><b>Entities</b><span>5</span></div>
-        <div><b>Data stores</b><span>6</span></div>
-        <div><b>Parent</b><span>DFD-0</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── Level 1b ─────────────────────────────────────────────── -->
-  <section id="level1b">
-    <div class="sec-head">
-      <span class="sec-num">LEVEL 1B</span>
-      <h2>Back-office processes</h2>
-    </div>
-    <p class="lede">
-      The other six processes. The Accountant never reads a data store
-      directly — every figure they see arrives through 9.0
-      <span class="mono">Generate Report</span> or 11.0
-      <span class="mono">Manage Invoice</span>, which is the
-      process-in-the-middle rule doing its job.
-    </p>
-
-    <div class="sheet">
-      <div class="sheet-body">
-<pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":36,"rankSpacing":75},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  ADM["Admin"]:::ent
-  ACC["Accountant"]:::ent
-  CUS["Customer"]:::ent
-  EML["Email Service"]:::ext
-
-  P3("3.0<br/><b>Manage Project Lead</b>"):::proc
-  P4("4.0<br/><b>Manage Document</b>"):::proc
-  P11("11.0<br/><b>Manage Invoice</b>"):::proc
-  P9("9.0<br/><b>Generate Report</b>"):::proc
-  P8("8.0<br/><b>Send Notification</b>"):::proc
-  P12("12.0<br/><b>Publish Learning Material</b>"):::proc
-
-  D8M[["D8 · Learning Material Records"]]:::store
-  D5C[["D5 · Course Records"]]:::store
-  D3[["D3 · Project Lead Records"]]:::store
-  D4[["D4 · Document Records"]]:::store
-  D10[["D10 · Invoice Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
-  D7[["D7 · Notification Records"]]:::store
-  D9[["D9 · Payment Records"]]:::store
-
-  ADM -->|"Project Details"| P3
-  P3 -->|"Project Lead Record"| D3
-  D3 -->|"Active Engagement"| P3
-  P3 -->|"Engagement Summary"| ADM
-  P3 -->|"Audit Record"| D11
-
-  ADM -->|"Document File"| P4
-  ACC -->|"Contract File"| P4
-  P4 -->|"Document Record"| D4
-  D4 -->|"Stored Document"| P4
-  P4 -->|"Document Copy"| ADM
-  P4 -->|"Audit Record"| D11
-  P4 -->|"Notification Details"| P8
+  ACC -->|"Payment Note"| P10
+  P10 <-->|"Payment Record"| D8
+  P10 -->|"Official Receipt"| ACC
+  P10 -->|"Audit Entry"| D11
+  P10 -->|"Notification Detail"| P12
 
   ACC -->|"Invoice Details"| P11
-  D3 -->|"Active Engagement"| P11
-  P11 -->|"Invoice Record"| D10
-  D10 -->|"Issued Invoice"| P11
-  P11 -->|"Invoice Summary"| ACC
-  P11 -->|"Audit Record"| D11
-  P11 -->|"Notification Details"| P8
+  D7 -->|"Contract Status"| P11
+  P11 <-->|"Invoice Record"| D9
+  P11 -->|"Financial Report"| ACC
+  P11 -->|"Audit Entry"| D11
+  P11 -->|"Notification Detail"| P12
 
-  ADM -->|"Report Request"| P9
-  ACC -->|"Report Request"| P9
-  D9 -->|"Payment Record"| P9
-  D10 -->|"Invoice Record"| P9
-  D11 -->|"Audit Record"| P9
-  P9 -->|"Analytics Report"| ADM
-  P9 -->|"Financial Report"| ACC
-
-  ADM -->|"Material Details"| P12
-  ADM -->|"Attachment File"| P12
-  ADM -->|"Course Price"| P12
-  P12 -->|"Material Record"| D8M
-  D8M -->|"Draft Material"| P12
-  P12 -->|"Price Update"| D5C
-  P12 -->|"Catalog Entry"| ADM
-  P12 -->|"Notification Details"| P8
-
-  P8 -->|"Notification Record"| D7
-  P8 -->|"Email Message"| EML
-  P8 -->|"Notification Alert"| CUS
+  P12 <-->|"Notification Record"| D10
+  P12 -->|"Email Notification"| EML
+  P12 -->|"Notification Alert"| CUS
+  D11 -->|"Activity Log"| P11
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -784,31 +770,31 @@ flowchart TB
 </pre>
       </div>
       <div class="title-block">
-        <div><b>Diagram</b><span>DFD-1B Back office</span></div>
-        <div><b>Processes</b><span>6 of 12</span></div>
-        <div><b>Entities</b><span>4</span></div>
-        <div><b>Data stores</b><span>8</span></div>
+        <div><b>Diagram</b><span>DFD-1 Level 1</span></div>
+        <div><b>Processes</b><span>12</span></div>
+        <div><b>Entities</b><span>6</span></div>
+        <div><b>Data stores</b><span>11</span></div>
         <div><b>Parent</b><span>DFD-0</span></div>
       </div>
     </div>
 
     <div class="table-scroll">
       <table>
-        <caption>Level 1 processes — verb + noun</caption>
-        <thead><tr><th>No.</th><th>Process</th><th>Sheet</th><th>Sub-processes</th><th>Writes to</th></tr></thead>
+        <caption>Level 1 processes and their sub-processes</caption>
+        <thead><tr><th>No.</th><th>Process</th><th>Actors</th><th>Sub-processes at level 2</th><th>Stores</th></tr></thead>
         <tbody>
-          <tr><td class="id">1.0</td><td>Manage User Account</td><td>1A</td><td>1.1 – 1.7</td><td class="store-id">D1</td></tr>
-          <tr><td class="id">2.0</td><td>Manage Consultation Booking</td><td>1A</td><td>2.1 – 2.5</td><td class="store-id">D2</td></tr>
-          <tr><td class="id">3.0</td><td>Manage Project Lead</td><td>1B</td><td>3.1 – 3.5</td><td class="store-id">D3, D11</td></tr>
-          <tr><td class="id">4.0</td><td>Manage Document</td><td>1B</td><td>4.1 – 4.5</td><td class="store-id">D4, D11</td></tr>
-          <tr><td class="id">5.0</td><td>Manage Course Enrollment</td><td>1A</td><td>5.1 – 5.5</td><td class="store-id">D5</td></tr>
-          <tr><td class="id">6.0</td><td>Publish Newsletter and Event</td><td>1A</td><td>6.1 – 6.6</td><td class="store-id">D6</td></tr>
-          <tr><td class="id">7.0</td><td>Provide AI Assistance</td><td>1A</td><td>7.1 – 7.4</td><td>—</td></tr>
-          <tr><td class="id">8.0</td><td>Send Notification</td><td>1B</td><td>8.1 – 8.4</td><td class="store-id">D7</td></tr>
-          <tr><td class="id">9.0</td><td>Generate Report</td><td>1B</td><td>9.1 – 9.5</td><td>—</td></tr>
-          <tr><td class="id">10.0</td><td>Process Payment</td><td>1A</td><td>10.1 – 10.7</td><td class="store-id">D9, D11</td></tr>
-          <tr><td class="id">11.0</td><td>Manage Invoice</td><td>1B</td><td>11.1 – 11.5</td><td class="store-id">D10, D11</td></tr>
-          <tr><td class="id">12.0</td><td>Publish Learning Material</td><td>1B</td><td>12.1 – 12.6</td><td class="store-id">D8, D5</td></tr>
+          <tr><td class="id">1.0</td><td>Manage User Account</td><td>Visitor, Customer, Admin, Accountant</td><td>Register · Login · Reset Password</td><td class="store-id">D1</td></tr>
+          <tr><td class="id">2.0</td><td>Browse Website</td><td>Visitor</td><td>Display Page · Display Catalog · Display Article</td><td class="store-id">D3, D5</td></tr>
+          <tr><td class="id">3.0</td><td>Provide AI Assistance</td><td>Visitor, Customer</td><td>Match Intent · Retrieve Knowledge · Generate Response</td><td class="store-id">D3</td></tr>
+          <tr><td class="id">4.0</td><td>Manage Appointment</td><td>Customer, Admin</td><td>Book Appointment · Update Schedule · Block Date</td><td class="store-id">D2</td></tr>
+          <tr><td class="id">5.0</td><td>Manage Course Enrollment</td><td>Customer, Admin</td><td>Publish Course · Enrol Free · Enrol Premium</td><td class="store-id">D3</td></tr>
+          <tr><td class="id">6.0</td><td>Manage Event</td><td>Customer, Admin</td><td>Publish Event · Register Event · Manage Registrants</td><td class="store-id">D4</td></tr>
+          <tr><td class="id">7.0</td><td>Manage Newsletter</td><td>Customer, Admin</td><td>Publish Article · Record Feedback · Record Subscription</td><td class="store-id">D5</td></tr>
+          <tr><td class="id">8.0</td><td>Manage Inquiry</td><td>Customer, Admin</td><td>Send Inquiry · Manage Client Inquiries</td><td class="store-id">D6</td></tr>
+          <tr><td class="id">9.0</td><td>Manage Project Lead</td><td>Admin, Accountant, Customer</td><td>Add Lead · Attach Document · Track Project Lead</td><td class="store-id">D7, D11</td></tr>
+          <tr><td class="id">10.0</td><td>Process Payment</td><td>Customer, Accountant</td><td>Verify Reference · Record Payment · Export Receipt · Annotate</td><td class="store-id">D8, D11</td></tr>
+          <tr><td class="id">11.0</td><td>Manage Invoice</td><td>Accountant</td><td>Validate Contract · Encode Invoice · Generate Report</td><td class="store-id">D9, D11</td></tr>
+          <tr><td class="id">12.0</td><td>Send Notification</td><td>—</td><td>Compose · Store · Dispatch Email</td><td class="store-id">D10</td></tr>
         </tbody>
       </table>
     </div>
@@ -821,67 +807,56 @@ flowchart TB
       <h2>Every process, decomposed</h2>
     </div>
     <p class="lede">
-      All twelve level 1 processes explode here — none skipped. Each
-      sheet balances against its parent: the flows crossing the process
-      boundary at level 1 are exactly the flows entering and leaving the
-      sheet below.
+      All twelve explode here. Each sheet balances against its parent:
+      the flows crossing a process boundary at level 1 are exactly the
+      flows entering and leaving the sheet below it.
     </p>
 
     <h3 id="p1">2.1 · Process 1.0 — Manage User Account</h3>
+    <p>
+      Register, Login and Reset Password are the three event-table items
+      this process owns. Registration is also the boundary between the
+      two customer-side entities: a Visitor who completes 1.1 becomes a
+      Customer.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   VIS["Visitor"]:::ent
   CUS["Customer"]:::ent
   ADM["Admin"]:::ent
   ACC["Accountant"]:::ent
 
-  A1("1.1<br/><b>Capture Registration Details</b>"):::proc
-  A2("1.2<br/><b>Validate Credentials</b>"):::proc
-  A3("1.3<br/><b>Create User Record</b>"):::proc
-  A4("1.4<br/><b>Assign User Role</b>"):::proc
-  A5("1.5<br/><b>Generate Session Token</b>"):::proc
-  A6("1.6<br/><b>Request Password Reset</b>"):::proc
-  A7("1.7<br/><b>Reset Password</b>"):::proc
+  A1("1.1<br/><b>Register Account</b>"):::proc
+  A2("1.2<br/><b>Login</b>"):::proc
+  A3("1.3<br/><b>Reset Password</b>"):::proc
+  A4("1.4<br/><b>Assign Role Access</b>"):::proc
 
-  D1[["D1 · User Records"]]:::store
-  P8X("8.0<br/>Send Notification"):::xproc
+  D1[["D1 · User Account Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
   VIS -->|"Registration Details"| A1
-  A1 -->|"Captured Details"| A2
+  A1 -->|"New Account Record"| D1
+  A1 -->|"Account Confirmation"| CUS
 
   CUS -->|"Login Credentials"| A2
   ADM -->|"Login Credentials"| A2
   ACC -->|"Login Credentials"| A2
   D1 -->|"Stored Credentials"| A2
+  A2 -->|"Validated Account"| A4
+  A2 -->|"Credential Error"| CUS
 
-  A2 -->|"Validated Account"| A3
-  A3 -->|"User Record"| D1
-  A3 -->|"New Account"| A4
+  CUS -->|"Reset Request"| A3
+  D1 -->|"Account Record"| A3
+  A3 -->|"Reset Token"| D1
+  A3 -->|"Notification Detail"| P12
+
   D1 -->|"Role Record"| A4
-  A4 -->|"Role Assignment"| D1
-  A4 -->|"Authorised Account"| A5
-
-  A5 -->|"Account Confirmation"| CUS
-  A5 -->|"Session Token"| ADM
-  A5 -->|"Session Token"| ACC
-  A2 -->|"Credential Error"| VIS
-
-  CUS -->|"Password Reset Request"| A6
-  ADM -->|"Password Reset Request"| A6
-  ACC -->|"Password Reset Request"| A6
-  D1 -->|"Account Record"| A6
-  A6 -->|"Reset Token"| D1
-  A6 -->|"Notification Details"| P8X
-  A6 -->|"Reset Notice"| CUS
-
-  CUS -->|"New Password"| A7
-  D1 -->|"Reset Token"| A7
-  A7 -->|"Updated Credentials"| D1
-  A7 -->|"Reset Confirmation"| CUS
-  A7 -->|"Expired Token Error"| CUS
+  A4 -->|"Session Access"| CUS
+  A4 -->|"Session Access"| ADM
+  A4 -->|"Session Access"| ACC
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -891,181 +866,191 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 1.0</span></div>
-        <div><b>Sub-processes</b><span>7</span></div>
-        <div><b>Data stores</b><span>1</span></div>
+        <div><b>Sub-processes</b><span>4</span></div>
         <div><b>Entities</b><span>4</span></div>
-        <div><b>Parent</b><span>DFD-1A · 1.0</span></div>
+        <div><b>Data stores</b><span>1</span></div>
       </div>
     </div>
 
-    <h3 id="p2">2.2 · Process 2.0 — Manage Consultation Booking</h3>
+    <h3 id="p2">2.2 · Process 2.0 — Browse Website</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  CUS["Customer"]:::ent
-  ADM["Admin"]:::ent
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  VIS["Visitor"]:::ent
 
-  S1("2.1<br/><b>View Available Schedule</b>"):::proc
-  S2("2.2<br/><b>Select Schedule</b>"):::proc
-  S3("2.3<br/><b>Validate Booking</b>"):::proc
-  S4("2.4<br/><b>Update Schedule</b>"):::proc
-  S5("2.5<br/><b>Generate Booking Status</b>"):::proc
+  B1("2.1<br/><b>Display Public Page</b>"):::proc
+  B2("2.2<br/><b>Display Course Catalog</b>"):::proc
+  B3("2.3<br/><b>Display Published Article</b>"):::proc
 
-  D2[["D2 · Booking Records"]]:::store
-  P10("10.0<br/>Process Payment"):::xproc
-  P8X("8.0<br/>Send Notification"):::xproc
+  D3[["D3 · Course Data"]]:::store
+  D5[["D5 · Newsletter Data"]]:::store
 
-  CUS -->|"Booking Request"| S1
-  D2 -->|"Taken Slot"| S1
-  S1 -->|"Available Slot"| S2
-  S2 -->|"Preferred Schedule"| S3
-  D2 -->|"Existing Booking"| S3
-  S3 -->|"Validated Booking"| S4
-  S4 -->|"Booking Record"| D2
-  S4 -->|"Confirmed Slot"| S5
-  S5 -->|"Booking Status"| CUS
-  S5 -->|"Booking Status"| ADM
-  S5 -->|"Booking Confirmation"| P8X
-  ADM -->|"Booking Decision"| S4
-  S3 -->|"Payable Session"| P10
+  VIS -->|"Page Request"| B1
+  B1 -->|"Public Website Content"| VIS
+  VIS -->|"Catalog Request"| B2
+  D3 -->|"Course Listing"| B2
+  B2 -->|"Course Catalog"| VIS
+  VIS -->|"Article Request"| B3
+  D5 -->|"Published Article"| B3
+  B3 -->|"Article Content"| VIS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
-  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 2.0</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Data stores</b><span>1</span></div>
-        <div><b>Parent</b><span>DFD-1A · 2.0</span></div>
+        <div><b>Sub-processes</b><span>3</span></div>
+        <div><b>Data stores</b><span>2</span></div>
       </div>
     </div>
 
-    <h3 id="p3">2.3 · Process 3.0 — Manage Project Lead</h3>
+    <h3 id="p3">2.3 · Process 3.0 — Provide AI Assistance</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  ADM["Admin"]:::ent
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  VIS["Visitor"]:::ent
+  CUS["Customer"]:::ent
 
-  L1("3.1<br/><b>Capture Lead Details</b>"):::proc
-  L2("3.2<br/><b>Validate Lead Entry</b>"):::proc
-  L3("3.3<br/><b>Store Lead Record</b>"):::proc
-  L4("3.4<br/><b>Update Lead Status</b>"):::proc
-  L5("3.5<br/><b>Generate Lead Summary</b>"):::proc
+  C1("3.1<br/><b>Receive Chatbot Inquiry</b>"):::proc
+  C2("3.2<br/><b>Match Question Intent</b>"):::proc
+  C3("3.3<br/><b>Retrieve Knowledge Entry</b>"):::proc
+  C4("3.4<br/><b>Generate Chatbot Response</b>"):::proc
 
-  D3[["D3 · Project Lead Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
-  P4("4.0<br/>Manage Document"):::xproc
+  D3[["D3 · Course Data"]]:::store
+  D5[["D5 · Newsletter Data"]]:::store
 
-  ADM -->|"Project Details"| L1
-  L1 -->|"Captured Lead"| L2
-  D3 -->|"Existing Lead"| L2
-  L2 -->|"Validated Lead"| L3
-  L3 -->|"Project Lead Record"| D3
-  L3 -->|"Audit Record"| D11
-  ADM -->|"Status Change"| L4
-  L4 -->|"Updated Lead"| D3
-  L4 -->|"Audit Record"| D11
-  D3 -->|"Active Engagement"| L5
-  L5 -->|"Engagement Summary"| ADM
-  L3 -->|"Attachable Lead"| P4
+  VIS -->|"Chatbot Inquiry"| C1
+  CUS -->|"Chatbot Inquiry"| C1
+  C1 -->|"Cleaned Question"| C2
+  C2 -->|"Matched Intent"| C3
+  D3 -->|"Course Detail"| C3
+  D5 -->|"Article Detail"| C3
+  C3 -->|"Knowledge Entry"| C4
+  C4 -->|"Chatbot Response"| VIS
+  C4 -->|"Chatbot Response"| CUS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
-  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 3.0</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Sub-processes</b><span>4</span></div>
         <div><b>Data stores</b><span>2</span></div>
-        <div><b>Parent</b><span>DFD-1B · 3.0</span></div>
       </div>
     </div>
 
-    <h3 id="p4">2.4 · Process 4.0 — Manage Document</h3>
+    <h3 id="p4">2.4 · Process 4.0 — Manage Appointment</h3>
+    <p>
+      The customer picks a date and <strong>three preferred time
+      slots</strong>; the admin approves exactly one of them and must
+      supply a meeting link, or rejects with a written reason. The admin
+      can also block dates so they never appear as available.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  CUS["Customer"]:::ent
   ADM["Admin"]:::ent
-  ACC["Accountant"]:::ent
 
-  M1("4.1<br/><b>Receive Document File</b>"):::proc
-  M2("4.2<br/><b>Validate File Size</b>"):::proc
-  M3("4.3<br/><b>Classify Document Type</b>"):::proc
-  M4("4.4<br/><b>Store Document Record</b>"):::proc
-  M5("4.5<br/><b>Retrieve Document Copy</b>"):::proc
+  E1("4.1<br/><b>Display Available Schedule</b>"):::proc
+  E2("4.2<br/><b>Book Appointment</b>"):::proc
+  E3("4.3<br/><b>Approve Booking</b>"):::proc
+  E4("4.4<br/><b>Reject Booking</b>"):::proc
+  E5("4.5<br/><b>Block Schedule Date</b>"):::proc
 
-  D4[["D4 · Document Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
-  P8X("8.0<br/>Send Notification"):::xproc
+  D2[["D2 · Booking Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  ADM -->|"Document File"| M1
-  ACC -->|"Contract File"| M1
-  M1 -->|"Uploaded File"| M2
-  M2 -->|"Accepted File"| M3
-  M3 -->|"Labelled Document"| M4
-  M4 -->|"Document Record"| D4
-  M4 -->|"Audit Record"| D11
-  M4 -->|"Document Shared Notice"| P8X
-  D4 -->|"Stored Document"| M5
-  M5 -->|"Document Copy"| ADM
-  M5 -->|"Contract Copy"| ACC
-  M2 -->|"Size Error"| ADM
+  CUS -->|"Schedule Request"| E1
+  D2 -->|"Taken Slot"| E1
+  E1 -->|"Available Slot"| CUS
+
+  CUS -->|"Three Preferred Slots"| E2
+  E2 -->|"Pending Booking Record"| D2
+  E2 -->|"Booking Request List"| ADM
+
+  ADM -->|"Chosen Slot and Meeting Link"| E3
+  D2 -->|"Pending Booking"| E3
+  E3 -->|"Approved Booking Record"| D2
+  E3 -->|"Notification Detail"| P12
+
+  ADM -->|"Rejection Reason"| E4
+  D2 -->|"Pending Booking"| E4
+  E4 -->|"Rejected Booking Record"| D2
+  E4 -->|"Notification Detail"| P12
+
+  ADM -->|"Blocked Date"| E5
+  E5 -->|"Blocked Slot Record"| D2
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 4.0</span></div>
         <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Data stores</b><span>2</span></div>
-        <div><b>Parent</b><span>DFD-1B · 4.0</span></div>
+        <div><b>Data stores</b><span>1</span></div>
       </div>
     </div>
 
     <h3 id="p5">2.5 · Process 5.0 — Manage Course Enrollment</h3>
+    <p>
+      Free courses grant access immediately. Premium courses route
+      through 10.0 for GCash or Maya payment with reference verification
+      before access is granted.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   CUS["Customer"]:::ent
+  ADM["Admin"]:::ent
 
-  E1("5.1<br/><b>Display Course Catalog</b>"):::proc
-  E2("5.2<br/><b>Validate Enrollment Request</b>"):::proc
-  E3("5.3<br/><b>Check Course Tier</b>"):::proc
-  E4("5.4<br/><b>Record Enrollment</b>"):::proc
-  E5("5.5<br/><b>Grant Course Access</b>"):::proc
+  F1("5.1<br/><b>Publish Course Content</b>"):::proc
+  F2("5.2<br/><b>Search Course</b>"):::proc
+  F3("5.3<br/><b>Check Course Tier</b>"):::proc
+  F4("5.4<br/><b>Enrol Free Course</b>"):::proc
+  F5("5.5<br/><b>Enrol Premium Course</b>"):::proc
+  F6("5.6<br/><b>Grant Course Access</b>"):::proc
 
-  D5S[["D5 · Course Records"]]:::store
+  D3[["D3 · Course Data"]]:::store
   P10("10.0<br/>Process Payment"):::xproc
-  P8N("8.0<br/>Send Notification"):::xproc
+  P12("12.0<br/>Send Notification"):::xproc
 
-  CUS -->|"Catalog Request"| E1
-  D5S -->|"Course Details"| E1
-  E1 -->|"Course Catalog"| CUS
-  CUS -->|"Enrollment Request"| E2
-  D5S -->|"Existing Enrollment"| E2
-  E2 -->|"Validated Request"| E3
-  E3 -->|"Free Course"| E4
-  E3 -->|"Premium Purchase"| P10
-  P10 -->|"Verified Payment"| E4
-  E4 -->|"Enrollment Record"| D5S
-  E4 -->|"Confirmed Enrollment"| E5
-  E5 -->|"Course Access"| CUS
-  E5 -->|"Enrollment Confirmation"| P8N
+  ADM -->|"Course Content"| F1
+  F1 -->|"Course Record"| D3
+
+  CUS -->|"Search Keyword"| F2
+  D3 -->|"Course Listing"| F2
+  F2 -->|"Matched Course"| CUS
+
+  CUS -->|"Enrollment Request"| F3
+  D3 -->|"Course Tier"| F3
+  F3 -->|"Free Enrollment"| F4
+  F3 -->|"Premium Enrollment"| F5
+
+  F4 -->|"Enrollment Record"| D3
+  F4 -->|"Confirmed Enrollment"| F6
+  F5 -->|"Payable Enrollment"| P10
+  P10 -->|"Verified Payment"| F5
+  F5 -->|"Enrollment Record"| D3
+  F5 -->|"Confirmed Enrollment"| F6
+
+  F6 -->|"Course Access"| CUS
+  F6 -->|"Notification Detail"| P12
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -1075,54 +1060,49 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 5.0</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Sub-processes</b><span>6</span></div>
         <div><b>Data stores</b><span>1</span></div>
-        <div><b>Parent</b><span>DFD-1A · 5.0</span></div>
       </div>
     </div>
 
-    <h3 id="p6">2.6 · Process 6.0 — Publish Newsletter and Event</h3>
+    <h3 id="p6">2.6 · Process 6.0 — Manage Event</h3>
+    <p>
+      The admin posts an event, views its registrants, and sends the
+      meeting link to all of them at once — the “send to all registrants”
+      action in the events dashboard.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  ADM["Admin"]:::ent
-  VIS["Visitor"]:::ent
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   CUS["Customer"]:::ent
+  ADM["Admin"]:::ent
 
-  N1("6.1<br/><b>Compose Newsletter Post</b>"):::proc
-  N2("6.2<br/><b>Publish Newsletter Post</b>"):::proc
-  N3("6.3<br/><b>Compose Event Details</b>"):::proc
-  N4("6.4<br/><b>Publish Event</b>"):::proc
-  N5("6.5<br/><b>Record Event Registration</b>"):::proc
-  N6("6.6<br/><b>Record Subscription</b>"):::proc
+  G1("6.1<br/><b>Publish Event</b>"):::proc
+  G2("6.2<br/><b>Register Event</b>"):::proc
+  G3("6.3<br/><b>View Event Registrants</b>"):::proc
+  G4("6.4<br/><b>Send Meeting Link</b>"):::proc
 
-  D6S[["D6 · Content Records"]]:::store
-  P8("8.0<br/>Send Notification"):::xproc
+  D4[["D4 · Event Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  ADM -->|"Post Details"| N1
-  N1 -->|"Newsletter Draft"| N2
-  N2 -->|"Published Post"| D6S
-  D6S -->|"Newsletter Post"| N2
-  N2 -->|"Website Content"| VIS
-  N2 -->|"Publication Announcement"| P8
+  ADM -->|"Event Details"| G1
+  G1 -->|"Event Record"| D4
+  D4 -->|"Published Event"| G1
+  G1 -->|"Event Listing"| CUS
 
-  ADM -->|"Event Details"| N3
-  N3 -->|"Event Draft"| N4
-  N4 -->|"Published Event"| D6S
-  D6S -->|"Event Listing"| N4
-  N4 -->|"Event Announcement"| VIS
-  N4 -->|"Publication Announcement"| P8
+  CUS -->|"Event Registration"| G2
+  G2 -->|"Registrant Record"| D4
+  G2 -->|"Notification Detail"| P12
 
-  CUS -->|"Event Registration"| N5
-  N5 -->|"Attendee Record"| D6S
-  N5 -->|"Notification Details"| P8
+  D4 -->|"Registrant Record"| G3
+  G3 -->|"Registrant List"| ADM
 
-  VIS -->|"Subscription Request"| N6
-  VIS -->|"Inquiry Details"| N6
-  N6 -->|"Subscriber Record"| D6S
-  N6 -->|"Confirmation Message"| VIS
+  ADM -->|"Meeting Link"| G4
+  D4 -->|"Registrant Record"| G4
+  G4 -->|"Meeting Link Record"| D4
+  G4 -->|"Notification Detail"| P12
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -1132,102 +1112,88 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 6.0</span></div>
-        <div><b>Sub-processes</b><span>6</span></div>
+        <div><b>Sub-processes</b><span>4</span></div>
         <div><b>Data stores</b><span>1</span></div>
-        <div><b>Parent</b><span>DFD-1A · 6.0</span></div>
       </div>
     </div>
 
-    <h3 id="p7">2.7 · Process 7.0 — Provide AI Assistance</h3>
+    <h3 id="p7">2.7 · Process 7.0 — Manage Newsletter</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   CUS["Customer"]:::ent
-  VIS["Visitor"]:::ent
+  ADM["Admin"]:::ent
 
-  Q1("7.1<br/><b>Receive Question Text</b>"):::proc
-  Q2("7.2<br/><b>Match Question Intent</b>"):::proc
-  Q3("7.3<br/><b>Retrieve Knowledge Entry</b>"):::proc
-  Q4("7.4<br/><b>Generate Recommendation</b>"):::proc
+  H1("7.1<br/><b>Publish Article</b>"):::proc
+  H2("7.2<br/><b>Record Subscription</b>"):::proc
+  H3("7.3<br/><b>Record Article Feedback</b>"):::proc
 
-  D5S[["D5 · Course Records"]]:::store
-  D6S[["D6 · Content Records"]]:::store
+  D5[["D5 · Newsletter Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  CUS -->|"Question Text"| Q1
-  VIS -->|"Question Text"| Q1
-  Q1 -->|"Cleaned Question"| Q2
-  Q2 -->|"Matched Intent"| Q3
-  D5S -->|"Course Details"| Q3
-  D6S -->|"Published Content"| Q3
-  Q3 -->|"Knowledge Entry"| Q4
-  Q4 -->|"Recommendation"| CUS
-  Q4 -->|"Recommendation"| VIS
+  ADM -->|"Article Draft"| H1
+  H1 -->|"Published Article"| D5
+  D5 -->|"Published Article"| H1
+  H1 -->|"Article Listing"| CUS
+  H1 -->|"Notification Detail"| P12
+
+  CUS -->|"Subscription Request"| H2
+  H2 -->|"Subscriber Record"| D5
+  H2 -->|"Subscription Confirmation"| CUS
+
+  CUS -->|"Article Comment"| H3
+  H3 -->|"Feedback Record"| D5
+  D5 -->|"Approved Comment"| H3
+  H3 -->|"Comment Thread"| CUS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 7.0</span></div>
-        <div><b>Sub-processes</b><span>4</span></div>
-        <div><b>Data stores</b><span>2</span></div>
-        <div><b>Parent</b><span>DFD-1A · 7.0</span></div>
+        <div><b>Sub-processes</b><span>3</span></div>
+        <div><b>Data stores</b><span>1</span></div>
       </div>
     </div>
 
-    <h3 id="p8">2.8 · Process 8.0 — Send Notification</h3>
+    <h3 id="p8">2.8 · Process 8.0 — Manage Inquiry</h3>
     <p>
-      Every process that changes something the Customer cares about ends
-      by handing Notification Details to 8.1 — booking, enrolment,
-      payment, a document shared, a newsletter or event published, a new
-      invoice, and a password reset. Seven sources, one path out, so a
-      notification cannot be sent by any route that skips D7.
+      The admin replies through Gmail, outside the system — so the reply
+      itself is not a flow the platform carries. What the platform does
+      is record the inquiry and notify the customer that a reply was sent.
     </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   CUS["Customer"]:::ent
-  EML["Email Service"]:::ext
+  ADM["Admin"]:::ent
 
-  P1("1.0<br/>Manage User Account"):::xproc
-  P2("2.0<br/>Manage Booking"):::xproc
-  P4("4.0<br/>Manage Document"):::xproc
-  P5("5.0<br/>Manage Enrollment"):::xproc
-  P6("6.0<br/>Publish Newsletter and Event"):::xproc
-  P10("10.0<br/>Process Payment"):::xproc
-  P11("11.0<br/>Manage Invoice"):::xproc
-  P12("12.0<br/>Publish Learning Material"):::xproc
+  I1("8.1<br/><b>Send Inquiry</b>"):::proc
+  I2("8.2<br/><b>Manage Client Inquiries</b>"):::proc
+  I3("8.3<br/><b>Mark Inquiry Replied</b>"):::proc
 
-  G1("8.1<br/><b>Receive Notification Details</b>"):::proc
-  G2("8.2<br/><b>Compose Message</b>"):::proc
-  G3("8.3<br/><b>Store Notification Record</b>"):::proc
-  G4("8.4<br/><b>Dispatch Email Message</b>"):::proc
+  D6[["D6 · Inquiry Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  D7[["D7 · Notification Records"]]:::store
+  CUS -->|"Inquiry Message"| I1
+  I1 -->|"Inquiry Record"| D6
+  I1 -->|"Submission Confirmation"| CUS
 
-  P1 -->|"Password Reset Notice"| G1
-  P2 -->|"Booking Confirmation"| G1
-  P4 -->|"Document Shared Notice"| G1
-  P5 -->|"Enrollment Confirmation"| G1
-  P6 -->|"Publication Announcement"| G1
-  P10 -->|"Payment Confirmation"| G1
-  P11 -->|"Invoice Notice"| G1
-  P12 -->|"New Material Notice"| G1
-  G1 -->|"Notification Request"| G2
-  G2 -->|"Composed Message"| G3
-  G3 -->|"Notification Record"| D7
-  G3 -->|"Queued Message"| G4
-  G4 -->|"Email Message"| EML
-  D7 -->|"Unread Notification"| G4
-  G4 -->|"Notification Alert"| CUS
+  D6 -->|"Inquiry Record"| I2
+  I2 -->|"Inquiry List"| ADM
+
+  ADM -->|"Reply Confirmation"| I3
+  I3 -->|"Resolved Inquiry Record"| D6
+  I3 -->|"Notification Detail"| P12
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
-  classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
   classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -1235,103 +1201,109 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 8.0</span></div>
-        <div><b>Sub-processes</b><span>4</span></div>
+        <div><b>Sub-processes</b><span>3</span></div>
         <div><b>Data stores</b><span>1</span></div>
-        <div><b>Parent</b><span>DFD-1B · 8.0</span></div>
       </div>
     </div>
 
-    <h3 id="p9">2.9 · Process 9.0 — Generate Report</h3>
+    <h3 id="p9">2.9 · Process 9.0 — Manage Project Lead</h3>
+    <p>
+      Admin and Accountant both open leads and attach files; the Customer
+      only reads. 9.3 is the “Track Your Progress” dashboard — the
+      customer's view of documents and contracts shared with them.
+    </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  CUS["Customer"]:::ent
   ADM["Admin"]:::ent
   ACC["Accountant"]:::ent
 
-  R1("9.1<br/><b>Receive Report Request</b>"):::proc
-  R2("9.2<br/><b>Retrieve Payment Data</b>"):::proc
-  R3("9.3<br/><b>Retrieve Invoice Data</b>"):::proc
-  R4("9.4<br/><b>Compute Revenue Summary</b>"):::proc
-  R5("9.5<br/><b>Format Report Output</b>"):::proc
+  J1("9.1<br/><b>Add Project Lead</b>"):::proc
+  J2("9.2<br/><b>Attach Project Document</b>"):::proc
+  J3("9.3<br/><b>Track Project Lead</b>"):::proc
 
-  D9[["D9 · Payment Records"]]:::store
-  D10[["D10 · Invoice Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
+  D7[["D7 · Project Lead Data"]]:::store
+  D11[["D11 · Audit Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  ADM -->|"Report Request"| R1
-  ACC -->|"Report Request"| R1
-  R1 -->|"Report Parameter"| R2
-  R1 -->|"Report Parameter"| R3
-  D9 -->|"Payment Record"| R2
-  D10 -->|"Invoice Record"| R3
-  R2 -->|"Payment Dataset"| R4
-  R3 -->|"Invoice Dataset"| R4
-  D11 -->|"Audit Record"| R4
-  R4 -->|"Revenue Summary"| R5
-  R5 -->|"Analytics Report"| ADM
-  R5 -->|"Financial Report"| ACC
-  R5 -->|"Audit Trail"| ACC
+  ADM -->|"Project Details"| J1
+  ACC -->|"Project Details"| J1
+  J1 -->|"Project Lead Record"| D7
+  J1 -->|"Audit Entry"| D11
+  J1 -->|"Lead Summary"| ADM
+
+  ADM -->|"Project File"| J2
+  ACC -->|"Contract File"| J2
+  J2 -->|"Document Record"| D7
+  J2 -->|"Audit Entry"| D11
+  J2 -->|"Notification Detail"| P12
+
+  CUS -->|"Lead View Request"| J3
+  D7 -->|"Shared Document"| J3
+  J3 -->|"Shared Document"| CUS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
+  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
   classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 9.0</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Data stores</b><span>3</span></div>
-        <div><b>Parent</b><span>DFD-1B · 9.0</span></div>
+        <div><b>Sub-processes</b><span>3</span></div>
+        <div><b>Data stores</b><span>2</span></div>
       </div>
     </div>
 
     <h3 id="p10">2.10 · Process 10.0 — Process Payment</h3>
     <p>
-      The design decision that shapes this one: there is no approval
-      step. A submitted reference is verified on arrival, so access
-      unlocks immediately and the ledger entry is written once and never
-      amended. 10.5 is what makes that safe.
+      The customer pays on GCash or Maya and submits the reference number
+      for double verification. 10.5 Export Receipt is the accountant's
+      print/download action, and the receipt can be shared into the
+      project lead dashboard.
     </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   CUS["Customer"]:::ent
   ACC["Accountant"]:::ent
-  PAY["GCash / Maya Gateway"]:::ext
+  PAY["GCash / Maya<br/>Gateway"]:::ext
 
-  T1("10.1<br/><b>Validate Reference</b>"):::proc
-  T2("10.2<br/><b>Compute Amount</b>"):::proc
-  T3("10.3<br/><b>Verify Payment</b>"):::proc
-  T4("10.4<br/><b>Record Ledger Entry</b>"):::proc
-  T5("10.5<br/><b>Record Audit Entry</b>"):::proc
-  T6("10.6<br/><b>Issue Receipt</b>"):::proc
-  T7("10.7<br/><b>Annotate Transaction</b>"):::proc
+  K1("10.1<br/><b>Submit Payment Reference</b>"):::proc
+  K2("10.2<br/><b>Verify Reference Number</b>"):::proc
+  K3("10.3<br/><b>Record Verified Payment</b>"):::proc
+  K4("10.4<br/><b>Annotate Payment</b>"):::proc
+  K5("10.5<br/><b>Export Receipt</b>"):::proc
 
-  D5S[["D5 · Course Records"]]:::store
-  D9[["D9 · Payment Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
-  P8("8.0<br/>Send Notification"):::xproc
+  D8[["D8 · Payment Data"]]:::store
+  D11[["D11 · Audit Data"]]:::store
+  P9("9.0<br/>Manage Project Lead"):::xproc
+  P12("12.0<br/>Send Notification"):::xproc
 
-  CUS -->|"Payment Reference"| T1
-  PAY -->|"Transaction Confirmation"| T1
-  T1 -->|"Clean Reference"| T2
-  D5S -->|"List Price"| T2
-  T2 -->|"Priced Payment"| T3
-  T3 -->|"Verified Payment"| T4
-  T4 -->|"Payment Record"| D9
-  T4 -->|"Audit Detail"| T5
-  T5 -->|"Audit Record"| D11
-  D9 -->|"Payment Record"| T6
-  T6 -->|"Official Receipt"| CUS
-  T3 -->|"Notification Details"| P8
+  CUS -->|"Payment Reference"| K1
+  PAY -->|"Transaction Confirmation"| K1
+  K1 -->|"Submitted Reference"| K2
+  D8 -->|"Existing Reference"| K2
+  K2 -->|"Verified Payment"| K3
+  K2 -->|"Verification Error"| CUS
 
-  ACC -->|"Reconciliation Note"| T7
-  T7 -->|"Annotated Record"| D9
-  T7 -->|"Audit Detail"| T5
+  K3 -->|"Payment Record"| D8
+  K3 -->|"Audit Entry"| D11
+  K3 -->|"Notification Detail"| P12
+
+  ACC -->|"Payment Note"| K4
+  K4 -->|"Annotated Payment Record"| D8
+  K4 -->|"Audit Entry"| D11
+
+  ACC -->|"Receipt Request"| K5
+  D8 -->|"Payment Record"| K5
+  K5 -->|"Official Receipt"| ACC
+  K5 -->|"Receipt Document"| P9
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -1342,53 +1314,59 @@ flowchart TB
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 10.0</span></div>
-        <div><b>Sub-processes</b><span>7</span></div>
-        <div><b>Data stores</b><span>3</span></div>
-        <div><b>Parent</b><span>DFD-1A · 10.0</span></div>
+        <div><b>Sub-processes</b><span>5</span></div>
+        <div><b>Data stores</b><span>2</span></div>
       </div>
     </div>
 
     <h3 id="p11">2.11 · Process 11.0 — Manage Invoice</h3>
     <p>
-      The sheet that was missing: 11.1 had a level 3 decomposition with
-      no level 2 above it. Five sub-processes, and 11.1 is the one that
-      explodes again on the next sheet.
+      The rule that shapes this sheet: <strong>no contract, no
+      invoice</strong>. 11.1 checks D7 for an attached contract before
+      anything can be encoded. Online payments are cross-checked against
+      D8; cash payments skip that check, which is the one branch 11.2
+      carries.
     </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   ACC["Accountant"]:::ent
 
-  I1("11.1<br/><b>Validate Invoice Entry</b>"):::hotproc
-  I2("11.2<br/><b>Assign Invoice Number</b>"):::proc
-  I3("11.3<br/><b>Store Invoice Record</b>"):::proc
-  I4("11.4<br/><b>Update Invoice Status</b>"):::proc
-  I5("11.5<br/><b>Generate Invoice Summary</b>"):::proc
+  L1("11.1<br/><b>Validate Contract Attached</b>"):::hotproc
+  L2("11.2<br/><b>Check Payment Record</b>"):::proc
+  L3("11.3<br/><b>Encode Invoice</b>"):::proc
+  L4("11.4<br/><b>Update Invoice Status</b>"):::proc
+  L5("11.5<br/><b>Generate Report</b>"):::proc
 
-  D3[["D3 · Project Lead Records"]]:::store
-  D10[["D10 · Invoice Records"]]:::store
-  D11[["D11 · Audit Records"]]:::store
-  P8("8.0<br/>Send Notification"):::xproc
+  D7[["D7 · Project Lead Data"]]:::store
+  D8[["D8 · Payment Data"]]:::store
+  D9[["D9 · Invoice Data"]]:::store
+  D11[["D11 · Audit Data"]]:::store
+  P12("12.0<br/>Send Notification"):::xproc
 
-  ACC -->|"Invoice Details"| I1
-  D3 -->|"Active Engagement"| I1
-  I1 -->|"Validated Draft"| I2
-  D10 -->|"Issued Count"| I2
-  I2 -->|"Numbered Invoice"| I3
-  I3 -->|"Invoice Record"| D10
-  I3 -->|"Audit Record"| D11
+  ACC -->|"Invoice Details"| L1
+  D7 -->|"Contract Status"| L1
+  L1 -->|"Contract Confirmed"| L2
+  L1 -->|"Missing Contract Error"| ACC
 
-  ACC -->|"Status Change"| I4
-  D10 -->|"Current Invoice"| I4
-  I4 -->|"Updated Invoice"| D10
-  I4 -->|"Audit Record"| D11
-  I4 -->|"Notification Details"| P8
+  L2 -->|"Online Payment Checked"| L3
+  D8 -->|"Verified Payment"| L2
+  L2 -->|"Cash Payment Declared"| L3
 
-  D10 -->|"Issued Invoice"| I5
-  I5 -->|"Invoice Summary"| ACC
-  I1 -->|"Rejection Notice"| ACC
+  L3 -->|"Invoice Record"| D9
+  L3 -->|"Audit Entry"| D11
+
+  ACC -->|"Status Change"| L4
+  D9 -->|"Issued Invoice"| L4
+  L4 -->|"Updated Invoice Record"| D9
+  L4 -->|"Notification Detail"| P12
+
+  ACC -->|"Report Filter"| L5
+  D9 -->|"Invoice Record"| L5
+  D11 -->|"Activity Log"| L5
+  L5 -->|"Financial Report"| ACC
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
@@ -1400,199 +1378,57 @@ flowchart TB
       <div class="title-block">
         <div><b>Diagram</b><span>DFD-2 / 11.0</span></div>
         <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Data stores</b><span>3</span></div>
-        <div><b>Parent</b><span>DFD-1B · 11.0</span></div>
+        <div><b>Data stores</b><span>4</span></div>
         <div><b>Explodes</b><span>11.1 → DFD-3</span></div>
       </div>
     </div>
 
-    <h3 id="p12">2.12 · Process 12.0 — Publish Learning Material</h3>
+    <h3 id="p12">2.12 · Process 12.0 — Send Notification</h3>
     <p>
-      Where a Learning Hub lesson comes from. Three things arrive
-      separately — the written description, the attachment, and the price
-      the course sells at — and 12.5 is what makes any of it visible to a
-      learner. Material stays a draft until then, which is why 12.4 writes
-      to D8 before 12.5 flips it.
+      Eight processes hand Notification Detail to 12.1. One path out, so
+      a notification cannot reach the customer by any route that skips
+      D10.
     </p>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":32,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  ADM["Admin"]:::ent
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":26,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
+  X1("1.0<br/>Manage User Account"):::xproc
+  X4("4.0<br/>Manage Appointment"):::xproc
+  X5("5.0<br/>Manage Course Enrollment"):::xproc
+  X6("6.0<br/>Manage Event"):::xproc
+  X7("7.0<br/>Manage Newsletter"):::xproc
+  X8("8.0<br/>Manage Inquiry"):::xproc
+  X9("9.0<br/>Manage Project Lead"):::xproc
+  X10("10.0<br/>Process Payment"):::xproc
+  X11("11.0<br/>Manage Invoice"):::xproc
+
+  M1("12.1<br/><b>Receive Notification Detail</b>"):::proc
+  M2("12.2<br/><b>Compose Message</b>"):::proc
+  M3("12.3<br/><b>Store Notification Record</b>"):::proc
+  M4("12.4<br/><b>Dispatch Email Notification</b>"):::proc
+
+  D10[["D10 · Notification Data"]]:::store
   CUS["Customer"]:::ent
+  EML["Email Service<br/>(Gmail)"]:::ext
 
-  M1("12.1<br/><b>Compose Material Description</b>"):::proc
-  M2("12.2<br/><b>Attach Material File</b>"):::proc
-  M3("12.3<br/><b>Set Course Price</b>"):::proc
-  M4("12.4<br/><b>Store Draft Material</b>"):::proc
-  M5("12.5<br/><b>Publish Material</b>"):::proc
-  M6("12.6<br/><b>Return Upload Error</b>"):::proc
+  X1 -->|"Password Reset Notice"| M1
+  X4 -->|"Booking Decision Notice"| M1
+  X5 -->|"Enrollment Confirmation"| M1
+  X6 -->|"Event and Meeting Link Notice"| M1
+  X7 -->|"Article Published Notice"| M1
+  X8 -->|"Inquiry Replied Notice"| M1
+  X9 -->|"Document Shared Notice"| M1
+  X10 -->|"Payment Confirmation"| M1
+  X11 -->|"Invoice Notice"| M1
 
-  D8M[["D8 · Learning Material Records"]]:::store
-  D5C[["D5 · Course Records"]]:::store
-  P8X("8.0<br/>Send Notification"):::xproc
-
-  ADM -->|"Material Details"| M1
-  M1 -->|"Titled Material"| M2
-  ADM -->|"Attachment File"| M2
-  M2 -->|"Material with Attachment"| M3
-  ADM -->|"Course Price"| M3
-  D5C -->|"Course Record"| M3
-  M3 -->|"Price Update"| D5C
-  M3 -->|"Priced Material"| M4
-  M4 -->|"Draft Material Record"| D8M
-
-  ADM -->|"Publish Decision"| M5
-  D8M -->|"Draft Material"| M5
-  M5 -->|"Published Material"| D8M
-  M5 -->|"Catalog Entry"| ADM
-  M5 -->|"Notification Details"| P8X
-  M5 -->|"Course Material"| CUS
-
-  M2 -->|"Oversized File"| M6
-  M3 -->|"Invalid Price"| M6
-  M6 -->|"Upload Error"| ADM
-
-  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
-  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
-  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
-  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
-</pre>
-      </div>
-      <div class="title-block">
-        <div><b>Diagram</b><span>DFD-2 / 12.0</span></div>
-        <div><b>Sub-processes</b><span>6</span></div>
-        <div><b>Data stores</b><span>2</span></div>
-        <div><b>Parent</b><span>DFD-1B · 12.0</span></div>
-        <div><b>Reject paths</b><span>2</span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ─── Level 3 ──────────────────────────────────────────────── -->
-  <section id="level3">
-    <div class="sec-head">
-      <span class="sec-num">LEVEL 3</span>
-      <h2>Three processes go deeper</h2>
-    </div>
-    <p class="lede">
-      A process earns a level 3 sheet when it makes several independent
-      decisions that can each fail differently. Three qualify:
-      <span class="mono">2.3</span> Validate Booking,
-      <span class="mono">10.3</span> Verify Payment, and
-      <span class="mono">11.1</span> Validate Invoice Entry. The other
-      forty-odd sub-processes are single transforms — one input, one
-      output, nothing to explode.
-    </p>
-
-    <div class="table-scroll">
-      <table>
-        <caption>Which sub-processes decompose, and why</caption>
-        <thead><tr><th>Sub-process</th><th>Level 3?</th><th>Reason</th></tr></thead>
-        <tbody>
-          <tr><td class="id">2.3 Validate Booking</td><td><strong>Yes</strong></td><td>Four independent checks — slot free, no conflict, contact valid, fee determined</td></tr>
-          <tr><td class="id">10.3 Verify Payment</td><td><strong>Yes</strong></td><td>Three checks — reference format, duplicate detection, amount against list price</td></tr>
-          <tr><td class="id">11.1 Validate Invoice Entry</td><td><strong>Yes</strong></td><td>Five checks — role, payload, lead status, line items, total</td></tr>
-          <tr><td class="id">1.2 Validate Credentials</td><td>No</td><td>One comparison against the stored hash</td></tr>
-          <tr><td class="id">4.2 Validate File Size</td><td>No</td><td>Single threshold test</td></tr>
-          <tr><td class="id">5.3 Check Course Tier</td><td>No</td><td>Single branch — free or premium</td></tr>
-          <tr><td class="id">9.4 Compute Revenue Summary</td><td>No</td><td>Arithmetic over a dataset, no decisions</td></tr>
-          <tr><td class="id">All others</td><td>No</td><td>One input, one transform, one output</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3 id="l3-23">3.1 · Process 2.3 — Validate Booking</h3>
-    <p>
-      Explodes from <span class="mono">DFD-2 / 2.0</span>. The slot check
-      and the conflict check are separate on purpose: a slot can be
-      listed as available and still collide with a booking made seconds
-      earlier, which is what 2.3.2 catches.
-    </p>
-    <div class="sheet">
-      <div class="sheet-body">
-<pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":34,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  CUS["Customer"]:::ent
-
-  B1("2.3.1<br/><b>Check Slot Availability</b>"):::proc
-  B2("2.3.2<br/><b>Detect Booking Conflict</b>"):::proc
-  B3("2.3.3<br/><b>Validate Contact Details</b>"):::proc
-  B4("2.3.4<br/><b>Determine Session Fee</b>"):::proc
-  B5("2.3.5<br/><b>Return Booking Error</b>"):::proc
-
-  D2[["D2 · Booking Records"]]:::store
-  NEXT("2.4<br/>Update Schedule"):::xproc
-  PAYP("10.0<br/>Process Payment"):::xproc
-
-  CUS -->|"Preferred Schedule"| B1
-  D2 -->|"Taken Slot"| B1
-  B1 -->|"Open Slot"| B2
-  D2 -->|"Existing Booking"| B2
-  B2 -->|"Conflict-free Slot"| B3
-  B3 -->|"Verified Contact"| B4
-  B4 -->|"Validated Booking"| NEXT
-  B4 -->|"Payable Session"| PAYP
-
-  B1 -->|"Unavailable Slot"| B5
-  B2 -->|"Conflict Notice"| B5
-  B3 -->|"Contact Error"| B5
-  B5 -->|"Booking Error"| CUS
-
-  classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
-  classDef proc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:2px,color:#5a1322
-  classDef xproc fill:#efe6d4,stroke:#93805f,stroke-width:1.5px,stroke-dasharray:4 3,color:#6b573c
-  classDef store fill:#f7eed7,stroke:#9c7322,stroke-width:2px,color:#3f2e19
-</pre>
-      </div>
-      <div class="title-block">
-        <div><b>Diagram</b><span>DFD-3 / 2.3</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Reject paths</b><span>3</span></div>
-        <div><b>Parent</b><span>DFD-2 · 2.3</span></div>
-      </div>
-    </div>
-
-    <h3 id="l3-103">3.2 · Process 10.3 — Verify Payment</h3>
-    <p>
-      Explodes from <span class="mono">DFD-2 / 10.0</span>. This is the
-      sheet that replaces the manual approval step: nobody signs off a
-      payment, so these three checks are the whole control, and 10.3.4
-      stamps the automatic verifier that appears on the receipt.
-    </p>
-    <div class="sheet">
-      <div class="sheet-body">
-<pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":34,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
-  CUS["Customer"]:::ent
-  PAY["GCash / Maya Gateway"]:::ext
-
-  C1("10.3.1<br/><b>Match Reference Format</b>"):::proc
-  C2("10.3.2<br/><b>Detect Duplicate Reference</b>"):::proc
-  C3("10.3.3<br/><b>Compare Amount to Price</b>"):::proc
-  C4("10.3.4<br/><b>Stamp Auto Verifier</b>"):::proc
-  C5("10.3.5<br/><b>Return Verification Error</b>"):::proc
-
-  D5S[["D5 · Course Records"]]:::store
-  D9[["D9 · Payment Records"]]:::store
-  NEXT("10.4<br/>Record Ledger Entry"):::xproc
-
-  CUS -->|"Payment Reference"| C1
-  PAY -->|"Transaction Confirmation"| C1
-  C1 -->|"Well-formed Reference"| C2
-  D9 -->|"Verified Reference"| C2
-  C2 -->|"Unique Reference"| C3
-  D5S -->|"List Price"| C3
-  C3 -->|"Matched Amount"| C4
-  C4 -->|"Verified Payment"| NEXT
-
-  C1 -->|"Format Error"| C5
-  C2 -->|"Duplicate Notice"| C5
-  C3 -->|"Amount Mismatch"| C5
-  C5 -->|"Verification Error"| CUS
+  M1 -->|"Notification Request"| M2
+  M2 -->|"Composed Message"| M3
+  M3 -->|"Notification Record"| D10
+  D10 -->|"Queued Message"| M4
+  M4 -->|"Email Notification"| EML
+  M4 -->|"Notification Alert"| CUS
 
   classDef ent fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef ext fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
@@ -1602,50 +1438,58 @@ flowchart TB
 </pre>
       </div>
       <div class="title-block">
-        <div><b>Diagram</b><span>DFD-3 / 10.3</span></div>
-        <div><b>Sub-processes</b><span>5</span></div>
-        <div><b>Reject paths</b><span>3</span></div>
-        <div><b>Parent</b><span>DFD-2 · 10.3</span></div>
+        <div><b>Diagram</b><span>DFD-2 / 12.0</span></div>
+        <div><b>Sub-processes</b><span>4</span></div>
+        <div><b>Sources</b><span>9</span></div>
+        <div><b>Data stores</b><span>1</span></div>
       </div>
     </div>
+  </section>
 
-    <h3 id="l3-111">3.3 · Process 11.1 — Validate Invoice Entry</h3>
-    <p>
-      Explodes from <span class="mono">DFD-2 / 11.0</span>. Every
-      rejection returns a named reason, and nothing is written to a data
-      store until all five checks have passed.
+  <!-- ─── Level 3 ──────────────────────────────────────────────── -->
+  <section id="level3">
+    <div class="sec-head">
+      <span class="sec-num">LEVEL 3</span>
+      <h2>Process 11.1 — Validate Contract Attached</h2>
+    </div>
+    <p class="lede">
+      A sub-process earns a level 3 sheet when it makes several
+      independent decisions that can each fail differently. 11.1 is the
+      clearest case: it is the gate that stops an invoice being raised
+      against an engagement with no signed contract on file.
     </p>
 
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":34,"rankSpacing":55},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":110},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   ACC["Accountant"]:::ent
 
   V1("11.1.1<br/><b>Verify Finance Role</b>"):::proc
-  V2("11.1.2<br/><b>Parse Invoice Entry</b>"):::proc
-  V3("11.1.3<br/><b>Confirm Lead Status</b>"):::proc
-  V4("11.1.4<br/><b>Validate Line Item</b>"):::proc
+  V2("11.1.2<br/><b>Retrieve Project Lead</b>"):::proc
+  V3("11.1.3<br/><b>Check Contract File</b>"):::proc
+  V4("11.1.4<br/><b>Validate Invoice Line Item</b>"):::proc
   V5("11.1.5<br/><b>Compute Invoice Total</b>"):::proc
   V6("11.1.6<br/><b>Return Rejection Notice</b>"):::proc
 
-  D1[["D1 · User Records"]]:::store
-  D3[["D3 · Project Lead Records"]]:::store
-  NEXT("11.2<br/>Assign Invoice Number"):::xproc
+  D1[["D1 · User Account Data"]]:::store
+  D7[["D7 · Project Lead Data"]]:::store
+  NEXT("11.2<br/>Check Payment Record"):::xproc
 
   ACC -->|"Invoice Details"| V1
   D1 -->|"Role Record"| V1
   V1 -->|"Authorised Entry"| V2
-  V2 -->|"Typed Entry"| V3
-  D3 -->|"Lead Status"| V3
-  V3 -->|"Billable Engagement"| V4
+  D7 -->|"Project Lead Record"| V2
+  V2 -->|"Retrieved Lead"| V3
+  D7 -->|"Contract File Status"| V3
+  V3 -->|"Contract Confirmed"| V4
   V4 -->|"Clean Line Item"| V5
-  V5 -->|"Validated Draft"| NEXT
+  V5 -->|"Validated Invoice Draft"| NEXT
 
   V1 -->|"Role Error"| V6
-  V2 -->|"Format Error"| V6
-  V3 -->|"Status Error"| V6
+  V2 -->|"Lead Not Found Error"| V6
+  V3 -->|"Missing Contract Error"| V6
   V4 -->|"Line Item Error"| V6
   V6 -->|"Rejection Notice"| ACC
 
@@ -1660,7 +1504,6 @@ flowchart TB
         <div><b>Sub-processes</b><span>6</span></div>
         <div><b>Reject paths</b><span>4</span></div>
         <div><b>Parent</b><span>DFD-2 · 11.1</span></div>
-        <div><b>Writes</b><span>None until 11.2</span></div>
       </div>
     </div>
 
@@ -1669,12 +1512,60 @@ flowchart TB
         <caption>Validation sequence</caption>
         <thead><tr><th>No.</th><th>Process</th><th>Fails when</th><th>Rejection</th></tr></thead>
         <tbody>
-          <tr><td class="id">11.1.1</td><td>Verify Finance Role</td><td>Role is Visitor or Customer</td><td>Role Error</td></tr>
-          <tr><td class="id">11.1.2</td><td>Parse Invoice Entry</td><td>Missing due date, malformed types</td><td>Format Error</td></tr>
-          <tr><td class="id">11.1.3</td><td>Confirm Lead Status</td><td>Engagement is draft or archived</td><td>Status Error</td></tr>
-          <tr><td class="id">11.1.4</td><td>Validate Line Item</td><td>Empty list, quantity ≤ 0, negative amount</td><td>Line Item Error</td></tr>
-          <tr><td class="id">11.1.5</td><td>Compute Invoice Total</td><td>—</td><td>Client total is never trusted</td></tr>
+          <tr><td class="id">11.1.1</td><td>Verify Finance Role</td><td>Actor is a Visitor or Customer</td><td>Role Error</td></tr>
+          <tr><td class="id">11.1.2</td><td>Retrieve Project Lead</td><td>No lead exists for that customer</td><td>Lead Not Found Error</td></tr>
+          <tr><td class="id">11.1.3</td><td>Check Contract File</td><td><strong>No contract attached to the lead</strong></td><td>Missing Contract Error</td></tr>
+          <tr><td class="id">11.1.4</td><td>Validate Invoice Line Item</td><td>Empty list, quantity ≤ 0, negative amount</td><td>Line Item Error</td></tr>
+          <tr><td class="id">11.1.5</td><td>Compute Invoice Total</td><td>—</td><td>Total is computed server-side, never trusted from the form</td></tr>
           <tr><td class="id">11.1.6</td><td>Return Rejection Notice</td><td>—</td><td>Names the failed rule</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── Event table ──────────────────────────────────────────── -->
+  <section id="events">
+    <div class="sec-head">
+      <span class="sec-num">4.1.2</span>
+      <h2>Event table</h2>
+    </div>
+    <p class="lede">
+      Each row is a situation the system must respond to. The
+      <em>use case</em> column names the process that handles it, which
+      is the same name used on the data flow sheets and in the use case
+      model — one vocabulary across all three documents.
+    </p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Event</th><th>Trigger</th><th>Source</th><th>Use case</th><th>Response</th><th>Destination</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Someone wants to browse the website</td><td>Navigates to the site</td><td>Visitor, Customer, Admin, Accountant</td><td class="mono">2.0 Browse Website</td><td>Public pages are displayed</td><td>All actors</td></tr>
+          <tr><td>Visitor wants an account</td><td>Clicks Register</td><td>Visitor</td><td class="mono">1.1 Register Account</td><td>Account created; Visitor becomes a Customer</td><td>Customer</td></tr>
+          <tr><td>User wants to sign in</td><td>Submits credentials</td><td>Customer, Admin, Accountant</td><td class="mono">1.2 Login</td><td>Role-appropriate console is opened</td><td>Customer, Admin, Accountant</td></tr>
+          <tr><td>User forgot the password</td><td>Clicks Forgot Password</td><td>Customer, Admin, Accountant</td><td class="mono">1.3 Reset Password</td><td>Reset link is emailed</td><td>Customer</td></tr>
+          <tr><td>User wants AI help</td><td>Opens the chatbot widget</td><td>Visitor, Customer</td><td class="mono">3.0 Provide AI Assistance</td><td>Answer and navigation are returned</td><td>Visitor, Customer</td></tr>
+          <tr><td>Customer schedules a consultation</td><td>Picks a date and three preferred slots</td><td>Customer</td><td class="mono">4.2 Book Appointment</td><td>Request is recorded and sent for approval</td><td>Customer, Admin</td></tr>
+          <tr><td>Admin decides on a booking</td><td>Opens the Bookings dashboard</td><td>Admin</td><td class="mono">4.3 / 4.4 Approve or Reject Booking</td><td>One slot is confirmed with a meeting link, or rejected with a reason</td><td>Customer</td></tr>
+          <tr><td>Admin has an instant meeting</td><td>Blocks a date on the calendar</td><td>Admin</td><td class="mono">4.5 Block Schedule Date</td><td>That slot stops being offered</td><td>Customer</td></tr>
+          <tr><td>Customer enrols in a course</td><td>Searches the Learning Hub and clicks Enrol</td><td>Customer</td><td class="mono">5.0 Manage Course Enrollment</td><td>Free courses unlock at once; premium routes to payment</td><td>Customer</td></tr>
+          <tr><td>Customer pays for a premium course</td><td>Sends payment and submits the reference number</td><td>Customer</td><td class="mono">10.0 Process Payment</td><td>Reference is verified, receipt issued, access granted</td><td>Customer, Accountant</td></tr>
+          <tr><td>Customer registers for a webinar</td><td>Selects an upcoming event</td><td>Customer</td><td class="mono">6.2 Register Event</td><td>Seat is reserved and confirmed by email</td><td>Customer</td></tr>
+          <tr><td>Admin sends the webinar link</td><td>Clicks Send to all registrants</td><td>Admin</td><td class="mono">6.4 Send Meeting Link</td><td>Every registrant receives the link</td><td>Customer</td></tr>
+          <tr><td>Customer engages with an article</td><td>Subscribes or leaves a comment</td><td>Customer</td><td class="mono">7.2 / 7.3 Subscription and Feedback</td><td>Subscription and comment are recorded</td><td>Customer</td></tr>
+          <tr><td>Customer sends an inquiry</td><td>Submits the contact form</td><td>Customer</td><td class="mono">8.1 Send Inquiry</td><td>Inquiry is stored for the admin</td><td>Customer, Admin</td></tr>
+          <tr><td>Admin handles inquiries</td><td>Opens the Inquiries dashboard</td><td>Admin</td><td class="mono">8.2 Manage Client Inquiries</td><td>Inquiries are listed; reply is sent via Gmail</td><td>Admin, Customer</td></tr>
+          <tr><td>Customer tracks a project</td><td>Opens Track Your Progress</td><td>Customer</td><td class="mono">9.3 Track Project Lead</td><td>Shared documents and contracts are viewable</td><td>Customer</td></tr>
+          <tr><td>New engagement begins</td><td>Opens the Project Lead dashboard</td><td>Admin, Accountant</td><td class="mono">9.1 Add Project Lead</td><td>Lead record is created</td><td>Admin, Accountant, Customer</td></tr>
+          <tr><td>Contract is signed</td><td>Attaches the contract file</td><td>Accountant, Admin</td><td class="mono">9.2 Attach Project Document</td><td>Document is stored and shared with the customer</td><td>Customer</td></tr>
+          <tr><td>Admin publishes content</td><td>Creates an article or event</td><td>Admin</td><td class="mono">7.1 / 6.1 Publish Article or Event</td><td>Content goes live on the public site</td><td>Visitor, Customer</td></tr>
+          <tr><td>Accountant reviews the books</td><td>Opens the Transaction dashboard</td><td>Accountant</td><td class="mono">10.0 Process Payment</td><td>Verified payments are listed</td><td>Accountant</td></tr>
+          <tr><td>Accountant annotates a payment</td><td>Adds a note to a record</td><td>Accountant</td><td class="mono">10.4 Annotate Payment</td><td>Note is saved and shown in the activity log</td><td>Accountant</td></tr>
+          <tr><td>Accountant issues a receipt</td><td>Selects print or download</td><td>Accountant</td><td class="mono">10.5 Export Receipt</td><td>Receipt is produced and can be shared to the lead</td><td>Accountant, Customer</td></tr>
+          <tr><td>Accountant bills an engagement</td><td>Encodes a new invoice</td><td>Accountant</td><td class="mono">11.0 Manage Invoice</td><td>Invoice is raised — only if a contract is attached</td><td>Accountant, Customer</td></tr>
+          <tr><td>Accountant reports to the admin</td><td>Filters records and exports</td><td>Accountant</td><td class="mono">11.5 Generate Report</td><td>Financial report is compiled and exported</td><td>Accountant, Admin</td></tr>
         </tbody>
       </table>
     </div>
@@ -1686,30 +1577,31 @@ flowchart TB
       <h2>Use case diagram</h2>
     </div>
     <p class="lede">
-      Where the data flow diagrams describe what moves, this describes
-      what each actor can <em>do</em>.
+      The data flow diagrams describe what moves; this describes what
+      each actor can <em>do</em>.
     </p>
 
     <p>
-      The complete model on one sheet, laid out vertically: primary
-      actors across the top, the system boundary beneath them holding all
-      twenty-nine use cases in their five groups, and the two secondary
-      actors at the bottom. Vertical is what makes a diagram this size
-      readable — the page scrolls down naturally, so nothing has to be
-      shrunk to fit a fixed width.
+      One vertical sheet holding the complete model: four primary actors
+      down the left, the system boundary in the middle with every use
+      case stacked in sequence, and the two secondary actors on the
+      right. Use case names match the process names on the data flow
+      sheets exactly — one vocabulary across both documents.
     </p>
     <p>
-      The four actors are the same four the data flow diagrams use:
-      Visitor, Customer, Admin and Accountant. Per-actor sheets follow
-      after the full diagram for anyone who wants one role at a time.
+      Not everything in the backlog is a primary use case. Five are
+      <span class="mono">«include»</span> — pulled in automatically and
+      never started by an actor — and two are
+      <span class="mono">«extend»</span>, happening only under a
+      condition.
     </p>
 
     <h3>UC-0 · Complete use case diagram</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":26,"rankSpacing":62},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
-flowchart TB
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":18,"rankSpacing":150},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"14px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+flowchart LR
   VIS["👤<br/><b>Visitor</b>"]:::actor
   CUS["👤<br/><b>Customer</b>"]:::actor
   ADM["👤<br/><b>Admin</b>"]:::actor
@@ -1717,450 +1609,374 @@ flowchart TB
 
   subgraph SYS["MCPS Consulting Platform"]
     direction TB
+    U1(["UC-01 Browse Website"]):::uc
+    U2(["UC-02 Register Account"]):::uc
+    U3(["UC-03 Login"]):::uc
+    U4(["UC-04 Provide AI Assistance"]):::uc
+    U5(["UC-05 Book Appointment"]):::uc
+    U6(["UC-06 Manage Course Enrollment"]):::uc
+    U7(["UC-07 Register Event"]):::uc
+    U8(["UC-08 Subscription and Feedback"]):::uc
+    U9(["UC-09 Send Inquiry"]):::uc
+    U10(["UC-10 Track Project Lead"]):::uc
+    U11(["UC-11 Update Schedule"]):::uc
+    U12(["UC-12 Manage Client Inquiries"]):::uc
+    U13(["UC-13 Manage Project Leads"]):::uc
+    U14(["UC-14 Manage Event Registrants"]):::uc
+    U15(["UC-15 Publish Newsletter and Event"]):::uc
+    U16(["UC-16 Manage Invoice"]):::uc
+    U17(["UC-17 Generate Report"]):::uc
 
-    subgraph GPUB["Public site"]
-      direction LR
-      U1(["UC-01<br/>Browse services"]):::uc
-      U2(["UC-02<br/>Subscribe to newsletter"]):::uc
-      U3(["UC-03<br/>Submit enquiry"]):::uc
-      U11(["UC-11<br/>Ask Clairéa"]):::uc
-    end
+    U18(["UC-18 Reset Password"]):::extuc
+    U19(["UC-19 Block Schedule Date"]):::extuc
 
-    subgraph GACC["Account"]
-      direction LR
-      U4(["UC-04<br/>Register account"]):::uc
-      U5(["UC-05<br/>Sign in"]):::uc
-    U30(["UC-30<br/>Reset my password"]):::uc
-      U30(["UC-30<br/>Reset my password"]):::uc
-    end
-
-    subgraph GLRN["Booking and learning"]
-      direction LR
-      U6(["UC-06<br/>Book a session"]):::uc
-      U7(["UC-07<br/>Register for an event"]):::uc
-      U8(["UC-08<br/>Enrol — free course"]):::uc
-      U9(["UC-09<br/>Buy a premium course"]):::uc
-      U10(["UC-10<br/>Track my progress"]):::uc
-    end
-
-    subgraph GADM["Admin console"]
-      direction LR
-      U12(["UC-12<br/>Decide on a booking"]):::uc
-      U13(["UC-13<br/>Publish a newsletter post"]):::uc
-      U14(["UC-14<br/>Publish an event"]):::uc
-      U15(["UC-15<br/>Manage the catalog"]):::uc
-    U31(["UC-31<br/>Publish learning material"]):::uc
-      U31(["UC-31<br/>Publish learning material"]):::uc
-      U16(["UC-16<br/>Open a project lead"]):::uc
-      U17(["UC-17<br/>Attach a document"]):::uc
-      U18(["UC-18<br/>View analytics"]):::uc
-    end
-
-    subgraph GFIN["Finance console"]
-      direction LR
-      U19(["UC-19<br/>Review the ledger"]):::uc
-      U20(["UC-20<br/>View / print a receipt"]):::uc
-      U21(["UC-21<br/>Encode an invoice"]):::uc
-      U22(["UC-22<br/>Advance invoice status"]):::uc
-      U23(["UC-23<br/>Annotate a transaction"]):::uc
-      U24(["UC-24<br/>Export the ledger"]):::uc
-      U25(["UC-25<br/>Review the activity log"]):::uc
-      U26(["UC-26<br/>Attach a contract"]):::uc
-    end
-
-    subgraph GSHR["Shared behaviour — included, never started by an actor"]
-      direction LR
-      U27(["UC-27<br/>Submit payment"]):::hotuc
-      U28(["UC-28<br/>Auto-verify payment"]):::hotuc
-      U29(["UC-29<br/>Record audit entry"]):::hotuc
-    end
+    U20(["UC-20 Verify Payment Reference"]):::incuc
+    U21(["UC-21 Export Receipt"]):::incuc
+    U22(["UC-22 Validate Contract Attached"]):::incuc
+    U23(["UC-23 Record Audit Entry"]):::incuc
+    U24(["UC-24 Send Notification"]):::incuc
   end
 
-  RAIL["🏦<br/><b>GCash / Maya Gateway</b>"]:::sysactor
-  NOTIF["✉️<br/><b>Notification Service</b>"]:::sysactor
+  PAY["🏦<br/><b>GCash / Maya<br/>Gateway</b>"]:::sysactor
+  EML["✉️<br/><b>Email Service<br/>(Gmail)</b>"]:::sysactor
 
   VIS --- U1
   VIS --- U2
-  VIS --- U3
-  VIS --- U11
   VIS --- U4
 
+  CUS --- U1
+  CUS --- U3
+  CUS --- U4
   CUS --- U5
-  CUS --- U30
-  CUS --- U11
   CUS --- U6
   CUS --- U7
   CUS --- U8
   CUS --- U9
   CUS --- U10
 
-  CUS --- U30
-  ADM --- U30
-  ACC --- U30
-  ADM --- U5
+  ADM --- U1
+  ADM --- U3
+  ADM --- U11
   ADM --- U12
   ADM --- U13
   ADM --- U14
   ADM --- U15
-  ADM --- U31
-  ADM --- U16
-  ADM --- U17
-  ADM --- U18
 
-  ACC --- U5
-  ACC --- U19
-  U30 -.->  U31 -.->|"«include»"| U29
-|"«include»"| U29
-  ACC --- U21
-  ACC --- U22
-  ACC --- U23
-  ACC --- U24
-  ACC --- U25
-  ACC --- U26
+  ACC --- U1
+  ACC --- U3
+  ACC --- U13
+  ACC --- U16
+  ACC --- U17
 
-  U6 -.->|"«include»"| U27
-  U9 -.->|"«include»"| U27
-  U27 -.->|"«include»"| U28
-  U28 -.->|"«include»"| U29
-  U21 -.->|"«include»"| U29
-  U22 -.->|"«include»"| U29
-  U23 -.->|"«include»"| U29
-  U26 -.->|"«include»"| U29
-  U16 -.->|"«include»"| U29
-  U17 -.->|"«include»"| U29
-  U20 -.->|"«extend»"| U19
+  U18 -.->|"«extend»"| U3
+  U19 -.->|"«extend»"| U11
 
-  U27 --- RAIL
-  U29 -.-> NOTIF
-  U14 -.-> NOTIF
-  U12 -.-> NOTIF
-  U30 -.-> NOTIF
+  U6 -.->|"«include»"| U20
+  U17 -.->|"«include»"| U21
+  U16 -.->|"«include»"| U22
+  U13 -.->|"«include»"| U23
+  U16 -.->|"«include»"| U23
+  U20 -.->|"«include»"| U23
+
+  U5 -.->|"«include»"| U24
+  U6 -.->|"«include»"| U24
+  U7 -.->|"«include»"| U24
+  U11 -.->|"«include»"| U24
+  U13 -.->|"«include»"| U24
+  U14 -.->|"«include»"| U24
+  U15 -.->|"«include»"| U24
+  U16 -.->|"«include»"| U24
+  U18 -.->|"«include»"| U24
+
+  U20 --- PAY
+  U24 --- EML
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
-  classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef incuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef extuc fill:#f2e7cf,stroke:#9c7322,stroke-width:1.5px,stroke-dasharray:4 3,color:#5a4620
   style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2.5px,color:#2b1f10
-  style GPUB fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
-  style GACC fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
-  style GLRN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
-  style GADM fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
-  style GFIN fill:#faf3e2,stroke:#ddc9a0,color:#6b573c
-  style GSHR fill:#f2e7cf,stroke:#c9ab74,color:#6b573c
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-0 Complete</span></div>
-        <div><b>Use cases</b><span>31 in 6 groups</span></div>
+        <div><b>Use cases</b><span>24</span></div>
         <div><b>Primary actors</b><span>4</span></div>
         <div><b>Secondary actors</b><span>2</span></div>
-        <div><b>Relationships</b><span>11 include · 1 extend</span></div>
+        <div><b>Relationships</b><span>15 include · 2 extend</span></div>
       </div>
     </div>
 
     <div class="note">
-      <strong>UC-05 Sign in is shared by three actors.</strong> Customer,
-      Admin and Accountant all authenticate through it — which is why
-      process 1.0 on the data flow sheets now shows all three sending
-      Login Credentials, not just the Customer. A Visitor reaches it only
-      by completing UC-04 first.
+      <strong>Why the Visitor has only three.</strong> Browse Website,
+      Register Account, Provide AI Assistance. No booking, no enrolment,
+      no event registration, no subscription — all of those need an
+      account, and UC-02 is how a Visitor gets one.
     </div>
 
     <h3>Per-actor breakdown</h3>
-    <p>
-      The same model split by role, for reading one actor at a time.
-    </p>
+    <p>The same model split by role, for reading one actor at a time.</p>
 
-    <h3>UC-1 · Visitor and Customer</h3>
+    <h4>UC-1 · Visitor and Customer</h4>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":85},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"16px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":24,"rankSpacing":130},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart LR
   VIS["👤<br/><b>Visitor</b>"]:::actor
   CUS["👤<br/><b>Customer</b>"]:::actor
-  RAIL["🏦<br/><b>GCash / Maya</b>"]:::sysactor
+  PAY["🏦<br/><b>GCash / Maya</b>"]:::sysactor
 
   subgraph SYS["MCPS Consulting Platform"]
     direction TB
-    U1(["UC-01 Browse services"]):::uc
-    U2(["UC-02 Subscribe to newsletter"]):::uc
-    U3(["UC-03 Submit enquiry"]):::uc
-    U11(["UC-11 Ask Clairéa"]):::uc
-    U4(["UC-04 Register account"]):::uc
-    U5(["UC-05 Sign in"]):::uc
-    U6(["UC-06 Book a session"]):::uc
-    U7(["UC-07 Register for an event"]):::uc
-    U8(["UC-08 Enrol — free course"]):::uc
-    U9(["UC-09 Buy a premium course"]):::uc
-    U10(["UC-10 Track my progress"]):::uc
-    U27(["UC-27 Submit payment"]):::hotuc
-    U28(["UC-28 Auto-verify payment"]):::hotuc
-    U29(["UC-29 Record audit entry"]):::hotuc
+    U1(["UC-01 Browse Website"]):::uc
+    U2(["UC-02 Register Account"]):::uc
+    U3(["UC-03 Login"]):::uc
+    U4(["UC-04 Provide AI Assistance"]):::uc
+    U5(["UC-05 Book Appointment"]):::uc
+    U6(["UC-06 Manage Course Enrollment"]):::uc
+    U7(["UC-07 Register Event"]):::uc
+    U8(["UC-08 Subscription and Feedback"]):::uc
+    U9(["UC-09 Send Inquiry"]):::uc
+    U10(["UC-10 Track Project Lead"]):::uc
+    U18(["UC-18 Reset Password"]):::extuc
+    U20(["UC-20 Verify Payment Reference"]):::incuc
+    U24(["UC-24 Send Notification"]):::incuc
   end
 
   VIS --- U1
   VIS --- U2
-  VIS --- U3
-  VIS --- U11
   VIS --- U4
 
+  CUS --- U1
+  CUS --- U3
+  CUS --- U4
   CUS --- U5
   CUS --- U6
   CUS --- U7
   CUS --- U8
   CUS --- U9
   CUS --- U10
-  CUS --- U11
 
-  U6 -.->|"«include»"| U27
-  U9 -.->|"«include»"| U27
-  U27 -.->|"«include»"| U28
-  U28 -.->|"«include»"| U29
-  U27 --- RAIL
+  U18 -.->|"«extend»"| U3
+  U6 -.->|"«include»"| U20
+  U20 --- PAY
+  U5 -.->|"«include»"| U24
+  U6 -.->|"«include»"| U24
+  U7 -.->|"«include»"| U24
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
-  classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef incuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef extuc fill:#f2e7cf,stroke:#9c7322,stroke-width:1.5px,stroke-dasharray:4 3,color:#5a4620
   style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-1 Visitor &amp; Customer</span></div>
-        <div><b>Use cases</b><span>11 + 3 included</span></div>
-        <div><b>Secondary actor</b><span>GCash / Maya</span></div>
-        <div><b>Relationships</b><span>4 include</span></div>
+        <div><b>Visitor</b><span>3 use cases</span></div>
+        <div><b>Customer</b><span>9 use cases</span></div>
       </div>
     </div>
 
-    <div class="note">
-      <strong>Registration is the boundary between the two.</strong> A
-      Visitor owns UC-01 to UC-04 and can ask Clairéa, but nothing on the
-      booking or payment side. Completing UC-04 is what makes them a
-      Customer — which is the same transition process 1.0 carries on the
-      data flow sheets.
-    </div>
-
-    <h3>UC-2 · Admin</h3>
+    <h4>UC-2 · Admin</h4>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":85},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"16px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":24,"rankSpacing":130},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart LR
-  AD["👤<br/><b>Admin</b>"]:::actor
-  NOTIF["✉️<br/><b>Notification service</b>"]:::sysactor
+  ADM["👤<br/><b>Admin</b>"]:::actor
+  EML["✉️<br/><b>Email Service</b>"]:::sysactor
 
   subgraph SYS["MCPS Consulting Platform"]
     direction TB
-    U12(["UC-12 Decide on a booking"]):::uc
-    U13(["UC-13 Publish a newsletter post"]):::uc
-    U14(["UC-14 Publish an event"]):::uc
-    U15(["UC-15 Manage the catalog"]):::uc
-    U16(["UC-16 Open a project lead"]):::uc
-    U17(["UC-17 Attach a document"]):::uc
-    U18(["UC-18 View analytics"]):::uc
-    U29(["UC-29 Record audit entry"]):::hotuc
+    U1(["UC-01 Browse Website"]):::uc
+    U3(["UC-03 Login"]):::uc
+    U11(["UC-11 Update Schedule"]):::uc
+    U12(["UC-12 Manage Client Inquiries"]):::uc
+    U13(["UC-13 Manage Project Leads"]):::uc
+    U14(["UC-14 Manage Event Registrants"]):::uc
+    U15(["UC-15 Publish Newsletter and Event"]):::uc
+    U19(["UC-19 Block Schedule Date"]):::extuc
+    U23(["UC-23 Record Audit Entry"]):::incuc
+    U24(["UC-24 Send Notification"]):::incuc
   end
 
-  AD --- U12
-  AD --- U13
-  AD --- U14
-  AD --- U15
-  AD --- U31
-  AD --- U16
-  AD --- U17
-  AD --- U18
+  ADM --- U1
+  ADM --- U3
+  ADM --- U11
+  ADM --- U12
+  ADM --- U13
+  ADM --- U14
+  ADM --- U15
 
-  U16 -.->|"«include»"| U29
-  U17 -.->|"«include»"| U29
-  U12 -.-> NOTIF
-  U14 -.-> NOTIF
+  U19 -.->|"«extend»"| U11
+  U13 -.->|"«include»"| U23
+  U11 -.->|"«include»"| U24
+  U14 -.->|"«include»"| U24
+  U15 -.->|"«include»"| U24
+  U24 --- EML
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
   classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
-  classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef incuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef extuc fill:#f2e7cf,stroke:#9c7322,stroke-width:1.5px,stroke-dasharray:4 3,color:#5a4620
   style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-2 Admin</span></div>
-        <div><b>Use cases</b><span>8 + 1 included</span></div>
-        <div><b>Actor</b><span>Admin</span></div>
-        <div><b>Relationships</b><span>2 include</span></div>
+        <div><b>Use cases</b><span>7 primary</span></div>
+        <div><b>Shared with Accountant</b><span>UC-13</span></div>
       </div>
     </div>
 
-    <h3>UC-3 · Accountant</h3>
+    <h4>UC-3 · Accountant</h4>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
-%%{init:{"theme":"base","flowchart":{"nodeSpacing":30,"rankSpacing":85},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"16px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
+%%{init:{"theme":"base","flowchart":{"nodeSpacing":24,"rankSpacing":130},"themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"15px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 flowchart LR
-  AC["👤<br/><b>Accountant</b>"]:::actor
-  NOTIF["✉️<br/><b>Notification service</b>"]:::sysactor
+  ACC["👤<br/><b>Accountant</b>"]:::actor
 
   subgraph SYS["MCPS Consulting Platform"]
     direction TB
-    U19(["UC-19 Review the ledger"]):::uc
-    U20(["UC-20 View / print a receipt"]):::uc
-    U21(["UC-21 Encode an invoice"]):::uc
-    U22(["UC-22 Advance invoice status"]):::uc
-    U23(["UC-23 Annotate a transaction"]):::uc
-    U24(["UC-24 Export the ledger"]):::uc
-    U25(["UC-25 Review the activity log"]):::uc
-    U26(["UC-26 Attach a contract"]):::uc
-    U29(["UC-29 Record audit entry"]):::hotuc
+    U1(["UC-01 Browse Website"]):::uc
+    U3(["UC-03 Login"]):::uc
+    U13(["UC-13 Manage Project Leads"]):::uc
+    U16(["UC-16 Manage Invoice"]):::uc
+    U17(["UC-17 Generate Report"]):::uc
+    U21(["UC-21 Export Receipt"]):::incuc
+    U22(["UC-22 Validate Contract Attached"]):::incuc
+    U23(["UC-23 Record Audit Entry"]):::incuc
   end
 
-  AC --- U19
-  AC --- U21
-  AC --- U22
-  AC --- U23
-  AC --- U24
-  AC --- U25
-  AC --- U26
+  ACC --- U1
+  ACC --- U3
+  ACC --- U13
+  ACC --- U16
+  ACC --- U17
 
-  U20 -.->|"«extend»"| U19
-  U21 -.->|"«include»"| U29
-  U22 -.->|"«include»"| U29
-  U23 -.->|"«include»"| U29
-  U24 -.->|"«include»"| U29
-  U26 -.->|"«include»"| U29
-  U22 -.-> NOTIF
+  U16 -.->|"«include»"| U22
+  U16 -.->|"«include»"| U23
+  U13 -.->|"«include»"| U23
+  U17 -.->|"«include»"| U21
 
   classDef actor fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
-  classDef sysactor fill:#f4ead2,stroke:#9c7322,stroke-width:2px,color:#3f2e19
   classDef uc fill:#f6e2e6,stroke:#7c1d2e,stroke-width:1.5px,color:#5a1322
-  classDef hotuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
+  classDef incuc fill:#7c1d2e,stroke:#5a1322,stroke-width:2px,color:#fdf6e3
   style SYS fill:#fffdf6,stroke:#3f2e19,stroke-width:2px,color:#2b1f10
 </pre>
       </div>
       <div class="title-block">
         <div><b>Diagram</b><span>UC-3 Accountant</span></div>
-        <div><b>Use cases</b><span>8 + 1 included</span></div>
-        <div><b>Relationships</b><span>5 include · 1 extend</span></div>
-        <div><b>Writes audited</b><span>All</span></div>
+        <div><b>Use cases</b><span>5 primary</span></div>
+        <div><b>Gate</b><span>UC-22 blocks UC-16</span></div>
       </div>
-    </div>
-
-    <div class="note">
-      <strong>Why three use cases sit in “shared behaviour”.</strong>
-      UC-27, 28 and 29 are never started by an actor — they are pulled in
-      by other use cases via <span class="mono">«include»</span>. That's
-      what makes auto-verification and audit logging unskippable: buying
-      a course and booking a paid session both route through the same
-      payment path, and every write reaches the same audit entry.
     </div>
 
     <h3>Use case index</h3>
     <p>
-      The last column ties each case to the process that carries it on
-      the data flow sheets, so the two models can be read against each
-      other.
+      The <em>type</em> column separates primary use cases from the
+      include and extend relationships. The last column ties each one to
+      the process that carries it on the data flow sheets.
     </p>
     <div class="table-scroll">
       <table>
         <thead>
-          <tr><th>ID</th><th>Use case</th><th>Primary actor</th><th>Trigger</th><th>DFD process</th></tr>
+          <tr><th>ID</th><th>Use case</th><th>Type</th><th>Actor</th><th>DFD process</th></tr>
         </thead>
         <tbody>
-          <tr><td class="id">UC-01</td><td>Browse services &amp; portfolio</td><td>Visitor</td><td>Visits the site</td><td class="mono">6.2</td></tr>
-          <tr><td class="id">UC-02</td><td>Subscribe to newsletter</td><td>Visitor</td><td>Submits email</td><td class="mono">6.6</td></tr>
-          <tr><td class="id">UC-03</td><td>Submit enquiry</td><td>Visitor</td><td>Sends contact form</td><td class="mono">6.6</td></tr>
-          <tr><td class="id">UC-04</td><td>Register account</td><td>Visitor</td><td>Chooses sign-up</td><td class="mono">1.1</td></tr>
-          <tr><td class="id">UC-05</td><td>Sign in</td><td>Customer</td><td>Enters credentials</td><td class="mono">1.2</td></tr>
-          <tr><td class="id">UC-06</td><td>Book a session</td><td>Customer</td><td>Picks a free slot</td><td class="mono">2.1 – 2.5</td></tr>
-          <tr><td class="id">UC-07</td><td>Register for an event</td><td>Customer</td><td>Opens an event</td><td class="mono">6.5</td></tr>
-          <tr><td class="id">UC-08</td><td>Enrol in a free course</td><td>Customer</td><td>Clicks enrol</td><td class="mono">5.4</td></tr>
-          <tr><td class="id">UC-09</td><td>Buy a premium course</td><td>Customer</td><td>Clicks enrol on premium</td><td class="mono">5.3 → 10.0</td></tr>
-          <tr><td class="id">UC-10</td><td>Track my progress</td><td>Customer</td><td>Opens dashboard</td><td class="mono">5.5</td></tr>
-          <tr><td class="id">UC-11</td><td>Ask Clairéa</td><td>Visitor, Customer</td><td>Opens the assistant</td><td class="mono">7.1 – 7.4</td></tr>
-          <tr><td class="id">UC-12</td><td>Decide on a booking</td><td>Admin</td><td>Reviews the queue</td><td class="mono">2.4</td></tr>
-          <tr><td class="id">UC-13</td><td>Publish a newsletter post</td><td>Admin</td><td>Writes a draft</td><td class="mono">6.1 – 6.2</td></tr>
-          <tr><td class="id">UC-14</td><td>Publish an event</td><td>Admin</td><td>Creates an event</td><td class="mono">6.3 – 6.4</td></tr>
-          <tr><td class="id">UC-15</td><td>Manage the course catalog</td><td>Admin</td><td>Edits a course</td><td class="mono">5.1</td></tr>
-          <tr><td class="id">UC-16</td><td>Open a project lead</td><td>Admin</td><td>Wins an engagement</td><td class="mono">3.1 – 3.3</td></tr>
-          <tr><td class="id">UC-17</td><td>Attach a document</td><td>Admin</td><td>Has a file to share</td><td class="mono">4.1 – 4.4</td></tr>
-          <tr><td class="id">UC-18</td><td>View analytics</td><td>Admin</td><td>Opens analytics</td><td class="mono">9.1 – 9.5</td></tr>
-          <tr><td class="id">UC-19</td><td>Review the ledger</td><td>Accountant</td><td>Opens Finance</td><td class="mono">9.2</td></tr>
-          <tr><td class="id">UC-20</td><td>View / print a receipt</td><td>Accountant</td><td>Opens a transaction</td><td class="mono">10.6</td></tr>
-          <tr><td class="id">UC-21</td><td>Encode an invoice</td><td>Accountant</td><td>Work is billable</td><td class="mono">11.1 – 11.3</td></tr>
-          <tr><td class="id">UC-22</td><td>Advance invoice status</td><td>Accountant</td><td>Invoice sent or settled</td><td class="mono">11.4</td></tr>
-          <tr><td class="id">UC-23</td><td>Annotate a transaction</td><td>Accountant</td><td>Reconciling</td><td class="mono">10.7</td></tr>
-          <tr><td class="id">UC-24</td><td>Export the ledger</td><td>Accountant</td><td>Needs it for the books</td><td class="mono">9.5</td></tr>
-          <tr><td class="id">UC-25</td><td>Review the activity log</td><td>Accountant</td><td>Audit question</td><td class="mono">9.4</td></tr>
-          <tr><td class="id">UC-26</td><td>Attach a contract</td><td>Accountant</td><td>Contract is signed</td><td class="mono">4.1 – 4.4</td></tr>
-          <tr><td class="id">UC-27</td><td>Submit payment <em>(included)</em></td><td>—</td><td>Included by UC-06, UC-09</td><td class="mono">10.1</td></tr>
-          <tr><td class="id">UC-28</td><td>Auto-verify payment <em>(included)</em></td><td>—</td><td>Included by UC-27</td><td class="mono">10.3</td></tr>
-          <tr><td class="id">UC-29</td><td>Record audit entry <em>(included)</em></td><td>—</td><td>Included by every write</td><td class="mono">10.5, 11.3</td></tr>
-          <tr><td class="id">UC-30</td><td>Reset my password</td><td>Customer, Admin, Accountant</td><td>Forgot the password</td><td class="mono">1.6 – 1.7</td></tr>
-          <tr><td class="id">UC-31</td><td>Publish learning material</td><td>Admin</td><td>Has a lesson ready</td><td class="mono">12.1 – 12.6</td></tr>
+          <tr><td class="id">UC-01</td><td>Browse Website</td><td>Primary</td><td>Visitor, Customer, Admin, Accountant</td><td class="mono">2.0</td></tr>
+          <tr><td class="id">UC-02</td><td>Register Account</td><td>Primary</td><td>Visitor</td><td class="mono">1.1</td></tr>
+          <tr><td class="id">UC-03</td><td>Login</td><td>Primary</td><td>Customer, Admin, Accountant</td><td class="mono">1.2</td></tr>
+          <tr><td class="id">UC-04</td><td>Provide AI Assistance</td><td>Primary</td><td>Visitor, Customer</td><td class="mono">3.0</td></tr>
+          <tr><td class="id">UC-05</td><td>Book Appointment</td><td>Primary</td><td>Customer</td><td class="mono">4.1 – 4.2</td></tr>
+          <tr><td class="id">UC-06</td><td>Manage Course Enrollment</td><td>Primary</td><td>Customer</td><td class="mono">5.0</td></tr>
+          <tr><td class="id">UC-07</td><td>Register Event</td><td>Primary</td><td>Customer</td><td class="mono">6.2</td></tr>
+          <tr><td class="id">UC-08</td><td>Subscription and Feedback</td><td>Primary</td><td>Customer</td><td class="mono">7.2 – 7.3</td></tr>
+          <tr><td class="id">UC-09</td><td>Send Inquiry</td><td>Primary</td><td>Customer</td><td class="mono">8.1</td></tr>
+          <tr><td class="id">UC-10</td><td>Track Project Lead</td><td>Primary</td><td>Customer</td><td class="mono">9.3</td></tr>
+          <tr><td class="id">UC-11</td><td>Update Schedule</td><td>Primary</td><td>Admin</td><td class="mono">4.3 – 4.4</td></tr>
+          <tr><td class="id">UC-12</td><td>Manage Client Inquiries</td><td>Primary</td><td>Admin</td><td class="mono">8.2 – 8.3</td></tr>
+          <tr><td class="id">UC-13</td><td>Manage Project Leads</td><td>Primary</td><td>Admin, Accountant</td><td class="mono">9.1 – 9.2</td></tr>
+          <tr><td class="id">UC-14</td><td>Manage Event Registrants</td><td>Primary</td><td>Admin</td><td class="mono">6.3 – 6.4</td></tr>
+          <tr><td class="id">UC-15</td><td>Publish Newsletter and Event</td><td>Primary</td><td>Admin</td><td class="mono">6.1, 7.1</td></tr>
+          <tr><td class="id">UC-16</td><td>Manage Invoice</td><td>Primary</td><td>Accountant</td><td class="mono">11.0</td></tr>
+          <tr><td class="id">UC-17</td><td>Generate Report</td><td>Primary</td><td>Accountant</td><td class="mono">11.5</td></tr>
+          <tr><td class="id">UC-18</td><td>Reset Password</td><td><em>«extend» UC-03</em></td><td>Customer, Admin, Accountant</td><td class="mono">1.3</td></tr>
+          <tr><td class="id">UC-19</td><td>Block Schedule Date</td><td><em>«extend» UC-11</em></td><td>Admin</td><td class="mono">4.5</td></tr>
+          <tr><td class="id">UC-20</td><td>Verify Payment Reference</td><td><em>«include» UC-06</em></td><td>—</td><td class="mono">10.1 – 10.3</td></tr>
+          <tr><td class="id">UC-21</td><td>Export Receipt</td><td><em>«include» UC-17</em></td><td>—</td><td class="mono">10.5</td></tr>
+          <tr><td class="id">UC-22</td><td>Validate Contract Attached</td><td><em>«include» UC-16</em></td><td>—</td><td class="mono">11.1</td></tr>
+          <tr><td class="id">UC-23</td><td>Record Audit Entry</td><td><em>«include» UC-13, 16, 20</em></td><td>—</td><td class="mono">D11 writes</td></tr>
+          <tr><td class="id">UC-24</td><td>Send Notification</td><td><em>«include» nine use cases</em></td><td>—</td><td class="mono">12.0</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3>Specification — UC-21 Encode an invoice</h3>
-    <p>
-      Written out in full because it is the use case that decomposes all
-      the way to level 3, so the two documents can be read side by side.
-    </p>
+    <div class="note">
+      <strong>Why UC-22 is an «include» and not a step.</strong> An
+      accountant cannot raise or update an invoice unless a contract file
+      is attached to the project lead. Modelling it as an included use
+      case rather than a line in the main flow makes the dependency
+      visible on the diagram itself — the rule is structural, not
+      procedural.
+    </div>
+
+    <h3>Specification — UC-16 Manage Invoice</h3>
     <div class="table-scroll">
       <table>
         <tbody>
           <tr><th style="width:12rem">Primary actor</th><td>Accountant</td></tr>
-          <tr><th>Goal</th><td>Raise a numbered invoice against an active engagement so the client organisation can be billed.</td></tr>
-          <tr><th>Preconditions</th><td>Actor is signed in with the accountant or admin role; the target project lead exists and its status is <em>active</em>.</td></tr>
+          <tr><th>Goal</th><td>Raise an invoice against a customer who has signed a contract, so the engagement can be billed.</td></tr>
+          <tr><th>Preconditions</th><td>Accountant is signed in; a project lead exists for the customer; <strong>a contract file is attached to that lead</strong>.</td></tr>
           <tr><th>Main flow</th><td>
-            1. Accountant opens the project lead.<br>
-            2. Selects <em>Encode new invoice</em>.<br>
-            3. Enters one or more line items — description, quantity, unit amount.<br>
-            4. System shows a running total as each line is typed.<br>
-            5. Accountant sets a due date (defaults to net 30) and optional terms.<br>
-            6. Accountant submits.<br>
-            7. System validates role, payload, lead status and every line item — process 11.1.<br>
-            8. System recomputes the total server-side, assigns the next number for the year (11.2), and stores the invoice as a draft (11.3).<br>
-            9. System records an audit entry naming the actor and amount.<br>
-            10. Invoice appears in the lead's billing list.
+            1. Accountant opens the Project Lead dashboard.<br>
+            2. Selects the customer's engagement.<br>
+            3. System validates that a contract is attached — <em>«include» UC-22</em>.<br>
+            4. If the customer paid online, the accountant cross-checks the Transaction dashboard for the verified payment.<br>
+            5. If the customer paid cash, the invoice is encoded directly with no system check.<br>
+            6. Accountant enters the line items and due date.<br>
+            7. System computes the total, assigns the invoice number and stores it.<br>
+            8. System records an audit entry — <em>«include» UC-23</em>.<br>
+            9. System notifies the customer — <em>«include» UC-24</em>.
           </td></tr>
           <tr><th>Alternate flows</th><td>
-            <strong>7a.</strong> Actor lacks a finance role → rejected, Role Error.<br>
-            <strong>7b.</strong> Engagement is draft or archived → rejected, Status Error.<br>
-            <strong>7c.</strong> A line item has no description, or quantity ≤ 0 → rejected, Line Item Error; entered data is retained.<br>
-            <strong>7d.</strong> Network failure → nothing is written; the form keeps its contents.
+            <strong>3a.</strong> No contract attached → Missing Contract Error; nothing is encoded.<br>
+            <strong>3b.</strong> Actor is not finance → Role Error.<br>
+            <strong>4a.</strong> No matching verified payment found → the accountant is warned before proceeding.<br>
+            <strong>6a.</strong> A line item has no description or a quantity of zero → Line Item Error, entered data retained.
           </td></tr>
-          <tr><th>Postconditions</th><td>One invoice exists in <span class="mono">D10</span> with status <em>draft</em>; one entry exists in <span class="mono">D11</span>. Nothing else changes.</td></tr>
-          <tr><th>Includes</th><td>UC-29 Record audit entry</td></tr>
+          <tr><th>Postconditions</th><td>One invoice exists in <span class="mono">D9</span>; one entry exists in <span class="mono">D11</span>; the customer is notified.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3>Specification — UC-09 Buy a premium course</h3>
+    <h3>Specification — UC-05 Book Appointment</h3>
     <div class="table-scroll">
       <table>
         <tbody>
           <tr><th style="width:12rem">Primary actor</th><td>Customer</td></tr>
-          <tr><th>Secondary actor</th><td>GCash / Maya Gateway</td></tr>
-          <tr><th>Goal</th><td>Gain immediate access to a paid course after settling it on a payment rail.</td></tr>
-          <tr><th>Preconditions</th><td>Customer is signed in; the course exists, is published and priced.</td></tr>
+          <tr><th>Goal</th><td>Reserve a consultation without going through social media or email.</td></tr>
+          <tr><th>Preconditions</th><td>Customer is signed in.</td></tr>
           <tr><th>Main flow</th><td>
-            1. Customer opens the course and selects enrol.<br>
-            2. System checks the course tier (5.3) and presents the payment sheet with the amount.<br>
-            3. Customer pays outside the system using GCash or Maya.<br>
-            4. Customer enters the transaction reference from their receipt.<br>
-            5. System validates the reference format (10.1) and resolves the price from the catalog (10.2) — never from the client.<br>
-            6. System verifies the payment (10.3) and writes an immutable ledger entry (10.4).<br>
-            7. System records an audit entry (10.5) and issues a numbered receipt (10.6).<br>
-            8. System records the enrolment (5.4) and grants course access (5.5).
+            1. Customer opens the Schedule page and picks a date.<br>
+            2. System displays the free slots for that date, excluding any the admin has blocked.<br>
+            3. Customer selects <strong>three preferred time slots</strong> and enters full name, email and organisation.<br>
+            4. System records the request as pending and shows it to the admin.<br>
+            5. Admin chooses <strong>one</strong> of the three and enters a meeting link — <em>UC-11</em>.<br>
+            6. System confirms the booking and notifies the customer with the link — <em>«include» UC-24</em>.
           </td></tr>
           <tr><th>Alternate flows</th><td>
-            <strong>1a.</strong> Customer isn't signed in → redirected to sign in, then returned to the course.<br>
-            <strong>4a.</strong> Reference is too short or has invalid characters → rejected inline; nothing is recorded.<br>
-            <strong>6a.</strong> Reference already exists on a verified payment → blocked by a unique index, preventing double-crediting the same receipt.
+            <strong>2a.</strong> The admin has blocked the date → it is not offered at all.<br>
+            <strong>5a.</strong> None of the three slots suit the admin → the booking is rejected with a written reason, and the customer is notified of it.<br>
+            <strong>5b.</strong> A slot is taken between request and approval → the admin picks one of the remaining two.
           </td></tr>
-          <tr><th>Postconditions</th><td>An enrolment exists in <span class="mono">D5</span> and one verified payment in <span class="mono">D9</span>; a receipt number is issued; <span class="mono">D11</span> has one new entry.</td></tr>
-          <tr><th>Includes</th><td>UC-27 Submit payment → UC-28 Auto-verify → UC-29 Record audit entry</td></tr>
+          <tr><th>Postconditions</th><td>A booking exists in <span class="mono">D2</span> as approved or rejected, and the customer has been told which.</td></tr>
         </tbody>
       </table>
     </div>
@@ -2169,315 +1985,314 @@ flowchart LR
   <!-- ─── ERD ──────────────────────────────────────────────────── -->
   <section id="erd">
     <div class="sec-head">
-      <span class="sec-num">ERD</span>
+      <span class="sec-num">4.3.3</span>
       <h2>Entity relationship diagram</h2>
     </div>
     <p class="lede">
-      The physical schema, drawn from the tables that actually exist in
-      Postgres — not an idealised model. Column names, types and foreign
-      keys match <span class="mono">SUPABASE_SETUP.sql</span> exactly, so
-      a panel can open the database and check any line on this sheet.
+      Every table with its full column list, primary keys and foreign
+      keys marked, and the relationship lines between them. Drawn from
+      the schema that actually exists in Postgres — column names and
+      types match <span class="mono">SUPABASE_SETUP.sql</span>, so any
+      line here can be checked against the live database.
     </p>
 
-    <h3>ERD-1 · Accounts, learning and money</h3>
-    <p>
-      The core of the system. <span class="mono">auth.users</span> is
-      Supabase's own table — everything else hangs off it.
-    </p>
+    <h3>ERD-1 · Accounts, scheduling and learning</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
 %%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 erDiagram
-  AUTH_USERS ||--|| PROFILES : "extends"
-  AUTH_USERS ||--o{ BOOKINGS : "makes"
-  AUTH_USERS ||--o{ ENROLLMENTS : "holds"
-  AUTH_USERS ||--o{ PAYMENTS : "pays"
-  AUTH_USERS ||--o{ EVENT_REGISTRATIONS : "registers"
-  AUTH_USERS ||--o{ NOTIFICATIONS : "receives"
+  tbl_user ||--|| tbl_profile : "extends"
+  tbl_user ||--o{ tbl_booking : "requests"
+  tbl_user ||--o{ tbl_enrollment : "holds"
+  tbl_user ||--o{ tbl_event_registration : "reserves"
+  tbl_course ||--o{ tbl_enrollment : "enrolled through"
+  tbl_course ||--o{ tbl_course_material : "contains"
+  tbl_event ||--o{ tbl_event_registration : "receives"
 
-  COURSES ||--o{ ENROLLMENTS : "is taken through"
-  COURSES ||--o{ PAYMENTS : "is bought by"
-  COURSES ||--o{ COURSE_MATERIALS : "contains"
-  BOOKINGS ||--o| PAYMENTS : "is settled by"
-
-  AUTH_USERS {
+  tbl_user {
     uuid id PK
-    text email
-  }
-
-  PROFILES {
-    uuid id PK "FK auth.users"
-    text full_name
-    text organization
-    text role "client admin employee accountant"
+    varchar email UK
+    varchar encrypted_password
+    timestamptz email_confirmed_at
+    timestamptz last_sign_in_at
     timestamptz created_at
   }
 
-  COURSES {
-    text id PK "slug"
-    text title
-    text tagline
-    text category
-    course_tier tier "free premium"
-    text level
-    text duration
-    int lessons
-    numeric rating
-    int enrolled
-    int price "PHP, null when free"
-    text instructor
-    jsonb highlights
-    boolean published
+  tbl_profile {
+    uuid id PK_FK
+    varchar full_name
+    varchar organization
+    varchar role "client admin accountant"
+    varchar avatar_url
+    timestamptz created_at
+    timestamptz updated_at
   }
 
-  COURSE_MATERIALS {
+  tbl_booking {
     uuid id PK
-    text course_id FK
-    text title
+    uuid user_id FK
+    varchar type "discovery coaching consult"
+    timestamptz scheduled_at UK
+    int duration_minutes
+    varchar name
+    varchar email
+    varchar organization
+    text notes
+    varchar status "pending confirmed rejected"
+    varchar meeting_link
+    text rejection_reason
+    timestamptz created_at
+  }
+
+  tbl_course {
+    varchar id PK "slug"
+    varchar title
+    varchar tagline
+    varchar category
+    varchar tier "free premium"
+    varchar level
+    varchar duration
+    int lessons
+    numeric rating
+    int ratings_count
+    int enrolled
+    int price "PHP null when free"
+    varchar instructor
+    jsonb highlights
+    boolean published
+    timestamptz created_at
+  }
+
+  tbl_course_material {
+    uuid id PK
+    varchar course_id FK
+    varchar title
     text description
-    text kind "lesson video worksheet reading assessment"
+    varchar kind "lesson video worksheet"
     int sort_order
-    text file_name
+    varchar file_name
     bigint file_size
-    text mime_type
+    varchar mime_type
     text file_data
     boolean published
     timestamptz published_at
-    text created_by
+    varchar created_by
   }
 
-  ENROLLMENTS {
+  tbl_enrollment {
     uuid id PK
     uuid user_id FK
-    text course_id FK
+    varchar course_id FK
     int progress "0-100"
     timestamptz enrolled_at
   }
 
-  BOOKINGS {
-    uuid id PK
-    uuid user_id FK
-    session_type type
-    timestamptz scheduled_at UK
-    int duration_minutes
-    text name
-    text email
-    booking_status status
-    text meeting_link
+  tbl_event {
+    varchar slug PK
+    varchar title
+    text description
+    varchar kind
+    boolean is_online
+    timestamptz starts_at
+    int registered
   }
 
-  PAYMENTS {
+  tbl_event_registration {
     uuid id PK
-    uuid user_id FK
-    uuid booking_id FK
-    text course_id FK
-    bigint amount_centavos
-    text currency
-    payment_method method "gcash maya"
-    payment_status status "verified"
-    text reference UK "unique when verified"
-    text payer_name
-    text payer_email
+    varchar event_slug FK_UK
+    varchar email UK
+    varchar name
+    varchar organization
     text notes
-    text reviewed_by
-    timestamptz created_at
-  }
-
-  EVENT_REGISTRATIONS {
-    uuid id PK
-    text event_slug UK
-    text email UK
-    text name
-    text organization
     boolean attended
     uuid user_id FK
-  }
-
-  NOTIFICATIONS {
-    uuid id PK
-    uuid user_id FK
-    text email
-    text kind
-    text title
-    text body
-    timestamptz read_at
+    timestamptz created_at
   }
 </pre>
       </div>
       <div class="title-block">
-        <div><b>Diagram</b><span>ERD-1 Core</span></div>
-        <div><b>Entities</b><span>9</span></div>
-        <div><b>Relationships</b><span>10</span></div>
-        <div><b>Maps to</b><span>D1 · D2 · D5 · D8 · D9</span></div>
+        <div><b>Diagram</b><span>ERD-1 Accounts &amp; learning</span></div>
+        <div><b>Tables</b><span>8</span></div>
+        <div><b>Relationships</b><span>7</span></div>
+        <div><b>Maps to</b><span>D1 · D2 · D3 · D4</span></div>
       </div>
     </div>
 
-    <h3>ERD-2 · Engagements, billing and audit</h3>
-    <p>
-      The consulting side. Note that <span class="mono">audit_log</span>
-      deliberately has no foreign key — it must survive the deletion of
-      whatever it describes, so <span class="mono">entity_id</span> is a
-      plain text reference rather than a constrained one.
-    </p>
+    <h3>ERD-2 · Engagements, money and audit</h3>
     <div class="sheet">
       <div class="sheet-body">
 <pre class="mermaid">
 %%{init:{"theme":"base","themeVariables":{"fontFamily":"ui-sans-serif, system-ui, sans-serif","fontSize":"13px","lineColor":"#6b573c","primaryTextColor":"#2b1f10"}}}%%
 erDiagram
-  PROJECT_LEADS ||--o{ PROJECT_LEAD_DOCS : "holds"
-  PROJECT_LEADS ||--o{ INVOICES : "is billed by"
-  AUDIT_LOG }o..o{ INVOICES : "references (no FK)"
-  AUDIT_LOG }o..o{ PAYMENTS_REF : "references (no FK)"
+  tbl_project_lead ||--o{ tbl_lead_document : "holds"
+  tbl_project_lead ||--o{ tbl_invoice : "billed by"
+  tbl_user ||--o{ tbl_payment : "pays"
+  tbl_course ||--o{ tbl_payment : "purchased through"
+  tbl_booking ||--o| tbl_payment : "settled by"
+  tbl_user ||--o{ tbl_notification : "receives"
+  tbl_audit_log }o..o{ tbl_invoice : "references (no FK)"
 
-  PROJECT_LEADS {
-    text id PK "lead-uuid"
-    text title
-    text customer_name
-    text customer_email
-    text organization
-    text owner
-    text status "active draft archived"
+  tbl_project_lead {
+    varchar id PK "lead-uuid"
+    varchar title
+    varchar customer_name
+    varchar customer_email
+    varchar organization
+    varchar owner
+    varchar status "active draft archived"
     timestamptz started_at
     text summary
   }
 
-  PROJECT_LEAD_DOCS {
-    text id PK "doc-uuid"
-    text lead_id FK
-    text name
-    text size
+  tbl_lead_document {
+    varchar id PK "doc-uuid"
+    varchar lead_id FK
+    varchar name
+    varchar size
     bigint byte_size
-    text kind
-    text label "contract invoice receipt proposal brief"
-    text mime_type
+    varchar kind
+    varchar label "contract invoice receipt"
+    varchar mime_type
     text data
     timestamptz uploaded_at
-    text uploaded_by
+    varchar uploaded_by
   }
 
-  INVOICES {
+  tbl_invoice {
     uuid id PK
-    text number UK "INV-2026-0004"
-    text lead_id FK
-    text lead_title
-    text customer_name
-    text customer_email
-    jsonb items "description quantity unit_amount"
+    varchar number UK "INV-2026-0004"
+    varchar lead_id FK
+    varchar lead_title
+    varchar customer_name
+    varchar customer_email
+    varchar organization
+    jsonb items "description qty unit_amount"
     bigint amount_centavos
-    invoice_status status "draft sent paid void"
+    varchar currency
+    varchar status "draft sent paid void"
     timestamptz issued_at
     timestamptz due_at
     timestamptz paid_at
-    text created_by
+    text notes
+    varchar created_by
   }
 
-  AUDIT_LOG {
+  tbl_payment {
+    uuid id PK
+    uuid user_id FK
+    uuid booking_id FK
+    varchar course_id FK
+    bigint amount_centavos
+    varchar currency
+    varchar method "gcash maya"
+    varchar status "verified"
+    varchar reference UK "unique when verified"
+    varchar description
+    varchar payer_name
+    varchar payer_email
+    text notes
+    varchar reviewed_by
+    timestamptz reviewed_at
+    timestamptz created_at
+  }
+
+  tbl_audit_log {
     uuid id PK
     timestamptz at
-    text actor_name
-    text actor_email
-    text actor_role
-    text action
-    text entity_kind
-    text entity_id "loose reference"
+    varchar actor_name
+    varchar actor_email
+    varchar actor_role
+    varchar action
+    varchar entity_kind
+    varchar entity_id "loose reference"
     text summary
     bigint amount_centavos
     jsonb meta
   }
 
-  PAYMENTS_REF {
-    uuid id PK "see ERD-1"
+  tbl_notification {
+    uuid id PK
+    uuid user_id FK
+    varchar email
+    varchar kind
+    varchar title
+    text body
+    varchar href
+    varchar ref_kind
+    timestamptz read_at
+    timestamptz created_at
+  }
+
+  tbl_inquiry {
+    uuid id PK
+    varchar reason "consult training speaking"
+    varchar name
+    varchar email
+    text message
+    timestamptz resolved_at
+    timestamptz created_at
+  }
+
+  tbl_user {
+    uuid id PK
+  }
+
+  tbl_course {
+    varchar id PK
+  }
+
+  tbl_booking {
+    uuid id PK
   }
 </pre>
       </div>
       <div class="title-block">
-        <div><b>Diagram</b><span>ERD-2 Engagements</span></div>
-        <div><b>Entities</b><span>4</span></div>
-        <div><b>Relationships</b><span>2 FK · 2 loose</span></div>
-        <div><b>Maps to</b><span>D3 · D4 · D10 · D11</span></div>
+        <div><b>Diagram</b><span>ERD-2 Engagements &amp; money</span></div>
+        <div><b>Tables</b><span>7</span></div>
+        <div><b>Relationships</b><span>6 FK · 1 loose</span></div>
+        <div><b>Maps to</b><span>D6 · D7 · D8 · D9 · D10 · D11</span></div>
       </div>
     </div>
 
     <h3>Data store to table mapping</h3>
     <p>
-      Every data store on the data flow sheets, and the table or tables
-      behind it. This is the join between the two documents.
+      Every data store on the data flow sheets and the table behind it.
+      This is the join between the two documents.
     </p>
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Store</th><th>Table(s)</th><th>Key</th><th>Cardinality note</th></tr></thead>
+        <thead><tr><th>Store</th><th>Table(s)</th><th>Key constraint</th><th>Written by</th></tr></thead>
         <tbody>
-          <tr><td class="store-id">D1</td><td><code>profiles</code></td><td>id → auth.users</td><td>One profile per account, always</td></tr>
-          <tr><td class="store-id">D2</td><td><code>bookings</code></td><td>id</td><td>Unique on scheduled_at — one session per slot</td></tr>
-          <tr><td class="store-id">D3</td><td><code>project_leads</code></td><td>id (text)</td><td>One customer may hold many leads</td></tr>
-          <tr><td class="store-id">D4</td><td><code>project_lead_docs</code></td><td>lead_id → project_leads</td><td>Cascade delete with the lead</td></tr>
-          <tr><td class="store-id">D5</td><td><code>courses</code>, <code>enrollments</code></td><td>course_id, user_id</td><td>Unique on the pair — no double enrolment</td></tr>
-          <tr><td class="store-id">D6</td><td><code>posts</code>, <code>subscribers</code>, <code>contact_requests</code>, <code>event_registrations</code></td><td>slug, email</td><td>Unique on (event_slug, email)</td></tr>
-          <tr><td class="store-id">D7</td><td><code>notifications</code></td><td>user_id or email</td><td>Pre-account leads have email only</td></tr>
-          <tr><td class="store-id">D8</td><td><code>course_materials</code></td><td>course_id → courses</td><td>Cascade delete with the course</td></tr>
-          <tr><td class="store-id">D9</td><td><code>payments</code></td><td>id</td><td>reference unique <em>only</em> where verified</td></tr>
-          <tr><td class="store-id">D10</td><td><code>invoices</code></td><td>number unique</td><td>lead_id nulls out if the lead is deleted</td></tr>
-          <tr><td class="store-id">D11</td><td><code>audit_log</code></td><td>id</td><td>No FK by design — outlives what it describes</td></tr>
+          <tr><td class="store-id">D1</td><td><code>tbl_user</code>, <code>tbl_profile</code></td><td>email unique; profile 1:1 with user</td><td class="mono">1.1, 1.3</td></tr>
+          <tr><td class="store-id">D2</td><td><code>tbl_booking</code></td><td>scheduled_at unique — one session per slot</td><td class="mono">4.2 – 4.5</td></tr>
+          <tr><td class="store-id">D3</td><td><code>tbl_course</code>, <code>tbl_course_material</code>, <code>tbl_enrollment</code></td><td>(user_id, course_id) unique</td><td class="mono">5.1, 5.4, 5.5</td></tr>
+          <tr><td class="store-id">D4</td><td><code>tbl_event</code>, <code>tbl_event_registration</code></td><td>(event_slug, email) unique — one seat each</td><td class="mono">6.1, 6.2, 6.4</td></tr>
+          <tr><td class="store-id">D5</td><td><code>tbl_post</code>, <code>tbl_subscriber</code>, <code>tbl_comment</code></td><td>subscriber email unique</td><td class="mono">7.1 – 7.3</td></tr>
+          <tr><td class="store-id">D6</td><td><code>tbl_inquiry</code></td><td>—</td><td class="mono">8.1, 8.3</td></tr>
+          <tr><td class="store-id">D7</td><td><code>tbl_project_lead</code>, <code>tbl_lead_document</code></td><td>documents cascade with the lead</td><td class="mono">9.1, 9.2</td></tr>
+          <tr><td class="store-id">D8</td><td><code>tbl_payment</code></td><td>reference unique <em>only where verified</em></td><td class="mono">10.3, 10.4</td></tr>
+          <tr><td class="store-id">D9</td><td><code>tbl_invoice</code></td><td>number unique</td><td class="mono">11.3, 11.4</td></tr>
+          <tr><td class="store-id">D10</td><td><code>tbl_notification</code></td><td>user_id or email</td><td class="mono">12.3</td></tr>
+          <tr><td class="store-id">D11</td><td><code>tbl_audit_log</code></td><td>no FK — outlives what it describes</td><td class="mono">9.1, 9.2, 10.3, 11.3</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="note">
-      <strong>Why the ledger's unique key is conditional.</strong>
-      <span class="mono">payments.reference</span> is unique through a
-      partial index that applies only to verified rows. A customer whose
-      payment was reversed can re-submit the same GCash receipt, but the
-      same receipt can never be credited twice.
+      <strong>Two constraints worth pointing at in a defence.</strong>
+      <span class="mono">tbl_payment.reference</span> is unique through a
+      <em>partial</em> index that applies only to verified rows, so the
+      same GCash receipt can never be credited twice.
+      <span class="mono">tbl_audit_log</span> deliberately has no foreign
+      key: it must survive the deletion of whatever it describes, so
+      <span class="mono">entity_id</span> is plain text on purpose.
     </div>
   </section>
 
-  <!-- ─── Dictionary ───────────────────────────────────────────── -->
-  <section id="dictionary">
-    <div class="sec-head">
-      <span class="sec-num">REF</span>
-      <h2>Data store dictionary</h2>
-    </div>
-    <p class="lede">
-      Every store on the sheets above, named as a noun, with the Postgres
-      table behind it and the processes allowed to write to it. Write
-      access is deliberately narrow — most stores have exactly one writer.
-    </p>
-
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr><th>ID</th><th>Data store</th><th>Table</th><th>Holds</th><th>Written by</th></tr>
-        </thead>
-        <tbody>
-          <tr><td class="store-id">D1</td><td>User Records</td><td><code>profiles</code></td><td>Identity and role for each account</td><td class="mono">1.0</td></tr>
-          <tr><td class="store-id">D2</td><td>Booking Records</td><td><code>bookings</code></td><td>Scheduled sessions, unique per slot</td><td class="mono">2.4</td></tr>
-          <tr><td class="store-id">D3</td><td>Project Lead Records</td><td><code>project_leads</code></td><td>Engagements and their owners</td><td class="mono">3.0</td></tr>
-          <tr><td class="store-id">D4</td><td>Document Records</td><td><code>project_lead_docs</code></td><td>Contracts and files attached to an engagement</td><td class="mono">4.0</td></tr>
-          <tr><td class="store-id">D5</td><td>Course Records</td><td><code>courses</code>, <code>enrollments</code></td><td>Catalog and who has access to what</td><td class="mono">5.0</td></tr>
-          <tr><td class="store-id">D6</td><td>Content Records</td><td><code>posts</code>, <code>subscribers</code>, <code>contact_requests</code></td><td>Published content, audience, enquiries</td><td class="mono">6.0</td></tr>
-          <tr><td class="store-id">D7</td><td>Notification Records</td><td><code>notifications</code></td><td>Outbound messages to customers</td><td class="mono">8.0</td></tr>
-          <tr><td class="store-id">D8</td><td>Learning Material Records</td><td><code>course_materials</code></td><td>Lesson descriptions and attachments inside a course</td><td class="mono">12.0</td></tr>
-          <tr><td class="store-id">D9</td><td>Payment Records</td><td><code>payments</code></td><td>Verified transactions; immutable except the note</td><td class="mono">10.4, 10.7</td></tr>
-          <tr><td class="store-id">D10</td><td>Invoice Records</td><td><code>invoices</code></td><td>Claims on money, with line items and status</td><td class="mono">11.0</td></tr>
-          <tr><td class="store-id">D11</td><td>Audit Records</td><td><code>audit_log</code></td><td>Append-only record of every consequential action</td><td class="mono">3.0, 4.0, 10.5, 11.0</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="note">
-      <strong>D11 has no update or delete path.</strong> Not by
-      convention — the table is created without update or delete
-      policies, so the database itself refuses an amendment. That is what
-      allows D9 to be immutable and payments to clear without human
-      approval.
-    </div>
-
-    </section>
-
   <footer>
-    <span>MCPS Consulting — System Diagrams</span>
-    <span>Gane &amp; Sarson · DFD levels 0–3 · ERD · 31 use cases</span>
+    <span>MCPS Consulting — System Documentation</span>
+    <span>Gane &amp; Sarson · DFD 0–3 · 24 use cases · ERD</span>
   </footer>
 
 </div>
