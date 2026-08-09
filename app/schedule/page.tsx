@@ -20,16 +20,40 @@ export default function SchedulePage() {
   const [date, setDate] = React.useState<Date | null>(null);
   const [times, setTimes] = React.useState<string[]>([]);
   const [taken, setTaken] = React.useState<string[]>([]);
+  const [blocked, setBlocked] = React.useState<string[]>([]);
+  const [fullDay, setFullDay] = React.useState(false);
+  const [closedDays, setClosedDays] = React.useState<Set<string>>(new Set());
   const [loadingSlots, setLoadingSlots] = React.useState(false);
   const [version, setVersion] = React.useState(0); // bumps to refetch after a booking
 
-  // Saturdays & Sundays unavailable (mirrors how Coach Tina actually works).
-  const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+  // Dates the team has closed entirely — greyed out on the month grid so
+  // nobody clicks into a day with nothing available on it.
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/schedule/blocked-days", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.ok) setClosedDays(new Set<string>(j.days ?? []));
+      })
+      .catch(() => {
+        /* the per-day check below is the real guard */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [version]);
 
-  // Fetch which slots are taken whenever the date changes.
+  // Saturdays & Sundays unavailable (mirrors how Coach Tina actually
+  // works), plus anything the team has explicitly closed.
+  const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+  const isUnavailable = (d: Date) => isWeekend(d) || closedDays.has(toYMD(d));
+
+  // Fetch what's unavailable whenever the date changes.
   React.useEffect(() => {
     if (!date) {
       setTaken([]);
+      setBlocked([]);
+      setFullDay(false);
       return;
     }
     let cancelled = false;
@@ -39,10 +63,22 @@ export default function SchedulePage() {
       .then((r) => r.json())
       .then((j) => {
         if (cancelled) return;
-        if (j?.ok) setTaken(j.taken ?? []);
-        else setTaken([]);
+        if (j?.ok) {
+          setTaken(j.taken ?? []);
+          setBlocked(j.blocked ?? []);
+          setFullDay(Boolean(j.fullDay));
+        } else {
+          setTaken([]);
+          setBlocked([]);
+          setFullDay(false);
+        }
       })
-      .catch(() => !cancelled && setTaken([]))
+      .catch(() => {
+        if (cancelled) return;
+        setTaken([]);
+        setBlocked([]);
+        setFullDay(false);
+      })
       .finally(() => !cancelled && setLoadingSlots(false));
     return () => {
       cancelled = true;
@@ -100,13 +136,15 @@ export default function SchedulePage() {
             <Calendar
               selected={date}
               onSelect={handleSelectDate}
-              isDisabled={isWeekend}
+              isDisabled={isUnavailable}
             />
             <TimeSlots
               date={date}
               selected={times}
               onToggle={toggleTime}
               taken={taken}
+              blocked={blocked}
+              fullDay={fullDay}
               loading={loadingSlots}
               max={MAX_PICKS}
             />

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ProjectLeads, Invoices, docLabel } from "@/lib/db/store";
+import { ProjectLeads, Invoices, Payments, docLabel } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { LeadFilters } from "@/components/finance/LeadFilters";
 import {
@@ -14,7 +14,7 @@ import {
   filterLeads,
   docLabelMeta,
   formatDateShort,
-  summarizeInvoices,
+  summarizeBilling,
   peso,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
@@ -49,19 +49,25 @@ export default async function FinanceProjectLeadsPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const [all, allInvoices] = await Promise.all([
+  const [all, allInvoices, allPayments] = await Promise.all([
     ProjectLeads.list(),
     Invoices.listAll(),
+    Payments.listAll(),
   ]);
   const filters = parseLeadFilters(searchParams);
   const leads = filterLeads(all, filters);
 
   // Billing position per lead, so the list answers "who owes us?"
-  // without opening each engagement.
+  // without opening each engagement. Netted against payments received,
+  // so a lead that's paid its downpayment doesn't read as owing the
+  // whole engagement.
   const billingByLead = new Map(
     all.map((l) => [
       l.id,
-      summarizeInvoices(allInvoices.filter((i) => i.lead_id === l.id)),
+      summarizeBilling(
+        allInvoices.filter((i) => i.lead_id === l.id),
+        allPayments,
+      ),
     ]),
   );
 
@@ -247,7 +253,7 @@ export default async function FinanceProjectLeadsPage({
                             {peso(
                               billing.outstanding > 0
                                 ? billing.outstanding
-                                : billing.paid,
+                                : billing.collected,
                             )}
                           </p>
                           <p className="text-[0.6rem] text-ink-400">

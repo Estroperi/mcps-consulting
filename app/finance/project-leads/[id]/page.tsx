@@ -18,7 +18,8 @@ import {
   formatDateShort,
   formatDateTime,
   summarize,
-  summarizeInvoices,
+  summarizeBilling,
+  paymentsByInvoice,
   docLabelMeta,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,14 @@ export default async function FinanceLeadDetail({
     Payments.listAll(),
     Invoices.listForLead(params.id),
   ]);
-  const billing = summarizeInvoices(invoices);
+
+  // Payments applied to this engagement's invoices, keyed by invoice —
+  // the input to every balance shown on this page.
+  const grouped = paymentsByInvoice(allPayments);
+  const ledger: Record<string, typeof allPayments> = {};
+  for (const inv of invoices) ledger[inv.id] = grouped.get(inv.id) ?? [];
+
+  const billing = summarizeBilling(invoices, allPayments);
   // Only a live engagement can be billed — a draft isn't scoped yet and
   // an archived one is closed. The API enforces this too.
   const canInvoice = lead.status === "active";
@@ -212,9 +220,12 @@ export default async function FinanceLeadDetail({
           eyebrow="Billing"
           title={`Invoices · ${invoices.length}`}
         >
-          {/* Billing position, ahead of the list. */}
+          {/* Billing position, ahead of the list. Computed from money
+              actually received, so a part-paid invoice lands on both
+              sides of the ledger rather than being rounded to one. */}
           <div className="mb-5 grid gap-3 sm:grid-cols-4">
-            <Figure label="Settled" value={peso(billing.paid)} strong />
+            <Figure label="Billed" value={peso(billing.billed)} />
+            <Figure label="Collected" value={peso(billing.collected)} strong />
             <Figure
               label="Outstanding"
               value={peso(billing.outstanding)}
@@ -225,7 +236,6 @@ export default async function FinanceLeadDetail({
               }
               warn={billing.overdue > 0}
             />
-            <Figure label="In draft" value={peso(billing.draft)} />
             <Figure
               label="Contract"
               value={contract ? "On file" : "Missing"}
@@ -250,7 +260,7 @@ export default async function FinanceLeadDetail({
             </p>
           )}
 
-          <InvoiceList invoices={invoices} />
+          <InvoiceList invoices={invoices} ledger={ledger} />
         </Panel>
       </Reveal>
 

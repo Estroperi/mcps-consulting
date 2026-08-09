@@ -7,6 +7,7 @@ import {
   methodLabel,
   sourceMeta,
   txSource,
+  isEncodedMethod,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import { IconCheck, IconLogomark } from "@/components/icons/Icon";
@@ -30,6 +31,10 @@ export function ReceiptDocument({
   const course = payment.course_id
     ? courses.find((c) => c.id === payment.course_id)
     : undefined;
+  // Cash and bank transfers were witnessed by a person, not cleared by a
+  // gateway — the receipt has to say which, since only one of the two
+  // has a reference the customer can check against an app.
+  const encoded = isEncodedMethod(payment.method);
 
   return (
     <article className="relative overflow-hidden rounded-3xl border border-cocoa-700/15 bg-bone-50 p-6 shadow-soft md:p-10 print:rounded-none print:border-0 print:shadow-none">
@@ -86,7 +91,11 @@ export function ReceiptDocument({
         <Block label="Payment details">
           <Line k="Date and time" v={formatDateTime(payment.created_at)} />
           <Line k="Method" v={methodLabel(payment.method)} />
-          <Line k="Reference" v={payment.reference} mono />
+          <Line
+            k={payment.method === "cash" ? "OR number" : "Reference"}
+            v={payment.reference}
+            mono
+          />
           <Line k="Currency" v={payment.currency} />
         </Block>
       </div>
@@ -148,12 +157,12 @@ export function ReceiptDocument({
           <div className="max-w-md">
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-maroon-800">
               <IconCheck className="h-3.5 w-3.5" />
-              This payment was received in full and verified at checkout.
+              This payment was received in full.
             </p>
             <p className="mt-2 text-[0.68rem] leading-relaxed text-ink-400">
-              Recorded automatically on submission of the{" "}
-              {methodLabel(payment.method)} reference above. Verified by{" "}
-              {payment.reviewed_by ?? "the system"}
+              {encoded
+                ? `Received as ${methodLabel(payment.method).toLowerCase()} and encoded by ${payment.reviewed_by ?? "MCPS Finance"}`
+                : `Recorded automatically on submission of the ${methodLabel(payment.method)} reference above. Verified by ${payment.reviewed_by ?? "the system"}`}
               {payment.reviewed_at
                 ? ` on ${formatDateTime(payment.reviewed_at)}`
                 : ""}

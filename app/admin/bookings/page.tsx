@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
-import { Bookings } from "@/lib/db/store";
+import { Bookings, ScheduleBlocks } from "@/lib/db/store";
 import { BookingRow } from "@/components/admin/BookingRow";
 import { BookingsCalendar } from "@/components/admin/BookingsCalendar";
+import { ScheduleBlocker } from "@/components/admin/ScheduleBlocker";
 import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata: Metadata = { title: "Admin · Bookings" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminBookingsPage() {
-  const all = await Bookings.listAll();
+  const [all, blocks] = await Promise.all([
+    Bookings.listAll(),
+    ScheduleBlocks.listUpcoming(),
+  ]);
 
   const upcoming = all.filter((b) => new Date(b.scheduled_at) >= new Date());
   const past = all.filter((b) => new Date(b.scheduled_at) < new Date());
@@ -32,8 +36,8 @@ export default async function AdminBookingsPage() {
               Bookings.
             </h1>
             <p className="mt-2 text-sm text-ink-400">
-              Confirm, reschedule, attach meeting links, or decline with a reason.
-              Each action notifies the client automatically.
+              Approve, decline with a reason, or block time you&rsquo;re not
+              available for. Each action notifies the client automatically.
             </p>
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
               Working hours · Mon–Fri · 8:00 AM – 5:00 PM PHT
@@ -49,7 +53,11 @@ export default async function AdminBookingsPage() {
       </Reveal>
 
       <Reveal>
-        <BookingsCalendar bookings={all} />
+        <BookingsCalendar bookings={all} blocks={blocks} />
+      </Reveal>
+
+      <Reveal>
+        <ScheduleBlocker blocks={blocks} />
       </Reveal>
 
       <Reveal>

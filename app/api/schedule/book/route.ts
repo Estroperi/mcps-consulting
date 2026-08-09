@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Bookings, Payments, Notifications } from "@/lib/db/store";
-import { getServerSupabase } from "@/lib/supabase/server";
+import { Bookings, Notifications } from "@/lib/db/store";
+import { getCurrentUser } from "@/lib/auth";
 import { sessionOption } from "@/lib/pricing";
 
-const PaymentInput = z.object({
-  method: z.enum(["gcash", "maya"]),
-  reference: z
-    .string()
-    .trim()
-    .min(6, "Enter the reference number from your receipt")
-    .max(40)
-    .regex(/^[A-Za-z0-9-]+$/, "Reference can only contain letters and numbers"),
-});
+/**
+ * Request a session. No money changes hands here — see lib/pricing.ts.
+ */
 
 const Body = z.object({
   date: z.string(),                                  // ISO date (any time within target day)
@@ -22,7 +16,6 @@ const Body = z.object({
   email: z.string().email(),
   org: z.string().max(160).optional(),
   notes: z.string().max(2000).optional(),
-  payment: PaymentInput.optional(),
 });
 
 export async function POST(req: Request) {
@@ -35,27 +28,20 @@ export async function POST(req: Request) {
     );
   }
 
-  // Tie booking to the signed-in user when possible.
-  let user_id: string | null = null;
-  const sb = getServerSupabase();
-  if (sb) {
-    const { data } = await sb.auth.getUser();
-    user_id = data.user?.id ?? null;
-  }
+  // Tie the booking to the signed-in user when there is one. This goes
+  // through getCurrentUser() rather than Supabase Auth directly so the
+  // demo cookie session counts too — otherwise every booking made
+  // without Supabase configured landed with a null user_id and never
+  // appeared on the customer's dashboard.
+  const user = await getCurrentUser();
+  const user_id = user?.id ?? null;
 
   const date = new Date(parsed.data.date);
   if (Number.isNaN(date.getTime())) {
     return NextResponse.json({ ok: false, error: "Invalid date" }, { status: 400 });
   }
 
-  // Price is decided here from the session catalog — never by the client.
   const session = sessionOption(parsed.data.type);
-  if (session.price > 0 && !parsed.data.payment) {
-    return NextResponse.json(
-      { ok: false, error: "Payment details required for this session type" },
-      { status: 400 },
-    );
-  }
 
   const result = await Bookings.create({
     date,
@@ -75,45 +61,46 @@ export async function POST(req: Request) {
         { status: 409 },
       );
     }
+    if (result.reason === "blocked") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "That time isn't available any more — please pick another.",
+        },
+        { status: 409 },
+      );
+    }
     return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
   }
 
-  // Paid sessions: record the GCash/Maya payment against the booking.
-  // It auto-verifies on submission, so the seat is confirmed straight
-  // away; finance reviews the ledger afterwards.
-  let paymentStatus: string | null = null;
-  if (session.price > 0 && parsed.data.payment) {
-    const when = date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-    const { payment } = await Payments.create({
-      user_id,
-      booking_id: result.id,
-      amount: session.price,
-      method: parsed.data.payment.method,
-      reference: parsed.data.payment.reference,
-      description: `${session.label} — ${when}, ${parsed.data.time}`,
-      payer_name: parsed.data.name,
-      payer_email: parsed.data.email,
-    });
-    paymentStatus = payment.status;
+  const when = date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
 
-    await Notifications.push({
-      user_id,
-      email: parsed.data.email,
-      kind: "payment_received",
-      title: `Payment confirmed — ${session.label}`,
-      body: `Your ${parsed.data.payment.method === "maya" ? "Maya" : "GCash"} payment of ₱${session.price.toLocaleString()} (ref ${payment.reference}) is confirmed for ${when}, ${parsed.data.time}.`,
-      ref_kind: "payment",
-      ref_id: payment.id,
-      href: "/dashboard",
-    });
-  }
+  // The request itself. A booking isn't confirmed on submission — it
+  // waits for approval — so the customer gets told what state it's in
+  // and where to watch it change.
+  await Notifications.push({
+    user_id,
+    email: parsed.data.email,
+    kind: "booking_requested",
+    title: "Appointment request received",
+    body: `Your ${session.label.toLowerCase()} for ${when}, ${parsed.data.time} is pending confirmation. We'll email you the moment it's approved.`,
+    ref_kind: "booking",
+    ref_id: result.id,
+    href: "/dashboard/appointments",
+  });
 
   // Booking used to silently add the email to the newsletter list. That
   // was the one signup path a person couldn't see or decline, so it went
   // with the public subscribe form rather than outliving it.
 
-  return NextResponse.json({ ok: true, id: result.id, paymentStatus });
+  return NextResponse.json({
+    ok: true,
+    id: result.id,
+    status: "pending",
+    // Only a signed-in customer has a dashboard to send them to.
+    tracked: Boolean(user),
+  });
 }

@@ -2,17 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import {
-  Bookings,
-  Enrollments,
-  EventRegistrations,
-  Payments,
-} from "@/lib/db/store";
+import { Enrollments, EventRegistrations } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { events as eventCatalog, formatEventDate } from "@/data/events";
 import { ProjectLeads } from "@/lib/db/store";
+import {
+  getCustomerContext,
+  upcomingBookings,
+  pastBookings,
+} from "@/lib/dashboard";
+import { peso, summarizeBilling } from "@/lib/finance";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { AppointmentStatusPill } from "@/components/dashboard/AppointmentsCalendar";
 import {
   IconCalendar,
   IconBookOpen,
@@ -22,6 +25,8 @@ import {
   IconCheck,
   IconBriefcase,
   IconClock,
+  IconLightning,
+  IconBell,
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -36,45 +41,22 @@ export default async function DashboardPage() {
   if (user.role === "accountant") redirect("/finance");
 
   // Pull everything in parallel
-  const [allBookings, enrollments, payments] = await Promise.all([
-    // Demo bookings are tied to a user_id; collect by id and email-match as fallback
-    Bookings.listAll(),
+  const [ctx, enrollments] = await Promise.all([
+    getCustomerContext(user),
     Enrollments.listForUser(user.id),
-    Payments.listForUser(user.id),
   ]);
 
   // course_id → latest payment status, so premium cards can show "under review".
   const paymentByCourse = new Map<string, string>();
-  for (const p of payments) {
+  for (const p of ctx.payments) {
     if (p.course_id && !paymentByCourse.has(p.course_id)) {
       paymentByCourse.set(p.course_id, p.status);
     }
   }
 
-  const myBookings = allBookings.filter(
-    (b) =>
-      b.user_id === user.id ||
-      b.email.toLowerCase() === user.email.toLowerCase(),
-  );
-
-  const upcomingBookings = myBookings
-    .filter((b) => new Date(b.scheduled_at) >= new Date())
-    .filter((b) => b.status !== "cancelled" && b.status !== "rejected")
-    .sort(
-      (a, b) =>
-        new Date(a.scheduled_at).getTime() -
-        new Date(b.scheduled_at).getTime(),
-    );
-
-  const pastBookings = myBookings
-    .filter(
-      (b) =>
-        new Date(b.scheduled_at) < new Date() ||
-        b.status === "completed" ||
-        b.status === "cancelled" ||
-        b.status === "rejected",
-    )
-    .slice(0, 6);
+  const upcoming = upcomingBookings(ctx.bookings);
+  const past = pastBookings(ctx.bookings).slice(0, 6);
+  const billing = summarizeBilling(ctx.invoices, ctx.payments);
 
   // Enrolled courses joined with catalog
   const enrolledCourses = enrollments
@@ -103,6 +85,87 @@ export default async function DashboardPage() {
   const firstName = (user.name ?? user.email).split(" ")[0]?.split("@")[0];
   const customerLeads = await ProjectLeads.listForCustomer(user.email);
 
+  // How far through the enrolled material this person is, overall.
+  const overallProgress =
+    enrolledCourses.length > 0
+      ? Math.round(
+          enrolledCourses.reduce((sum, e) => sum + (e.progress ?? 0), 0) /
+            enrolledCourses.length,
+        )
+      : 0;
+
+  /* ─── Up next ─────────────────────────────────────────────────────────
+   *
+   * One chronological list of everything with a date attached —
+   * sessions, events, and the next instalment due. Three separate
+   * "upcoming" panels made you assemble the week in your head; this
+   * answers "what's coming?" in one read.
+   */
+  const now = Date.now();
+  const reminders: Array<{
+    key: string;
+    kind: string;
+    title: string;
+    detail: string;
+    at: Date;
+    href: string;
+    urgent?: boolean;
+  }> = [];
+
+  for (const b of upcoming.slice(0, 4)) {
+    reminders.push({
+      key: `booking-${b.id}`,
+      kind: b.status === "pending" ? "Awaiting approval" : "Session",
+      title: `${b.type[0]!.toUpperCase()}${b.type.slice(1)} session`,
+      detail:
+        b.status === "pending"
+          ? "Requested — we'll confirm this slot shortly"
+          : b.meeting_link
+            ? "Confirmed · meeting link ready"
+            : "Confirmed · link arrives 24h before",
+      at: new Date(b.scheduled_at),
+      href: "/dashboard/appointments",
+      urgent: b.status === "pending",
+    });
+  }
+
+  for (const { event } of allEventRegs) {
+    const at = new Date(event.starts_at);
+    if (at.getTime() < now) continue;
+    reminders.push({
+      key: `event-${event.slug}`,
+      kind: "Event",
+      title: event.title,
+      detail: `You're registered · ${event.location}`,
+      at,
+      href: `/events/${event.slug}`,
+    });
+  }
+
+  for (const inv of ctx.invoices) {
+    if (inv.status === "void") continue;
+    const bal = summarizeBilling([inv], ctx.payments);
+    if (bal.outstanding <= 0) continue;
+    const nextDue = inv.installments.find((t) => {
+      const paidTo = ctx.payments
+        .filter((p) => p.installment_id === t.id && p.status === "verified")
+        .reduce((s, p) => s + p.amount, 0);
+      return paidTo < t.amount;
+    });
+    if (!nextDue) continue;
+    reminders.push({
+      key: `invoice-${inv.id}`,
+      kind: "Payment due",
+      title: `${inv.number} — ${nextDue.label}`,
+      detail: `${peso(bal.outstanding)} outstanding on ${inv.lead_title}`,
+      at: new Date(nextDue.due_at),
+      href: "/dashboard/billing",
+      urgent: new Date(nextDue.due_at).getTime() < now,
+    });
+  }
+
+  reminders.sort((a, b) => a.at.getTime() - b.at.getTime());
+
   return (
     <>
       <PageHero
@@ -115,7 +178,7 @@ export default async function DashboardPage() {
             <span className="accent-ital gradient-text">{firstName}</span>.
           </>
         }
-        description="Track your sessions, courses, project leads, and events with Coach Tina — all in one place."
+        description="Sessions, courses, events and billing — everything you have running with Coach Tina, and what each one is waiting on."
       >
         <Link href="/schedule" className="btn-primary">
           Book another session <IconArrowRight />
@@ -123,23 +186,35 @@ export default async function DashboardPage() {
       </PageHero>
 
       <section className="container-x pb-24">
+        <DashboardTabs
+          pendingAppointments={ctx.pendingAppointments}
+          openInvoices={ctx.openInvoices}
+        />
+
         {/* Quick stats */}
-        <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             Icon={IconCalendar}
-            label="Upcoming sessions"
-            value={upcomingBookings.length}
+            label="Appointments"
+            value={upcoming.length}
             sub={
-              upcomingBookings[0]
-                ? `Next: ${new Date(upcomingBookings[0].scheduled_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
-                : "Nothing booked"
+              ctx.pendingAppointments > 0
+                ? `${ctx.pendingAppointments} awaiting confirmation`
+                : upcoming[0]
+                  ? `Next: ${new Date(upcoming[0].scheduled_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                  : "Nothing booked"
             }
+            highlight={ctx.pendingAppointments > 0}
           />
           <StatCard
             Icon={IconBookOpen}
-            label="Enrolled courses"
-            value={enrolledCourses.length}
-            sub={`${enrolledCourses.filter((e) => e.course?.tier === "premium").length} premium`}
+            label="Course progress"
+            value={`${overallProgress}%`}
+            sub={
+              enrolledCourses.length > 0
+                ? `Across ${enrolledCourses.length} course${enrolledCourses.length === 1 ? "" : "s"}`
+                : "Not enrolled yet"
+            }
           />
           <StatCard
             Icon={IconUsers}
@@ -151,15 +226,91 @@ export default async function DashboardPage() {
                 : "Nothing on the calendar"
             }
           />
+          <StatCard
+            Icon={IconLightning}
+            label="Outstanding"
+            value={peso(ctx.outstanding)}
+            sub={
+              ctx.outstanding > 0
+                ? `${ctx.openInvoices} invoice${ctx.openInvoices === 1 ? "" : "s"} to settle`
+                : billing.count > 0
+                  ? "All settled — thank you"
+                  : "Nothing billed"
+            }
+            highlight={ctx.outstanding > 0}
+          />
         </RevealStagger>
+
+        {/* Up next — sessions, events and payments on one timeline */}
+        {reminders.length > 0 ? (
+          <Reveal>
+            <div className="mt-10 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-soft md:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="inline-flex items-center gap-2 font-display text-2xl text-ink-900">
+                  <IconBell className="h-5 w-5 text-maroon-800" />
+                  Up next.
+                </h2>
+                <span className="text-[0.65rem] uppercase tracking-[0.2em] text-ink-400">
+                  Sessions · events · payments
+                </span>
+              </div>
+              <ul className="mt-5 divide-y divide-cocoa-700/8">
+                {reminders.slice(0, 5).map((r) => (
+                  <li key={r.key}>
+                    <Link
+                      href={r.href}
+                      className="group flex flex-wrap items-center gap-4 py-3.5"
+                    >
+                      <div
+                        className={cn(
+                          "grid w-14 shrink-0 place-items-center rounded-2xl px-2 py-1.5 text-center",
+                          r.urgent
+                            ? "bg-gold-500/20 text-cocoa-900"
+                            : "bg-maroon-50 text-maroon-800",
+                        )}
+                      >
+                        <span className="text-[0.55rem] font-bold uppercase tracking-[0.18em]">
+                          {r.at.toLocaleDateString("en-US", { month: "short" })}
+                        </span>
+                        <span className="font-display text-lg leading-none">
+                          {r.at.getDate()}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                          {r.kind} · {countdown(r.at, now)}
+                        </p>
+                        <p className="truncate font-medium text-ink-900">
+                          {r.title}
+                        </p>
+                        <p className="truncate text-xs text-ink-400">
+                          {r.detail}
+                        </p>
+                      </div>
+                      <IconArrowRight className="h-4 w-4 shrink-0 text-ink-400 transition group-hover:translate-x-0.5 group-hover:text-maroon-800" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        ) : null}
 
         {/* Upcoming sessions */}
         <Reveal>
-          <h2 className="mt-14 font-display text-display-md text-ink-900">
-            Upcoming sessions.
-          </h2>
+          <div className="mt-14 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="font-display text-display-md text-ink-900">
+              Upcoming sessions.
+            </h2>
+            <Link
+              href="/dashboard/appointments"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800 transition hover:gap-2"
+            >
+              All appointments <IconArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </Reveal>
-        {upcomingBookings.length === 0 ? (
+        {upcoming.length === 0 ? (
           <Reveal>
             <EmptyCard
               text="No upcoming sessions."
@@ -168,9 +319,15 @@ export default async function DashboardPage() {
           </Reveal>
         ) : (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {upcomingBookings.map((b) => (
+            {upcoming.slice(0, 4).map((b) => (
               <Reveal key={b.id}>
-                <article className="card p-6">
+                <article
+                  className={cn(
+                    "card p-6",
+                    b.status === "pending" &&
+                      "border-gold-500/40 bg-gold-500/[0.04]",
+                  )}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
@@ -191,10 +348,15 @@ export default async function DashboardPage() {
                         PHT
                       </p>
                     </div>
-                    <StatusPill status={b.status} />
+                    <AppointmentStatusPill status={b.status} />
                   </div>
 
-                  {b.meeting_link ? (
+                  {b.status === "pending" ? (
+                    <p className="mt-5 inline-flex items-center gap-1.5 text-xs text-cocoa-700">
+                      <IconClock className="h-3.5 w-3.5" />
+                      Waiting on confirmation — we&rsquo;ll email you.
+                    </p>
+                  ) : b.meeting_link ? (
                     <a
                       href={b.meeting_link}
                       target="_blank"
@@ -418,13 +580,13 @@ export default async function DashboardPage() {
         )}
 
         {/* Past sessions */}
-        {pastBookings.length > 0 ? (
+        {past.length > 0 ? (
           <Reveal>
             <h2 className="mt-16 font-display text-display-md text-ink-900">
               Past sessions.
             </h2>
             <ul className="mt-6 divide-y divide-cocoa-700/8 overflow-hidden rounded-3xl border border-cocoa-700/8 bg-bone-50">
-              {pastBookings.map((b) => (
+              {past.map((b) => (
                 <li
                   key={b.id}
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
@@ -439,20 +601,66 @@ export default async function DashboardPage() {
                         minute: "2-digit",
                       })}
                     </p>
-                    <p className="text-xs text-ink-400">
+                    <p className="text-xs capitalize text-ink-400">
                       {b.type} · {b.duration_minutes} min
                     </p>
                   </div>
-                  <StatusPill status={b.status} />
+                  <AppointmentStatusPill status={b.status} />
                 </li>
               ))}
             </ul>
           </Reveal>
         ) : null}
 
+        {/* Billing — the short version; the detail lives on its own tab */}
+        {billing.count > 0 ? (
+          <Reveal>
+            <div className="mt-16 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-soft md:p-8">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-display-md text-ink-900">
+                    Billing.
+                  </h2>
+                  <p className="mt-2 max-w-xl text-sm text-ink-400">
+                    {ctx.outstanding > 0
+                      ? `${peso(ctx.outstanding)} still owing across ${ctx.openInvoices} invoice${ctx.openInvoices === 1 ? "" : "s"}. Settle a tranche online and the balance updates straight away.`
+                      : "Everything invoiced to you has been settled. Your receipts stay available here."}
+                  </p>
+                </div>
+                <Link href="/dashboard/billing" className="btn-primary">
+                  Open billing <IconArrowRight />
+                </Link>
+              </div>
+
+              <div className="mt-6 h-2 overflow-hidden rounded-full bg-bone-100">
+                <div
+                  style={{
+                    width: `${billing.billed > 0 ? Math.round((billing.collected / billing.billed) * 100) : 0}%`,
+                  }}
+                  className="h-full rounded-full bg-gradient-to-r from-maroon-800 to-gold-500"
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-ink-400">
+                <span>{peso(billing.collected)} paid</span>
+                <span>{peso(billing.billed)} contracted</span>
+              </div>
+            </div>
+          </Reveal>
+        ) : null}
       </section>
     </>
   );
+}
+
+/** "in 3 days" / "tomorrow" / "today" — relative, in plain words. */
+function countdown(at: Date, now: number): string {
+  const days = Math.round((at.getTime() - now) / 86_400_000);
+  if (days < 0) return `${Math.abs(days)}d overdue`;
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days < 7) return `in ${days} days`;
+  if (days < 30) return `in ${Math.round(days / 7)} week${days < 14 ? "" : "s"}`;
+  return at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function StatCard({
@@ -460,45 +668,42 @@ function StatCard({
   label,
   value,
   sub,
+  highlight,
 }: {
   Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   label: string;
   value: number | string;
   sub?: string;
+  /** Draws attention when something is waiting on someone. */
+  highlight?: boolean;
 }) {
   return (
     <RevealItem>
-      <article className="card p-6">
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
+      <article
+        className={cn(
+          "card p-6",
+          highlight && "border-gold-500/40 bg-gold-500/[0.05]",
+        )}
+      >
+        <div
+          className={cn(
+            "grid h-11 w-11 place-items-center rounded-2xl ring-1",
+            highlight
+              ? "bg-gold-500/20 text-cocoa-900 ring-gold-500/30"
+              : "bg-maroon-100 text-maroon-800 ring-maroon-700/15",
+          )}
+        >
           <Icon className="h-5 w-5" />
         </div>
         <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
           {label}
         </p>
-        <p className="mt-1 font-display text-3xl text-ink-900">{value}</p>
+        <p className="mt-1 font-display text-3xl tabular-nums text-ink-900">
+          {value}
+        </p>
         {sub ? <p className="mt-1 text-xs text-ink-400">{sub}</p> : null}
       </article>
     </RevealItem>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    confirmed: "bg-maroon-50 text-maroon-800",
-    pending: "bg-gold-500/15 text-cocoa-900",
-    rejected: "bg-cocoa-900 text-cream-50",
-    cancelled: "bg-bone-100 text-ink-400",
-    completed: "bg-bone-100 text-cocoa-700",
-  };
-  return (
-    <span
-      className={cn(
-        "shrink-0 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
-        styles[status] ?? "bg-bone-100 text-ink-400",
-      )}
-    >
-      {status}
-    </span>
   );
 }
 

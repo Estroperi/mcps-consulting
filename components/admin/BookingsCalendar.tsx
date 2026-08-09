@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Booking } from "@/lib/db/store";
+import type { Booking, ScheduleBlock } from "@/lib/db/store";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -52,6 +52,8 @@ function googleCalendarUrl(b: Booking): string {
 
 interface Props {
   bookings: Booking[];
+  /** Time taken off the calendar — shown so the grid explains its own gaps. */
+  blocks?: ScheduleBlock[];
 }
 
 /**
@@ -64,7 +66,17 @@ interface Props {
  * The chronological list below this calendar still drives the actual
  * approve/reject actions — this is purely the summary the team asked for.
  */
-export function BookingsCalendar({ bookings }: Props) {
+export function BookingsCalendar({ bookings, blocks = [] }: Props) {
+  const blocksByDay = React.useMemo(() => {
+    const map = new Map<string, ScheduleBlock[]>();
+    for (const b of blocks) {
+      const list = map.get(b.date) ?? [];
+      list.push(b);
+      map.set(b.date, list);
+    }
+    return map;
+  }, [blocks]);
+
   const [cursor, setCursor] = React.useState(() => {
     const d = new Date();
     d.setDate(1);
@@ -171,6 +183,8 @@ export function BookingsCalendar({ bookings }: Props) {
           const isToday = dKey === todayKey;
           const isSelected = dKey === selectedKey;
           const hasBookings = dayBookings.length > 0;
+          const dayBlocks = blocksByDay.get(dKey) ?? [];
+          const closedAllDay = dayBlocks.some((b) => b.time === null);
           const confirmedCount = dayBookings.filter(
             (b) => b.status === "confirmed",
           ).length;
@@ -187,6 +201,7 @@ export function BookingsCalendar({ bookings }: Props) {
               className={cn(
                 "relative min-h-[5.5rem] cursor-pointer bg-cream-50 p-2 text-left transition",
                 !isCurrentMonth && "bg-bone-50/40",
+                closedAllDay && "bg-cocoa-900/[0.06]",
                 hasBookings
                   ? "hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                   : "cursor-default",
@@ -202,6 +217,14 @@ export function BookingsCalendar({ bookings }: Props) {
               >
                 {cell.date.getDate()}
               </span>
+
+              {dayBlocks.length > 0 ? (
+                <span className="mt-2 block truncate rounded-md bg-cocoa-900/10 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700">
+                  {closedAllDay
+                    ? "Closed"
+                    : `${dayBlocks.length} slot${dayBlocks.length === 1 ? "" : "s"} off`}
+                </span>
+              ) : null}
 
               {hasBookings ? (
                 <div className="mt-2 flex flex-col gap-1">

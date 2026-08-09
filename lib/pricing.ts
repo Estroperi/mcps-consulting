@@ -1,7 +1,14 @@
 /**
- * Session catalog for the scheduling flow — shared by the schedule UI
- * and the booking API so the price is always computed server-side
- * (never trusted from the client).
+ * Session catalog for the scheduling flow.
+ *
+ * Nothing here carries a price any more. Booking a session takes no
+ * money at all: a request is a request, it waits for the team to
+ * approve it, and the commercial side is settled the way consulting
+ * work actually is — a contract, then an invoice with a payment plan.
+ *
+ * Collecting a fee at booking time meant a customer could pay for a
+ * slot nobody had agreed to yet. The two are now cleanly separated:
+ * scheduling decides *when*, invoicing decides *how much*.
  */
 
 export type SessionType = "discovery" | "coaching" | "consult" | "speaking";
@@ -10,8 +17,6 @@ export interface SessionOption {
   type: SessionType;
   label: string;
   blurb: string;
-  /** PHP. 0 = free / quoted separately. */
-  price: number;
 }
 
 export const SESSION_OPTIONS: SessionOption[] = [
@@ -19,19 +24,16 @@ export const SESSION_OPTIONS: SessionOption[] = [
     type: "discovery",
     label: "Discovery call",
     blurb: "30 min · get to know each other",
-    price: 0,
   },
   {
     type: "coaching",
     label: "1:1 coaching",
     blurb: "60 min with Coach Tina",
-    price: 2500,
   },
   {
     type: "consult",
     label: "HR/OD consult",
     blurb: "90 min working session",
-    price: 3500,
   },
 ];
 
@@ -41,7 +43,6 @@ export function sessionOption(type: SessionType): SessionOption {
       type,
       label: "Session",
       blurb: "",
-      price: 0,
     }
   );
 }

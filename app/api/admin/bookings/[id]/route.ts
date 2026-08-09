@@ -29,27 +29,49 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     );
   }
 
+  // Read it first: the notification has to be addressed to whoever made
+  // the booking. Pushed without a user_id or email it belonged to
+  // nobody, so the customer was never told the decision.
+  const booking = await Bookings.byId(params.id);
+  if (!booking) {
+    return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+  }
+
   const result = await Bookings.update(params.id, parsed.data);
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 
+  const recipient = {
+    user_id: booking.user_id ?? null,
+    email: booking.email,
+  };
+  const when = new Date(booking.scheduled_at).toLocaleString("en-PH", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
   // Fire a notification when status changes meaningfully
   if (parsed.data.status === "confirmed") {
     await Notifications.push({
+      ...recipient,
       kind: "booking_confirmed",
-      title: "Your booking is confirmed",
+      title: "Your appointment is confirmed",
       body: parsed.data.meeting_link
-        ? `Meeting link is ready. Join at: ${parsed.data.meeting_link}`
-        : "We'll send the meeting link 24h before the session.",
+        ? `${when} is locked in. Meeting link is ready: ${parsed.data.meeting_link}`
+        : `${when} is locked in. We'll send the meeting link 24h before the session.`,
       ref_kind: "booking",
       ref_id: params.id,
-      href: "/dashboard",
+      href: "/dashboard/appointments",
     });
   } else if (parsed.data.status === "rejected") {
     await Notifications.push({
+      ...recipient,
       kind: "booking_rejected",
-      title: "Your booking request was declined",
+      title: "Your appointment request was declined",
       body:
         parsed.data.rejection_reason ??
         "We weren't able to accommodate this request. Please pick another time.",
@@ -57,14 +79,25 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       ref_id: params.id,
       href: "/schedule",
     });
+  } else if (parsed.data.status === "cancelled") {
+    await Notifications.push({
+      ...recipient,
+      kind: "booking_rescheduled",
+      title: "Your appointment was cancelled",
+      body: `${when} is no longer scheduled. Book another time whenever you're ready.`,
+      ref_kind: "booking",
+      ref_id: params.id,
+      href: "/schedule",
+    });
   } else if (parsed.data.meeting_link) {
     await Notifications.push({
+      ...recipient,
       kind: "session_link_ready",
       title: "Your meeting link is ready",
       body: parsed.data.meeting_link,
       ref_kind: "booking",
       ref_id: params.id,
-      href: "/dashboard",
+      href: "/dashboard/appointments",
     });
   }
 

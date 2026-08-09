@@ -10,6 +10,10 @@ interface TimeSlotsProps {
   onToggle: (slot: string) => void;
   /** "HH:MM" slots already taken on the selected date. */
   taken?: string[];
+  /** "HH:MM" slots the team has taken off the calendar. */
+  blocked?: string[];
+  /** True when the whole date is closed. */
+  fullDay?: boolean;
   loading?: boolean;
   /** Maximum number of choices the user can pick. */
   max?: number;
@@ -29,6 +33,8 @@ export function TimeSlots({
   selected,
   onToggle,
   taken = [],
+  blocked = [],
+  fullDay = false,
   loading = false,
   max = 3,
 }: TimeSlotsProps) {
@@ -57,17 +63,32 @@ export function TimeSlots({
         </span>
       </div>
 
-      <p className="mt-2 text-sm text-ink-400">
-        Pick up to <span className="font-semibold text-maroon-800">{max} time choices</span>.
-        We'll confirm one that works for both sides.
-      </p>
+      {fullDay ? (
+        <p className="mt-4 rounded-2xl bg-ink-900/5 px-4 py-3 text-sm text-ink-400">
+          Coach Tina isn&rsquo;t available on this date. Please pick another
+          day.
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-ink-400">
+          Pick up to{" "}
+          <span className="font-semibold text-maroon-800">
+            {max} time choices
+          </span>
+          . We&rsquo;ll confirm one that works for both sides.
+        </p>
+      )}
 
       <motion.div layout className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
         {DEFAULT_SLOTS.map((s) => {
           const isTaken = taken.includes(s);
+          // Unavailable and booked look the same to a customer, but they
+          // aren't the same thing — "booked" leaks that someone else has
+          // the slot, "unavailable" doesn't. Blocked wins the label.
+          const isBlocked = fullDay || blocked.includes(s);
           const pickIndex = selected.indexOf(s);
           const isSelected = pickIndex !== -1;
-          const disabled = isTaken || loading || (!isSelected && atCap);
+          const off = isTaken || isBlocked;
+          const disabled = off || loading || (!isSelected && atCap);
           return (
             <motion.button
               key={s}
@@ -76,9 +97,12 @@ export function TimeSlots({
               disabled={disabled}
               onClick={() => onToggle(s)}
               whileTap={{ scale: disabled ? 1 : 0.97 }}
+              title={
+                isBlocked ? "Unavailable" : isTaken ? "Already booked" : undefined
+              }
               className={cn(
                 "relative rounded-xl border px-3 py-3 text-sm font-medium transition-all",
-                isTaken
+                off
                   ? "cursor-not-allowed border-ink-900/10 bg-ink-900/5 text-ink-400/60 line-through"
                   : isSelected
                   ? "border-maroon-800 bg-maroon-800 text-cream-50 shadow-soft"
@@ -103,9 +127,16 @@ export function TimeSlots({
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400">
         <span>
-          {taken.length > 0
-            ? `${taken.length} slot${taken.length === 1 ? "" : "s"} already booked.`
-            : "All slots open."}
+          {fullDay
+            ? "This date is closed."
+            : [
+                taken.length > 0
+                  ? `${taken.length} booked`
+                  : "",
+                blocked.length > 0 ? `${blocked.length} unavailable` : "",
+              ]
+                .filter(Boolean)
+                .join(" · ") || "All slots open."}
         </span>
         <span>
           {selected.length} of {max} picked.

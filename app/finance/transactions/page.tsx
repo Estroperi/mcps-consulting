@@ -20,6 +20,7 @@ import {
   formatDateTime,
   sourceMeta,
   txSource,
+  methodLabel,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import { IconArrowRight } from "@/components/icons/Icon";
@@ -155,12 +156,29 @@ export default async function TransactionsPage({
                             </div>
                           </Td>
                           <Td>
-                            <span className="block max-w-[16rem] truncate font-medium text-ink-900">
-                              {p.description ?? "Payment"}
-                            </span>
-                            <span className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
-                              {sourceMeta[txSource(p)].label}
-                            </span>
+                            {/* Only Learning Hub money names a product.
+                                Everything else is billed against a
+                                contract, so the row says so and the
+                                detail page opens the invoice. */}
+                            {p.course_id ? (
+                              <>
+                                <span className="block max-w-[16rem] truncate font-medium text-ink-900">
+                                  {p.description ?? "Payment"}
+                                </span>
+                                <span className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                                  {sourceMeta[txSource(p)].label}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span className="block font-medium text-ink-400">
+                                  {methodLabel(p.method)} payment
+                                </span>
+                                <span className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                                  No line item · open to manage invoice
+                                </span>
+                              </>
+                            )}
                           </Td>
                           <Td>
                             <span className="block max-w-[13rem] truncate text-ink-900">
@@ -215,8 +233,15 @@ export default async function TransactionsPage({
                           {peso(p.amount)}
                         </span>
                       </div>
-                      <p className="mt-2 font-medium text-ink-900">
-                        {p.description ?? "Payment"}
+                      <p
+                        className={cn(
+                          "mt-2 font-medium",
+                          p.course_id ? "text-ink-900" : "text-ink-400",
+                        )}
+                      >
+                        {p.course_id
+                          ? (p.description ?? "Payment")
+                          : `${methodLabel(p.method)} payment · manage invoice`}
                       </p>
                       <p className="text-xs text-ink-400">
                         {p.payer_name ?? "Guest"}

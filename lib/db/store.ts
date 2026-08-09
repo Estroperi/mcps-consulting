@@ -57,6 +57,25 @@ export type Booking = {
   created_at: string;
 };
 
+/**
+ * Time Coach Tina's side has taken off the calendar.
+ *
+ * Separate from bookings on purpose: a block isn't a session anyone
+ * requested, it's the absence of one. Leave (`time: null`) closes a
+ * whole day; a single "HH:MM" closes one slot. Customers never see the
+ * reason — only that the time isn't offered.
+ */
+export type ScheduleBlock = {
+  id: string;
+  /** Local YYYY-MM-DD. */
+  date: string;
+  /** "HH:MM" for one slot, null for the whole day. */
+  time: string | null;
+  reason?: string;
+  created_by: string;
+  created_at: string;
+};
+
 export type ContactRequest = {
   id: string;
   reason: "consult" | "training" | "speaking" | "media" | "other";
@@ -74,7 +93,12 @@ export type Enrollment = {
   enrolled_at: string;
 };
 
-export type PaymentMethod = "gcash" | "maya" | "bank_transfer" | "other";
+export type PaymentMethod =
+  | "gcash"
+  | "maya"
+  | "bank_transfer"
+  | "cash"
+  | "other";
 /**
  * Payments are auto-verified the moment the customer submits a GCash or
  * Maya reference, and the status never changes again — no approval, no
@@ -93,6 +117,13 @@ export type Payment = {
   user_id?: string | null;
   course_id?: string | null;
   booking_id?: string | null;
+  /**
+   * Set when the money settles an engagement invoice rather than a
+   * catalog purchase. `installment_id` narrows it to one milestone of
+   * the payment plan — that's what makes a running balance possible.
+   */
+  invoice_id?: string | null;
+  installment_id?: string | null;
   /** Money — stored as whole PHP pesos for readability in the demo. */
   amount: number;
   currency: string;
@@ -186,6 +217,29 @@ export type InvoiceItem = {
   quantity: number;
   /** PHP per unit. */
   unit_amount: number;
+  /**
+   * What `quantity` counts. "hour" prints as RATE/HR × HOURS on the
+   * invoice — the same arithmetic, said the way a time-and-materials
+   * engagement is actually billed. Absent means "item", so invoices
+   * raised before this existed keep reading correctly.
+   */
+  unit?: "item" | "hour";
+};
+
+/**
+ * One milestone of a payment plan — the "hatian" on a signed contract.
+ *
+ * An invoice always has at least one: a single-instalment plan is just
+ * the whole amount due on the invoice's due date. Amounts are stored
+ * rather than derived from a percentage so an odd split (₱150,000 into
+ * 3) can't drift by a peso between the schedule and the total.
+ */
+export type InvoiceInstallment = {
+  id: string;
+  /** e.g. "Downpayment", "Milestone 2 of 3". */
+  label: string;
+  amount: number;
+  due_at: string;
 };
 
 export type Invoice = {
@@ -198,14 +252,35 @@ export type Invoice = {
   customer_email: string;
   organization: string;
   items: InvoiceItem[];
-  /** Sum of items — stored so a historical invoice can't drift. */
+  /** Sum of the line items, before tax. */
+  subtotal: number;
+  /**
+   * VAT rate this invoice was issued at, e.g. 0.12. Stored per invoice
+   * rather than read from config at display time: a rate change, or the
+   * business moving in or out of VAT registration, must not silently
+   * rewrite what an already-issued invoice said.
+   */
+  vat_rate: number;
+  /**
+   * What the customer owes, tax included. Everything downstream —
+   * instalments, payments, balances — works off this one number, so
+   * turning VAT on doesn't need every balance calculation to learn
+   * about tax.
+   */
   amount: number;
+  /**
+   * The payment schedule. Always sums to `amount`; a one-line schedule
+   * means "due in full on the due date".
+   */
+  installments: InvoiceInstallment[];
   currency: string;
   status: InvoiceStatus;
   issued_at: string;
   due_at: string;
   notes?: string;
   created_by: string;
+  /** The signed contract this was billed against, when one is on file. */
+  contract_doc_id?: string | null;
   /** Set when status moves to "paid". */
   paid_at?: string | null;
 };
@@ -234,6 +309,7 @@ export type Notification = {
   user_id?: string | null;
   email?: string | null;
   kind:
+    | "booking_requested"
     | "booking_confirmed"
     | "booking_rejected"
     | "booking_rescheduled"
@@ -264,6 +340,7 @@ export type Notification = {
  */
 export type AuditAction =
   | "payment.recorded"
+  | "payment.encoded"
   | "payment.note_added"
   | "lead.created"
   | "lead.document_attached"
@@ -364,6 +441,7 @@ type FileShape = {
   users: DemoUser[];
   subscribers: Subscriber[];
   bookings: Booking[];
+  schedule_blocks: ScheduleBlock[];
   contact_requests: ContactRequest[];
   enrollments: Enrollment[];
   event_registrations: EventRegistration[];
@@ -445,13 +523,20 @@ function emptyStore(): FileShape {
 
   // Built up front so the audit log can be derived from them — the log
   // must tell the same story as the ledger, not a parallel one.
-  const payments = client ? seedPayments(client) : [];
   const project_leads = seedProjectLeads();
+  const invoices = seedInvoices(project_leads);
+  // Engagement money is part of the same ledger as checkout money — one
+  // list, so a balance and a receipt read from the same rows.
+  const payments = [
+    ...(client ? seedPayments(client) : []),
+    ...seedInvoicePayments(invoices),
+  ];
 
   return {
     users,
     subscribers: seedSubscribers(),
     bookings: seedBookings(clientId),
+    schedule_blocks: [],
     contact_requests: seedContactRequests(),
     enrollments: clientId ? seedEnrollments(clientId) : [],
     event_registrations: [
@@ -464,7 +549,7 @@ function emptyStore(): FileShape {
     newsletter_drafts: [],
     newsletter_comments: seedNewsletterComments(),
     audit_log: seedAuditLog(payments, project_leads),
-    invoices: seedInvoices(project_leads),
+    invoices,
   };
 }
 
@@ -895,6 +980,71 @@ function seedInvoices(leads: ProjectLead[]): Invoice[] {
     created_by: "Joana Marquez",
   };
 
+  // The demo client's own engagement, so signing in as them shows a live
+  // payment plan with a balance to settle rather than an empty page.
+  const clientEmail = SEED_ACCOUNTS.find((a) => a.role === "client")?.email;
+  const clientLead = clientEmail
+    ? leads.find(
+        (l) => l.customerEmail.toLowerCase() === clientEmail.toLowerCase(),
+      )
+    : undefined;
+
+  const clientInvoice: Invoice[] = clientLead
+    ? [
+        {
+          id: "inv-seed-3",
+          number: "INV-2026-0003",
+          lead_id: clientLead.id,
+          lead_title: clientLead.title,
+          customer_name: clientLead.customerName,
+          customer_email: clientLead.customerEmail,
+          organization: clientLead.organization,
+          currency: "PHP",
+          created_by: "Joana Marquez",
+          // Time & materials: hours billed at a rate, plus a fixed
+          // deliverable. Shows both line-item shapes on one document.
+          items: [
+            {
+              description: "Executive coaching — Senior Consultant",
+              quantity: 40,
+              unit_amount: 3_500,
+              unit: "hour" as const,
+            },
+            {
+              description: "360 assessment & debrief",
+              quantity: 6,
+              unit_amount: 6_000,
+            },
+          ],
+          subtotal: 40 * 3_500 + 6 * 6_000, // ₱176,000
+          vat_rate: 0.12,
+          amount: Math.round((40 * 3_500 + 6 * 6_000) * 1.12), // ₱197,120
+          installments: [
+            {
+              id: "inv-seed-3-a",
+              label: "Downpayment (50%)",
+              amount: 98_560,
+              due_at: daysFromNow(-9, 9, 0),
+            },
+            {
+              id: "inv-seed-3-b",
+              label: "Balance on completion (50%)",
+              amount: 98_560,
+              due_at: daysFromNow(21, 9, 0),
+            },
+          ],
+          status: "sent",
+          issued_at: daysFromNow(-16, 9, 0),
+          due_at: daysFromNow(21, 9, 0),
+          paid_at: null,
+          notes: "Half on signing, half on completion of the eighth session.",
+        },
+      ]
+    : [];
+
+  const first = 85_000 + 12 * 4_500;      // ₱139,000
+  const second = 6 * 32_000 + 24 * 1_200; // ₱220,800
+
   return [
     {
       ...base,
@@ -904,12 +1054,30 @@ function seedInvoices(leads: ProjectLead[]): Invoice[] {
         { description: "Discovery & diagnostic workshop", quantity: 1, unit_amount: 85_000 },
         { description: "Stakeholder interviews", quantity: 12, unit_amount: 4_500 },
       ],
-      amount: 85_000 + 12 * 4_500,
+      // Issued before the firm registered for VAT — no tax line, and
+      // reading it back must never add one retroactively.
+      subtotal: first,
+      vat_rate: 0,
+      amount: first,
+      installments: [
+        {
+          id: "inv-seed-1-a",
+          label: "Downpayment (50%)",
+          amount: first / 2,
+          due_at: daysFromNow(-53, 9, 0),
+        },
+        {
+          id: "inv-seed-1-b",
+          label: "Balance on completion (50%)",
+          amount: first / 2,
+          due_at: daysFromNow(-28, 9, 0),
+        },
+      ],
       status: "paid",
       issued_at: daysFromNow(-58, 9, 0),
       due_at: daysFromNow(-28, 9, 0),
       paid_at: daysFromNow(-33, 14, 20),
-      notes: "Settled by bank transfer, ref BPI-449021.",
+      notes: "Settled in two tranches by bank transfer.",
     },
     {
       ...base,
@@ -919,14 +1087,122 @@ function seedInvoices(leads: ProjectLead[]): Invoice[] {
         { description: "Cohort 1 facilitation — 6 sessions", quantity: 6, unit_amount: 32_000 },
         { description: "Materials & workbooks", quantity: 24, unit_amount: 1_200 },
       ],
-      amount: 6 * 32_000 + 24 * 1_200,
+      subtotal: second,
+      vat_rate: 0,
+      amount: second,
+      installments: [
+        {
+          id: "inv-seed-2-a",
+          label: "Downpayment (40%)",
+          amount: 88_320,
+          due_at: daysFromNow(-5, 10, 30),
+        },
+        {
+          id: "inv-seed-2-b",
+          label: "Mid-programme (30%)",
+          amount: 66_240,
+          due_at: daysFromNow(18, 10, 30),
+        },
+        {
+          id: "inv-seed-2-c",
+          label: "On completion (30%)",
+          amount: 66_240,
+          due_at: daysFromNow(46, 10, 30),
+        },
+      ],
       status: "sent",
       issued_at: daysFromNow(-12, 10, 30),
-      due_at: daysFromNow(18, 10, 30),
+      due_at: daysFromNow(46, 10, 30),
       paid_at: null,
-      notes: "Net 30. PO reference MAR-2026-114.",
+      notes: "Three-tranche plan. PO reference MAR-2026-114.",
     },
+    ...clientInvoice,
   ];
+}
+
+/**
+ * The money already received against the seeded invoices.
+ *
+ * Deliberately mixed: the first engagement settled by bank transfer, the
+ * second took its downpayment in cash and was keyed in by the
+ * accountant. That's the split the console has to handle, so the demo
+ * data shows both from the first run — one invoice clear, one carrying a
+ * live balance.
+ */
+function seedInvoicePayments(invoices: Invoice[]): Payment[] {
+  const out: Payment[] = [];
+
+  const settle = (
+    invoice: Invoice | undefined,
+    installmentIdx: number,
+    spec: {
+      id: string;
+      method: PaymentMethod;
+      reference: string;
+      at: string;
+      recorded_by: string;
+      notes?: string;
+    },
+  ) => {
+    const tranche = invoice?.installments[installmentIdx];
+    if (!invoice || !tranche) return;
+    out.push({
+      id: spec.id,
+      user_id: null,
+      course_id: null,
+      booking_id: null,
+      invoice_id: invoice.id,
+      installment_id: tranche.id,
+      amount: tranche.amount,
+      currency: "PHP",
+      method: spec.method,
+      reference: spec.reference,
+      status: "verified",
+      description: `${invoice.number} — ${tranche.label}`,
+      payer_name: invoice.customer_name,
+      payer_email: invoice.customer_email,
+      notes: spec.notes,
+      reviewed_by: spec.recorded_by,
+      reviewed_at: spec.at,
+      created_at: spec.at,
+    });
+  };
+
+  const [one, two, three] = invoices;
+
+  settle(one, 0, {
+    id: "pay-inv-1a",
+    method: "bank_transfer",
+    reference: "BPI-449021",
+    at: daysFromNow(-52, 11, 5),
+    recorded_by: "Joana Marquez",
+  });
+  settle(one, 1, {
+    id: "pay-inv-1b",
+    method: "bank_transfer",
+    reference: "BPI-461877",
+    at: daysFromNow(-33, 14, 20),
+    recorded_by: "Joana Marquez",
+  });
+  settle(two, 0, {
+    id: "pay-inv-2a",
+    method: "cash",
+    reference: "OR-2026-0188",
+    at: daysFromNow(-4, 15, 40),
+    recorded_by: "Joana Marquez",
+    notes: "Handed over at the kickoff session. OR issued on the spot.",
+  });
+  // The demo client paid their downpayment online — so their billing
+  // page opens with one tranche settled and one still to pay.
+  settle(three, 0, {
+    id: "pay-inv-3a",
+    method: "gcash",
+    reference: "GC5521PLQ8",
+    at: daysFromNow(-9, 9, 12),
+    recorded_by: AUTO_VERIFIER,
+  });
+
+  return out;
 }
 
 /**
@@ -1248,6 +1524,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     users,
     subscribers: s.subscribers ?? [],
     bookings: s.bookings ?? [],
+    schedule_blocks: s.schedule_blocks ?? [],
     contact_requests: s.contact_requests ?? [],
     enrollments: s.enrollments ?? [],
     event_registrations: s.event_registrations ?? [],
@@ -1349,6 +1626,172 @@ export const Subscribers = {
 
 /* ─── API: Bookings ──────────────────────────────────────────────────── */
 
+/**
+ * Neutralise LIKE wildcards in a value being matched literally.
+ *
+ * `%` and `_` are pattern syntax to ilike, and `_` in particular is
+ * common in email addresses — left unescaped, one customer's lookup can
+ * match another customer's row.
+ */
+function likeEscape(value: string): string {
+  return value.replace(/([\\%_])/g, "\\$1");
+}
+
+/** First occurrence of each id wins — used when merging two queries. */
+function dedupeById<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const r of rows) {
+    if (seen.has(r.id)) continue;
+    seen.add(r.id);
+    out.push(r);
+  }
+  return out;
+}
+
+/** Local YYYY-MM-DD, avoiding the UTC off-by-one toISOString() gives. */
+function ymd(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export const ScheduleBlocks = {
+  /** Every block from today forward, soonest first. */
+  async listUpcoming(): Promise<ScheduleBlock[]> {
+    const today = ymd(new Date());
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("schedule_blocks")
+        .select("*")
+        .gte("date", today)
+        .order("date", { ascending: true });
+      if (error) throw error;
+      return data as ScheduleBlock[];
+    }
+    const file = await readFileStore();
+    return file.schedule_blocks
+      .filter((b) => b.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
+  },
+
+  async forDate(date: string): Promise<ScheduleBlock[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("schedule_blocks")
+        .select("*")
+        .eq("date", date);
+      if (error) throw error;
+      return data as ScheduleBlock[];
+    }
+    const file = await readFileStore();
+    return file.schedule_blocks.filter((b) => b.date === date);
+  },
+
+  /** Dates closed off entirely, from today forward. */
+  async blockedDays(): Promise<string[]> {
+    const all = await this.listUpcoming();
+    return [...new Set(all.filter((b) => b.time === null).map((b) => b.date))];
+  },
+
+  /**
+   * True when nothing can be booked at this date+time — either the whole
+   * day is off, or that one slot is.
+   */
+  async isBlocked(date: string, time: string): Promise<boolean> {
+    const blocks = await this.forDate(date);
+    return blocks.some((b) => b.time === null || b.time === time);
+  },
+
+  /**
+   * Close off a day or a set of slots. Blocking a whole day supersedes
+   * any single-slot blocks already on it, so the list stays readable.
+   */
+  async create(input: {
+    date: string;
+    /** Empty array closes the whole day. */
+    times: string[];
+    reason?: string;
+    created_by: string;
+  }): Promise<{ ok: true; created: ScheduleBlock[] }> {
+    const wholeDay = input.times.length === 0;
+    const existing = await this.forDate(input.date);
+
+    const rows: ScheduleBlock[] = [];
+    const now = new Date().toISOString();
+    const push = (time: string | null) => {
+      // Already covered — don't stack duplicates.
+      if (existing.some((b) => b.time === null || b.time === time)) return;
+      if (rows.some((r) => r.time === time)) return;
+      rows.push({
+        id: `blk-${uuid()}`,
+        date: input.date,
+        time,
+        reason: input.reason?.trim() || undefined,
+        created_by: input.created_by,
+        created_at: now,
+      });
+    };
+
+    if (wholeDay) push(null);
+    else for (const t of input.times) push(t);
+
+    if (rows.length === 0) return { ok: true, created: [] };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // A whole-day block makes the day's slot blocks redundant.
+      if (wholeDay) {
+        await sb
+          .from("schedule_blocks")
+          .delete()
+          .eq("date", input.date)
+          .not("time", "is", null);
+      }
+      const { error } = await sb.from("schedule_blocks").insert(
+        rows.map((r) => ({
+          id: r.id,
+          date: r.date,
+          time: r.time,
+          reason: r.reason ?? null,
+          created_by: r.created_by,
+          created_at: r.created_at,
+        })),
+      );
+      if (error) throw error;
+      return { ok: true, created: rows };
+    }
+
+    const file = await readFileStore();
+    if (wholeDay) {
+      file.schedule_blocks = file.schedule_blocks.filter(
+        (b) => !(b.date === input.date && b.time !== null),
+      );
+    }
+    file.schedule_blocks.push(...rows);
+    await writeFileStore(file);
+    return { ok: true, created: rows };
+  },
+
+  async remove(id: string): Promise<{ ok: boolean }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("schedule_blocks").delete().eq("id", id);
+      if (error) throw error;
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const before = file.schedule_blocks.length;
+    file.schedule_blocks = file.schedule_blocks.filter((b) => b.id !== id);
+    if (file.schedule_blocks.length === before) return { ok: false };
+    await writeFileStore(file);
+    return { ok: true };
+  },
+};
+
 export const Bookings = {
   /** Returns ISO date strings for slots that are taken on a given local date. */
   async takenSlotsOn(localDate: Date): Promise<string[]> {
@@ -1391,9 +1834,17 @@ export const Bookings = {
     organization?: string;
     notes?: string;
     user_id?: string | null;
-  }): Promise<{ ok: true; id: string } | { ok: false; reason: "conflict" | "invalid" }> {
+  }): Promise<
+    { ok: true; id: string } | { ok: false; reason: "conflict" | "invalid" | "blocked" }
+  > {
     const scheduled_at = combineDateTime(input.date, input.time);
     if (!scheduled_at) return { ok: false, reason: "invalid" };
+
+    // Time the team has taken off the calendar isn't bookable, whatever
+    // the UI happens to be showing. Checked here so no caller can skip it.
+    if (await ScheduleBlocks.isBlocked(ymd(scheduled_at), input.time)) {
+      return { ok: false, reason: "blocked" };
+    }
 
     const sb = getSupabaseAdmin();
     if (sb) {
@@ -1407,7 +1858,11 @@ export const Bookings = {
           email: input.email,
           organization: input.organization ?? null,
           notes: input.notes ?? null,
-          status: "confirmed",
+          // A booking is a *request*. Coach Tina's side approves or
+          // declines it from /admin/bookings; the customer watches the
+          // status move on /dashboard/appointments. Auto-confirming
+          // meant nobody ever had a decision to make.
+          status: "pending",
           user_id: input.user_id ?? null,
         })
         .select("id")
@@ -1441,7 +1896,7 @@ export const Bookings = {
       email: input.email,
       organization: input.organization,
       notes: input.notes,
-      status: "confirmed",
+      status: "pending",
       user_id: input.user_id ?? null,
       created_at: new Date().toISOString(),
     });
@@ -1464,6 +1919,52 @@ export const Bookings = {
     return file.bookings.filter((b) => b.user_id === user_id);
   },
 
+  /**
+   * Everything one customer has ever requested, newest first.
+   *
+   * Matches on account id *and* email: a booking made while signed out,
+   * or before the account existed, still belongs to the person whose
+   * inbox the confirmation went to. Without the email arm those
+   * bookings never showed up on the dashboard at all.
+   */
+  async listForCustomer(user_id: string, email: string): Promise<Booking[]> {
+    const addr = email.trim().toLowerCase();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // Two queries merged, rather than one `or()` filter built by
+      // string interpolation. An address is user-controlled input, and
+      // in a filter string it isn't inert: `_` is a LIKE wildcard, so
+      // wesly_reyes@x.com would also match weslyXreyes@x.com and return
+      // another customer's bookings. A comma or bracket would break the
+      // filter's syntax outright. Neither can happen here.
+      const [byId, byEmail] = await Promise.all([
+        sb.from("bookings").select("*").eq("user_id", user_id),
+        sb.from("bookings").select("*").ilike("email", likeEscape(addr)),
+      ]);
+      if (byId.error) throw byId.error;
+      if (byEmail.error) throw byEmail.error;
+      return dedupeById([
+        ...((byId.data ?? []) as Booking[]),
+        ...((byEmail.data ?? []) as Booking[]),
+      ]).sort(
+        (a, b) =>
+          new Date(b.scheduled_at).getTime() -
+          new Date(a.scheduled_at).getTime(),
+      );
+    }
+
+    const file = await readFileStore();
+    return file.bookings
+      .filter(
+        (b) => b.user_id === user_id || b.email.toLowerCase() === addr,
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.scheduled_at).getTime() -
+          new Date(a.scheduled_at).getTime(),
+      );
+  },
+
   /** Admin-only: list all bookings, newest first. */
   async listAll(): Promise<Booking[]> {
     const sb = getSupabaseAdmin();
@@ -1480,6 +1981,21 @@ export const Bookings = {
       (a, b) =>
         new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime(),
     );
+  },
+
+  async byId(id: string): Promise<Booking | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("bookings")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as Booking | null) ?? null;
+    }
+    const file = await readFileStore();
+    return file.bookings.find((b) => b.id === id) ?? null;
   },
 
   /** Admin-only: update status / meeting link / rejection reason. */
@@ -1592,6 +2108,8 @@ function paymentToRow(p: Payment): Record<string, unknown> {
     user_id: p.user_id ?? null,
     course_id: p.course_id ?? null,
     booking_id: p.booking_id ?? null,
+    invoice_id: p.invoice_id ?? null,
+    installment_id: p.installment_id ?? null,
     amount_centavos: Math.round(p.amount * 100),
     currency: p.currency,
     method: p.method,
@@ -1613,6 +2131,8 @@ function rowToPayment(r: Record<string, unknown>): Payment {
     user_id: (r.user_id as string | null) ?? null,
     course_id: (r.course_id as string | null) ?? null,
     booking_id: (r.booking_id as string | null) ?? null,
+    invoice_id: (r.invoice_id as string | null) ?? null,
+    installment_id: (r.installment_id as string | null) ?? null,
     amount: Math.round(Number(r.amount_centavos ?? 0)) / 100,
     currency: (r.currency as string) ?? "PHP",
     method: (r.method as PaymentMethod) ?? "gcash",
@@ -1633,14 +2153,19 @@ function rowToPayment(r: Record<string, unknown>): Payment {
  * is written by the store itself — a caller can't forget to record it.
  */
 async function logPaymentRecorded(p: Payment): Promise<void> {
+  // Money handed over in cash was typed in by a person, so the log names
+  // them; gateway money names the system that cleared it.
+  const encoded = p.method === "cash" || p.method === "bank_transfer";
   await Audit.log({
     at: p.created_at,
-    actor_name: "System",
-    actor_role: "system",
-    action: "payment.recorded",
+    actor_name: encoded ? (p.reviewed_by ?? "Finance") : "System",
+    actor_role: encoded ? "accountant" : "system",
+    action: encoded ? "payment.encoded" : "payment.recorded",
     entity_kind: "payment",
     entity_id: p.id,
-    summary: `${p.method === "maya" ? "Maya" : "GCash"} payment of ₱${p.amount.toLocaleString()} auto-verified for ${p.description ?? "a purchase"}.`,
+    summary: encoded
+      ? `${p.method === "cash" ? "Cash" : "Bank transfer"} of ₱${p.amount.toLocaleString()} encoded for ${p.description ?? "a purchase"}.`
+      : `${p.method === "maya" ? "Maya" : "GCash"} payment of ₱${p.amount.toLocaleString()} auto-verified for ${p.description ?? "a purchase"}.`,
     amount: p.amount,
     meta: {
       reference: p.reference,
@@ -1655,13 +2180,31 @@ export const Payments = {
     user_id?: string | null;
     course_id?: string | null;
     booking_id?: string | null;
+    invoice_id?: string | null;
+    installment_id?: string | null;
     amount: number;
     method: PaymentMethod;
     reference: string;
     description?: string;
     payer_name?: string;
     payer_email?: string;
+    notes?: string;
+    /**
+     * Who keyed it in. Omitted for gateway checkout, which clears
+     * itself; set to the accountant's name for a cash encode.
+     */
+    recorded_by?: string;
+    /** Back-dated to when the money actually changed hands, for cash. */
+    received_at?: string;
+    /**
+     * Who writes the audit entry. Defaults to "auto" so a caller can't
+     * forget one; "caller" is for routes that log a richer entry of
+     * their own (naming the invoice and the resulting balance) and would
+     * otherwise produce two lines for one payment.
+     */
+    audit?: "auto" | "caller";
   }): Promise<{ ok: true; payment: Payment }> {
+    const at = input.received_at ?? new Date().toISOString();
     const payment: Payment = {
       // Bare uuid — payments.id is a `uuid` column in Supabase, so a
       // "pay-" prefix would make every production insert fail.
@@ -1669,6 +2212,8 @@ export const Payments = {
       user_id: input.user_id ?? null,
       course_id: input.course_id ?? null,
       booking_id: input.booking_id ?? null,
+      invoice_id: input.invoice_id ?? null,
+      installment_id: input.installment_id ?? null,
       amount: input.amount,
       currency: "PHP",
       method: input.method,
@@ -1680,9 +2225,10 @@ export const Payments = {
       description: input.description?.trim(),
       payer_name: input.payer_name?.trim(),
       payer_email: input.payer_email?.trim().toLowerCase(),
-      reviewed_by: AUTO_VERIFIER,
+      notes: input.notes?.trim() || undefined,
+      reviewed_by: input.recorded_by?.trim() || AUTO_VERIFIER,
       reviewed_at: new Date().toISOString(),
-      created_at: new Date().toISOString(),
+      created_at: at,
     };
 
     const sb = getSupabaseAdmin();
@@ -1694,14 +2240,14 @@ export const Payments = {
         .single();
       if (error) throw error;
       const saved = rowToPayment(data as Record<string, unknown>);
-      await logPaymentRecorded(saved);
+      if (input.audit !== "caller") await logPaymentRecorded(saved);
       return { ok: true, payment: saved };
     }
 
     const file = await readFileStore();
     file.payments.unshift(payment);
     await writeFileStore(file);
-    await logPaymentRecorded(payment);
+    if (input.audit !== "caller") await logPaymentRecorded(payment);
     return { ok: true, payment };
   },
 
@@ -1754,6 +2300,62 @@ export const Payments = {
       .sort(
         (a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+  },
+
+  /**
+   * Everything one customer has paid, by account id or by the email the
+   * receipt was issued to — the same widening as Bookings.listForCustomer.
+   */
+  async listForCustomer(user_id: string, email: string): Promise<Payment[]> {
+    const addr = email.trim().toLowerCase();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // Two queries merged — see Bookings.listForCustomer for why an
+      // interpolated `or()` filter is the wrong shape here.
+      const [byId, byEmail] = await Promise.all([
+        sb.from("payments").select("*").eq("user_id", user_id),
+        sb.from("payments").select("*").ilike("payer_email", likeEscape(addr)),
+      ]);
+      if (byId.error) throw byId.error;
+      if (byEmail.error) throw byEmail.error;
+      return dedupeById([
+        ...(byId.data as Record<string, unknown>[]).map(rowToPayment),
+        ...(byEmail.data as Record<string, unknown>[]).map(rowToPayment),
+      ]).sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+    }
+    const file = await readFileStore();
+    return file.payments
+      .filter(
+        (p) => p.user_id === user_id || p.payer_email?.toLowerCase() === addr,
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      );
+  },
+
+  /** Every payment applied to one invoice — the input to its balance. */
+  async listForInvoice(invoice_id: string): Promise<Payment[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("payments")
+        .select("*")
+        .eq("invoice_id", invoice_id)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data as Record<string, unknown>[]).map(rowToPayment);
+    }
+    const file = await readFileStore();
+    return file.payments
+      .filter((p) => p.invoice_id === invoice_id)
+      .sort(
+        (a, b) =>
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
       );
   },
 
@@ -2078,7 +2680,7 @@ export const ProjectLeads = {
       const { data, error } = await sb
         .from("project_leads")
         .select(LEAD_SELECT)
-        .ilike("customer_email", e)
+        .ilike("customer_email", likeEscape(e))
         .order("started_at", { ascending: false });
       if (error) throw error;
       return (data as Record<string, unknown>[]).map((r) => {
@@ -2220,6 +2822,9 @@ function invoiceToRow(i: Invoice): Record<string, unknown> {
     customer_email: i.customer_email,
     organization: i.organization,
     items: i.items,
+    installments: i.installments,
+    subtotal_centavos: Math.round(i.subtotal * 100),
+    vat_rate: i.vat_rate,
     amount_centavos: Math.round(i.amount * 100),
     currency: i.currency,
     status: i.status,
@@ -2227,11 +2832,14 @@ function invoiceToRow(i: Invoice): Record<string, unknown> {
     due_at: i.due_at,
     paid_at: i.paid_at ?? null,
     notes: i.notes ?? null,
+    contract_doc_id: i.contract_doc_id ?? null,
     created_by: i.created_by,
   };
 }
 
 function rowToInvoice(r: Record<string, unknown>): Invoice {
+  const amount = Math.round(Number(r.amount_centavos ?? 0)) / 100;
+  const due_at = r.due_at as string;
   return {
     id: r.id as string,
     number: r.number as string,
@@ -2241,14 +2849,55 @@ function rowToInvoice(r: Record<string, unknown>): Invoice {
     customer_email: r.customer_email as string,
     organization: (r.organization as string) ?? "",
     items: (r.items as InvoiceItem[]) ?? [],
-    amount: Math.round(Number(r.amount_centavos ?? 0)) / 100,
+    installments: normalizeInstallments(
+      r.installments as InvoiceInstallment[] | null,
+      amount,
+      due_at,
+    ),
+    // An invoice issued before VAT existed in the schema was billed for
+    // exactly its amount, with no tax line. Reading it back as
+    // subtotal = amount, rate = 0 says precisely that, and keeps its
+    // total where it was.
+    subtotal:
+      r.subtotal_centavos === null || r.subtotal_centavos === undefined
+        ? amount
+        : Math.round(Number(r.subtotal_centavos)) / 100,
+    vat_rate: Number(r.vat_rate ?? 0),
+    amount,
     currency: (r.currency as string) ?? "PHP",
     status: r.status as InvoiceStatus,
     issued_at: r.issued_at as string,
-    due_at: r.due_at as string,
+    due_at,
     paid_at: (r.paid_at as string | null) ?? null,
     notes: (r.notes as string | undefined) ?? undefined,
+    contract_doc_id: (r.contract_doc_id as string | null) ?? null,
     created_by: r.created_by as string,
+  };
+}
+
+/**
+ * Guarantees every invoice has a schedule to read.
+ *
+ * Invoices raised before payment plans existed carry none, so they're
+ * presented as a single instalment for the full amount — which is what
+ * they always were. Nothing on disk is rewritten.
+ */
+export function normalizeInstallments(
+  raw: InvoiceInstallment[] | null | undefined,
+  amount: number,
+  due_at: string,
+): InvoiceInstallment[] {
+  if (raw && raw.length > 0) return raw;
+  return [{ id: "full", label: "Full payment", amount, due_at }];
+}
+
+/** File-store rows go through the same backfill the Supabase rows do. */
+function withSchedule(i: Invoice): Invoice {
+  return {
+    ...i,
+    installments: normalizeInstallments(i.installments, i.amount, i.due_at),
+    subtotal: i.subtotal ?? i.amount,
+    vat_rate: i.vat_rate ?? 0,
   };
 }
 
@@ -2265,8 +2914,36 @@ export const Invoices = {
     }
 
     const file = await readFileStore();
-    return [...file.invoices].sort(
-      (a, b) => new Date(b.issued_at).getTime() - new Date(a.issued_at).getTime(),
+    return [...file.invoices]
+      .map(withSchedule)
+      .sort(
+        (a, b) =>
+          new Date(b.issued_at).getTime() - new Date(a.issued_at).getTime(),
+      );
+  },
+
+  /** The invoices one customer can see and pay, newest first. */
+  async listForCustomer(email: string): Promise<Invoice[]> {
+    const addr = email.trim().toLowerCase();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .select("*")
+        .ilike("customer_email", likeEscape(addr))
+        .order("issued_at", { ascending: false });
+      if (error) throw error;
+      return (data as Record<string, unknown>[])
+        .map(rowToInvoice)
+        // A draft hasn't been sent yet — it isn't a claim on the
+        // customer's money until finance says it is.
+        .filter((i) => i.status !== "draft");
+    }
+
+    const all = await this.listAll();
+    return all.filter(
+      (i) =>
+        i.customer_email.toLowerCase() === addr && i.status !== "draft",
     );
   },
 
@@ -2299,13 +2976,19 @@ export const Invoices = {
     }
 
     const file = await readFileStore();
-    return file.invoices.find((i) => i.id === id) ?? null;
+    const found = file.invoices.find((i) => i.id === id);
+    return found ? withSchedule(found) : null;
   },
 
   async create(input: {
     lead: ProjectLead;
     items: InvoiceItem[];
     due_at: string;
+    /** Omit for "due in full on due_at". */
+    installments?: Array<{ label: string; amount: number; due_at: string }>;
+    contract_doc_id?: string | null;
+    /** e.g. 0.12. Defaults to 0 — the caller decides, not the store. */
+    vat_rate?: number;
     notes?: string;
     created_by: string;
   }): Promise<{ ok: true; invoice: Invoice }> {
@@ -2330,10 +3013,24 @@ export const Invoices = {
       ).length;
     }
 
-    const amount = input.items.reduce(
+    const subtotal = input.items.reduce(
       (sum, it) => sum + it.quantity * it.unit_amount,
       0,
     );
+    const vat_rate = input.vat_rate ?? 0;
+    // Rounded to the peso once, here, so the tax line on the document
+    // and the balance the customer pays can never differ by a centavo.
+    const amount = Math.round(subtotal * (1 + vat_rate));
+
+    const installments: InvoiceInstallment[] =
+      input.installments && input.installments.length > 0
+        ? input.installments.map((s, i) => ({
+            id: `${uuid()}-${i}`,
+            label: s.label.trim() || `Instalment ${i + 1}`,
+            amount: s.amount,
+            due_at: s.due_at,
+          }))
+        : normalizeInstallments(null, amount, input.due_at);
 
     const invoice: Invoice = {
       id: `inv-${uuid()}`,
@@ -2344,12 +3041,16 @@ export const Invoices = {
       customer_email: input.lead.customerEmail,
       organization: input.lead.organization,
       items: input.items,
+      installments,
+      subtotal,
+      vat_rate,
       amount,
       currency: "PHP",
       status: "draft",
       issued_at: new Date().toISOString(),
       due_at: input.due_at,
       notes: input.notes?.trim() || undefined,
+      contract_doc_id: input.contract_doc_id ?? null,
       created_by: input.created_by,
       paid_at: null,
     };
@@ -2407,7 +3108,40 @@ export const Invoices = {
           : null,
     };
     await writeFileStore(file);
-    return { ok: true, invoice: file.invoices[idx]! };
+    return { ok: true, invoice: withSchedule(file.invoices[idx]!) };
+  },
+
+  /**
+   * Re-derive an invoice's status from the money actually received.
+   *
+   * Called after every payment applied to it, from either side — the
+   * customer paying online or the accountant encoding cash. The invoice
+   * flips to "paid" only when the balance is clear, so a downpayment
+   * leaves it outstanding for exactly the right amount and nobody has to
+   * remember to move the status by hand.
+   */
+  async settle(
+    id: string,
+  ): Promise<{ paid: number; balance: number; settled: boolean }> {
+    const invoice = await this.byId(id);
+    if (!invoice) return { paid: 0, balance: 0, settled: false };
+
+    const payments = await Payments.listForInvoice(id);
+    const paid = payments
+      .filter((p) => p.status === "verified")
+      .reduce((sum, p) => sum + p.amount, 0);
+    const balance = Math.max(0, invoice.amount - paid);
+    const settled = balance <= 0;
+
+    if (settled && invoice.status !== "paid") {
+      await this.setStatus(id, "paid");
+    } else if (!settled && invoice.status === "paid") {
+      // A correction that reopens a balance shouldn't leave the invoice
+      // claiming it's settled.
+      await this.setStatus(id, "sent");
+    }
+
+    return { paid, balance, settled };
   },
 };
 

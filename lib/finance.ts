@@ -21,7 +21,7 @@ import type {
 /* ─── Vocabulary ─────────────────────────────────────────────────────── */
 
 /** Which side of the business the money came from. */
-export type TxSource = "course" | "session" | "other";
+export type TxSource = "course" | "session" | "engagement" | "other";
 
 /**
  * Statuses the app still produces — exactly one. Checkout auto-verifies,
@@ -36,8 +36,23 @@ export const TX_METHODS: PaymentMethod[] = [
   "gcash",
   "maya",
   "bank_transfer",
+  "cash",
   "other",
 ];
+
+/**
+ * Rails the customer can settle an invoice on without anyone keying it
+ * in. Everything else — cash over the counter, a bank transfer finance
+ * spots on the statement — arrives through the encoder instead.
+ */
+export const GATEWAY_METHODS: PaymentMethod[] = ["gcash", "maya"];
+
+/** Methods only finance can record, because only they witness the money. */
+export const ENCODED_METHODS: PaymentMethod[] = ["cash", "bank_transfer"];
+
+export function isEncodedMethod(m: PaymentMethod): boolean {
+  return ENCODED_METHODS.includes(m);
+}
 
 export const statusMeta: Record<
   PaymentStatus,
@@ -85,6 +100,11 @@ export const methodMeta: Record<string, { label: string; chip: string; bar: stri
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
     bar: "bg-cocoa-600",
   },
+  cash: {
+    label: "Cash",
+    chip: "bg-gold-500/20 text-cocoa-900 ring-gold-500/30",
+    bar: "bg-gold-500",
+  },
   other: {
     label: "Other",
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
@@ -95,10 +115,17 @@ export const methodMeta: Record<string, { label: string; chip: string; bar: stri
 export const sourceMeta: Record<TxSource, { label: string; bar: string }> = {
   course: { label: "Learning Hub", bar: "bg-gradient-to-r from-maroon-800 to-gold-500" },
   session: { label: "Sessions", bar: "bg-gradient-to-r from-maroon-700 to-maroon-400" },
+  engagement: {
+    label: "Engagements",
+    bar: "bg-gradient-to-r from-cocoa-700 to-gold-500",
+  },
   other: { label: "Other", bar: "bg-gradient-to-r from-cocoa-600 to-cocoa-400" },
 };
 
 export function txSource(p: Payment): TxSource {
+  // Invoice money is the consulting side of the business — checked
+  // first, since a tranche payment carries no course or booking.
+  if (p.invoice_id) return "engagement";
   if (p.course_id) return "course";
   if (p.booking_id) return "session";
   // Booking payments made by guests aren't always linked by id — the
@@ -202,7 +229,7 @@ export function parseFilters(params: RawParams): FinanceFilters {
     method: (TX_METHODS as string[]).includes(method)
       ? (method as PaymentMethod)
       : "all",
-    source: ["course", "session", "other"].includes(source)
+    source: ["course", "session", "engagement", "other"].includes(source)
       ? (source as TxSource)
       : "all",
     from: isDate(one(params.from)) ? one(params.from) : "",
@@ -590,6 +617,11 @@ export const auditMeta: Record<
     chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
     dot: "bg-maroon-700",
   },
+  "payment.encoded": {
+    label: "Payment encoded",
+    chip: "bg-gold-500/20 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
   "payment.note_added": {
     label: "Note added",
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
@@ -786,47 +818,210 @@ export const invoiceStatusMeta: Record<
   },
 };
 
-export type InvoiceTotals = {
-  count: number;
-  /** Settled money. */
-  paid: number;
-  /** Issued and awaiting payment. */
-  outstanding: number;
-  /** Not yet sent. */
-  draft: number;
-  /** Sent, past its due date, still unpaid. */
-  overdue: number;
-};
-
-export function summarizeInvoices(
-  invoices: Array<{
-    amount: number;
-    status: string;
-    due_at: string;
-  }>,
-): InvoiceTotals {
-  const now = Date.now();
-  let paid = 0;
-  let outstanding = 0;
-  let draft = 0;
-  let overdue = 0;
-
-  for (const i of invoices) {
-    // Void invoices are cancelled claims — they belong in no total.
-    if (i.status === "paid") paid += i.amount;
-    else if (i.status === "sent") {
-      outstanding += i.amount;
-      if (new Date(i.due_at).getTime() < now) overdue += i.amount;
-    } else if (i.status === "draft") draft += i.amount;
-  }
-
-  return { count: invoices.length, paid, outstanding, draft, overdue };
-}
-
 export function isOverdue(invoice: { status: string; due_at: string }): boolean {
   return (
     invoice.status === "sent" && new Date(invoice.due_at).getTime() < Date.now()
   );
+}
+
+/**
+ * Subtotal / VAT / total, read off the invoice rather than recomputed
+ * from today's rate.
+ *
+ * An invoice is a claim issued at a moment in time. If the firm's VAT
+ * status changes tomorrow, every invoice already sent must still say
+ * what it said — so the rate travels with the row and this only does
+ * the arithmetic.
+ */
+export function vatBreakdown(invoice: {
+  subtotal: number;
+  vat_rate: number;
+  amount: number;
+}): { subtotal: number; rate: number; vat: number; total: number; taxed: boolean } {
+  const subtotal = invoice.subtotal ?? invoice.amount;
+  const rate = invoice.vat_rate ?? 0;
+  return {
+    subtotal,
+    rate,
+    // Derived from the stored total, not from subtotal × rate, so the
+    // three numbers on the document always add up exactly.
+    vat: Math.max(0, invoice.amount - subtotal),
+    total: invoice.amount,
+    taxed: rate > 0,
+  };
+}
+
+/** How a line item's quantity should be read on the document. */
+export function lineUnitLabels(unit?: "item" | "hour"): {
+  qty: string;
+  rate: string;
+} {
+  return unit === "hour"
+    ? { qty: "Hours", rate: "Rate/hr" }
+    : { qty: "Qty", rate: "Unit" };
+}
+
+/* ─── Instalments and running balance ────────────────────────────────── */
+
+/**
+ * One line of the payment plan, with the money received against it.
+ *
+ * Payments are matched to a tranche by `installment_id`. Anything paid
+ * against the invoice without naming a tranche (a customer settling a
+ * round figure, say) is applied oldest-tranche-first, which is how a
+ * bookkeeper would apply it on paper.
+ */
+export type InstallmentState = {
+  id: string;
+  label: string;
+  amount: number;
+  due_at: string;
+  paid: number;
+  balance: number;
+  settled: boolean;
+  overdue: boolean;
+};
+
+export type InvoiceBalance = {
+  total: number;
+  paid: number;
+  balance: number;
+  settled: boolean;
+  /** Progress through the plan, 0–1. */
+  progress: number;
+  schedule: InstallmentState[];
+  /** The next tranche still owing, if any. */
+  next: InstallmentState | null;
+};
+
+type InvoiceLike = {
+  amount: number;
+  due_at: string;
+  installments?: Array<{
+    id: string;
+    label: string;
+    amount: number;
+    due_at: string;
+  }>;
+};
+
+export function invoiceBalance(
+  invoice: InvoiceLike,
+  payments: Payment[],
+): InvoiceBalance {
+  const cleared = payments.filter((p) => p.status === "verified");
+  const schedule = (
+    invoice.installments && invoice.installments.length > 0
+      ? invoice.installments
+      : [
+          {
+            id: "full",
+            label: "Full payment",
+            amount: invoice.amount,
+            due_at: invoice.due_at,
+          },
+        ]
+  ).map((t) => ({ ...t, paid: 0 }));
+
+  const byId = new Map(schedule.map((t) => [t.id, t]));
+  let unassigned = 0;
+
+  for (const p of cleared) {
+    const tranche = p.installment_id ? byId.get(p.installment_id) : undefined;
+    if (tranche) tranche.paid += p.amount;
+    else unassigned += p.amount;
+  }
+
+  // Spill anything unattributed down the schedule, oldest first.
+  for (const t of schedule) {
+    if (unassigned <= 0) break;
+    const room = Math.max(0, t.amount - t.paid);
+    const applied = Math.min(room, unassigned);
+    t.paid += applied;
+    unassigned -= applied;
+  }
+
+  const now = Date.now();
+  const states: InstallmentState[] = schedule.map((t) => {
+    const balance = Math.max(0, t.amount - t.paid);
+    return {
+      id: t.id,
+      label: t.label,
+      amount: t.amount,
+      due_at: t.due_at,
+      paid: Math.min(t.paid, t.amount),
+      balance,
+      settled: balance <= 0,
+      overdue: balance > 0 && new Date(t.due_at).getTime() < now,
+    };
+  });
+
+  const paid = cleared.reduce((sum, p) => sum + p.amount, 0);
+  const balance = Math.max(0, invoice.amount - paid);
+
+  return {
+    total: invoice.amount,
+    paid,
+    balance,
+    settled: balance <= 0,
+    progress: invoice.amount > 0 ? Math.min(1, paid / invoice.amount) : 0,
+    schedule: states,
+    next: states.find((t) => !t.settled) ?? null,
+  };
+}
+
+/** Group a ledger by the invoice each payment settles. */
+export function paymentsByInvoice(
+  payments: Payment[],
+): Map<string, Payment[]> {
+  const map = new Map<string, Payment[]>();
+  for (const p of payments) {
+    if (!p.invoice_id) continue;
+    const list = map.get(p.invoice_id) ?? [];
+    list.push(p);
+    map.set(p.invoice_id, list);
+  }
+  return map;
+}
+
+/**
+ * The billing position across a set of invoices, computed from money
+ * actually received rather than from the status flag — a part-paid
+ * invoice is neither fully settled nor fully outstanding.
+ */
+export type BillingSummary = {
+  /** Invoices that count — drafts and voids excluded. */
+  count: number;
+  billed: number;
+  collected: number;
+  outstanding: number;
+  overdue: number;
+};
+
+export function summarizeBilling(
+  invoices: Array<InvoiceLike & { id: string; status: string }>,
+  payments: Payment[],
+): BillingSummary {
+  const ledger = paymentsByInvoice(payments);
+  let count = 0;
+  let billed = 0;
+  let collected = 0;
+  let outstanding = 0;
+  let overdue = 0;
+
+  for (const inv of invoices) {
+    if (inv.status === "void" || inv.status === "draft") continue;
+    const bal = invoiceBalance(inv, ledger.get(inv.id) ?? []);
+    count++;
+    billed += bal.total;
+    collected += bal.paid;
+    outstanding += bal.balance;
+    overdue += bal.schedule
+      .filter((t) => t.overdue)
+      .reduce((sum, t) => sum + t.balance, 0);
+  }
+
+  return { count, billed, collected, outstanding, overdue };
 }
 
 /* ─── Lead documents ─────────────────────────────────────────────────── */

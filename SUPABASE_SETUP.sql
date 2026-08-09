@@ -1044,3 +1044,231 @@ drop policy if exists "materials staff write" on public.course_materials;
 create policy "materials staff write" on public.course_materials for all
   using (public.is_staff())
   with check (public.is_staff());
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/009_installments_and_cash.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 009 — payment plans, cash encoding, and pending bookings  ║
+-- ║                                                                      ║
+-- ║  Three changes that go together, because they're one story: an       ║
+-- ║  engagement is contracted for a total, that total is paid in         ║
+-- ║  tranches, and a tranche can arrive through the gateway *or* as      ║
+-- ║  cash the accountant keys in. A payment now points at the invoice    ║
+-- ║  and instalment it settles, which is what makes a running balance    ║
+-- ║  possible at all.                                                    ║
+-- ║                                                                      ║
+-- ║  The booking lifecycle moves with them: a booking is a request, not  ║
+-- ║  a confirmation, and it waits for someone to approve or decline it.  ║
+-- ║                                                                      ║
+-- ║  Also repairs two column types that never matched what the app       ║
+-- ║  sends — see sections 1 and 5.                                       ║
+-- ║                                                                      ║
+-- ║  Run AFTER 008. Idempotent — safe to re-run.                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- ─── 1. Invoice ids are app-generated strings ──────────────────────────
+-- 004 declared invoices.id as uuid, but the app mints "inv-<uuid>" — so
+-- every insert against a real database failed. Same repair 005 applied
+-- to lead_id, and a prerequisite for the text foreign key in section 3.
+do $$ begin
+  alter table public.invoices alter column id drop default;
+exception when others then null; end $$;
+
+do $$ begin
+  alter table public.invoices alter column id type text using id::text;
+exception when others then null; end $$;
+
+-- ─── 2. Invoice payment plans ──────────────────────────────────────────
+-- jsonb array of { id, label, amount, due_at }. Amounts are stored, not
+-- derived from a percentage, so an uneven split can't drift by a peso.
+-- An empty array means "due in full on due_at" — the app backfills that
+-- shape on read, so invoices raised before this migration keep working
+-- untouched.
+alter table public.invoices
+  add column if not exists installments jsonb not null default '[]'::jsonb;
+
+-- The signed contract the invoice was raised against.
+alter table public.invoices
+  add column if not exists contract_doc_id text;
+
+do $$ begin
+  alter table public.invoices
+    add constraint invoices_contract_doc_fkey
+    foreign key (contract_doc_id)
+    references public.project_lead_docs on delete set null;
+exception when duplicate_object then null;
+          when others then null; end $$;
+
+-- ─── 3. Payments settle invoices ───────────────────────────────────────
+alter table public.payments
+  add column if not exists invoice_id text;
+
+alter table public.payments
+  add column if not exists installment_id text;
+
+do $$ begin
+  alter table public.payments
+    add constraint payments_invoice_fkey
+    foreign key (invoice_id) references public.invoices on delete set null;
+exception when duplicate_object then null;
+          when others then null; end $$;
+
+create index if not exists payments_invoice_idx
+  on public.payments (invoice_id);
+
+-- ─── 4. Cash as a payment method ───────────────────────────────────────
+-- Money handed over in person. Added as its own statement: Postgres
+-- won't let a freshly added enum value be used later in the same
+-- transaction, and the app writes it immediately.
+do $$ begin
+  alter type payment_method add value if not exists 'cash';
+exception when others then null; end $$;
+
+-- ─── 5. Bookings can be declined ───────────────────────────────────────
+-- booking_status never had 'rejected', so declining a request errored
+-- out against a real database even though the app has always had the
+-- state and the admin console has always offered the button.
+do $$ begin
+  alter type booking_status add value if not exists 'rejected';
+exception when others then null; end $$;
+
+-- New bookings arrive as requests. Existing rows are left alone: a
+-- booking already confirmed stays confirmed.
+alter table public.bookings
+  alter column status set default 'pending';
+
+-- ─── 6. Notification kind for the acknowledgement ──────────────────────
+-- Widens the 006 list by one: the "we've got your request" message sent
+-- the moment a booking is submitted.
+alter table public.notifications
+  drop constraint if exists notifications_kind_check;
+
+alter table public.notifications
+  add constraint notifications_kind_check
+  check (kind in (
+    'booking_requested',
+    'booking_confirmed',
+    'booking_rejected',
+    'booking_rescheduled',
+    'booking_reminder',
+    'session_link_ready',
+    'event_registered',
+    'event_reminder',
+    'contract_shared',
+    'payment_due',
+    'payment_received',
+    'general'
+  ));
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/010_schedule_blocks.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 010 — blocked time                                        ║
+-- ║                                                                      ║
+-- ║  Approving and declining are answers to a customer's request. This   ║
+-- ║  is the third thing the calendar needs: the team saying "I'm not     ║
+-- ║  available" before anyone asks, so the slot is never offered.        ║
+-- ║                                                                      ║
+-- ║  Kept out of `bookings` deliberately. A block isn't a session that   ║
+-- ║  someone requested and it has no attendee, no status and no          ║
+-- ║  decision to make — folding it into bookings would mean every query  ║
+-- ║  that counts sessions has to remember to exclude a fake one.         ║
+-- ║                                                                      ║
+-- ║  Run AFTER 009. Idempotent — safe to re-run.                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+create table if not exists public.schedule_blocks (
+  id          text primary key,
+  /** Local calendar date, YYYY-MM-DD. Stored as date, not timestamptz:
+      "the 14th is off" is a statement about a day in Manila, not an
+      instant, and shouldn't shift with the reader's timezone. */
+  date        date not null,
+  /** "HH:MM" for a single slot; null closes the whole day. */
+  time        text check (time is null or time ~ '^[0-9]{2}:[0-9]{2}$'),
+  /** Internal note. Sent to anyone whose request has to be declined,
+      so it's written to be client-readable. */
+  reason      text,
+  created_by  text not null,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists schedule_blocks_date_idx
+  on public.schedule_blocks (date);
+
+-- One row per slot per day, and one whole-day row per day. Stops a
+-- double-click from stacking duplicate blocks on the same time.
+create unique index if not exists schedule_blocks_day_slot_idx
+  on public.schedule_blocks (date, coalesce(time, 'ALL'));
+
+alter table public.schedule_blocks enable row level security;
+
+-- Anyone may read: the booking picker has to know what's unavailable,
+-- and it runs for signed-out visitors too. `reason` is never returned
+-- to customers by the API — see app/api/schedule/availability/route.ts.
+drop policy if exists "schedule blocks public read" on public.schedule_blocks;
+create policy "schedule blocks public read" on public.schedule_blocks for select
+  using (true);
+
+drop policy if exists "schedule blocks staff write" on public.schedule_blocks;
+create policy "schedule blocks staff write" on public.schedule_blocks for all
+  using (public.is_staff())
+  with check (public.is_staff());
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/011_invoice_vat.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 011 — VAT on invoices                                     ║
+-- ║                                                                      ║
+-- ║  A Philippine consulting invoice billed to a corporate client shows  ║
+-- ║  VAT as its own line: the client needs it to claim the input tax.    ║
+-- ║  So an invoice now carries a subtotal and the rate it was issued at, ║
+-- ║  alongside the total it already had.                                 ║
+-- ║                                                                      ║
+-- ║  The rate is stored per invoice, not read from config at display     ║
+-- ║  time. If the firm's VAT registration changes, every invoice already ║
+-- ║  sent must still say what it said — a claim is issued at a moment    ║
+-- ║  in time and cannot be retroactively rewritten by a settings change. ║
+-- ║                                                                      ║
+-- ║  `amount_centavos` keeps its meaning: what the customer owes, tax    ║
+-- ║  included. Instalments, payments and balances all work off it, so    ║
+-- ║  none of that arithmetic has to learn about tax.                     ║
+-- ║                                                                      ║
+-- ║  Existing rows: subtotal defaults to null and rate to 0, which the   ║
+-- ║  app reads as "subtotal = amount, no tax line" — exactly what those  ║
+-- ║  invoices were. No total moves.                                      ║
+-- ║                                                                      ║
+-- ║  Run AFTER 010. Idempotent — safe to re-run.                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+-- Null means "issued before VAT was modelled" — read back as equal to
+-- amount_centavos rather than defaulted to zero, which would make every
+-- historical invoice look like it was entirely tax.
+alter table public.invoices
+  add column if not exists subtotal_centavos bigint;
+
+alter table public.invoices
+  add column if not exists vat_rate numeric(5,4) not null default 0;
+
+do $$ begin
+  alter table public.invoices
+    add constraint invoices_vat_rate_check check (vat_rate >= 0 and vat_rate <= 1);
+exception when duplicate_object then null;
+          when others then null; end $$;
+
+-- Line items are jsonb, so the per-item `unit` field ("item" | "hour",
+-- absent meaning "item") needs no migration. It's noted here so the
+-- shape of that column is documented in one place:
+--
+--   [{ description, quantity, unit_amount, unit? }]
+--
+-- "hour" prints as RATE/HR × HOURS on the invoice document — the same
+-- arithmetic, said the way a time-and-materials engagement is billed.
