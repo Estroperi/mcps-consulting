@@ -3,6 +3,7 @@ import { getCurrentUser, canAccessFinance, homeForRole } from "@/lib/auth";
 import { Payments, ProjectLeads } from "@/lib/db/store";
 import { FinanceSidebar, FinanceMobileNav } from "@/components/finance/FinanceNav";
 import { StoreModeBanner } from "@/components/finance/StoreModeBanner";
+import { LiveRefresh } from "@/components/ui/LiveRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,10 @@ export default async function FinanceLayout({
           />
         </div>
         <main className="min-w-0">
+          {/* Money moves from two directions — the customer paying
+              online and the accountant encoding cash — so a balance on
+              screen goes stale without anyone touching this tab. */}
+          <LiveRefresh />
           <div className="print:hidden">
             <FinanceMobileNav counts={counts} />
             <StoreModeBanner />

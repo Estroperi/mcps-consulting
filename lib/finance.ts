@@ -897,6 +897,7 @@ export type InvoiceBalance = {
 type InvoiceLike = {
   amount: number;
   due_at: string;
+  status?: string;
   installments?: Array<{
     id: string;
     label: string;
@@ -910,6 +911,48 @@ export function invoiceBalance(
   payments: Payment[],
 ): InvoiceBalance {
   const cleared = payments.filter((p) => p.status === "verified");
+
+  /**
+   * An invoice settled before payments were linked to invoices has no
+   * rows to compute from. Deriving its balance from those absent rows
+   * reports the whole amount outstanding on something already marked
+   * paid — "PAID · OVERDUE · ₱0 collected", all at once.
+   *
+   * Narrow on purpose: only when the status says paid *and* nothing is
+   * linked. Once a payment is attached, the ledger is the truth and a
+   * shortfall against a "paid" status is a real discrepancy that should
+   * stay visible rather than being papered over.
+   */
+  if (invoice.status === "paid" && cleared.length === 0) {
+    const schedule = (
+      invoice.installments && invoice.installments.length > 0
+        ? invoice.installments
+        : [
+            {
+              id: "full",
+              label: "Full payment",
+              amount: invoice.amount,
+              due_at: invoice.due_at,
+            },
+          ]
+    ).map((t) => ({
+      ...t,
+      paid: t.amount,
+      balance: 0,
+      settled: true,
+      overdue: false,
+    }));
+
+    return {
+      total: invoice.amount,
+      paid: invoice.amount,
+      balance: 0,
+      settled: true,
+      progress: 1,
+      schedule,
+      next: null,
+    };
+  }
   const schedule = (
     invoice.installments && invoice.installments.length > 0
       ? invoice.installments

@@ -245,6 +245,51 @@ export default async function FinanceLeadDetail({
             />
           </div>
 
+          {/* How far through collecting this engagement is, in one
+              line. The figures above answer "how much"; this answers
+              "are we nearly done", which is the question someone
+              actually opens the page with. */}
+          {billing.billed > 0 ? (
+            <div className="mb-5 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  Collected to date
+                </p>
+                <p className="text-xs tabular-nums text-ink-400">
+                  {Math.round((billing.collected / billing.billed) * 100)}% of{" "}
+                  {peso(billing.billed)}
+                </p>
+              </div>
+              <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-bone-200">
+                <div
+                  style={{
+                    width: `${Math.min(100, Math.round((billing.collected / billing.billed) * 100))}%`,
+                  }}
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    billing.outstanding === 0
+                      ? "bg-maroon-700"
+                      : "bg-gradient-to-r from-maroon-800 to-gold-500",
+                  )}
+                />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-maroon-800">
+                  {peso(billing.collected)} collected
+                </span>
+                <span
+                  className={cn(
+                    billing.overdue > 0 ? "font-medium text-cocoa-900" : "text-ink-400",
+                  )}
+                >
+                  {billing.outstanding === 0
+                    ? "Nothing outstanding"
+                    : `${peso(billing.outstanding)} still to collect`}
+                </span>
+              </div>
+            </div>
+          ) : null}
+
           {/* The two things finance does here, side by side and visible
               without opening anything: raise a claim, and record money
               that arrived outside the gateway. */}
