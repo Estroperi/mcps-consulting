@@ -22,27 +22,45 @@ import {
  * online rail writes to: one receipt series, one balance, no side list
  * in a spreadsheet.
  *
+ * Takes every unsettled invoice on the engagement rather than one, so
+ * it can sit at the top of the billing panel where it's the first thing
+ * you see. Buried inside an expanded invoice row it was, in practice,
+ * invisible: you had to know it existed to go looking for it.
+ *
  * The amount defaults to the selected tranche's outstanding balance
  * because that's the number being handed over nine times in ten, and
  * the server refuses anything above the invoice balance regardless.
  */
 export function CashPaymentEncoder({
-  invoice,
-  payments,
+  invoices,
+  ledger,
 }: {
-  invoice: Invoice;
-  payments: Payment[];
+  /** Every invoice on the engagement; settled ones are filtered out here. */
+  invoices: Invoice[];
+  /** Payments already applied, keyed by invoice id. */
+  ledger: Record<string, Payment[]>;
 }) {
   const router = useRouter();
-  const balance = invoiceBalance(invoice, payments);
+
+  // Only invoices that are actually collectable — a draft hasn't been
+  // sent, a void one is cancelled, a settled one owes nothing.
+  const open_invoices = invoices.filter((inv) => {
+    if (inv.status === "draft" || inv.status === "void") return false;
+    return !invoiceBalance(inv, ledger[inv.id] ?? []).settled;
+  });
 
   const [open, setOpen] = React.useState(false);
-  const [trancheId, setTrancheId] = React.useState(
-    () => balance.next?.id ?? balance.schedule[0]?.id ?? "",
+  const [invoiceId, setInvoiceId] = React.useState(
+    () => open_invoices[0]?.id ?? "",
   );
-  const [amount, setAmount] = React.useState(
-    () => String(Math.round(balance.next?.balance ?? balance.balance)),
-  );
+  const invoice =
+    open_invoices.find((i) => i.id === invoiceId) ?? open_invoices[0];
+  const balance = invoice
+    ? invoiceBalance(invoice, ledger[invoice.id] ?? [])
+    : null;
+
+  const [trancheId, setTrancheId] = React.useState("");
+  const [amount, setAmount] = React.useState("");
   const [method, setMethod] = React.useState<"cash" | "bank_transfer">("cash");
   const [reference, setReference] = React.useState("");
   const [receivedOn, setReceivedOn] = React.useState(() =>
@@ -53,20 +71,35 @@ export function CashPaymentEncoder({
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
 
-  const selected = balance.schedule.find((t) => t.id === trancheId);
+  // Default the tranche and amount to whatever's next owing on the
+  // selected invoice, and re-default when the selection changes.
+  React.useEffect(() => {
+    if (!balance) return;
+    const next = balance.next ?? balance.schedule[0];
+    setTrancheId(next?.id ?? "");
+    setAmount(String(Math.round(next?.balance ?? balance.balance)));
+    // Keyed on the invoice, not the whole balance object, so typing in
+    // the amount field doesn't get reset on every render.
+  }, [invoice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selected = balance?.schedule.find((t) => t.id === trancheId);
   const value = Number(amount) || 0;
   const valid =
-    value > 0 && value <= balance.balance && reference.trim().length >= 3;
+    Boolean(invoice) &&
+    balance !== null &&
+    value > 0 &&
+    value <= balance.balance &&
+    reference.trim().length >= 3;
 
   function selectTranche(id: string) {
     setTrancheId(id);
-    const t = balance.schedule.find((x) => x.id === id);
+    const t = balance?.schedule.find((x) => x.id === id);
     if (t) setAmount(String(Math.round(t.balance)));
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid) return;
+    if (!valid || !invoice) return;
     setBusy(true);
     setError(null);
     try {
@@ -106,11 +139,11 @@ export function CashPaymentEncoder({
     }
   }
 
-  if (balance.settled) {
+  if (!invoice || !balance) {
     return (
-      <p className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-maroon-800">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-maroon-800">
         <IconCheck className="h-3.5 w-3.5" />
-        Settled in full
+        Nothing outstanding to record
       </p>
     );
   }
@@ -133,8 +166,17 @@ export function CashPaymentEncoder({
           ) : (
             <IconPlus className="h-3.5 w-3.5" />
           )}
-          {open ? "Cancel" : "Record cash / transfer"}
+          {open ? "Cancel" : "Record a cash or bank payment"}
         </button>
+
+        {!open ? (
+          <span className="text-[0.65rem] uppercase tracking-[0.16em] text-ink-400">
+            {peso(balance.balance)} outstanding
+            {open_invoices.length > 1
+              ? ` across ${open_invoices.length} invoices`
+              : ""}
+          </span>
+        ) : null}
 
         <AnimatePresence>
           {done ? (
@@ -168,6 +210,40 @@ export function CashPaymentEncoder({
               <p className="mt-0.5 text-xs text-ink-400">
                 {peso(balance.balance)} outstanding of {peso(balance.total)}
               </p>
+
+              {/* Which invoice — only asked when there's a choice */}
+              {open_invoices.length > 1 ? (
+                <div className="mt-4">
+                  <span className="mb-1.5 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                    Invoice
+                  </span>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {open_invoices.map((inv) => {
+                      const b = invoiceBalance(inv, ledger[inv.id] ?? []);
+                      return (
+                        <button
+                          key={inv.id}
+                          type="button"
+                          onClick={() => setInvoiceId(inv.id)}
+                          className={cn(
+                            "rounded-xl border px-3 py-2 text-left text-xs transition",
+                            invoiceId === inv.id
+                              ? "border-maroon-700 bg-cream-50 ring-2 ring-maroon-700/15"
+                              : "border-cocoa-700/15 bg-cream-50 hover:border-maroon-700/40",
+                          )}
+                        >
+                          <span className="block font-mono font-semibold text-maroon-800">
+                            {inv.number}
+                          </span>
+                          <span className="mt-0.5 block tabular-nums text-ink-400">
+                            {peso(b.balance)} outstanding
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
 
               {/* Which tranche */}
               {balance.schedule.length > 1 ? (

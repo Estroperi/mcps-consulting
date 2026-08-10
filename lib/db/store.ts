@@ -1341,6 +1341,33 @@ function seedEventRegistrations(client: DemoUser): EventRegistration[] {
   ];
 }
 
+/**
+ * A signed contract on a seeded engagement.
+ *
+ * Every active sample lead carries one, because "contract → invoice →
+ * payment" is the story the finance console exists to tell and it
+ * can't be demonstrated from a lead that has no contract on it. No
+ * bytes attached — the console labels those as samples rather than
+ * offering a download that would fail.
+ */
+function seedContract(
+  id: string,
+  org: string,
+  uploadedAt: string,
+): ProjectLeadDoc {
+  return {
+    id,
+    name: `Signed contract — ${org}.pdf`,
+    size: "2.1 MB",
+    byte_size: 2_202_009,
+    kind: "pdf",
+    label: "contract",
+    mime_type: "application/pdf",
+    uploadedAt,
+    uploadedBy: "Joana Marquez",
+  };
+}
+
 function seedProjectLeads(): ProjectLead[] {
   return [
     {
@@ -1355,6 +1382,7 @@ function seedProjectLeads(): ProjectLead[] {
       summary:
         "Six-month leadership academy for 24 frontline managers. Cohort one underway, second cohort scoping in progress.",
       docs: [
+        seedContract("doc-c1", "Mariposa Group", "2026-04-12T09:20:00+08:00"),
         { id: "doc-1", name: "Cohort 1 — Kickoff brief.pdf", size: "1.8 MB", byte_size: 1_881_088, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-04-14T10:14:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-2", name: "Module 1 deck — Coaching foundations.pptx", size: "12.4 MB", byte_size: 13_002_752, kind: "slide", mime_type: "application/vnd.openxmlformats-officedocument.presentationml.presentation", uploadedAt: "2026-04-21T15:02:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-3", name: "Pulse survey — wave 1 results.xlsx", size: "640 KB", byte_size: 655_360, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-02T08:30:00+08:00", uploadedBy: "Coach Tina" },
@@ -1372,6 +1400,7 @@ function seedProjectLeads(): ProjectLead[] {
       summary:
         "Eight-week culture diagnostic across product + engineering. Listening sessions wrapping; report due end of June.",
       docs: [
+        seedContract("doc-c2", "Tessera Tech", "2026-05-04T14:05:00+08:00"),
         { id: "doc-4", name: "Listening sessions — synthesis.docx", size: "320 KB", byte_size: 327_680, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-05-06T11:48:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-5", name: "Anonymized quote bank.xlsx", size: "210 KB", byte_size: 215_040, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-08T16:21:00+08:00", uploadedBy: "Coach Tina" },
       ],
@@ -1388,6 +1417,7 @@ function seedProjectLeads(): ProjectLead[] {
       summary:
         "12-week coaching circle for 8 senior leaders. Bi-weekly group calls plus one private 1:1 each.",
       docs: [
+        seedContract("doc-c3", "Aboitiz Group", "2026-04-01T11:40:00+08:00"),
         { id: "doc-7", name: "Welcome packet — Cohort 1.pdf", size: "1.1 MB", byte_size: 1_153_434, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-04-02T09:30:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-8", name: "Reflection prompts — Weeks 1-4.docx", size: "180 KB", byte_size: 184_320, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-04-09T10:14:00+08:00", uploadedBy: "Coach Tina" },
       ],

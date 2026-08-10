@@ -15,7 +15,6 @@ import {
   invoiceBalance,
   isOverdue,
 } from "@/lib/finance";
-import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
 import { IconChevronDown, IconClock, IconCheck } from "@/components/icons/Icon";
 
 /**
@@ -365,13 +364,6 @@ function InvoiceRow({
                       </li>
                     ))}
                   </ul>
-                </div>
-              ) : null}
-
-              {/* Manual encoding — cash and bank transfers */}
-              {invoice.status !== "void" && invoice.status !== "draft" ? (
-                <div className="mt-4 border-t border-cocoa-700/10 pt-4">
-                  <CashPaymentEncoder invoice={invoice} payments={payments} />
                 </div>
               ) : null}
 

@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
 import { InvoiceEncoder } from "@/components/finance/InvoiceEncoder";
 import { InvoiceList } from "@/components/finance/InvoiceList";
+import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
 import {
   Panel,
   StatCard,
@@ -244,21 +245,33 @@ export default async function FinanceLeadDetail({
             />
           </div>
 
-          {canInvoice ? (
-            <div className="mb-5">
+          {/* The two things finance does here, side by side and visible
+              without opening anything: raise a claim, and record money
+              that arrived outside the gateway. */}
+          <div className="mb-5 space-y-4">
+            {canInvoice ? (
               <InvoiceEncoder
                 leadId={lead.id}
                 leadTitle={lead.title}
                 customerName={lead.customerName}
               />
-            </div>
-          ) : (
+            ) : null}
+
+            {invoices.length > 0 ? (
+              <div className="border-t border-cocoa-700/10 pt-4">
+                <CashPaymentEncoder invoices={invoices} ledger={ledger} />
+              </div>
+            ) : null}
+          </div>
+
+          {!canInvoice ? (
             <p className="mb-5 rounded-2xl border border-cocoa-700/10 bg-bone-100/60 p-4 text-xs text-ink-400">
               This engagement is <strong className="text-ink-900">{lead.status}</strong>,
               so new invoices can&rsquo;t be raised against it. Existing
-              invoices stay readable and can still be marked paid.
+              invoices stay readable, and payments against them can still
+              be recorded.
             </p>
-          )}
+          ) : null}
 
           <InvoiceList invoices={invoices} ledger={ledger} />
         </Panel>
