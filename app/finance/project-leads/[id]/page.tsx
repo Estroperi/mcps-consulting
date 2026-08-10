@@ -31,6 +31,7 @@ import {
   IconCheck,
   IconClose,
   IconArrowRight,
+  IconArrowUpRight,
   IconLightning,
   IconPlus,
 } from "@/components/icons/Icon";
@@ -114,7 +115,21 @@ export default async function FinanceLeadDetail({
           <p className="mt-2 max-w-3xl text-sm text-ink-400">{lead.summary}</p>
 
           <div className="mt-5 grid gap-4 border-t border-cocoa-700/10 pt-5 sm:grid-cols-3">
-            <Info label="Customer" value={lead.customerName} />
+            {/* Opens everything this person owes and has paid across
+                every engagement — the money follows the customer, not
+                the project. */}
+            <Info
+              label="Customer"
+              value={
+                <Link
+                  href={`/finance/customers/${encodeURIComponent(lead.customerEmail)}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-maroon-800 hover:underline"
+                >
+                  {lead.customerName}
+                  <IconArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              }
+            />
             <Info
               label="Email"
               value={
@@ -129,6 +144,14 @@ export default async function FinanceLeadDetail({
             />
             <Info label="Organisation" value={lead.organization} />
           </div>
+
+          <Link
+            href={`/finance/customers/${encodeURIComponent(lead.customerEmail)}`}
+            className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-4 py-2 text-xs font-medium text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+          >
+            Open customer details
+            <IconArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </header>
       </Reveal>
 

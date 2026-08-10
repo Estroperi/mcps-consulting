@@ -181,9 +181,20 @@ export default async function TransactionsPage({
                             )}
                           </Td>
                           <Td>
-                            <span className="block max-w-[13rem] truncate text-ink-900">
-                              {p.payer_name ?? "Guest"}
-                            </span>
+                            {/* Straight to everything this person owes
+                                and has paid, without going via a lead. */}
+                            {p.payer_email ? (
+                              <Link
+                                href={`/finance/customers/${encodeURIComponent(p.payer_email)}`}
+                                className="block max-w-[13rem] truncate font-medium text-maroon-800 hover:underline"
+                              >
+                                {p.payer_name ?? p.payer_email}
+                              </Link>
+                            ) : (
+                              <span className="block max-w-[13rem] truncate text-ink-900">
+                                {p.payer_name ?? "Guest"}
+                              </span>
+                            )}
                             <span className="block max-w-[13rem] truncate text-xs text-ink-400">
                               {p.payer_email ?? "—"}
                             </span>

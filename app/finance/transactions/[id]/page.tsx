@@ -246,7 +246,16 @@ export default async function TransactionDetailPage({
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {/* ─── Payer ────────────────────────────────────────────────── */}
         <Reveal>
-          <Panel eyebrow="Who paid" title="Payer details">
+          <Panel
+            eyebrow="Who paid"
+            title="Payer details"
+            href={
+              payerEmail
+                ? `/finance/customers/${encodeURIComponent(payerEmail)}`
+                : undefined
+            }
+            hrefLabel="Customer details"
+          >
             <dl className="space-y-3 text-sm">
               <Row label="Name" value={payment.payer_name ?? "Guest (not signed in)"} />
               <Row
