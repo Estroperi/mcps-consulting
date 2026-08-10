@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Invoices, Payments } from "@/lib/db/store";
 import { InvoiceDocument } from "@/components/finance/InvoiceDocument";
 import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
+import { PaymentPlanEditor } from "@/components/finance/PaymentPlanEditor";
 import { PrintButton } from "@/components/finance/PrintButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { IconChevronLeft } from "@/components/icons/Icon";
@@ -57,14 +58,25 @@ export default async function FinanceInvoicePage({
              engagement. Looking at an invoice and being told money
              arrived against it is the same moment. */
           <Reveal>
-            <div className="mb-6 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5 shadow-soft">
-              <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
-                Payment received on this invoice?
-              </p>
-              <CashPaymentEncoder
-                invoices={[invoice]}
-                ledger={{ [invoice.id]: payments }}
-              />
+            <div className="mb-6 space-y-4 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5 shadow-soft">
+              <div>
+                <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  Payment received on this invoice?
+                </p>
+                <CashPaymentEncoder
+                  invoices={[invoice]}
+                  ledger={{ [invoice.id]: payments }}
+                />
+              </div>
+              <div className="border-t border-cocoa-700/10 pt-4">
+                <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  Payment plan ·{" "}
+                  {invoice.installments.length === 1
+                    ? "due in full"
+                    : `${invoice.installments.length} instalments`}
+                </p>
+                <PaymentPlanEditor invoice={invoice} payments={payments} />
+              </div>
             </div>
           </Reveal>
         )}

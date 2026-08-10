@@ -3189,6 +3189,54 @@ export const Invoices = {
   },
 
   /**
+   * Replace an invoice's payment plan.
+   *
+   * A schedule set at creation isn't final: terms get renegotiated, a
+   * client asks to split what was a single payment, and invoices raised
+   * before plans existed carry none at all. The invoice total doesn't
+   * move — only how it's carved up.
+   *
+   * Payments already applied to a tranche that no longer exists aren't
+   * lost or re-pointed. invoiceBalance() spills any payment whose
+   * instalment it can't find down the schedule oldest-first, which is
+   * how a bookkeeper would apply it on paper, so the totals stay right
+   * whatever the new shape is.
+   */
+  async setInstallments(
+    id: string,
+    plan: Array<{ label: string; amount: number; due_at: string }>,
+  ): Promise<
+    { ok: true; invoice: Invoice } | { ok: false; reason: "not_found" }
+  > {
+    const installments: InvoiceInstallment[] = plan.map((s, i) => ({
+      id: `${uuid()}-${i}`,
+      label: s.label.trim() || `Instalment ${i + 1}`,
+      amount: s.amount,
+      due_at: s.due_at,
+    }));
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("invoices")
+        .update({ installments })
+        .eq("id", id)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: false, reason: "not_found" };
+      return { ok: true, invoice: rowToInvoice(data as Record<string, unknown>) };
+    }
+
+    const file = await readFileStore();
+    const idx = file.invoices.findIndex((i) => i.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+    file.invoices[idx] = { ...file.invoices[idx]!, installments };
+    await writeFileStore(file);
+    return { ok: true, invoice: withSchedule(file.invoices[idx]!) };
+  },
+
+  /**
    * Re-derive an invoice's status from the money actually received.
    *
    * Called after every payment applied to it, from either side — the
