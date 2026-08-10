@@ -17,6 +17,7 @@ import { events as eventCatalog } from "@/data/events";
 import { Reveal } from "@/components/ui/Reveal";
 import { TransactionNote } from "@/components/finance/TransactionNote";
 import { ReceiptDocument } from "@/components/finance/ReceiptDocument";
+import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
 import { PrintButton } from "@/components/finance/PrintButton";
 import {
   Panel,
@@ -36,6 +37,7 @@ import {
   isReceiptable,
   auditMeta,
   invoiceBalance,
+  installmentSequence,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import {
@@ -337,11 +339,28 @@ export default async function TransactionDetailPage({
                   the useful thing here isn't a product name, it's the
                   invoice and what's still owed on it. */}
               {settledInvoice ? (
-                <InvoiceSummary
-                  invoice={settledInvoice}
-                  payments={all.filter((p) => p.invoice_id === settledInvoice.id)}
-                  settledBy={payment.installment_id ?? null}
-                />
+                <>
+                  <InvoiceSummary
+                    invoice={settledInvoice}
+                    payments={all.filter(
+                      (p) => p.invoice_id === settledInvoice.id,
+                    )}
+                    settledBy={payment.installment_id ?? null}
+                  />
+                  {/* More money against the same invoice, recorded from
+                      the payer's record. A second tranche usually comes
+                      up while you're looking at the first. */}
+                  <div className="mt-4 border-t border-cocoa-700/10 pt-4">
+                    <CashPaymentEncoder
+                      invoices={[settledInvoice]}
+                      ledger={{
+                        [settledInvoice.id]: all.filter(
+                          (p) => p.invoice_id === settledInvoice.id,
+                        ),
+                      }}
+                    />
+                  </div>
+                </>
               ) : customerInvoices.length > 0 ? (
                 <>
                   <p className="mb-3 text-xs text-ink-400">
@@ -359,7 +378,7 @@ export default async function TransactionDetailPage({
                       return (
                         <li key={inv.id}>
                           <Link
-                            href={`/finance/project-leads/${inv.lead_id}`}
+                            href={`/finance/invoices/${inv.id}`}
                             className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bone-100/60 px-3 py-2 text-xs transition hover:bg-bone-200/60"
                           >
                             <span className="font-mono font-semibold text-maroon-800">
@@ -375,6 +394,20 @@ export default async function TransactionDetailPage({
                       );
                     })}
                   </ul>
+
+                  {/* Apply this payer's money to whichever of their
+                      invoices it belongs to, without leaving the record. */}
+                  <div className="mt-4 border-t border-cocoa-700/10 pt-4">
+                    <CashPaymentEncoder
+                      invoices={customerInvoices}
+                      ledger={Object.fromEntries(
+                        customerInvoices.map((inv) => [
+                          inv.id,
+                          all.filter((p) => p.invoice_id === inv.id),
+                        ]),
+                      )}
+                    />
+                  </div>
                 </>
               ) : (
                 <div className="rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4">
@@ -664,6 +697,11 @@ function InvoiceSummary({
               ) : (
                 <IconClock className="h-3.5 w-3.5 text-cocoa-600" />
               )}
+              {t.count > 1 ? (
+                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                  {installmentSequence(t)}
+                </span>
+              ) : null}
               {t.label}
               {t.id === settledBy ? (
                 <span className="text-[0.6rem] font-bold uppercase tracking-[0.14em] text-maroon-800">

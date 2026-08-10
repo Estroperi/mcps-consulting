@@ -57,14 +57,19 @@ function splitEvenly(total: number, n: number): number[] {
   return parts;
 }
 
-const PRESET_LABELS = [
-  "Downpayment",
-  "Second instalment",
-  "Third instalment",
-  "Fourth instalment",
-  "Fifth instalment",
-  "Sixth instalment",
-];
+/**
+ * Default label for tranche `i` of `n`.
+ *
+ * Numbered, because "Instalment 2 of 3" is what gets asked about when
+ * a client rings up — a bare "Second instalment" doesn't say how many
+ * are left. The first one keeps the name it's actually called by.
+ * All of them stay editable; this is only the starting point.
+ */
+function presetLabel(i: number, n: number): string {
+  if (n === 1) return "Full payment";
+  if (i === 0) return `Downpayment (1 of ${n})`;
+  return `Instalment ${i + 1} of ${n}`;
+}
 
 /**
  * Data-entry form for raising an invoice against an active engagement.
@@ -149,7 +154,7 @@ export function InvoiceEncoder({
     const parts = splitEvenly(Math.round(total), n);
     setPlan(
       parts.map((amount, i) => ({
-        label: PRESET_LABELS[i] ?? `Instalment ${i + 1}`,
+        label: presetLabel(i, n),
         amount: String(amount),
         // Roughly monthly, with the first tranche due on signing.
         due_at: i === 0 ? addDays(0) : addDays(30 * i),
@@ -557,9 +562,7 @@ export function InvoiceEncoder({
                           setPlan((prev) => [
                             ...prev,
                             {
-                              label:
-                                PRESET_LABELS[prev.length] ??
-                                `Instalment ${prev.length + 1}`,
+                              label: presetLabel(prev.length, prev.length + 1),
                               amount: String(Math.max(0, Math.round(planGap))),
                               due_at: addDays(30 * prev.length),
                             },

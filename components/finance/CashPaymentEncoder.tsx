@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Invoice, Payment } from "@/lib/db/store";
-import { peso, invoiceBalance, formatDateShort } from "@/lib/finance";
+import {
+  peso,
+  invoiceBalance,
+  installmentSequence,
+  formatDateShort,
+} from "@/lib/finance";
 import {
   IconPlus,
   IconClose,
@@ -268,6 +273,11 @@ export function CashPaymentEncoder({
                         )}
                       >
                         <span className="block font-medium text-ink-900">
+                          {t.count > 1 ? (
+                            <span className="mr-1.5 rounded-full bg-cocoa-700/10 px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
+                              {installmentSequence(t)}
+                            </span>
+                          ) : null}
                           {t.label}
                         </span>
                         <span className="mt-0.5 block tabular-nums text-ink-400">

@@ -5,6 +5,7 @@ import {
   vatBreakdown,
   lineUnitLabels,
   invoiceBalance,
+  installmentSequence,
 } from "@/lib/finance";
 import { site, billing, billingIncomplete } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -238,6 +239,9 @@ export function InvoiceDocument({
                       {t.settled ? (
                         <IconCheck className="h-3.5 w-3.5 text-maroon-800" />
                       ) : null}
+                      <span className="text-ink-400">
+                        {installmentSequence(t)}
+                      </span>
                       {t.label}
                     </span>
                   </td>

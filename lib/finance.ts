@@ -880,7 +880,26 @@ export type InstallmentState = {
   balance: number;
   settled: boolean;
   overdue: boolean;
+  /**
+   * Where this sits in the plan, 1-based, and how many there are.
+   *
+   * Derived from position in the schedule rather than stored, so every
+   * invoice reports it — including ones raised before the plan was
+   * numbered, and ones whose labels the accountant rewrote by hand.
+   * "Instalment 2 of 3" is the thing being asked about on the phone;
+   * a label alone doesn't answer it.
+   */
+  position: number;
+  count: number;
 };
+
+/** "1 of 3" — or empty when there's only one, where it says nothing. */
+export function installmentSequence(t: {
+  position: number;
+  count: number;
+}): string {
+  return t.count > 1 ? `${t.position} of ${t.count}` : "";
+}
 
 export type InvoiceBalance = {
   total: number;
@@ -935,12 +954,14 @@ export function invoiceBalance(
               due_at: invoice.due_at,
             },
           ]
-    ).map((t) => ({
+    ).map((t, i, all) => ({
       ...t,
       paid: t.amount,
       balance: 0,
       settled: true,
       overdue: false,
+      position: i + 1,
+      count: all.length,
     }));
 
     return {
@@ -985,7 +1006,7 @@ export function invoiceBalance(
   }
 
   const now = Date.now();
-  const states: InstallmentState[] = schedule.map((t) => {
+  const states: InstallmentState[] = schedule.map((t, i) => {
     const balance = Math.max(0, t.amount - t.paid);
     return {
       id: t.id,
@@ -996,6 +1017,8 @@ export function invoiceBalance(
       balance,
       settled: balance <= 0,
       overdue: balance > 0 && new Date(t.due_at).getTime() < now,
+      position: i + 1,
+      count: schedule.length,
     };
   });
 

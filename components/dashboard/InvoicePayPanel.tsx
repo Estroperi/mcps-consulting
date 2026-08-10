@@ -8,6 +8,7 @@ import type { Invoice, Payment } from "@/lib/db/store";
 import {
   peso,
   invoiceBalance,
+  installmentSequence,
   formatDateShort,
   methodLabel,
 } from "@/lib/finance";
@@ -156,6 +157,11 @@ export function InvoicePayPanel({
               ) : (
                 <IconClock className="h-3.5 w-3.5 text-cocoa-600" />
               )}
+              {t.count > 1 ? (
+                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                  {installmentSequence(t)}
+                </span>
+              ) : null}
               <span className="text-ink-900">{t.label}</span>
               <span className="text-ink-400">
                 {t.settled ? "paid" : `due ${formatDateShort(t.due_at)}`}

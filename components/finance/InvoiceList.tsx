@@ -13,6 +13,7 @@ import {
   methodLabel,
   invoiceStatusMeta,
   invoiceBalance,
+  installmentSequence,
   isOverdue,
 } from "@/lib/finance";
 import { IconChevronDown, IconClock, IconCheck } from "@/components/icons/Icon";
@@ -297,6 +298,11 @@ function InvoiceRow({
                         ) : (
                           <span className="h-1.5 w-1.5 rounded-full bg-cocoa-400" />
                         )}
+                        {t.count > 1 ? (
+                          <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                            {installmentSequence(t)}
+                          </span>
+                        ) : null}
                         {t.label}
                         <span className="text-ink-400">
                           due {formatDateShort(t.due_at)}
