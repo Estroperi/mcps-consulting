@@ -248,6 +248,14 @@ export function ProjectLeadDocs({
                         {docLabelMeta[d.label]?.label ?? d.label}
                       </span>
                     ) : null}
+                    {/* The type is guessed from the filename on upload,
+                        and a typo makes it guess wrong. Correcting it
+                        used to mean uploading the file again. */}
+                    <DocTypePicker
+                      leadId={leadId}
+                      docId={d.id}
+                      current={d.label ?? "other"}
+                    />
                   </div>
                   <p className="text-xs text-ink-400">
                     {d.size} · uploaded by {d.uploadedBy} ·{" "}
@@ -285,5 +293,82 @@ export function ProjectLeadDocs({
         </ul>
       )}
     </article>
+  );
+}
+
+/**
+ * Retype a document in place.
+ *
+ * Deliberately a plain `<select>`: this is a correction, not a
+ * decision, and it should cost one click from anywhere in the list
+ * rather than opening a form. Saves on change and refreshes the page
+ * so the contract banner above re-evaluates immediately.
+ */
+function DocTypePicker({
+  leadId,
+  docId,
+  current,
+}: {
+  leadId: string;
+  docId: string;
+  current: ProjectLeadDocLabel;
+}) {
+  const router = useRouter();
+  const [value, setValue] = React.useState<ProjectLeadDocLabel>(current);
+  const [busy, setBusy] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+
+  async function change(next: ProjectLeadDocLabel) {
+    const previous = value;
+    setValue(next);
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetch(
+        `/api/admin/project-leads/${leadId}/docs/${docId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ label: next }),
+        },
+      );
+      if (!res.ok) throw new Error("failed");
+      router.refresh();
+    } catch {
+      // Put it back rather than leave the control claiming something
+      // the database doesn't say.
+      setValue(previous);
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1">
+      <label className="sr-only" htmlFor={`doctype-${docId}`}>
+        Document type
+      </label>
+      <select
+        id={`doctype-${docId}`}
+        value={value}
+        disabled={busy}
+        onChange={(e) => change(e.target.value as ProjectLeadDocLabel)}
+        className={cn(
+          "rounded-full border bg-bone-50 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700 outline-none transition",
+          failed
+            ? "border-maroon-700 text-maroon-800"
+            : "border-cocoa-700/20 hover:border-maroon-700/50",
+          busy && "opacity-50",
+        )}
+        title={failed ? "Couldn't save — try again" : "Change document type"}
+      >
+        {DOC_LABELS.map((l) => (
+          <option key={l} value={l}>
+            {docLabelMeta[l]?.label ?? l}
+          </option>
+        ))}
+      </select>
+    </span>
   );
 }

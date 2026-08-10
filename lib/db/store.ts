@@ -2817,6 +2817,53 @@ export const ProjectLeads = {
     };
   },
 
+  /**
+   * Correct what a document *is*, after the fact.
+   *
+   * The label is guessed from the filename at upload time, and a guess
+   * is sometimes wrong — "coontract.pdf" doesn't match the contract
+   * pattern and lands as "other". Since the contract label is what
+   * gates an engagement's paper trail, a wrong guess with no way to fix
+   * it meant re-uploading the same file to change one field.
+   *
+   * Only the label moves. The bytes, name and upload record are what
+   * they were — this is a correction to a description, not a rewrite of
+   * the document.
+   */
+  async setDocLabel(
+    leadId: string,
+    docId: string,
+    label: ProjectLeadDocLabel,
+  ): Promise<
+    { ok: true; doc: ProjectLeadDoc } | { ok: false; reason: "not_found" }
+  > {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_lead_docs")
+        .update({ label })
+        .eq("lead_id", leadId)
+        .eq("id", docId)
+        .select("*")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return { ok: false, reason: "not_found" };
+      return {
+        ok: true,
+        doc: stripDocBytes(rowToDoc(data as Record<string, unknown>)),
+      };
+    }
+
+    const file = await readFileStore();
+    const lead = file.project_leads.find((l) => l.id === leadId);
+    const doc = lead?.docs.find((d) => d.id === docId);
+    if (!lead || !doc) return { ok: false, reason: "not_found" };
+
+    doc.label = label;
+    await writeFileStore(file);
+    return { ok: true, doc: stripDocBytes(doc) };
+  },
+
   async getDoc(
     leadId: string,
     docId: string,
