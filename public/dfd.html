@@ -425,6 +425,140 @@
   .g-uc-primary { border: 2px solid var(--maroon); background: color-mix(in srgb, var(--maroon) 12%, transparent); }
   .g-uc-include { border: 2px solid var(--maroon); background: var(--maroon); }
   .g-uc-extend  { border: 2px dashed var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); }
+
+  /* ─── Model switcher ────────────────────────────────────────────
+     Two analysis sets describe this system: the research paper's
+     eighteen-process model and the platform's own twelve-process one.
+     Both are kept; neither is silently overwritten by the other.     */
+  .model-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 28px 0 8px;
+    padding: 6px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .model-tabs button {
+    flex: 1 1 260px;
+    display: block;
+    text-align: left;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+    font-family: var(--f-body);
+    color: var(--ink-soft);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .model-tabs button:hover { background: var(--page); }
+  .model-tabs button:focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+  .model-tabs b {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 2px;
+  }
+  .model-tabs span {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .model-tabs button[aria-selected="true"] {
+    background: var(--page);
+    border-color: var(--rule);
+  }
+  .model-tabs button[aria-selected="true"] b { color: var(--maroon); }
+  [hidden] { display: none !important; }
+
+  /* Diagrams stay black on white in both themes — they are print
+     artwork, meant to be lifted straight into the paper. */
+  .plate-img {
+    background: #ffffff;
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .plate-img img, .plate-img svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .sheet-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    margin-top: 24px;
+  }
+  .sheet-grid .mini {
+    margin: 0;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .sheet-grid .mini figcaption {
+    padding: 10px 14px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--ink-soft);
+    background: var(--page);
+  }
+
+  .callout {
+    border-left: 3px solid var(--maroon);
+    background: color-mix(in srgb, var(--maroon) 7%, transparent);
+    padding: 16px 20px;
+    border-radius: 0 8px 8px 0;
+    margin: 24px 0 0;
+  }
+  .callout p { margin: 0; max-width: none; }
+  .callout p + p { margin-top: 10px; }
+
+  .table-wrap { overflow-x: auto; margin-top: 16px; }
+  .table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .table-wrap th, .table-wrap td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .table-wrap th {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    border-bottom: 2px solid var(--rule);
+  }
+  .pill {
+    display: inline-block;
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--rule-soft);
+    color: var(--ink-faint);
+    white-space: nowrap;
+  }
+  .pill.new { background: color-mix(in srgb, #1b6353 18%, transparent); color: #1b6353; }
+  @media (prefers-color-scheme: dark) { .pill.new { color: #6fc3ac; } }
+
+  @media print {
+    .model-tabs { display: none; }
+    [hidden] { display: block !important; }
+  }
 </style>
   <header class="masthead">
     <p class="eyebrow">System Documentation · MCPS Consulting</p>
@@ -451,6 +585,603 @@
     </dl>
   </header>
 
+  <div class="model-tabs" role="tablist" aria-label="Analysis model">
+    <button type="button" role="tab" id="tab-paper"
+            aria-selected="true" aria-controls="panel-paper">
+      <b>Paper model &mdash; 18 processes</b>
+      <span>MSYADD SAY 244 &middot; Manage Invoice is 18.0</span>
+    </button>
+    <button type="button" role="tab" id="tab-platform"
+            aria-selected="false" aria-controls="panel-platform">
+      <b>Platform model &mdash; 12 processes</b>
+      <span>Original documentation &middot; Manage Invoice is 11.0</span>
+    </button>
+  </div>
+
+  <div id="panel-paper" role="tabpanel" aria-labelledby="tab-paper">
+  <nav class="levels" aria-label="Paper model sections">
+    <ul>
+      <li><a href="#pm-why">Why two models</a></li>
+      <li><a href="#pm-level1">Level 1 — 18 processes</a></li>
+      <li><a href="#pm-invoice">18.0 Manage Invoice</a></li>
+      <li><a href="#pm-level2">Level 2 sheets</a></li>
+      <li><a href="#pm-usecase">Use case model</a></li>
+      <li><a href="#pm-changes">What changed</a></li>
+    </ul>
+  </nav>
+
+  <!-- ─── Why two models ───────────────────────────────────────── -->
+  <section id="pm-why">
+    <div class="sec-head">
+      <span class="sec-num">KEY</span>
+      <h2>Two models, one system</h2>
+    </div>
+    <p class="lede">
+      This tab reproduces the analysis set as it appears in the research
+      paper — <span class="mono">MSYADD SAY 244</span> — where level 1
+      carries <b>eighteen</b> processes and Manage Invoice is
+      <span class="id">18.0</span>. The other tab holds the platform's own
+      documentation, which consolidates the same behaviour into
+      <b>twelve</b> processes and numbers Manage Invoice
+      <span class="id">11.0</span>.
+    </p>
+    <p>
+      Neither is wrong. The paper splits by <em>who acts</em> — a customer
+      booking an appointment (5.0) and an admin approving it (12.0) are two
+      processes. The platform model splits by <em>what is managed</em>, so
+      both sit inside one Manage Appointment process. Cite whichever your
+      defence expects, but cite one: the numbering is the only thing that
+      differs, and mixing them is what makes a diagram unreadable.
+    </p>
+
+    <div class="callout">
+      <p>
+        <b>What is new here.</b> Process <span class="id">18.0</span> was a
+        single box in the paper — one flow in, one flow out. Everything the
+        system actually does with an invoice had nowhere to live, so it is
+        decomposed below into <span class="id">18.1</span>–<span class="id">18.7</span>.
+        The use case model and the ERD are updated to match.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── Level 1 ──────────────────────────────────────────────── -->
+  <section id="pm-level1">
+    <div class="sec-head">
+      <span class="sec-num">DFD-1</span>
+      <h2>Level 1 — eighteen processes</h2>
+    </div>
+    <p class="lede">
+      Four external entities — Visitor, Customer, Admin, Accountant — against
+      eighteen processes and eight data stores. Processes 1.0–11.0 are
+      customer-facing; 12.0–18.0 are staff-facing. As drawn in the paper.
+    </p>
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <img src="/paper/level1.png" alt="Level 1 data flow diagram with eighteen processes, four external entities and eight data stores." loading="lazy">
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD Level 1</span></div>
+        <div><b>Processes</b><span>18</span></div>
+        <div><b>Data stores</b><span>D1–D8</span></div>
+        <div><b>Source</b><span>MSYADD SAY 244</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── 18.0 Manage Invoice ──────────────────────────────────── -->
+  <section id="pm-invoice">
+    <div class="sec-head">
+      <span class="sec-num">DFD-2</span>
+      <h2>18.0 Manage Invoice — decomposed</h2>
+    </div>
+    <p class="lede">
+      In level 1, <span class="id">18.0</span> receives <i>invoice encode</i>
+      from the Accountant and writes <i>updated invoice</i> to
+      <span class="store-id">D8</span>. That describes data entry, not
+      invoicing. Four responsibilities had no home: reading the signed
+      contract, dividing the total into instalments, taking money that never
+      touched the payment gateway, and recomputing what is still owed.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <svg viewBox="0 0 1040 1560" role="img"
+             aria-label="Level 2 data flow diagram decomposing process 18.0 Manage Invoice into seven sub-processes: verify contract, encode invoice, set payment plan, issue invoice, encode cash payment, update invoice balance and view invoice.">
+          <defs>
+            <marker id="pmar" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#171a1d"/>
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="1040" height="1560" fill="#ffffff"/>
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <!-- External entities -->
+            <rect x="20" y="440" width="130" height="70"/>
+            <rect x="20" y="1240" width="130" height="90"/>
+            <rect x="20" y="1400" width="130" height="70"/>
+            <rect x="780" y="680" width="230" height="70"/>
+
+            <!-- Processes -->
+            <rect x="330" y="60" width="280" height="90" rx="12"/>
+            <line x1="330" y1="88" x2="610" y2="88"/>
+            <rect x="330" y="260" width="280" height="90" rx="12"/>
+            <line x1="330" y1="288" x2="610" y2="288"/>
+            <rect x="330" y="460" width="280" height="90" rx="12"/>
+            <line x1="330" y1="488" x2="610" y2="488"/>
+            <rect x="330" y="660" width="280" height="90" rx="12"/>
+            <line x1="330" y1="688" x2="610" y2="688"/>
+            <rect x="330" y="860" width="280" height="90" rx="12"/>
+            <line x1="330" y1="888" x2="610" y2="888"/>
+            <rect x="330" y="1060" width="280" height="90" rx="12"/>
+            <line x1="330" y1="1088" x2="610" y2="1088"/>
+            <rect x="330" y="1260" width="280" height="90" rx="12"/>
+            <line x1="330" y1="1288" x2="610" y2="1288"/>
+
+            <!-- Data stores -->
+            <line x1="780" y1="85" x2="1030" y2="85"/>
+            <line x1="780" y1="135" x2="1030" y2="135"/>
+            <line x1="780" y1="85" x2="780" y2="135"/>
+            <line x1="818" y1="85" x2="818" y2="135"/>
+            <line x1="780" y1="480" x2="1030" y2="480"/>
+            <line x1="780" y1="550" x2="1030" y2="550"/>
+            <line x1="780" y1="480" x2="780" y2="550"/>
+            <line x1="818" y1="480" x2="818" y2="550"/>
+            <line x1="780" y1="880" x2="1030" y2="880"/>
+            <line x1="780" y1="930" x2="1030" y2="930"/>
+            <line x1="780" y1="880" x2="780" y2="930"/>
+            <line x1="818" y1="880" x2="818" y2="930"/>
+
+            <!-- Accountant into the sub-processes -->
+            <polyline points="150,455 200,455 200,105 330,105" marker-end="url(#pmar)"/>
+            <polyline points="150,465 230,465 230,305 330,305" marker-end="url(#pmar)"/>
+            <line x1="150" y1="505" x2="330" y2="505" marker-end="url(#pmar)"/>
+            <polyline points="150,495 290,495 290,705 330,705" marker-end="url(#pmar)"/>
+            <polyline points="150,500 270,500 270,905 330,905" marker-end="url(#pmar)"/>
+
+            <!-- Process to process -->
+            <line x1="470" y1="150" x2="470" y2="260" marker-end="url(#pmar)"/>
+            <line x1="470" y1="350" x2="470" y2="460" marker-end="url(#pmar)"/>
+
+            <!-- Stores read -->
+            <line x1="780" y1="110" x2="610" y2="110" marker-end="url(#pmar)"/>
+            <polyline points="780,543 740,543 740,1305 610,1305" marker-end="url(#pmar)"/>
+            <polyline points="780,920 700,920 700,1105 610,1105" marker-end="url(#pmar)"/>
+
+            <!-- Stores written -->
+            <polyline points="610,305 680,305 680,490 780,490" marker-end="url(#pmar)"/>
+            <line x1="610" y1="510" x2="780" y2="510" marker-end="url(#pmar)"/>
+            <polyline points="610,675 720,675 720,522 780,522" marker-end="url(#pmar)"/>
+            <line x1="610" y1="905" x2="780" y2="905" marker-end="url(#pmar)"/>
+            <polyline points="610,1075 655,1075 655,535 780,535" marker-end="url(#pmar)"/>
+
+            <!-- Out to entities -->
+            <line x1="610" y1="720" x2="780" y2="720" marker-end="url(#pmar)"/>
+            <polyline points="330,1090 190,1090 190,1240" marker-end="url(#pmar)"/>
+            <line x1="150" y1="1275" x2="330" y2="1275" marker-end="url(#pmar)"/>
+            <line x1="330" y1="1315" x2="150" y2="1315" marker-end="url(#pmar)"/>
+            <polyline points="470,1350 470,1435 150,1435" marker-end="url(#pmar)"/>
+          </g>
+
+          <g fill="#171a1d" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+            <g font-size="13" font-weight="700">
+              <text x="85" y="480">ACCOUNTANT</text>
+              <text x="85" y="1291">CUSTOMER</text>
+              <text x="85" y="1440">ADMIN</text>
+              <text x="895" y="720">EMAIL SERVICE</text>
+            </g>
+            <g font-size="13" font-weight="700">
+              <text x="470" y="80">18.1</text>
+              <text x="470" y="280">18.2</text>
+              <text x="470" y="480">18.3</text>
+              <text x="470" y="680">18.4</text>
+              <text x="470" y="880">18.5</text>
+              <text x="470" y="1080">18.6</text>
+              <text x="470" y="1280">18.7</text>
+            </g>
+            <g font-size="14" font-weight="700">
+              <text x="470" y="122">VERIFY CONTRACT</text>
+              <text x="470" y="322">ENCODE INVOICE</text>
+              <text x="470" y="515">SET PAYMENT</text>
+              <text x="470" y="533">PLAN</text>
+              <text x="470" y="722">ISSUE INVOICE</text>
+              <text x="470" y="915">ENCODE CASH</text>
+              <text x="470" y="933">PAYMENT</text>
+              <text x="470" y="1115">UPDATE INVOICE</text>
+              <text x="470" y="1133">BALANCE</text>
+              <text x="470" y="1322">VIEW INVOICE</text>
+            </g>
+            <g font-size="12.5" font-weight="700" text-anchor="start">
+              <text x="789" y="115">D7</text>
+              <text x="826" y="115">Project Records</text>
+              <text x="789" y="521">D8</text>
+              <text x="826" y="507">Invoice</text>
+              <text x="826" y="528">Records</text>
+              <text x="789" y="910">D4</text>
+              <text x="826" y="910">Payment Records</text>
+            </g>
+            <g font-size="10.5" font-weight="700">
+              <text x="255" y="98">SELECTED ENGAGEMENT</text>
+              <text x="272" y="298">INVOICE LINE ITEMS</text>
+              <text x="240" y="497">INSTALMENT SCHEDULE</text>
+              <text x="310" y="698">ISSUE TRIGGER</text>
+              <text x="298" y="898">CASH PAYMENT DETAILS</text>
+
+              <text x="695" y="103">CONTRACT DETAILS</text>
+              <text x="672" y="1298">INVOICE DETAILS</text>
+              <text x="655" y="1098">VERIFIED PAYMENT</text>
+
+              <text x="700" y="298">DRAFT INVOICE DETAILS</text>
+              <text x="695" y="503">INSTALMENT DETAILS</text>
+              <text x="700" y="668">ISSUED INVOICE</text>
+              <text x="695" y="898">RECORDED PAYMENT</text>
+              <text x="672" y="1068">UPDATED STATUS</text>
+
+              <text x="695" y="713">NOTIFICATION DETAILS</text>
+              <text x="255" y="1083">OUTSTANDING BALANCE</text>
+              <text x="240" y="1268">INVOICE REQUEST</text>
+              <text x="240" y="1308">INVOICE DOCUMENT</text>
+              <text x="310" y="1428">INVOICE DOCUMENT</text>
+            </g>
+            <g font-size="10.5" font-weight="700" text-anchor="start">
+              <text x="480" y="210">VERIFIED CONTRACT</text>
+              <text x="480" y="410">INVOICE TOTAL</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD Level 2 · 18.0</span></div>
+        <div><b>Sub-processes</b><span>18.1 – 18.7</span></div>
+        <div><b>Stores read</b><span>D7 · D4</span></div>
+        <div><b>Stores written</b><span>D8 · D4</span></div>
+      </div>
+    </div>
+
+    <p>
+      The contract is verified before an invoice can be encoded
+      (<span class="id">18.1</span> → <span class="id">18.2</span>), which is
+      the paper's own rule — <em>no contract attached, no invoice</em>. Money
+      reaches the invoice by two routes: <span class="id">18.5</span> for cash
+      and bank transfers keyed in by the Accountant, and
+      <span class="store-id">D4</span> for gateway payments already verified
+      by <span class="id">17.0</span>. Either way
+      <span class="id">18.6</span> recomputes the balance, and that is what
+      settles the invoice — nobody marks it paid by hand.
+    </p>
+
+    <div class="callout">
+      <p>
+        <b>No new data store.</b> 18.x reads <span class="store-id">D7</span>
+        for the contract, writes <span class="store-id">D8</span> for the
+        invoice and its schedule, and shares <span class="store-id">D4</span>
+        with <span class="id">17.0</span> so encoded cash and gateway money
+        land in one ledger.
+      </p>
+      <p>
+        <b>One flow to reconcile.</b> The paper's Manage Invoice use case puts
+        "update invoice status" inside <span class="id">17.0 Process Payment</span>.
+        Here it sits in <span class="id">18.6</span> instead, so both routes
+        settle an invoice the same way. The flow moves; the arithmetic does not.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── Level 2 sheets ───────────────────────────────────────── -->
+  <section id="pm-level2">
+    <div class="sec-head">
+      <span class="sec-num">DFD-2</span>
+      <h2>The paper's other level 2 sheets</h2>
+    </div>
+    <p class="lede">
+      Reproduced as drawn, for the processes the paper decomposes. Note that
+      <span class="id">12.3 Auto Block Schedule</span> already appears in the
+      Manage Appointment sheet — the calendar blocking the platform now
+      implements was specified here first.
+    </p>
+
+    <div class="sheet-grid">
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-01-register.png" alt="Level 2 sheet for process 1.0 Register, sub-processes 1.1 to 1.5." loading="lazy"></div>
+        <figcaption><span class="id">1.0</span> Register — 1.1–1.5</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-02-login.png" alt="Level 2 sheet for process 2.0 Login, sub-processes 2.1 to 2.5." loading="lazy"></div>
+        <figcaption><span class="id">2.0</span> Login — 2.1–2.5</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-04-ai.png" alt="Level 2 sheet for process 4.0 Utilize AI Assistance, sub-processes 4.1 to 4.3." loading="lazy"></div>
+        <figcaption><span class="id">4.0</span> Utilize AI Assistance — 4.1–4.3</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-05-appointment.png" alt="Level 2 sheet for process 5.0 Book an Appointment, sub-processes 5.1 to 5.4." loading="lazy"></div>
+        <figcaption><span class="id">5.0</span> Book an Appointment — 5.1–5.4</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-06-enroll.png" alt="Level 2 sheet for process 6.0 Enroll Course, sub-processes 6.1 to 6.6." loading="lazy"></div>
+        <figcaption><span class="id">6.0</span> Enroll Course — 6.1–6.6</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-07-payment.png" alt="Level 2 sheet for process 7.0 Send Payment, sub-processes 7.1 to 7.3." loading="lazy"></div>
+        <figcaption><span class="id">7.0</span> Send Payment — 7.1–7.3</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-09-event.png" alt="Level 2 sheet for process 9.0 Register Event, sub-processes 9.1 to 9.3." loading="lazy"></div>
+        <figcaption><span class="id">9.0</span> Register Event — 9.1–9.3</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-12-manage-appointment.png" alt="Level 2 sheet for process 12.0 Manage Appointment, sub-processes 12.1 to 12.3 including auto block schedule." loading="lazy"></div>
+        <figcaption><span class="id">12.0</span> Manage Appointment — 12.1–12.3</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-14-newsletter.png" alt="Level 2 sheet for process 14.0 Manage Newsletter and Event Content, sub-processes 14.1 to 14.7." loading="lazy"></div>
+        <figcaption><span class="id">14.0</span> Manage Newsletter &amp; Event — 14.1–14.7</figcaption>
+      </figure>
+      <figure class="mini">
+        <div class="plate-img"><img src="/paper/l2-15-inquiry.png" alt="Level 2 sheet for process 15.0 Manage Inquiry, sub-processes 15.1 to 15.3." loading="lazy"></div>
+        <figcaption><span class="id">15.0</span> Manage Inquiry — 15.1–15.3</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ─── Use case model ───────────────────────────────────────── -->
+  <section id="pm-usecase">
+    <div class="sec-head">
+      <span class="sec-num">UC</span>
+      <h2>Use case model</h2>
+    </div>
+    <p class="lede">
+      Derived from the level 1 and level 2 sheets above: each level 1 process
+      becomes a use case, level 2 sub-processes that cannot stand alone become
+      <span class="mono">&laquo;include&raquo;</span>, and conditional paths
+      become <span class="mono">&laquo;extend&raquo;</span>.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <svg viewBox="0 0 1160 1580" role="img"
+             aria-label="UML use case diagram with Visitor, Customer, Admin, Accountant and Email Service actors against eighteen use cases derived from the level 1 data flow diagram, with include and extend relationships from the level 2 sheets.">
+          <defs>
+            <marker id="pmopen" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10" fill="none" stroke="#171a1d" stroke-width="1.4"/>
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="1160" height="1580" fill="#ffffff"/>
+          <rect x="290" y="45" width="620" height="1490" fill="none" stroke="#171a1d" stroke-width="1.8"/>
+          <text x="600" y="80" text-anchor="middle" fill="#171a1d"
+                font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">MCPS CONSULTING WEB PLATFORM</text>
+
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <circle cx="140" cy="180" r="16"/>
+            <line x1="140" y1="196" x2="140" y2="240"/>
+            <line x1="114" y1="212" x2="166" y2="212"/>
+            <line x1="140" y1="240" x2="118" y2="276"/>
+            <line x1="140" y1="240" x2="162" y2="276"/>
+            <circle cx="140" cy="700" r="16"/>
+            <line x1="140" y1="716" x2="140" y2="760"/>
+            <line x1="114" y1="732" x2="166" y2="732"/>
+            <line x1="140" y1="760" x2="118" y2="796"/>
+            <line x1="140" y1="760" x2="162" y2="796"/>
+            <circle cx="1030" cy="640" r="16"/>
+            <line x1="1030" y1="656" x2="1030" y2="700"/>
+            <line x1="1004" y1="672" x2="1056" y2="672"/>
+            <line x1="1030" y1="700" x2="1008" y2="736"/>
+            <line x1="1030" y1="700" x2="1052" y2="736"/>
+            <circle cx="1030" cy="1130" r="16"/>
+            <line x1="1030" y1="1146" x2="1030" y2="1190"/>
+            <line x1="1004" y1="1162" x2="1056" y2="1162"/>
+            <line x1="1030" y1="1190" x2="1008" y2="1226"/>
+            <line x1="1030" y1="1190" x2="1052" y2="1226"/>
+            <circle cx="1030" cy="1420" r="16"/>
+            <line x1="1030" y1="1436" x2="1030" y2="1480"/>
+            <line x1="1004" y1="1452" x2="1056" y2="1452"/>
+            <line x1="1030" y1="1480" x2="1008" y2="1516"/>
+            <line x1="1030" y1="1480" x2="1052" y2="1516"/>
+          </g>
+          <g fill="#171a1d" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+            <text x="140" y="300">VISITOR</text>
+            <text x="140" y="820">CUSTOMER</text>
+            <text x="1030" y="760">ADMIN</text>
+            <text x="1030" y="1250">ACCOUNTANT</text>
+            <text x="1030" y="1540">EMAIL SERVICE</text>
+          </g>
+
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <ellipse cx="520" cy="140" rx="128" ry="29"/>
+            <ellipse cx="520" cy="212" rx="128" ry="29"/>
+            <ellipse cx="520" cy="284" rx="128" ry="29"/>
+            <ellipse cx="520" cy="356" rx="128" ry="29"/>
+            <ellipse cx="520" cy="428" rx="128" ry="29"/>
+            <ellipse cx="520" cy="500" rx="128" ry="29"/>
+            <ellipse cx="520" cy="572" rx="128" ry="29"/>
+            <ellipse cx="520" cy="644" rx="128" ry="29"/>
+            <ellipse cx="520" cy="716" rx="128" ry="29"/>
+            <ellipse cx="520" cy="788" rx="128" ry="29"/>
+            <ellipse cx="520" cy="860" rx="128" ry="29"/>
+            <ellipse cx="520" cy="932" rx="128" ry="29"/>
+            <ellipse cx="520" cy="1004" rx="128" ry="29"/>
+            <ellipse cx="520" cy="1076" rx="128" ry="29"/>
+            <ellipse cx="520" cy="1148" rx="128" ry="29"/>
+            <ellipse cx="520" cy="1220" rx="128" ry="29"/>
+            <ellipse cx="520" cy="1292" rx="128" ry="29"/>
+          </g>
+          <ellipse cx="520" cy="1400" rx="128" ry="34" fill="#e2efeb"/>
+          <ellipse cx="520" cy="1400" rx="128" ry="34" fill="none" stroke="#1b6353" stroke-width="2.4"/>
+
+          <g fill="#171a1d" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">
+            <text x="520" y="145">Register</text>
+            <text x="520" y="217">Login</text>
+            <text x="520" y="289">Browse Website</text>
+            <text x="520" y="361">Utilize AI Assistance</text>
+            <text x="520" y="433">Book an Appointment</text>
+            <text x="520" y="505">Enroll Course</text>
+            <text x="520" y="577">Send Payment</text>
+            <text x="520" y="649">View Newsletter &amp; Event</text>
+            <text x="520" y="721">Register Event</text>
+            <text x="520" y="793">Send Inquiry</text>
+            <text x="520" y="865">View Project Lead</text>
+            <text x="520" y="937">Manage Appointment</text>
+            <text x="520" y="1009">Manage Course Content</text>
+            <text x="520" y="1081">Manage Newsletter &amp; Event</text>
+            <text x="520" y="1153">Manage Inquiry</text>
+            <text x="520" y="1225">Manage Project Lead</text>
+            <text x="520" y="1297">Process Payment</text>
+          </g>
+          <text x="520" y="1396" text-anchor="middle" fill="#134a3e"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">Manage Invoice</text>
+          <text x="520" y="1414" text-anchor="middle" fill="#1b6353"
+                font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="700">REVISED &#8212; SEE DFD-2 ABOVE</text>
+
+          <g fill="none" stroke="#171a1d" stroke-width="1.4">
+            <ellipse cx="790" cy="176" rx="96" ry="24"/>
+            <ellipse cx="790" cy="248" rx="96" ry="24"/>
+            <ellipse cx="790" cy="392" rx="96" ry="24"/>
+            <ellipse cx="790" cy="1112" rx="96" ry="24"/>
+          </g>
+          <g fill="none" stroke="#1b6353" stroke-width="1.8">
+            <ellipse cx="790" cy="1330" rx="96" ry="24"/>
+            <ellipse cx="790" cy="1400" rx="96" ry="24"/>
+            <ellipse cx="790" cy="1470" rx="96" ry="24"/>
+          </g>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">
+            <g fill="#171a1d">
+              <text x="790" y="180">Check Existing Email</text>
+              <text x="790" y="252">Authenticate User Role</text>
+              <text x="790" y="396">Check Availability</text>
+              <text x="790" y="1116">Notify Subscriber</text>
+            </g>
+            <g fill="#134a3e">
+              <text x="790" y="1334">Set Payment Plan</text>
+              <text x="790" y="1404">Encode Cash Payment</text>
+              <text x="790" y="1474">Update Invoice Balance</text>
+            </g>
+          </g>
+
+          <g fill="none" stroke="#171a1d" stroke-width="1.3">
+            <line x1="166" y1="200" x2="392" y2="145"/>
+            <line x1="166" y1="214" x2="392" y2="284"/>
+            <line x1="166" y1="228" x2="392" y2="356"/>
+            <line x1="166" y1="678" x2="392" y2="215"/>
+            <line x1="166" y1="688" x2="392" y2="428"/>
+            <line x1="166" y1="696" x2="392" y2="500"/>
+            <line x1="166" y1="704" x2="392" y2="572"/>
+            <line x1="166" y1="712" x2="392" y2="644"/>
+            <line x1="166" y1="720" x2="392" y2="716"/>
+            <line x1="166" y1="728" x2="392" y2="788"/>
+            <line x1="166" y1="736" x2="392" y2="860"/>
+            <line x1="166" y1="746" x2="392" y2="1400"/>
+            <line x1="1004" y1="624" x2="648" y2="932"/>
+            <line x1="1004" y1="634" x2="648" y2="1004"/>
+            <line x1="1004" y1="644" x2="648" y2="1076"/>
+            <line x1="1004" y1="654" x2="648" y2="1148"/>
+            <line x1="1004" y1="664" x2="648" y2="1220"/>
+            <line x1="1004" y1="1114" x2="648" y2="1292"/>
+            <line x1="1004" y1="1126" x2="648" y2="1400"/>
+            <line x1="1004" y1="1138" x2="648" y2="1220"/>
+            <line x1="1004" y1="1412" x2="886" y2="1400"/>
+            <line x1="1004" y1="1398" x2="886" y2="1112"/>
+          </g>
+
+          <g fill="none" stroke="#171a1d" stroke-width="1.3" stroke-dasharray="7 5">
+            <line x1="648" y1="146" x2="688" y2="176" marker-end="url(#pmopen)"/>
+            <line x1="648" y1="218" x2="688" y2="248" marker-end="url(#pmopen)"/>
+            <line x1="648" y1="362" x2="688" y2="392" marker-end="url(#pmopen)"/>
+            <line x1="648" y1="1082" x2="688" y2="1112" marker-end="url(#pmopen)"/>
+            <path d="M 520 543 L 520 529" marker-end="url(#pmopen)"/>
+          </g>
+          <g fill="none" stroke="#1b6353" stroke-width="1.6" stroke-dasharray="7 5">
+            <line x1="648" y1="1382" x2="688" y2="1338" marker-end="url(#pmopen)"/>
+            <line x1="648" y1="1400" x2="688" y2="1400" marker-end="url(#pmopen)"/>
+            <line x1="648" y1="1418" x2="688" y2="1462" marker-end="url(#pmopen)"/>
+          </g>
+
+          <g font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-style="italic" text-anchor="middle">
+            <g fill="#171a1d">
+              <text x="668" y="150">&laquo;include&raquo;</text>
+              <text x="668" y="222">&laquo;include&raquo;</text>
+              <text x="668" y="366">&laquo;include&raquo;</text>
+              <text x="668" y="1086">&laquo;include&raquo;</text>
+              <text x="578" y="540">&laquo;extend&raquo;</text>
+            </g>
+            <g fill="#1b6353">
+              <text x="666" y="1354">&laquo;include&raquo;</text>
+              <text x="668" y="1394">&laquo;include&raquo;</text>
+              <text x="666" y="1450">&laquo;include&raquo;</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>UML use case model</span></div>
+        <div><b>Use cases</b><span>18 + 7 included</span></div>
+        <div><b>Actors</b><span>4 primary + 1 system</span></div>
+        <div><b>Derived from</b><span>DFD levels 1 &amp; 2</span></div>
+      </div>
+    </div>
+
+    <p>
+      <b>Send Payment</b> extends <b>Enroll Course</b> because it happens only
+      for premium courses — the conditional branch at
+      <span class="id">6.2</span>. <b>Manage Invoice</b> is the only use case
+      whose included behaviour changed; the three highlighted sub-cases are
+      <span class="id">18.3</span>, <span class="id">18.5</span> and
+      <span class="id">18.6</span>. Email Service is a secondary actor: it
+      never initiates, it only receives.
+    </p>
+  </section>
+
+  <!-- ─── Changes ──────────────────────────────────────────────── -->
+  <section id="pm-changes">
+    <div class="sec-head">
+      <span class="sec-num">LOG</span>
+      <h2>What changed, and where it lives</h2>
+    </div>
+    <p class="lede">
+      Every new sub-process maps to something running in the platform, so the
+      diagram and the build can be checked against each other.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Process</th><th>Status</th><th>What it does</th><th>In the build</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="id">18.1</span> Verify Contract</td><td><span class="pill new">New</span></td><td>Reads D7 for the signed contract before billing is allowed.</td><td class="mono">Engagement page banner</td></tr>
+          <tr><td><span class="id">18.2</span> Encode Invoice</td><td><span class="pill">Kept</span></td><td>Line items as fixed fee or hours × rate, plus 12% VAT.</td><td class="mono">InvoiceEncoder</td></tr>
+          <tr><td><span class="id">18.3</span> Set Payment Plan</td><td><span class="pill new">New</span></td><td>Divides the total into instalments, each with a due date.</td><td class="mono">PaymentPlanEditor</td></tr>
+          <tr><td><span class="id">18.4</span> Issue Invoice</td><td><span class="pill new">New</span></td><td>Draft to sent, and notifies the customer. A draft is invisible.</td><td class="mono">PATCH /api/finance/invoices/:id</td></tr>
+          <tr><td><span class="id">18.5</span> Encode Cash Payment</td><td><span class="pill new">New</span></td><td>Records cash or transfer against a tranche, with OR number.</td><td class="mono">CashPaymentEncoder</td></tr>
+          <tr><td><span class="id">18.6</span> Update Invoice Balance</td><td><span class="pill new">New</span></td><td>Recomputes what is owed; settles the invoice when it clears.</td><td class="mono">Invoices.settle()</td></tr>
+          <tr><td><span class="id">18.7</span> View Invoice</td><td><span class="pill new">New</span></td><td>Serves the invoice document, printable and downloadable.</td><td class="mono">InvoiceDocument</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Schema this required</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Table</th><th>Change</th><th>Why</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">invoices</td><td class="mono">+ installments (jsonb)</td><td>The payment plan — amounts stored per tranche, not derived from a percentage.</td></tr>
+          <tr><td class="mono">invoices</td><td class="mono">+ subtotal_centavos, vat_rate</td><td>VAT is stored at issue, so a later registration change cannot rewrite a sent invoice.</td></tr>
+          <tr><td class="mono">invoices</td><td class="mono">+ contract_doc_id</td><td>The contract the invoice was billed against — 18.1.</td></tr>
+          <tr><td class="mono">invoices</td><td class="mono">id → text</td><td>The application mints <span class="mono">inv-&lt;uuid&gt;</span>; the column was uuid, so every insert failed.</td></tr>
+          <tr><td class="mono">payments</td><td class="mono">+ invoice_id, installment_id</td><td>What makes a running balance possible at all — 18.6.</td></tr>
+          <tr><td class="mono">payments</td><td class="mono">method + cash</td><td>Money handed over in person — 18.5.</td></tr>
+          <tr><td class="mono">schedule_blocks</td><td class="mono">new table</td><td>Time taken off the calendar — 12.3 Auto Block Schedule.</td></tr>
+          <tr><td class="mono">bookings</td><td class="mono">status default → pending</td><td>A booking is a request; it waits for a decision.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  </div>
+
+  <div id="panel-platform" role="tabpanel" aria-labelledby="tab-platform" hidden>
   <nav class="levels" aria-label="Document sections">
     <ul>
       <li><a href="#notation">Notation &amp; rules</a></li>
@@ -2009,6 +2740,7 @@ erDiagram
   tbl_course ||--o{ tbl_enrollment : "enrolled through"
   tbl_course ||--o{ tbl_course_material : "contains"
   tbl_event ||--o{ tbl_event_registration : "receives"
+  tbl_schedule_block }o..o{ tbl_booking : "closes slots for (no FK)"
 
   tbl_user {
     uuid id PK
@@ -2039,9 +2771,18 @@ erDiagram
     varchar email
     varchar organization
     text notes
-    varchar status "pending confirmed rejected"
+    varchar status "pending confirmed rejected cancelled completed"
     varchar meeting_link
     text rejection_reason
+    timestamptz created_at
+  }
+
+  tbl_schedule_block {
+    varchar id PK "blk-uuid"
+    date date "local calendar day"
+    varchar time "HH:MM, null closes the whole day"
+    text reason "sent to anyone declined by it"
+    varchar created_by
     timestamptz created_at
   }
 
@@ -2127,6 +2868,8 @@ erDiagram
 erDiagram
   tbl_project_lead ||--o{ tbl_lead_document : "holds"
   tbl_project_lead ||--o{ tbl_invoice : "billed by"
+  tbl_lead_document ||--o{ tbl_invoice : "billed against (contract)"
+  tbl_invoice ||--o{ tbl_payment : "settled by"
   tbl_user ||--o{ tbl_payment : "pays"
   tbl_course ||--o{ tbl_payment : "purchased through"
   tbl_booking ||--o| tbl_payment : "settled by"
@@ -2160,15 +2903,19 @@ erDiagram
   }
 
   tbl_invoice {
-    uuid id PK
+    varchar id PK "inv-uuid"
     varchar number UK "INV-2026-0004"
     varchar lead_id FK
+    varchar contract_doc_id FK "the signed contract"
     varchar lead_title
     varchar customer_name
     varchar customer_email
     varchar organization
-    jsonb items "description qty unit_amount"
-    bigint amount_centavos
+    jsonb items "description qty unit_amount unit"
+    jsonb installments "id label amount due_at"
+    bigint subtotal_centavos "before tax"
+    numeric vat_rate "rate at issue, e.g. 0.12"
+    bigint amount_centavos "tax inclusive, what is owed"
     varchar currency
     varchar status "draft sent paid void"
     timestamptz issued_at
@@ -2183,9 +2930,11 @@ erDiagram
     uuid user_id FK
     uuid booking_id FK
     varchar course_id FK
+    varchar invoice_id FK "set when it settles an invoice"
+    varchar installment_id "which tranche it pays"
     bigint amount_centavos
     varchar currency
-    varchar method "gcash maya"
+    varchar method "gcash maya bank_transfer cash"
     varchar status "verified"
     varchar reference UK "unique when verified"
     varchar description
@@ -2290,12 +3039,34 @@ erDiagram
     </div>
   </section>
 
+  </div>
+
   <footer>
     <span>MCPS Consulting — System Documentation</span>
     <span>Gane &amp; Sarson · DFD 0–3 · 24 use cases · ERD</span>
   </footer>
 
-</div>
+<script>
+  /* Model switcher. The choice is remembered, because someone reading
+     one model does not want to re-pick it on every page load. */
+  (function () {
+    var tabs = document.querySelectorAll('.model-tabs [role="tab"]');
+    function show(id) {
+      tabs.forEach(function (t) {
+        var on = t.id === id;
+        t.setAttribute("aria-selected", String(on));
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+      try { localStorage.setItem("mcps-doc-model", id); } catch (e) {}
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener("click", function () { show(t.id); });
+    });
+    var saved;
+    try { saved = localStorage.getItem("mcps-doc-model"); } catch (e) {}
+    if (saved && document.getElementById(saved)) show(saved);
+  })();
+</script>
 
 <script type="module">
   import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
