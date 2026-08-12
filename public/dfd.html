@@ -523,6 +523,16 @@
   .callout p { margin: 0; max-width: none; }
   .callout p + p { margin-top: 10px; }
 
+  .shared-note {
+    margin: 56px 0 8px;
+    padding: 16px 20px;
+    border: 1px dashed var(--rule-strong, var(--rule));
+    border-radius: 10px;
+    background: var(--page);
+  }
+  .shared-note p { margin: 0; max-width: none; color: var(--ink-soft); font-size: 14px; }
+  .shared-note b { color: var(--ink); }
+
   .table-wrap { overflow-x: auto; margin-top: 16px; }
   .table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .table-wrap th, .table-wrap td {
@@ -607,6 +617,7 @@
       <li><a href="#pm-level2">Level 2 sheets</a></li>
       <li><a href="#pm-usecase">Use case model</a></li>
       <li><a href="#pm-changes">What changed</a></li>
+      <li><a href="#erd">ERD</a></li>
     </ul>
   </nav>
 
@@ -2714,6 +2725,19 @@ flowchart LR
   </section>
 
   <!-- ─── ERD ──────────────────────────────────────────────────── -->
+  </div>
+
+
+  <!-- ─── Shared: one database, both models ──────────────────── -->
+  <div class="shared-note">
+    <p>
+      <b>Below applies to both models.</b> The process numbering differs
+      between them; the database does not. What follows is the schema as
+      it exists in Postgres, and it is the same schema whichever tab you
+      were reading.
+    </p>
+  </div>
+
   <section id="erd">
     <div class="sec-head">
       <span class="sec-num">4.3.3</span>
@@ -3038,8 +3062,6 @@ erDiagram
       <span class="mono">entity_id</span> is plain text on purpose.
     </div>
   </section>
-
-  </div>
 
   <footer>
     <span>MCPS Consulting — System Documentation</span>
