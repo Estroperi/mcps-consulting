@@ -604,6 +604,7 @@
       <li><a href="#pm-why">Why two models</a></li>
       <li><a href="#pm-level1">Level 1 — 18 processes</a></li>
       <li><a href="#pm-invoice">18.0 Manage Invoice</a></li>
+      <li><a href="#pm-balance">Balancing 18.0</a></li>
       <li><a href="#pm-level2">Level 2 sheets</a></li>
       <li><a href="#pm-usecase">Use case model</a></li>
       <li><a href="#pm-changes">What changed</a></li>
@@ -864,6 +865,193 @@
         "update invoice status" inside <span class="id">17.0 Process Payment</span>.
         Here it sits in <span class="id">18.6</span> instead, so both routes
         settle an invoice the same way. The flow moves; the arithmetic does not.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── Balancing 18.0 back to level 1 ───────────────────────── -->
+  <section id="pm-balance">
+    <div class="sec-head">
+      <span class="sec-num">DFD-1</span>
+      <h2>18.0 as it must appear on level 1</h2>
+    </div>
+    <p class="lede">
+      Decomposing a process creates an obligation: every flow crossing the
+      child diagram&rsquo;s boundary has to appear on the parent. On the
+      level 1 sheet <span class="id">18.0</span> currently carries two
+      flows &mdash; <i>invoice encode</i> in, <i>updated invoice</i> out.
+      The decomposition above crosses its boundary twelve times, so the
+      parent is out of balance until the other ten are drawn.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <svg viewBox="0 0 1040 1300" role="img"
+             aria-label="Process 18.0 Manage Invoice as it must appear on the level 1 diagram, with twelve data flows: two already drawn and ten that balancing requires, connecting the accountant, customer, admin, email service and data stores D4, D7 and D8.">
+          <defs>
+            <marker id="balar" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#171a1d"/>
+            </marker>
+            <marker id="balnew" viewBox="0 0 10 10" refX="9" refY="5"
+                    markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1b6353"/>
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="1040" height="1300" fill="#ffffff"/>
+
+          <!-- ══ External entities ══ -->
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <rect x="30" y="240" width="150" height="70"/>
+            <rect x="30" y="780" width="150" height="70"/>
+            <rect x="30" y="960" width="150" height="70"/>
+            <rect x="770" y="1120" width="240" height="70"/>
+          </g>
+
+          <!-- ══ The process ══ -->
+          <g fill="none" stroke="#171a1d" stroke-width="2">
+            <rect x="390" y="560" width="280" height="160" rx="14"/>
+            <line x1="390" y1="592" x2="670" y2="592"/>
+          </g>
+
+          <!-- ══ Data stores ══ -->
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <line x1="770" y1="200" x2="1010" y2="200"/>
+            <line x1="770" y1="250" x2="1010" y2="250"/>
+            <line x1="770" y1="200" x2="770" y2="250"/>
+            <line x1="808" y1="200" x2="808" y2="250"/>
+
+            <line x1="770" y1="560" x2="1010" y2="560"/>
+            <line x1="770" y1="640" x2="1010" y2="640"/>
+            <line x1="770" y1="560" x2="770" y2="640"/>
+            <line x1="808" y1="560" x2="808" y2="640"/>
+
+            <line x1="770" y1="880" x2="1010" y2="880"/>
+            <line x1="770" y1="930" x2="1010" y2="930"/>
+            <line x1="770" y1="880" x2="770" y2="930"/>
+            <line x1="808" y1="880" x2="808" y2="930"/>
+          </g>
+
+          <!-- ══ Already on the sheet ══ -->
+          <g fill="none" stroke="#171a1d" stroke-width="1.6">
+            <polyline points="180,265 270,265 270,590 390,590" marker-end="url(#balar)"/>
+            <polyline points="670,615 770,615" marker-end="url(#balar)"/>
+          </g>
+
+          <!-- ══ Required by balancing ══ -->
+          <g fill="none" stroke="#1b6353" stroke-width="1.8">
+            <polyline points="180,292 320,292 320,620 390,620" marker-end="url(#balnew)"/>
+            <polyline points="180,795 300,795 300,648 390,648" marker-end="url(#balnew)"/>
+            <polyline points="390,676 344,676 344,812 180,812" marker-end="url(#balnew)"/>
+            <polyline points="390,704 246,704 246,840 180,840" marker-end="url(#balnew)"/>
+            <polyline points="450,720 450,995 180,995" marker-end="url(#balnew)"/>
+            <polyline points="770,225 722,225 722,580 670,580" marker-end="url(#balnew)"/>
+            <polyline points="770,585 670,585" marker-end="url(#balnew)"/>
+            <polyline points="770,895 736,895 736,668 670,668" marker-end="url(#balnew)"/>
+            <polyline points="670,700 752,700 752,905 770,905" marker-end="url(#balnew)"/>
+            <polyline points="620,720 620,1155 770,1155" marker-end="url(#balnew)"/>
+          </g>
+
+          <!-- ══ Text ══ -->
+          <g fill="#171a1d" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+            <g font-size="13" font-weight="700">
+              <text x="105" y="281">ACCOUNTANT</text>
+              <text x="105" y="821">CUSTOMER</text>
+              <text x="105" y="1001">ADMIN</text>
+              <text x="890" y="1161">EMAIL SERVICE</text>
+            </g>
+            <text x="530" y="584" font-size="14" font-weight="700">18.0</text>
+            <text x="530" y="650" font-size="17" font-weight="700">MANAGE INVOICE</text>
+
+            <g font-size="12.5" font-weight="700" text-anchor="start">
+              <text x="779" y="231">D7</text>
+              <text x="816" y="231">Project Records</text>
+              <text x="779" y="596">D8</text>
+              <text x="816" y="586">Invoice</text>
+              <text x="816" y="607">Records</text>
+              <text x="779" y="911">D4</text>
+              <text x="816" y="911">Payment Records</text>
+            </g>
+          </g>
+
+          <!-- Flow labels: black where already drawn, green where added -->
+          <g font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle">
+            <g fill="#171a1d">
+              <text x="222" y="257">INVOICE ENCODE</text>
+              <text x="720" y="607">UPDATED INVOICE</text>
+            </g>
+            <g fill="#1b6353">
+              <text x="252" y="284">CASH PAYMENT DETAILS</text>
+              <text x="240" y="787">INVOICE REQUEST</text>
+              <text x="262" y="804">INVOICE DOCUMENT</text>
+              <text x="213" y="832">OUTSTANDING BALANCE</text>
+              <text x="315" y="987">INVOICE DOCUMENT</text>
+              <text x="696" y="217">CONTRACT DETAILS</text>
+              <text x="720" y="577">INVOICE DETAILS</text>
+              <text x="703" y="887">VERIFIED PAYMENT</text>
+              <text x="711" y="692">RECORDED PAYMENT</text>
+              <text x="695" y="1147">INVOICE NOTIFICATION</text>
+            </g>
+          </g>
+
+          <!-- ══ Key ══ -->
+          <g transform="translate(30, 1200)">
+            <rect x="0" y="0" width="620" height="72" fill="none" stroke="#171a1d" stroke-width="1.2"/>
+            <line x1="18" y1="26" x2="70" y2="26" stroke="#171a1d" stroke-width="1.6" marker-end="url(#balar)"/>
+            <text x="84" y="30" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">Already on the level 1 sheet &mdash; 2 flows</text>
+            <line x1="18" y1="52" x2="70" y2="52" stroke="#1b6353" stroke-width="1.8" marker-end="url(#balnew)"/>
+            <text x="84" y="56" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#1b6353">Required by balancing &mdash; 10 flows to add</text>
+          </g>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>DFD Level 1 &middot; 18.0 extract</span></div>
+        <div><b>Flows</b><span>12 &mdash; 2 drawn, 10 to add</span></div>
+        <div><b>Stores</b><span>D4 &middot; D7 &middot; D8</span></div>
+        <div><b>Balances with</b><span>DFD-2 &middot; 18.1&ndash;18.7</span></div>
+      </div>
+    </div>
+
+    <p>
+      Two of these matter more than the rest. <b>Customer has no line to
+      18.0 at all</b> on the current sheet, so the person the invoice is
+      addressed to never appears in the diagram &mdash; visible without
+      anyone checking the balancing. And <b>18.0 only writes to D8, never
+      reads it</b>; a process that files an invoice and never fetches one
+      back cannot show anybody anything.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Flow</th><th>Direction</th><th>Balances</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Invoice encode</td><td>Accountant &rarr; 18.0</td><td class="mono">18.2</td><td><span class="pill">Drawn</span></td></tr>
+          <tr><td>Updated invoice</td><td>18.0 &rarr; D8</td><td class="mono">18.2 · 18.3 · 18.4 · 18.6</td><td><span class="pill">Drawn</span></td></tr>
+          <tr><td>Cash payment details</td><td>Accountant &rarr; 18.0</td><td class="mono">18.5</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Contract details</td><td>D7 &rarr; 18.0</td><td class="mono">18.1</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Invoice details</td><td>D8 &rarr; 18.0</td><td class="mono">18.7</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Verified payment</td><td>D4 &rarr; 18.0</td><td class="mono">18.6</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Recorded payment</td><td>18.0 &rarr; D4</td><td class="mono">18.5</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Invoice request</td><td>Customer &rarr; 18.0</td><td class="mono">18.7</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Invoice document</td><td>18.0 &rarr; Customer</td><td class="mono">18.7</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Outstanding balance</td><td>18.0 &rarr; Customer</td><td class="mono">18.6</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Invoice document</td><td>18.0 &rarr; Admin</td><td class="mono">18.7</td><td><span class="pill new">Add</span></td></tr>
+          <tr><td>Invoice notification</td><td>18.0 &rarr; Email Service</td><td class="mono">18.4</td><td><span class="pill new">Add</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p>
+        <b>Two of these move if the cash question is settled the other way.</b>
+        <i>Recorded payment</i> and <i>cash payment details</i> are drawn here
+        because cash encoding sits at <span class="id">18.5</span>. Put it
+        under <span class="id">17.0 Process Payment</span> instead and those
+        two flows belong to 17.0, leaving 18.0 only reading
+        <span class="store-id">D4</span>. Everything else on this list stands
+        either way.
       </p>
     </div>
   </section>
