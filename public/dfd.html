@@ -1372,427 +1372,585 @@
   <section id="pm-erd">
     <div class="sec-head">
       <span class="sec-num">ERD</span>
-      <h2>Entity relationship diagram</h2>
+      <h2>Entity relationship model</h2>
     </div>
     <p class="lede">
-      Twelve tables, fifteen foreign keys, every relationship
-      one&#8209;to&#8209;many, with the MySQL datatype shown on every field.
-      Drawn from <span class="mono">MYSQL_ERD_SCHEMA.sql</span>, which
-      imports into XAMPP, so every line here is one the database will
-      actually enforce rather than one that merely looks right.
+      Nineteen entities, twenty&#8209;one relationships. Derived from the
+      running platform and from the paper&rsquo;s data flow diagrams &mdash;
+      levels 0, 1 and 2 &mdash; rather than from a schema file, so each line
+      below is one the system already behaves as if it had, whether or not a
+      key currently enforces it.
     </p>
 
-    <div class="sheet">
-      <div class="sheet-body plate-img">
-        <svg viewBox="0 0 1300 1820" role="img"
-                     aria-label="Corrected entity relationship diagram: twelve tables with fifteen foreign keys and their MySQL datatypes, every relationship one-to-many, with tbl_user as the hub. The invoice-to-payment and content-to-registration relationships are corrected from the hand-drawn version, and tbl_category, tbl_subscriber and tbl_blockschedule are added.">
-          <rect x="0" y="0" width="1300" height="1820" fill="#ffffff"/>
-          <path d="M 800 100 L 882 100 L 882 380 L 900 380" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 115 L 868 115 L 868 690 L 900 690" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 130 L 854 130 L 854 940 L 900 940" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 145 L 840 145 L 840 1250 L 900 1250" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 160 L 826 160 L 826 1480 L 900 1480" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 175 L 812 175 L 812 1250 L 800 1250" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 470 100 L 390 100 L 390 560 L 370 560" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 470 115 L 420 115 L 420 940 L 370 940" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 470 130 L 450 130 L 450 1250 L 370 1250" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 635 238 L 635 860" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 215 433 L 215 500" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 60 700 L 30 700 L 30 1600 L 900 1600" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 370 1290 L 470 1290" fill="none" stroke="#171a1d" stroke-width="1.4"/>
-          <path d="M 800 1540 L 900 1540" fill="none" stroke="#1b6353" stroke-width="2"/>
-          <path d="M 370 990 L 470 990" fill="none" stroke="#1b6353" stroke-width="2"/>
-          <rect x="470" y="40" width="330" height="198" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="470" y="40" width="330" height="34" fill="#171a1d"/>
-          <text x="635" y="63" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_user</text>
-          <text x="478" y="89" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D1</text>
-          <text x="480" y="90" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="508" y="90" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="791" y="90" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="508" y="109" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_fname</text>
-          <text x="791" y="109" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(100)</text>
-          <text x="508" y="128" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_gname</text>
-          <text x="791" y="128" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(100)</text>
-          <text x="508" y="147" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_sname</text>
-          <text x="791" y="147" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(100)</text>
-          <text x="508" y="166" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_email</text>
-          <text x="791" y="166" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="508" y="185" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_password</text>
-          <text x="791" y="185" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="508" y="204" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_role</text>
-          <text x="791" y="204" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="508" y="223" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_createdat</text>
-          <text x="791" y="223" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="60" y="330" width="310" height="103" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.2"/>
-          <rect x="60" y="330" width="310" height="34" fill="#1b6353"/>
-          <text x="215" y="353" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_category</text>
-          <text x="68" y="379" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">NEW</text>
-          <text x="70" y="380" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="98" y="380" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cat_id</text>
-          <text x="361" y="380" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="98" y="399" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cat_name</text>
-          <text x="361" y="399" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(100)</text>
-          <text x="98" y="418" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cat_desc</text>
-          <text x="361" y="418" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <rect x="900" y="300" width="320" height="255" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="900" y="300" width="320" height="34" fill="#171a1d"/>
-          <text x="1060" y="323" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_appointment</text>
-          <text x="908" y="349" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D2</text>
-          <text x="910" y="350" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="938" y="350" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_id</text>
-          <text x="1211" y="350" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="369" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="369" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="1211" y="369" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="938" y="388" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_date</text>
-          <text x="1211" y="388" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATE</text>
-          <text x="938" y="407" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_timeslot1</text>
-          <text x="1211" y="407" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TIME</text>
-          <text x="938" y="426" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_timeslot2</text>
-          <text x="1211" y="426" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TIME</text>
-          <text x="938" y="445" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_timeslot3</text>
-          <text x="1211" y="445" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TIME</text>
-          <text x="938" y="464" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_approvedtime</text>
-          <text x="1211" y="464" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TIME</text>
-          <text x="938" y="483" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_status</text>
-          <text x="1211" y="483" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="938" y="502" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_meetinglink</text>
-          <text x="1211" y="502" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="938" y="521" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_rejectionreason</text>
-          <text x="1211" y="521" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="938" y="540" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">app_createdat</text>
-          <text x="1211" y="540" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="60" y="500" width="310" height="274" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="60" y="500" width="310" height="34" fill="#171a1d"/>
-          <text x="215" y="523" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_course</text>
-          <text x="68" y="549" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D3</text>
-          <text x="70" y="550" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="98" y="550" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_id</text>
-          <text x="361" y="550" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="70" y="569" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="98" y="569" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="361" y="569" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="70" y="588" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="98" y="588" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cat_id</text>
-          <text x="361" y="588" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="98" y="607" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_title</text>
-          <text x="361" y="607" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="626" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_desc</text>
-          <text x="361" y="626" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="98" y="645" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_difficultylevel</text>
-          <text x="361" y="645" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="98" y="664" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_duration</text>
-          <text x="361" y="664" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(50)</text>
-          <text x="98" y="683" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_tier</text>
-          <text x="361" y="683" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="98" y="702" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_price</text>
-          <text x="361" y="702" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(12,2)</text>
-          <text x="98" y="721" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_rating</text>
-          <text x="361" y="721" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(3,2)</text>
-          <text x="98" y="740" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_totalenrollee</text>
-          <text x="361" y="740" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="98" y="759" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_createdat</text>
-          <text x="361" y="759" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="900" y="620" width="320" height="179" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.2"/>
-          <rect x="900" y="620" width="320" height="34" fill="#1b6353"/>
-          <text x="1060" y="643" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_blockschedule</text>
-          <text x="908" y="669" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">NEW</text>
-          <text x="910" y="670" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="938" y="670" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_id</text>
-          <text x="1211" y="670" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="689" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="689" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="1211" y="689" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="938" y="708" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_date</text>
-          <text x="1211" y="708" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATE</text>
-          <text x="938" y="727" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_scope</text>
-          <text x="1211" y="727" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="938" y="746" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_time</text>
-          <text x="1211" y="746" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TIME</text>
-          <text x="938" y="765" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_reason</text>
-          <text x="1211" y="765" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(300)</text>
-          <text x="938" y="784" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_createdat</text>
-          <text x="1211" y="784" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="60" y="860" width="310" height="255" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="60" y="860" width="310" height="34" fill="#171a1d"/>
-          <text x="215" y="883" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_content</text>
-          <text x="68" y="909" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D5a</text>
-          <text x="70" y="910" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="98" y="910" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_id</text>
-          <text x="361" y="910" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="70" y="929" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="98" y="929" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="361" y="929" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="98" y="948" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_type</text>
-          <text x="361" y="948" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="98" y="967" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_title</text>
-          <text x="361" y="967" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="986" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_desc</text>
-          <text x="361" y="986" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="98" y="1005" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_body</text>
-          <text x="361" y="1005" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">LONGTEXT</text>
-          <text x="98" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_eventdate</text>
-          <text x="361" y="1024" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <text x="98" y="1043" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_meetinglink</text>
-          <text x="361" y="1043" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="1062" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_pubdate</text>
-          <text x="361" y="1062" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <text x="98" y="1081" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_comment</text>
-          <text x="361" y="1081" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(300)</text>
-          <text x="98" y="1100" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_createdby</text>
-          <text x="361" y="1100" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(150)</text>
-          <rect x="470" y="860" width="330" height="198" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="470" y="860" width="330" height="34" fill="#171a1d"/>
-          <text x="635" y="883" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_registerevent</text>
-          <text x="478" y="909" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D5b</text>
-          <text x="480" y="910" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="508" y="910" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">registerevent_id</text>
-          <text x="791" y="910" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="480" y="929" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="508" y="929" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">cont_id</text>
-          <text x="791" y="929" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="480" y="948" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="508" y="948" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="791" y="948" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="508" y="967" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reg_fullname</text>
-          <text x="791" y="967" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(200)</text>
-          <text x="508" y="986" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reg_email</text>
-          <text x="791" y="986" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="508" y="1005" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reg_organization</text>
-          <text x="791" y="1005" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="508" y="1024" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reg_status</text>
-          <text x="791" y="1024" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="508" y="1043" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reg_registeredat</text>
-          <text x="791" y="1043" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="900" y="880" width="320" height="217" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="900" y="880" width="320" height="34" fill="#171a1d"/>
-          <text x="1060" y="903" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_inquiry</text>
-          <text x="908" y="929" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D6</text>
-          <text x="910" y="930" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="938" y="930" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_id</text>
-          <text x="1211" y="930" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="949" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="949" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="1211" y="949" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="938" y="968" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_name</text>
-          <text x="1211" y="968" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(200)</text>
-          <text x="938" y="987" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_email</text>
-          <text x="1211" y="987" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="938" y="1006" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_reason</text>
-          <text x="1211" y="1006" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="938" y="1025" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_message</text>
-          <text x="1211" y="1025" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="938" y="1044" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_adminresponse</text>
-          <text x="1211" y="1044" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="938" y="1063" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_datereceived</text>
-          <text x="1211" y="1063" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <text x="938" y="1082" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inq_dateresponded</text>
-          <text x="1211" y="1082" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="900" y="1160" width="320" height="198" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.2"/>
-          <rect x="900" y="1160" width="320" height="34" fill="#1b6353"/>
-          <text x="1060" y="1183" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_subscriber</text>
-          <text x="908" y="1209" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">NEW</text>
-          <text x="910" y="1210" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="938" y="1210" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_id</text>
-          <text x="1211" y="1210" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="1229" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="1229" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="1211" y="1229" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="938" y="1248" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_fullname</text>
-          <text x="1211" y="1248" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(200)</text>
-          <text x="938" y="1267" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_email</text>
-          <text x="1211" y="1267" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="938" y="1286" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_organization</text>
-          <text x="1211" y="1286" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="938" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_comment</text>
-          <text x="1211" y="1305" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="938" y="1324" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_status</text>
-          <text x="1211" y="1324" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="938" y="1343" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sub_createdat</text>
-          <text x="1211" y="1343" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="60" y="1200" width="310" height="236" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="60" y="1200" width="310" height="34" fill="#171a1d"/>
-          <text x="215" y="1223" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_project</text>
-          <text x="68" y="1249" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D7</text>
-          <text x="70" y="1250" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="98" y="1250" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_id</text>
-          <text x="361" y="1250" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="70" y="1269" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="98" y="1269" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="361" y="1269" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="98" y="1288" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_title</text>
-          <text x="361" y="1288" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="1307" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_summary</text>
-          <text x="361" y="1307" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="98" y="1326" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_organization</text>
-          <text x="361" y="1326" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="1345" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_email</text>
-          <text x="361" y="1345" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="1364" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_filename</text>
-          <text x="361" y="1364" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(255)</text>
-          <text x="98" y="1383" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_uploadedby</text>
-          <text x="361" y="1383" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(150)</text>
-          <text x="98" y="1402" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_status</text>
-          <text x="361" y="1402" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="98" y="1421" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_createdat</text>
-          <text x="361" y="1421" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <rect x="470" y="1160" width="330" height="312" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="470" y="1160" width="330" height="34" fill="#171a1d"/>
-          <text x="635" y="1183" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_invoice</text>
-          <text x="478" y="1209" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D8</text>
-          <text x="480" y="1210" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="508" y="1210" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_id</text>
-          <text x="791" y="1210" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="480" y="1229" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="508" y="1229" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="791" y="1229" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="480" y="1248" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="508" y="1248" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">proj_id</text>
-          <text x="791" y="1248" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="508" y="1267" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_number</text>
-          <text x="791" y="1267" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(50)</text>
-          <text x="508" y="1286" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_date</text>
-          <text x="791" y="1286" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATE</text>
-          <text x="508" y="1305" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_duedate</text>
-          <text x="791" y="1305" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATE</text>
-          <text x="508" y="1324" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_amount</text>
-          <text x="791" y="1324" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(12,2)</text>
-          <text x="508" y="1343" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_settledamount</text>
-          <text x="791" y="1343" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(12,2)</text>
-          <text x="508" y="1362" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_balanceamount</text>
-          <text x="791" y="1362" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(12,2)</text>
-          <text x="508" y="1381" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_status</text>
-          <text x="791" y="1381" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="508" y="1400" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_description</text>
-          <text x="791" y="1400" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="508" y="1419" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_lineitem</text>
-          <text x="791" y="1419" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">TEXT</text>
-          <text x="508" y="1438" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_createdat</text>
-          <text x="791" y="1438" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <text x="508" y="1457" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_createdby</text>
-          <text x="791" y="1457" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(150)</text>
-          <rect x="900" y="1420" width="320" height="217" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
-          <rect x="900" y="1420" width="320" height="34" fill="#171a1d"/>
-          <text x="1060" y="1443" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">tbl_payment</text>
-          <text x="908" y="1469" fill="#8a8f97" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700">D4</text>
-          <text x="910" y="1470" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
-          <text x="938" y="1470" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_id</text>
-          <text x="1211" y="1470" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="1489" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="1489" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
-          <text x="1211" y="1489" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="1508" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="1508" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_id</text>
-          <text x="1211" y="1508" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="910" y="1527" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
-          <text x="938" y="1527" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inv_id</text>
-          <text x="1211" y="1527" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">INT</text>
-          <text x="938" y="1546" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_amount</text>
-          <text x="1211" y="1546" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DECIMAL(12,2)</text>
-          <text x="938" y="1565" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_referencenumber</text>
-          <text x="1211" y="1565" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(100)</text>
-          <text x="938" y="1584" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_date</text>
-          <text x="1211" y="1584" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">DATETIME</text>
-          <text x="938" y="1603" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_paymentmethod</text>
-          <text x="1211" y="1603" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">ENUM</text>
-          <text x="938" y="1622" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">pay_verifiedby</text>
-          <text x="1211" y="1622" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="9.5" fill="#6c7178">VARCHAR(150)</text>
-          <text x="808" y="95" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="375" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="110" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="685" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="125" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="935" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="140" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="1245" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="155" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="1475" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="792" y="1245" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="462" y="95" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="378" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="462" y="110" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="378" y="935" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="462" y="125" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="378" y="1245" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="635" y="241" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="635" y="847" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="215" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="215" y="487" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="52" y="695" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="892" y="1595" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="378" y="1285" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">1</text>
-          <text x="462" y="1285" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#171a1d">M</text>
-          <text x="808" y="1535" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#1b6353">1</text>
-          <text x="892" y="1535" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#1b6353">M</text>
-          <text x="378" y="985" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#1b6353">1</text>
-          <text x="462" y="985" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#1b6353">M</text>
-          <text x="852" y="94" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">books</text>
-          <text x="960" y="682" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">blocks</text>
-          <text x="958" y="932" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">sends</text>
-          <text x="968" y="1242" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">subscribes</text>
-          <text x="950" y="1472" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">pays</text>
-          <text x="742" y="1242" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">is billed</text>
-          <text x="330" y="552" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">publishes</text>
-          <text x="332" y="932" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">authors</text>
-          <text x="330" y="1242" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">engages</text>
-          <text x="676" y="560" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">registers</text>
-          <text x="262" y="478" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">classifies</text>
-          <text x="420" y="1592" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">purchased in</text>
-          <text x="420" y="1282" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">billed by</text>
-          <text x="850" y="1532" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#1b6353">settled by</text>
-          <text x="420" y="982" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#1b6353">registered for</text>
-          <g transform="translate(60, 1690)">
-            <rect x="0" y="0" width="760" height="114" fill="none" stroke="#171a1d" stroke-width="1.2"/>
-            <text x="14" y="22" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#171a1d">READING THIS DIAGRAM</text>
-            <text x="14" y="42" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">1 &#8212; the one end &#183; M &#8212; the many end. Every relationship here is one&#8209;to&#8209;many;</text>
-            <text x="14" y="59" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">there is no many&#8209;to&#8209;many, so no junction table is needed.</text>
-            <text x="14" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#6c7178">Grey text on the right of each row is the MySQL datatype. ENUM values are listed in the schema file.</text>
-            <line x1="14" y1="96" x2="60" y2="96" stroke="#1b6353" stroke-width="2"/>
-            <text x="70" y="100" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#1b6353">Corrected from the hand&#8209;drawn version &#8212; foreign key was on the wrong side</text>
-          </g>
-        </svg>
-      </div>
-      <div class="title-block">
-        <div><b>Diagram</b><span>ERD &middot; corrected &middot; rev 2</span></div>
-        <div><b>Tables</b><span>12</span></div>
-        <div><b>Foreign keys</b><span>15 &middot; all 1:M</span></div>
-        <div><b>Verified against</b><span>MariaDB 10.4 &middot; XAMPP</span></div>
-      </div>
-    </div>
+    <h3>The three kinds of relationship</h3>
+    <p class="lede">
+      Cardinality is two questions asked at each end: <b>at most how many</b>,
+      and <b>at least how many</b>. The three named kinds answer only the
+      first.
+    </p>
 
-    <h3>Cardinalities</h3>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Parent</th><th></th><th>Child</th><th>Reads as</th><th>Because</th></tr>
+          <tr><th>Kind</th><th>Means</th><th>In this system</th><th>How it is stored</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_course</td><td>publishes</td><td>A staff member writes many courses.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_appointment</td><td>books</td><td>A customer books many sessions over time.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_blockschedule</td><td>blocks</td><td>An admin closes many dates and time slots.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_payment</td><td>pays</td><td>One person, many payments.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_inquiry</td><td>sends</td><td>Nullable — a visitor may write in without an account.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_project</td><td>engages</td><td>A client can run several engagements.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_invoice</td><td>is billed</td><td>Many invoices across those engagements.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_content</td><td>authors</td><td>One author, many articles and events.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_registerevent</td><td>registers</td><td>Nullable — guests may register.</td></tr>
-          <tr><td class="mono">tbl_user</td><td>1 : M</td><td class="mono">tbl_subscriber</td><td>subscribes</td><td>Nullable — guests may subscribe.</td></tr>
-          <tr><td class="mono">tbl_category</td><td>1 : M</td><td class="mono">tbl_course</td><td>classifies</td><td>One category covers many courses.</td></tr>
-          <tr><td class="mono">tbl_project</td><td>1 : M</td><td class="mono">tbl_invoice</td><td>billed by</td><td>An engagement is invoiced in stages.</td></tr>
-          <tr><td class="mono">tbl_course</td><td>1 : M</td><td class="mono">tbl_payment</td><td>purchased in</td><td>Many learners buy the same course.</td></tr>
-          <tr><td class="mono">tbl_invoice</td><td>1 : M</td><td class="mono">tbl_payment</td><td>settled by</td><td><b>An instalment plan is several payments against one invoice.</b></td></tr>
-          <tr><td class="mono">tbl_content</td><td>1 : M</td><td class="mono">tbl_registerevent</td><td>registered for</td><td><b>One event, many registrants.</b></td></tr>
+          <tr>
+            <td><b>One&#8209;to&#8209;one</b><br><span class="mono">1 : 1</span></td>
+            <td>Each side has at most one of the other.</td>
+            <td><span class="mono">user_account</span> and <span class="mono">user_profile</span>. One login, one profile, created together and never apart.</td>
+            <td>The child shares the parent&rsquo;s primary key. <b>The only 1:1 in the model.</b></td>
+          </tr>
+          <tr>
+            <td><b>One&#8209;to&#8209;many</b><br><span class="mono">1 : M</span></td>
+            <td>One parent, many children; each child has exactly one parent.</td>
+            <td>An invoice and its instalments. Three instalments belong to one invoice; no instalment belongs to two.</td>
+            <td>A foreign key column on the child. This is most of the model, because one column can hold one value.</td>
+          </tr>
+          <tr>
+            <td><b>Many&#8209;to&#8209;many</b><br><span class="mono">M : N</span></td>
+            <td>Many on both sides at once.</td>
+            <td>Learners and courses. Events and attendees. <b>Two of these exist here.</b></td>
+            <td>Neither side can hold the key, so a third entity carries both. That entity is a <i>junction</i>.</td>
+          </tr>
         </tbody>
       </table>
     </div>
 
     <div class="callout">
       <p>
-        <b>No many&#8209;to&#8209;many anywhere, so no junction table is needed.</b>
-        The one place that would have called for one — people against
-        events — is already resolved: <span class="mono">tbl_registerevent</span>
-        <i>is</i> the junction, carrying its own status and timestamp.
+        <b>Why a junction is not a workaround.</b> A learner takes many
+        courses and a course has many learners &mdash; genuinely M:N. You
+        cannot put <span class="mono">course_id</span> on the learner, because
+        there are several; you cannot put <span class="mono">user_id</span> on
+        the course, for the same reason. So
+        <span class="mono">enrollment</span> holds both, and the M:N becomes
+        two 1:M pointing into it. It then turns out the junction has facts of
+        its own &mdash; <span class="mono">progress</span> and
+        <span class="mono">enrolled_at</span> belong to neither the person nor
+        the course, but to the pairing &mdash; which is the usual sign the
+        junction was a real entity all along. The same is true of
+        <span class="mono">event_registration</span>, which carries
+        <span class="mono">attended</span>.
+      </p>
+      <p>
+        This is why the diagram shows no M:N line anywhere and yet the model
+        contains two of them. An earlier version of this page said there were
+        none. That was wrong, and it was wrong in a way that mattered: it also
+        left enrolment out of the drawing entirely.
+      </p>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <svg viewBox="0 0 1400 1660" role="img"
+                     aria-label="Relationship model for the MCPS platform: nineteen entities derived from the running system and the paper's data flow diagrams. One one-to-one relationship between user_account and user_profile; two many-to-many relationships resolved by the junction entities enrollment and event_registration; the remainder one-to-many with minimum and maximum shown at each end. Dashed lines mark relationships the system currently matches on an email address or a slug instead of a key.">
+          <rect x="0" y="0" width="1400" height="1660" fill="#ffffff"/>
+          <path d="M 685 162 L 685 190" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 500 200 L 440 200 L 440 320 L 430 320" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 500 215 L 452 215 L 452 520 L 430 520" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 500 230 L 464 230 L 464 760 L 430 760" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 500 245 L 476 245 L 476 980 L 430 980" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <path d="M 500 260 L 488 260 L 488 1160 L 430 1160" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <path d="M 870 200 L 970 200" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 870 215 L 955 215 L 955 350 L 970 350" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 870 230 L 940 230 L 940 560 L 970 560" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <path d="M 870 245 L 925 245 L 925 800 L 970 800" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 870 260 L 910 260 L 910 1000 L 970 1000" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <path d="M 870 275 L 895 275 L 895 1150 L 1155 1150 L 1155 1170" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 870 500 L 880 500 L 880 950 L 870 950" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 500 290 L 494 290 L 494 440 L 500 440" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <path d="M 685 579 L 685 620" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 620 799 L 620 850" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 589 1086 L 589 1130" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 781 1086 L 781 1130" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 870 1200 L 970 1200" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 970 1350 L 30 1350 L 30 120 L 60 120" fill="none" stroke="#171a1d" stroke-width="1.5"/>
+          <path d="M 60 560 L 45 560 L 45 1150 L 60 1150" fill="none" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+          <rect x="60" y="40" width="370" height="160" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="60" y="40" width="370" height="34" fill="#171a1d"/>
+          <text x="245" y="62" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">course</text>
+          <text x="422" y="62" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D3</text>
+          <text x="69" y="90" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="90" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_id</text>
+          <text x="94" y="109" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">category</text>
+          <text x="94" y="128" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">tier · free | premium</text>
+          <text x="94" y="147" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">level</text>
+          <text x="94" y="166" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">price</text>
+          <text x="94" y="185" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">rating</text>
+          <rect x="60" y="250" width="370" height="141" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.4"/>
+          <rect x="60" y="250" width="370" height="34" fill="#1b6353"/>
+          <text x="245" y="272" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">enrollment</text>
+          <text x="422" y="272" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D3</text>
+          <text x="68" y="385" fill="#1b6353" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700">JUNCTION &#8212; RESOLVES A MANY&#8209;TO&#8209;MANY</text>
+          <text x="69" y="300" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="300" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">enrollment_id</text>
+          <text x="69" y="319" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="94" y="319" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="69" y="338" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="94" y="338" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_id</text>
+          <text x="94" y="357" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">progress</text>
+          <text x="94" y="376" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">enrolled_at</text>
+          <rect x="60" y="440" width="370" height="198" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="60" y="440" width="370" height="34" fill="#171a1d"/>
+          <text x="245" y="462" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">content</text>
+          <text x="422" y="462" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D5</text>
+          <text x="69" y="490" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="490" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">content_id</text>
+          <text x="69" y="509" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="94" y="509" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id · author</text>
+          <text x="94" y="528" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">type · newsletter | event</text>
+          <text x="94" y="547" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">title</text>
+          <text x="94" y="566" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">body</text>
+          <text x="94" y="585" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">event_date</text>
+          <text x="94" y="604" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">meeting_link</text>
+          <text x="94" y="623" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">status</text>
+          <rect x="60" y="690" width="370" height="179" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.4"/>
+          <rect x="60" y="690" width="370" height="34" fill="#1b6353"/>
+          <text x="245" y="712" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">event_registration</text>
+          <text x="422" y="712" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D5</text>
+          <text x="68" y="863" fill="#1b6353" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700">JUNCTION &#8212; RESOLVES A MANY&#8209;TO&#8209;MANY</text>
+          <text x="69" y="740" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="94" y="740" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">content_id  · slug today</text>
+          <text x="69" y="759" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="759" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">registration_id</text>
+          <text x="69" y="778" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="94" y="778" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="94" y="797" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">name</text>
+          <text x="94" y="816" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">email</text>
+          <text x="94" y="835" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">organization</text>
+          <text x="94" y="854" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">attended</text>
+          <rect x="60" y="920" width="370" height="122" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="60" y="920" width="370" height="34" fill="#171a1d"/>
+          <text x="245" y="942" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">subscriber</text>
+          <text x="422" y="942" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D5</text>
+          <text x="69" y="970" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="970" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">subscriber_id</text>
+          <text x="69" y="989" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="94" y="989" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id  · email today</text>
+          <text x="94" y="1008" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">email</text>
+          <text x="94" y="1027" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">source</text>
+          <rect x="60" y="1090" width="370" height="160" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="60" y="1090" width="370" height="34" fill="#171a1d"/>
+          <text x="245" y="1112" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">feedback</text>
+          <text x="422" y="1112" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D5</text>
+          <text x="69" y="1140" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="94" y="1140" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">feedback_id</text>
+          <text x="69" y="1159" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="94" y="1159" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">content_id · slug today</text>
+          <text x="69" y="1178" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="94" y="1178" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id  · email today</text>
+          <text x="94" y="1197" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">author_name</text>
+          <text x="94" y="1216" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">body</text>
+          <text x="94" y="1235" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">created_at</text>
+          <rect x="500" y="40" width="370" height="122" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="40" width="370" height="34" fill="#171a1d"/>
+          <text x="685" y="62" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">user_account</text>
+          <text x="862" y="62" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D1</text>
+          <text x="509" y="90" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="90" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="534" y="109" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">email</text>
+          <text x="534" y="128" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">password_hash</text>
+          <text x="534" y="147" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">created_at</text>
+          <rect x="500" y="190" width="370" height="122" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="190" width="370" height="34" fill="#171a1d"/>
+          <text x="685" y="212" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">user_profile</text>
+          <text x="862" y="212" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D1</text>
+          <text x="509" y="240" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="240" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="534" y="259" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">full_name</text>
+          <text x="534" y="278" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">organization</text>
+          <text x="534" y="297" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">role</text>
+          <rect x="500" y="400" width="370" height="179" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="400" width="370" height="34" fill="#171a1d"/>
+          <text x="685" y="422" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">project_lead</text>
+          <text x="862" y="422" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D7</text>
+          <text x="509" y="450" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="450" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">lead_id</text>
+          <text x="509" y="469" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="534" y="469" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id  · email today</text>
+          <text x="534" y="488" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">title</text>
+          <text x="534" y="507" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">organization</text>
+          <text x="534" y="526" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">owner</text>
+          <text x="534" y="545" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">status</text>
+          <text x="534" y="564" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">started_at</text>
+          <rect x="500" y="620" width="370" height="179" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="620" width="370" height="34" fill="#171a1d"/>
+          <text x="685" y="642" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">project_document</text>
+          <text x="862" y="642" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D7</text>
+          <text x="509" y="670" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="670" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">document_id</text>
+          <text x="509" y="689" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="534" y="689" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">lead_id</text>
+          <text x="534" y="708" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">name</text>
+          <text x="534" y="727" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">kind</text>
+          <text x="534" y="746" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">label · contract | invoice…</text>
+          <text x="534" y="765" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">uploaded_by</text>
+          <text x="534" y="784" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">uploaded_at</text>
+          <rect x="500" y="850" width="370" height="236" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="850" width="370" height="34" fill="#171a1d"/>
+          <text x="685" y="872" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">invoice</text>
+          <text x="862" y="872" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D8</text>
+          <text x="509" y="900" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="900" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">invoice_id</text>
+          <text x="509" y="919" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="534" y="919" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">lead_id</text>
+          <text x="509" y="938" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="534" y="938" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">contract_document_id</text>
+          <text x="534" y="957" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">number</text>
+          <text x="534" y="976" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">issued_at</text>
+          <text x="534" y="995" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">due_at</text>
+          <text x="534" y="1014" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">subtotal</text>
+          <text x="534" y="1033" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">vat_rate</text>
+          <text x="534" y="1052" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">amount</text>
+          <text x="534" y="1071" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">status</text>
+          <rect x="500" y="1130" width="178" height="160" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="500" y="1130" width="178" height="34" fill="#171a1d"/>
+          <text x="589" y="1152" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">invoice_item</text>
+          <text x="670" y="1152" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D8</text>
+          <text x="509" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="534" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">item_id</text>
+          <text x="509" y="1199" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="534" y="1199" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">invoice_id</text>
+          <text x="534" y="1218" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">description</text>
+          <text x="534" y="1237" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">quantity</text>
+          <text x="534" y="1256" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">unit</text>
+          <text x="534" y="1275" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">unit_amount</text>
+          <rect x="692" y="1130" width="178" height="141" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="692" y="1130" width="178" height="34" fill="#171a1d"/>
+          <text x="781" y="1152" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">installment</text>
+          <text x="862" y="1152" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D8</text>
+          <text x="701" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="726" y="1180" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">installment_id</text>
+          <text x="701" y="1199" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="726" y="1199" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">invoice_id</text>
+          <text x="726" y="1218" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">label</text>
+          <text x="726" y="1237" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">amount</text>
+          <text x="726" y="1256" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">due_at</text>
+          <rect x="970" y="40" width="370" height="198" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="970" y="40" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="62" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">appointment</text>
+          <text x="1332" y="62" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D2</text>
+          <text x="979" y="90" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="90" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">appointment_id</text>
+          <text x="979" y="109" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="109" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="1004" y="128" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">type</text>
+          <text x="1004" y="147" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">scheduled_at</text>
+          <text x="1004" y="166" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">duration_minutes</text>
+          <text x="1004" y="185" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">status</text>
+          <text x="1004" y="204" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">meeting_link</text>
+          <text x="1004" y="223" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">rejection_reason</text>
+          <rect x="970" y="290" width="370" height="160" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="970" y="290" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="312" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">schedule_block</text>
+          <text x="1332" y="312" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D2</text>
+          <text x="979" y="340" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="340" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">block_id</text>
+          <text x="979" y="359" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="359" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id · admin</text>
+          <text x="1004" y="378" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">date</text>
+          <text x="1004" y="397" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">time · null = whole day</text>
+          <text x="1004" y="416" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reason</text>
+          <text x="1004" y="435" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">created_at</text>
+          <rect x="970" y="500" width="370" height="198" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="970" y="500" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="522" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">inquiry</text>
+          <text x="1332" y="522" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D6</text>
+          <text x="979" y="550" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="550" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">inquiry_id</text>
+          <text x="979" y="569" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="1004" y="569" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id  · email today</text>
+          <text x="1004" y="588" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">name</text>
+          <text x="1004" y="607" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">email</text>
+          <text x="1004" y="626" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reason</text>
+          <text x="1004" y="645" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">message</text>
+          <text x="1004" y="664" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">response</text>
+          <text x="1004" y="683" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">responded_at</text>
+          <rect x="970" y="750" width="370" height="141" fill="#f2f0f4" stroke="#171a1d" stroke-width="1.8" stroke-dasharray="6 3"/>
+          <rect x="970" y="750" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="772" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">notification</text>
+          <text x="1332" y="772" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">—</text>
+          <text x="979" y="800" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="800" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">notification_id</text>
+          <text x="979" y="819" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="819" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="1004" y="838" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">kind</text>
+          <text x="1004" y="857" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">channel</text>
+          <text x="1004" y="876" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">sent_at</text>
+          <rect x="970" y="940" width="370" height="179" fill="#f2f0f4" stroke="#171a1d" stroke-width="1.8" stroke-dasharray="6 3"/>
+          <rect x="970" y="940" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="962" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">audit_event</text>
+          <text x="1332" y="962" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">—</text>
+          <text x="979" y="990" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="990" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">audit_id</text>
+          <text x="979" y="1009" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#a03c2e">&#8709;</text>
+          <text x="1004" y="1009" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id  · email today</text>
+          <text x="1004" y="1028" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">actor_role</text>
+          <text x="1004" y="1047" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">action</text>
+          <text x="1004" y="1066" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">entity_kind</text>
+          <text x="1004" y="1085" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">summary</text>
+          <text x="1004" y="1104" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">at</text>
+          <rect x="970" y="1170" width="370" height="217" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+          <rect x="970" y="1170" width="370" height="34" fill="#171a1d"/>
+          <text x="1155" y="1192" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">payment</text>
+          <text x="1332" y="1192" text-anchor="end" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" opacity="0.75">D4</text>
+          <text x="979" y="1220" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#171a1d">PK</text>
+          <text x="1004" y="1220" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">payment_id</text>
+          <text x="979" y="1239" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="1239" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">user_id</text>
+          <text x="979" y="1258" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="1258" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">course_id</text>
+          <text x="979" y="1277" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#1b6353">FK</text>
+          <text x="1004" y="1277" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">installment_id</text>
+          <text x="1004" y="1296" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">amount</text>
+          <text x="1004" y="1315" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">method</text>
+          <text x="1004" y="1334" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">reference</text>
+          <text x="1004" y="1353" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">status</text>
+          <text x="1004" y="1372" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#171a1d">verified_by</text>
+          <text x="700" y="180" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="700" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="492" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="438" y="316" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="492" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="438" y="516" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="492" y="246" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..1</text>
+          <text x="438" y="756" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="492" y="261" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..1</text>
+          <text x="438" y="976" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="492" y="276" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..1</text>
+          <text x="438" y="1156" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="878" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="962" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="878" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="962" y="346" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="878" y="246" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..1</text>
+          <text x="962" y="556" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="878" y="261" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..1</text>
+          <text x="962" y="796" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="878" y="276" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..1</text>
+          <text x="962" y="996" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="878" y="291" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="1155" y="1166" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="878" y="496" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="878" y="946" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="492" y="286" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">1</text>
+          <text x="492" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="700" y="597" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="700" y="614" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="636" y="817" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..1</text>
+          <text x="636" y="844" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="604" y="1104" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="604" y="1126" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1..*</text>
+          <text x="796" y="1104" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="796" y="1126" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1..*</text>
+          <text x="878" y="1196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="962" y="1196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="962" y="1346" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">0..*</text>
+          <text x="52" y="116" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#171a1d">1</text>
+          <text x="52" y="556" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">1</text>
+          <text x="52" y="1146" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#a03c2e">0..*</text>
+          <text x="770" y="178" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">is</text>
+          <text x="392" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">enrols</text>
+          <text x="392" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">authors</text>
+          <text x="392" y="246" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">registers</text>
+          <text x="392" y="261" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">subscribes</text>
+          <text x="392" y="276" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">writes</text>
+          <text x="920" y="190" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">books</text>
+          <text x="1010" y="342" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">blocks</text>
+          <text x="1006" y="552" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">sends</text>
+          <text x="1018" y="792" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">is alerted</text>
+          <text x="1004" y="992" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">acts</text>
+          <text x="1090" y="1144" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">pays</text>
+          <text x="806" y="942" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">is billed by</text>
+          <text x="452" y="436" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">engages</text>
+          <text x="762" y="600" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">holds</text>
+          <text x="546" y="834" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">billed against</text>
+          <text x="560" y="1120" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">lists</text>
+          <text x="828" y="1120" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">is split into</text>
+          <text x="920" y="1220" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">settled by</text>
+          <text x="500" y="1370" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#171a1d">purchases</text>
+          <text x="110" y="1170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-style="italic" fill="#a03c2e">collects</text>
+          <g transform="translate(60, 1440)">
+            <rect x="0" y="0" width="1000" height="190" fill="none" stroke="#171a1d" stroke-width="1.2"/>
+            <text x="14" y="24" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#171a1d">HOW TO READ THIS</text>
+            <text x="14" y="46" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">Each end carries a minimum and a maximum. <tspan font-weight="700">1</tspan> exactly one &#183; <tspan font-weight="700">0..1</tspan> none or one &#183; <tspan font-weight="700">1..*</tspan> one or more &#183; <tspan font-weight="700">0..*</tspan> none or more.</text>
+            <line x1="14" y1="72" x2="58" y2="72" stroke="#171a1d" stroke-width="1.8"/>
+            <text x="68" y="76" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">A real foreign key in the running system.</text>
+        
+            <line x1="14" y1="96" x2="58" y2="96" stroke="#a03c2e" stroke-width="1.8" stroke-dasharray="7 4"/>
+            <text x="68" y="100" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">The relationship exists, but the system matches it on an email address or a slug &#8212; it needs a key.</text>
+        
+            <rect x="14" y="112" width="44" height="16" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.2"/>
+            <text x="68" y="124" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">Junction entity &#8212; resolves a many&#8209;to&#8209;many into two one&#8209;to&#8209;manys.</text>
+            <rect x="14" y="136" width="44" height="16" fill="#f2f0f4" stroke="#171a1d" stroke-width="1.8" stroke-dasharray="6 3"/>
+            <text x="68" y="148" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">In the running system, but the paper's DFD has no data store for it yet.</text>
+            <text x="14" y="172" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#a03c2e" font-weight="700">&#8709;</text>
+            <text x="34" y="172" font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">marks a field that should be a foreign key and today holds an email address or a slug.</text>
+          </g>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>ERD &middot; relationship model</span></div>
+        <div><b>Entities</b><span>19 &middot; 2 junctions</span></div>
+        <div><b>Relationships</b><span>1 one&#8209;to&#8209;one &middot; 2 many&#8209;to&#8209;many &middot; 18 one&#8209;to&#8209;many</span></div>
+        <div><b>Derived from</b><span>Running system &middot; DFD 0/1/2</span></div>
+      </div>
+    </div>
+
+    <h3>Every relationship, with its real cardinality</h3>
+    <p class="lede">
+      Read each row as: one <i>parent</i> has <i>this many</i> children, and
+      each child has <i>this many</i> parents. The minimum is the half that
+      usually gets dropped, and it is the half that decides whether a guest
+      can use the site.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Parent</th><th>Child</th><th>Cardinality</th><th>What the minimum means</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">user_account</td><td class="mono">user_profile</td><td class="mono">1 : 1</td><td>Neither exists without the other; the trigger creates the profile on signup.</td></tr>
+
+          <tr><td class="mono">user_profile</td><td class="mono">enrollment</td><td class="mono">1 : 0..*</td><td rowspan="2">Junction for <b>learner &harr; course</b>. A new learner has no enrolments yet.</td></tr>
+          <tr><td class="mono">course</td><td class="mono">enrollment</td><td class="mono">1 : 0..*</td></tr>
+
+          <tr><td class="mono">content</td><td class="mono">event_registration</td><td class="mono">1 : 0..*</td><td rowspan="2">Junction for <b>person &harr; event</b>. The user end is optional, so a guest may register.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">event_registration</td><td class="mono">0..1 : 0..*</td></tr>
+
+          <tr><td class="mono">user_profile</td><td class="mono">appointment</td><td class="mono">1 : 0..*</td><td>Booking requires an account.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">schedule_block</td><td class="mono">1 : 0..*</td><td>Only staff close a date; the block records who.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">content</td><td class="mono">1 : 0..*</td><td>Every article and event has a named author.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">payment</td><td class="mono">1 : 0..*</td><td>Money is always attributable to someone.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">notification</td><td class="mono">0..1 : 0..*</td><td>Optional &mdash; a reminder can go to an address with no account.</td></tr>
+
+          <tr><td class="mono">user_profile</td><td class="mono">inquiry</td><td class="mono">0..1 : 0..*</td><td rowspan="4"><b>Optional on purpose.</b> Level 1 shows VISITOR sending an inquiry and subscribing. Make the minimum 1 and the whole guest path stops working.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">subscriber</td><td class="mono">0..1 : 0..*</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">feedback</td><td class="mono">0..1 : 0..*</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">audit_event</td><td class="mono">0..1 : 0..*</td></tr>
+
+          <tr><td class="mono">content</td><td class="mono">feedback</td><td class="mono">1 : 0..*</td><td>Feedback is always about one article.</td></tr>
+          <tr><td class="mono">user_profile</td><td class="mono">project_lead</td><td class="mono">1 : 0..*</td><td>An engagement is with a client.</td></tr>
+          <tr><td class="mono">project_lead</td><td class="mono">project_document</td><td class="mono">1 : 0..*</td><td>A new lead may have nothing attached yet.</td></tr>
+          <tr><td class="mono">project_lead</td><td class="mono">invoice</td><td class="mono">1 : 0..*</td><td>An engagement is invoiced in stages, or not yet at all.</td></tr>
+          <tr><td class="mono">project_document</td><td class="mono">invoice</td><td class="mono">0..1 : 0..*</td><td>The signed contract an invoice is billed against &mdash; optional, and one contract can back several invoices.</td></tr>
+
+          <tr><td class="mono">invoice</td><td class="mono">invoice_item</td><td class="mono">1 : <b>1..*</b></td><td rowspan="2"><b>Minimum one, not zero.</b> The API rejects an invoice with no line, and <span class="mono">normalizeInstallments</span> manufactures a single full&#8209;payment row when no plan is set, so neither list is ever empty.</td></tr>
+          <tr><td class="mono">invoice</td><td class="mono">installment</td><td class="mono">1 : <b>1..*</b></td></tr>
+
+          <tr><td class="mono">installment</td><td class="mono">payment</td><td class="mono">1 : 0..*</td><td>A milestone can be settled in parts, or not yet paid.</td></tr>
+          <tr><td class="mono">course</td><td class="mono">payment</td><td class="mono">1 : 0..*</td><td>A Learning Hub purchase.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Where the model needs a key and has a string</h3>
+    <p class="lede">
+      The dashed lines on the drawing are relationships the system really
+      has &mdash; the screens work, the data lines up &mdash; but which it
+      resolves by comparing an email address or a slug rather than by
+      following a key. Every one of them is a foreign key waiting to be
+      added.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Relationship</th><th>Matched today on</th><th>Why it has to become a key</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="mono">project_lead &rarr; user</td>
+            <td class="mono">customer_email</td>
+            <td><b>This already caused a bug.</b> Looking a customer up by email meant an address containing an underscore matched other people&rsquo;s rows, because the underscore is a wildcard in SQL <span class="mono">LIKE</span>. It is fixed, but the fix is an escape function guarding a join that should not have been on text at all.</td>
+          </tr>
+          <tr>
+            <td class="mono">invoice &rarr; user</td>
+            <td>&mdash;</td>
+            <td>There is no link at all. The customer is reached through the lead, so an invoice cannot be listed for a person without going the long way round.</td>
+          </tr>
+          <tr>
+            <td class="mono">inquiry &rarr; user</td>
+            <td class="mono">email</td>
+            <td>A logged&#8209;in customer&rsquo;s inquiry is not attached to their account, so the customer console cannot show them what they sent.</td>
+          </tr>
+          <tr>
+            <td class="mono">subscriber &rarr; user</td>
+            <td class="mono">email</td>
+            <td>Change your email in your profile and you silently become a different subscriber.</td>
+          </tr>
+          <tr>
+            <td class="mono">feedback &rarr; content</td>
+            <td class="mono">post_slug</td>
+            <td>Rename an article and its comments are orphaned. A key survives a rename; a slug does not.</td>
+          </tr>
+          <tr>
+            <td class="mono">event_registration &rarr; content</td>
+            <td class="mono">event_slug</td>
+            <td>Same failure, with a worse consequence &mdash; the attendee list is what the meeting link is sent to.</td>
+          </tr>
+          <tr>
+            <td class="mono">audit_event &rarr; user</td>
+            <td class="mono">actor_name · actor_email</td>
+            <td>Deliberate here, and worth keeping: an audit line must still read correctly after the account it names is deleted. This one stays a string.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>One relationship the notation cannot draw</h3>
+    <div class="callout">
+      <p>
+        A <span class="mono">payment</span> settles a course purchase
+        <b>or</b> an invoice instalment &mdash; exactly one, never both. That
+        is an <i>exclusive arc</i>, and no crow&rsquo;s&#8209;foot symbol
+        expresses it: the diagram can only show two optional 1:M lines, which
+        would also permit a payment carrying both.
+      </p>
+      <p>
+        Nothing in the model enforces it either &mdash;
+        <span class="mono">course_id</span> and
+        <span class="mono">installment_id</span> are both nullable and
+        independent, so a single row could be counted once in the Learning Hub
+        takings and again against an engagement balance. It needs a check
+        constraint, and until it has one the rule lives only in the code that
+        writes payments. State it in text beneath the diagram; it cannot be
+        drawn.
+      </p>
+      <p>
+        <span class="mono">payment.booking_id</span> is a third link of the
+        same kind, left over from when consultations were paid for. Bookings
+        are free requests now, so no row ever uses it. It is omitted from the
+        drawing and should be dropped from the model.
+      </p>
+    </div>
+
+    <h3>What changed on this page</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Previously</th><th>Now</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>&ldquo;No many&#8209;to&#8209;many anywhere.&rdquo;</td><td>Two, both resolved by junctions.</td><td>Learner&harr;course and person&harr;event are M:N. Saying otherwise hid the reason the junctions exist.</td></tr>
+          <tr><td>No enrolment entity.</td><td class="mono">enrollment</td><td>D3 stores enrollee details and 13.0 reads an enrollee list back. A learner and a course had no link at all.</td></tr>
+          <tr><td>One <span class="mono">filename</span> column on the lead.</td><td class="mono">project_document</td><td>Level 1 carries <i>attached project documents</i> from two entities, and 11.0 hands the customer a document <i>list</i>.</td></tr>
+          <tr><td>Line items and instalments as columns.</td><td><span class="mono">invoice_item</span> · <span class="mono">installment</span></td><td>Both are lists. A column holding three lines is not first normal form, and a plan of &ldquo;1 of 3&rdquo; cannot be numbered without rows.</td></tr>
+          <tr><td>Feedback as a column.</td><td class="mono">feedback</td><td>14.1 views subscribers <i>and feedbacks</i> as separate things, and the system keeps them in separate collections.</td></tr>
+          <tr><td>Everything drawn <span class="mono">1 : M</span>.</td><td>Minimum and maximum at both ends.</td><td>Nine relationships are optional on the parent side. That is what lets a visitor inquire, subscribe and register without an account &mdash; which level 1 requires.</td></tr>
+          <tr><td>Three preferred time slots.</td><td>One.</td><td>5.2 is <b>SELECT SLOT</b>, singular, and level 1 carries <b>PREFERRED SLOT</b>, singular. The three slots came from the data dictionary alone; the DFD and the build already agree.</td></tr>
+          <tr><td>A category table.</td><td>Kept.</td><td>Not in the DFD, but <span class="mono">data/courses.ts</span> does classify courses, so it earns its place from the system side.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <p>
+        <b>Two entities have no data store in the paper.</b>
+        <span class="mono">notification</span> and
+        <span class="mono">audit_event</span> both exist in the running
+        system, and 14.6 and 14.7 fire at EMAIL SERVICE &mdash; but nothing is
+        filed, so the DFD has nowhere for a sent reminder to live. They are
+        drawn dashed. Either add D9 and D10, or drop them from the model; they
+        should not sit in one document and not the other.
       </p>
     </div>
 
@@ -1895,85 +2053,15 @@
       </table>
     </div>
 
-    <h3>What revision 2 got right, and is now in the schema</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>From the drawing</th><th>Kept as</th><th>Why it was a good call</th></tr></thead>
-        <tbody>
-          <tr>
-            <td class="mono">course_totalenrollee</td>
-            <td class="mono">course_totalenrollee INT</td>
-            <td>Better name than <span class="mono">course_enrollmentcount</span> &mdash; adopted, and the seed data renamed with it.</td>
-          </tr>
-          <tr>
-            <td class="mono">inq_reason</td>
-            <td class="mono">ENUM('Consulting Management','Corporate Training','Speaking Inquiry','Others')</td>
-            <td>These are the four choices the contact form actually offers. An ENUM of the real values beats a free&#8209;text column that has to be cleaned before it can be counted.</td>
-          </tr>
-          <tr>
-            <td class="mono">cont_comment</td>
-            <td class="mono">cont_comment VARCHAR(300)</td>
-            <td>Newsletter feedback had nowhere to live. DFD 14.1 reads it, so it needs a column.</td>
-          </tr>
-          <tr>
-            <td class="mono">app_blockschedule</td>
-            <td class="mono">tbl_blockschedule</td>
-            <td><b>Right requirement, wrong place</b> &mdash; see below.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
 
     <div class="callout">
       <p>
-        <b>Why blocking became its own table.</b> Revision 2 put
-        <span class="mono">app_blockschedule</span> on
-        <span class="mono">tbl_appointment</span> as an ENUM. The requirement is
-        real &mdash; <span class="id">12.3 Auto Block Schedule</span> is on the
-        level 2 sheet, and the admin console does close dates &mdash; but a
-        block is not an appointment. It has no attendee, no three preferred
-        slots and no approval to give, so on
-        <span class="mono">tbl_appointment</span> those columns would sit empty
-        on every block row, and every query that counts bookings would have to
-        remember to exclude rows that were never bookings. As its own table it
-        carries exactly what a block needs: the date, whether the whole day or
-        one time is closed, the reason, and the staff member who closed it.
-      </p>
-    </div>
-
-    <h3>Fields put back</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Table</th><th>Restored</th><th>Why it matters</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">tbl_inquiry</td><td class="mono">inq_name · inq_email · inq_adminresponse · inq_dateresponded</td><td>Level 1 shows VISITOR sending an inquiry. Without a name and email, and with user_id required, a visitor cannot.</td></tr>
-          <tr><td class="mono">tbl_invoice</td><td class="mono">inv_date · inv_amount</td><td>A due date with no issue date cannot be aged, and settled + balance alone cannot prove the total.</td></tr>
-          <tr><td class="mono">tbl_project</td><td class="mono">proj_organization · proj_email · proj_createdat</td><td>Invoices are billed to an organisation, not a person.</td></tr>
-          <tr><td class="mono">tbl_payment</td><td class="mono">pay_verifiedby</td><td>Cash is witnessed by a person; the receipt has to name them.</td></tr>
-          <tr><td class="mono">tbl_course</td><td class="mono">course_rating · course_totalenrollee · course_createdat</td><td>All three are on the data dictionary.</td></tr>
-          <tr><td class="mono">tbl_content</td><td class="mono">cont_type · cont_eventdate · cont_meetinglink</td><td>Without content type there is no way to tell a newsletter from an event.</td></tr>
-          <tr><td class="mono">tbl_registerevent</td><td>event_name · event_date · event_link <b>removed</b></td><td>They repeated the whole event on every registrant; they belong on <span class="mono">tbl_content</span>. Changing one date should not mean editing every row.</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="callout">
-      <p>
-        <b>One thing kept as drawn, with a caveat.</b>
-        <span class="mono">inv_settledamount</span> and
-        <span class="mono">inv_balanceamount</span> are stored on the invoice
-        rather than derived from its payments. That is a fair choice — it
-        makes a balance readable without a join — but the two must be
-        updated in the same transaction as every payment, or the invoice
-        will state a balance its own payments contradict. The running
-        platform derives them instead, for exactly that reason.
-      </p>
-      <p>
-        <b>And one still open.</b>
-        <span class="mono">inv_lineitem</span> remains a single column, so an
-        invoice with three billed lines packs them into one field. A child
-        table with one row per line is the usual answer, and it is the only
-        place this schema is still short of first normal form.
+        <b>One thing to keep in mind about stored balances.</b>
+        A settled amount and a balance held <i>on</i> the invoice rather than
+        derived from its payments must be updated in the same transaction as
+        every payment, or the invoice will state a balance its own payments
+        contradict. The running platform derives them, which is why the
+        &ldquo;total to collect&rdquo; on the finance console cannot drift.
       </p>
     </div>
   </section>
