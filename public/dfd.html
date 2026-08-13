@@ -523,16 +523,6 @@
   .callout p { margin: 0; max-width: none; }
   .callout p + p { margin-top: 10px; }
 
-  .shared-note {
-    margin: 56px 0 8px;
-    padding: 16px 20px;
-    border: 1px dashed var(--rule-strong, var(--rule));
-    border-radius: 10px;
-    background: var(--page);
-  }
-  .shared-note p { margin: 0; max-width: none; color: var(--ink-soft); font-size: 14px; }
-  .shared-note b { color: var(--ink); }
-
   .table-wrap { overflow-x: auto; margin-top: 16px; }
   .table-wrap table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .table-wrap th, .table-wrap td {
@@ -617,7 +607,7 @@
       <li><a href="#pm-level2">Level 2 sheets</a></li>
       <li><a href="#pm-usecase">Use case model</a></li>
       <li><a href="#pm-changes">What changed</a></li>
-      <li><a href="#erd">ERD</a></li>
+      <li><a href="#pm-erd">ERD</a></li>
     </ul>
   </nav>
 
@@ -1187,6 +1177,284 @@
           <tr><td class="mono">bookings</td><td class="mono">status default → pending</td><td>A booking is a request; it waits for a decision.</td></tr>
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- ─── Paper ERD ────────────────────────────────────────────── -->
+  <section id="pm-erd">
+    <div class="sec-head">
+      <span class="sec-num">ERD</span>
+      <h2>Entity relationship diagram</h2>
+    </div>
+    <p class="lede">
+      The eight data stores as tables, with every column, primary and
+      foreign key marked. Drawn from
+      <span class="mono">MYSQL_ERD_SCHEMA.sql</span>, which imports into
+      XAMPP — so any line here can be checked against a live database
+      rather than taken on trust.
+    </p>
+
+    <div class="sheet">
+      <div class="sheet-body plate-img">
+        <svg viewBox="0 0 1120 1560" role="img"
+             aria-label="Entity relationship diagram for the eight data stores: user records at the centre, with course, appointment, payment, inquiry, project and invoice records related to it, and newsletter and event records standing alone.">
+          <defs>
+            <marker id="erdcrow" viewBox="0 0 12 12" refX="11" refY="6"
+                    markerWidth="12" markerHeight="12" orient="auto">
+              <path d="M 12 6 L 1 1 M 12 6 L 1 6 M 12 6 L 1 11"
+                    fill="none" stroke="#171a1d" stroke-width="1.3"/>
+            </marker>
+            <marker id="erdone" viewBox="0 0 12 12" refX="1" refY="6"
+                    markerWidth="12" markerHeight="12" orient="auto">
+              <path d="M 5 1 L 5 11" fill="none" stroke="#171a1d" stroke-width="1.6"/>
+            </marker>
+          </defs>
+          <rect x="0" y="0" width="1120" height="1560" fill="#ffffff"/>
+
+          <!-- ══ Relationship lines, drawn first so boxes sit on top ══ -->
+          <g fill="none" stroke="#171a1d" stroke-width="1.4"
+             marker-start="url(#erdone)" marker-end="url(#erdcrow)">
+            <!-- user 1—M course -->
+            <path d="M 300 236 L 372 236"/>
+            <!-- user 1—M appointment -->
+            <path d="M 190 330 L 190 404"/>
+            <!-- user 1—M payment -->
+            <path d="M 300 470 L 372 470"/>
+            <!-- user 1—M inquiry -->
+            <path d="M 820 236 L 748 236"/>
+            <!-- user 1—M project -->
+            <path d="M 560 330 L 560 700"/>
+            <!-- user 1—M invoice -->
+            <path d="M 820 470 L 748 470"/>
+            <!-- course 1—M payment -->
+            <path d="M 490 344 L 490 404"/>
+            <!-- project 1—M invoice -->
+            <path d="M 560 1020 L 560 1108"/>
+          </g>
+
+          <!-- ══ USER RECORDS ══ -->
+          <g>
+            <rect x="20" y="120" width="280" height="212" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="20" y="120" width="280" height="34" fill="#171a1d"/>
+            <line x1="20" y1="154" x2="300" y2="154" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="160" y="143" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D1 · USER_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="32" y="173" font-weight="700">PK  user_id</text>
+            <text x="32" y="192">fname</text>
+            <text x="32" y="211">gname</text>
+            <text x="32" y="230">sname</text>
+            <text x="32" y="249">email</text>
+            <text x="32" y="268">password</text>
+            <text x="32" y="287">user_role</text>
+            <text x="32" y="306">created_at</text>
+          </g>
+
+          <!-- ══ COURSE RECORDS ══ -->
+          <g>
+            <rect x="372" y="120" width="280" height="224" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="372" y="120" width="280" height="34" fill="#171a1d"/>
+            <line x1="372" y1="154" x2="652" y2="154" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="512" y="143" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D3 · COURSE_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="384" y="173" font-weight="700">PK  course_id</text>
+            <text x="384" y="192" font-weight="700">FK  user_id</text>
+            <text x="384" y="211">course_title</text>
+            <text x="384" y="230">category</text>
+            <text x="384" y="249">description</text>
+            <text x="384" y="268">difficulty_level</text>
+            <text x="384" y="287">duration</text>
+            <text x="384" y="306">course_type</text>
+            <text x="384" y="325">price · rating · enrollment_count</text>
+          </g>
+
+          <!-- ══ INQUIRY RECORDS ══ -->
+          <g>
+            <rect x="820" y="120" width="280" height="212" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="820" y="120" width="280" height="34" fill="#171a1d"/>
+            <line x1="820" y1="154" x2="1100" y2="154" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="960" y="143" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D6 · INQUIRY_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="832" y="173" font-weight="700">PK  inquiry_id</text>
+            <text x="832" y="192" font-weight="700">FK  user_id</text>
+            <text x="832" y="211">name · email</text>
+            <text x="832" y="230">contact_reason</text>
+            <text x="832" y="249">message</text>
+            <text x="832" y="268">admin_response</text>
+            <text x="832" y="287">date_received</text>
+            <text x="832" y="306">date_responded</text>
+          </g>
+
+          <!-- ══ APPOINTMENT RECORDS ══ -->
+          <g>
+            <rect x="20" y="404" width="300" height="250" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="20" y="404" width="300" height="34" fill="#171a1d"/>
+            <line x1="20" y1="438" x2="320" y2="438" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="170" y="427" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D2 · APPOINTMENT_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="32" y="457" font-weight="700">PK  appointment_id</text>
+            <text x="32" y="476" font-weight="700">FK  user_id</text>
+            <text x="32" y="495">appointment_date</text>
+            <text x="32" y="514">timeslot_1</text>
+            <text x="32" y="533">timeslot_2</text>
+            <text x="32" y="552">timeslot_3</text>
+            <text x="32" y="571">approved_time</text>
+            <text x="32" y="590">status</text>
+            <text x="32" y="609">meeting_link</text>
+            <text x="32" y="628">rejection_reason · created_at</text>
+          </g>
+
+          <!-- ══ PAYMENT RECORDS ══ -->
+          <g>
+            <rect x="372" y="404" width="280" height="193" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="372" y="404" width="280" height="34" fill="#171a1d"/>
+            <line x1="372" y1="438" x2="652" y2="438" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="512" y="427" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D4 · PAYMENT_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="384" y="457" font-weight="700">PK  payment_id</text>
+            <text x="384" y="476" font-weight="700">FK  user_id</text>
+            <text x="384" y="495" font-weight="700">FK  course_id</text>
+            <text x="384" y="514">payment_method</text>
+            <text x="384" y="533">amount</text>
+            <text x="384" y="552">reference_number</text>
+            <text x="384" y="571">payment_date · verified_by</text>
+          </g>
+
+          <!-- ══ NEWSLETTER AND EVENT RECORDS ══ -->
+          <g>
+            <rect x="820" y="404" width="280" height="193" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="820" y="404" width="280" height="34" fill="#171a1d"/>
+            <line x1="820" y1="438" x2="1100" y2="438" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="960" y="427" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700">D5 · NEWSLETTER_EVENT_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="832" y="457" font-weight="700">PK  content_id</text>
+            <text x="832" y="476">content_type</text>
+            <text x="832" y="495">title</text>
+            <text x="832" y="514">description</text>
+            <text x="832" y="533">content_body</text>
+            <text x="832" y="552">event_date · meeting_link</text>
+            <text x="832" y="571">publication_date</text>
+          </g>
+
+          <!-- ══ PROJECT RECORDS ══ -->
+          <g>
+            <rect x="400" y="700" width="320" height="320" fill="#f4f2ec" stroke="#171a1d" stroke-width="1.8"/>
+            <rect x="400" y="700" width="320" height="34" fill="#171a1d"/>
+            <line x1="400" y1="734" x2="720" y2="734" stroke="#171a1d" stroke-width="1.8"/>
+          </g>
+          <text x="560" y="723" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D7 · PROJECT_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="412" y="753" font-weight="700">PK  project_id</text>
+            <text x="412" y="772" font-weight="700">FK  customer_id</text>
+            <text x="412" y="791">project_title</text>
+            <text x="412" y="810">organization</text>
+            <text x="412" y="829">email</text>
+            <text x="412" y="848">summary_description</text>
+            <text x="412" y="867">project_status</text>
+            <text x="412" y="886">file_name</text>
+            <text x="412" y="905">uploaded_by</text>
+            <text x="412" y="924">created_at</text>
+          </g>
+
+          <!-- ══ INVOICE RECORDS ══ -->
+          <g>
+            <rect x="400" y="1108" width="320" height="320" fill="#e8f0ee" stroke="#1b6353" stroke-width="2.2"/>
+            <rect x="400" y="1108" width="320" height="34" fill="#1b6353"/>
+            <line x1="400" y1="1142" x2="720" y2="1142" stroke="#1b6353" stroke-width="2.2"/>
+          </g>
+          <text x="560" y="1131" text-anchor="middle" fill="#ffffff"
+                font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700">D8 · INVOICE_RECORDS</text>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#171a1d">
+            <text x="412" y="1161" font-weight="700">PK  invoice_id</text>
+            <text x="412" y="1180" font-weight="700">FK  customer_id</text>
+            <text x="412" y="1199" font-weight="700">FK  project_id</text>
+            <text x="412" y="1218">invoice_number</text>
+            <text x="412" y="1237">invoice_date</text>
+            <text x="412" y="1256">due_date</text>
+            <text x="412" y="1275">amount</text>
+            <text x="412" y="1294">payment_type</text>
+            <text x="412" y="1313">invoice_status</text>
+            <text x="412" y="1332">description</text>
+            <text x="412" y="1351">line_item</text>
+            <text x="412" y="1370">created_by</text>
+          </g>
+
+          <!-- ══ Relationship labels ══ -->
+          <g font-family="Arial, Helvetica, sans-serif" font-size="10"
+             font-style="italic" fill="#171a1d" text-anchor="middle">
+            <text x="336" y="230">publishes</text>
+            <text x="336" y="464">pays</text>
+            <text x="784" y="230">sends</text>
+            <text x="784" y="464">is billed</text>
+            <text x="512" y="378">settles</text>
+            <text x="560" y="1070">billed by</text>
+          </g>
+          <g font-family="Arial, Helvetica, sans-serif" font-size="10"
+             font-style="italic" fill="#171a1d" text-anchor="start">
+            <text x="198" y="372">books</text>
+            <text x="568" y="520">engages</text>
+          </g>
+
+          <!-- ══ Legend ══ -->
+          <g transform="translate(20, 1450)">
+            <rect x="0" y="0" width="700" height="86" fill="none" stroke="#171a1d" stroke-width="1.2"/>
+            <text x="14" y="22" font-family="Arial, Helvetica, sans-serif"
+                  font-size="11" font-weight="700" fill="#171a1d">NOTATION</text>
+            <g font-family="Arial, Helvetica, sans-serif" font-size="10.5" fill="#171a1d">
+              <text x="14" y="42">PK — primary key</text>
+              <text x="14" y="60">FK — foreign key</text>
+              <text x="14" y="78">D1–D8 — data store number from the level 1 diagram</text>
+              <text x="330" y="42">One-to-many: a single bar at the &quot;one&quot; end,</text>
+              <text x="330" y="60">a crow&#8217;s foot at the &quot;many&quot; end.</text>
+              <text x="330" y="78">Highlighted table is the one this revision changed.</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div><b>Diagram</b><span>ERD &middot; paper model</span></div>
+        <div><b>Tables</b><span>8</span></div>
+        <div><b>Relationships</b><span>8 foreign keys</span></div>
+        <div><b>Verified against</b><span>MariaDB 10.4 &middot; XAMPP</span></div>
+      </div>
+    </div>
+
+    <p>
+      <b>USER_RECORDS</b> is the hub: it owns appointments, payments,
+      inquiries, engagements and invoices. <b>NEWSLETTER_EVENT_RECORDS</b>
+      stands alone by design — published content belongs to nobody in
+      particular, which is why the paper gives it no user column.
+    </p>
+
+    <div class="callout">
+      <p>
+        <b>Two nullable foreign keys, on purpose.</b>
+        <span class="mono">payment_records.course_id</span> is null when the
+        money settles an invoice rather than buying a course, and
+        <span class="mono">inquiry_records.user_id</span> is null when a
+        visitor writes in without an account. Both are cases the level 1
+        diagram already shows, so the schema has to allow them.
+      </p>
+      <p>
+        <b>One to raise at the defence.</b>
+        <span class="mono">invoice_records.line_item</span> is a single
+        column, as the data dictionary has it. An invoice with three line
+        items has to pack them into one field, which breaks first normal
+        form — the usual fix is a child table with one row per line and a
+        foreign key back to the invoice.
+      </p>
     </div>
   </section>
 
@@ -2725,19 +2993,6 @@ flowchart LR
   </section>
 
   <!-- ─── ERD ──────────────────────────────────────────────────── -->
-  </div>
-
-
-  <!-- ─── Shared: one database, both models ──────────────────── -->
-  <div class="shared-note">
-    <p>
-      <b>Below applies to both models.</b> The process numbering differs
-      between them; the database does not. What follows is the schema as
-      it exists in Postgres, and it is the same schema whichever tab you
-      were reading.
-    </p>
-  </div>
-
   <section id="erd">
     <div class="sec-head">
       <span class="sec-num">4.3.3</span>
@@ -3062,6 +3317,9 @@ erDiagram
       <span class="mono">entity_id</span> is plain text on purpose.
     </div>
   </section>
+
+  </div>
+
 
   <footer>
     <span>MCPS Consulting — System Documentation</span>
