@@ -37,6 +37,7 @@ DROP TABLE IF EXISTS tbl_subscriber;
 DROP TABLE IF EXISTS tbl_registerevent;
 DROP TABLE IF EXISTS tbl_content;
 DROP TABLE IF EXISTS tbl_inquiry;
+DROP TABLE IF EXISTS tbl_blockschedule;
 DROP TABLE IF EXISTS tbl_appointment;
 DROP TABLE IF EXISTS tbl_course;
 DROP TABLE IF EXISTS tbl_category;
@@ -91,8 +92,8 @@ CREATE TABLE tbl_course (
   course_duration        VARCHAR(50),
   course_tier            ENUM('free','premium') NOT NULL DEFAULT 'free',
   course_price           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  course_rating          DECIMAL(3,2)           COMMENT '✎ RESTORED',
-  course_enrollmentcount INT           NOT NULL DEFAULT 0 COMMENT '✎ RESTORED',
+  course_rating          DECIMAL(3,2)           COMMENT '0.00 to 5.00 — decimal(1,1) would cap at 0.9',
+  course_totalenrollee   INT           NOT NULL DEFAULT 0,
   course_createdat       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '✎ RESTORED',
   KEY idx_course_user (user_id),
   KEY idx_course_cat (cat_id),
@@ -127,6 +128,30 @@ CREATE TABLE tbl_appointment (
   COMMENT='D2 — consultation bookings and their approval';
 
 
+-- ─── tbl_blockschedule ─────────────────────────────────────────────────
+-- ✎ NEW, from the app_blockschedule column on the latest drawing.
+-- Blocking is a real requirement — DFD 12.3 Auto Block Schedule — but it
+-- is not an appointment. A block has no attendee, no three preferred
+-- slots and no approval to give; putting it on tbl_appointment would
+-- mean every query that counts bookings has to remember to exclude rows
+-- that were never bookings. It gets its own table.
+CREATE TABLE tbl_blockschedule (
+  block_id       INT AUTO_INCREMENT PRIMARY KEY,
+  user_id        INT      NOT NULL COMMENT 'Staff member who closed the time',
+  block_date     DATE     NOT NULL,
+  block_scope    ENUM('whole day','specific time') NOT NULL DEFAULT 'whole day',
+  block_time     TIME              COMMENT 'Null when the whole day is closed',
+  block_reason   VARCHAR(300)      COMMENT 'Sent to anyone whose request is declined',
+  block_createdat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_block_user (user_id),
+  KEY idx_block_date (block_date),
+  UNIQUE KEY uq_block_slot (block_date, block_time),
+  CONSTRAINT fk_block_user FOREIGN KEY (user_id) REFERENCES tbl_user (user_id)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  COMMENT='Time taken off the booking calendar';
+
+
 -- ─── tbl_inquiry ───────────────────────────────────────────────────────
 -- user_id is nullable and name/email are back: the level 1 diagram shows
 -- VISITOR sending an inquiry, and a visitor has no account.
@@ -135,7 +160,7 @@ CREATE TABLE tbl_inquiry (
   user_id           INT               COMMENT '✎ FIXED — nullable, guests may write in',
   inq_name          VARCHAR(200) NOT NULL COMMENT '✎ RESTORED',
   inq_email         VARCHAR(255) NOT NULL COMMENT '✎ RESTORED',
-  inq_reason        VARCHAR(100),
+  inq_reason        ENUM('Consulting Management','Corporate Training','Speaking Inquiry','Others'),
   inq_message       TEXT         NOT NULL,
   inq_adminresponse TEXT              COMMENT '✎ RESTORED',
   inq_datereceived  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -162,6 +187,7 @@ CREATE TABLE tbl_content (
   cont_eventdate   DATETIME              COMMENT 'Events only · ✎ RESTORED',
   cont_meetinglink VARCHAR(255)          COMMENT 'Events only · ✎ RESTORED',
   cont_pubdate     DATETIME,
+  cont_comment     VARCHAR(300)          COMMENT 'Reader feedback on the article',
   cont_createdby   VARCHAR(150),
   KEY idx_cont_user (user_id),
   KEY idx_cont_type (cont_type),
@@ -311,7 +337,7 @@ INSERT INTO tbl_category (cat_name, cat_desc) VALUES
   ('Wellbeing','Sustainable pace and rest');
 
 INSERT INTO tbl_course
-  (user_id, cat_id, course_title, course_desc, course_difficultylevel, course_duration, course_tier, course_price, course_rating, course_enrollmentcount) VALUES
+  (user_id, cat_id, course_title, course_desc, course_difficultylevel, course_duration, course_tier, course_price, course_rating, course_totalenrollee) VALUES
   (1,1,'The Feedback Fluency Lab','Giving feedback people can act on.','intermediate','6 weeks','premium',1999.00,4.80,42),
   (1,2,'Coach Yourself First','Self-awareness before leading others.','beginner','4 weeks','premium',2499.00,4.90,31),
   (1,3,'Rest as Strategy','A short primer on sustainable pace.','beginner','1 hour','free',0.00,4.60,118);
@@ -326,8 +352,8 @@ INSERT INTO tbl_appointment
   (3,'2026-09-07','11:00:00','rejected','Coach Tina is at a client offsite that week. Please pick another day.');
 
 INSERT INTO tbl_inquiry (user_id, inq_name, inq_email, inq_reason, inq_message, inq_adminresponse, inq_dateresponded) VALUES
-  (NULL,'Karen Bautista','karen@logistics.ph','consult','Asking about a change-readiness engagement.','Sent a proposal and two call times.','2026-08-10 16:02:00'),
-  (3,'Marcia Reyes','client@mcps.test','training','Can the coaching circle take two more people?',NULL,NULL);
+  (NULL,'Karen Bautista','karen@logistics.ph','Consulting Management','Asking about a change-readiness engagement.','Sent a proposal and two call times.','2026-08-10 16:02:00'),
+  (3,'Marcia Reyes','client@mcps.test','Corporate Training','Can the coaching circle take two more people?',NULL,NULL);
 
 INSERT INTO tbl_content (user_id, cont_type, cont_title, cont_desc, cont_body, cont_eventdate, cont_meetinglink, cont_pubdate, cont_createdby) VALUES
   (1,'newsletter','The quiet collapse of engagement','Why people stop speaking up.','Full article body.',NULL,NULL,'2026-07-14 09:00:00','Coach Tina'),
@@ -360,3 +386,7 @@ INSERT INTO tbl_payment
   (4,NULL,    1, 69500.00,'BPI-461877',  '2026-06-28 14:20:00','bank_transfer','Joana Marquez'),
   (4,NULL,    2, 88320.00,'OR-2026-0188','2026-08-09 15:40:00','cash',         'Joana Marquez'),
   (3,NULL,    3, 98560.00,'GC5521PLQ8',  '2026-07-30 09:12:00','gcash',        'System · auto-verified');
+
+INSERT INTO tbl_blockschedule (user_id, block_date, block_scope, block_time, block_reason) VALUES
+  (1,'2026-09-07','whole day',NULL,'Coach Tina is at a client offsite that week.'),
+  (1,'2026-09-04','specific time','14:00:00','Board meeting.');
