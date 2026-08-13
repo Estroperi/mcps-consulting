@@ -106,21 +106,42 @@ CREATE TABLE appointment_records (
 
 
 -- ─── D5 · NEWSLETTER AND EVENT RECORDS ─────────────────────────────────
--- One table for both, distinguished by content_type: an event is an
--- article with a date and a meeting link.
+-- The dictionary writes this store in two columns: the content itself on
+-- the left, and the person who subscribed or registered on the right.
+-- Both are carried here as written.
+--
+-- ⚠ This is the store the DFD asks the most of. 14.1 reads subscribers
+-- and feedback out of it, 14.2 reads event registrants, and 9.3 writes
+-- registrants into it — three different kinds of row in one place. Kept
+-- as one table to match the dictionary; see the note at the foot of this
+-- file for what a normalised version would look like.
 CREATE TABLE newsletter_event_records (
-  content_id       INT AUTO_INCREMENT PRIMARY KEY,
-  content_type     ENUM('newsletter','event') NOT NULL,
-  title            VARCHAR(255) NOT NULL,
-  description      TEXT,
-  content_body     LONGTEXT,
-  event_date       DATETIME              COMMENT 'Events only',
-  meeting_link     VARCHAR(255)          COMMENT 'Events only',
-  publication_date DATETIME,
+  content_id          INT AUTO_INCREMENT PRIMARY KEY,
+  content_type        ENUM('newsletter','event') NOT NULL,
+  title               VARCHAR(255) NOT NULL,
+  description         TEXT,
+  content_body        LONGTEXT,
+  event_date          DATETIME              COMMENT 'Events only',
+  meeting_link        VARCHAR(255)          COMMENT 'Events only',
+  publication_date    DATETIME,
+  -- The subscriber / registrant side of the store.
+  user_id             INT                   COMMENT 'Null for a guest subscriber',
+  full_name           VARCHAR(200)          COMMENT 'As given at sign-up',
+  email               VARCHAR(255),
+  organization        VARCHAR(255),
+  comment             TEXT                  COMMENT 'Newsletter feedback',
+  registration_status ENUM('registered','attended','cancelled')
+                        COMMENT 'Events — 9.3 Save Registrant',
+  subscription_status ENUM('subscribed','unsubscribed')
+                        COMMENT 'Newsletter — 8.0 Subscription',
   KEY idx_content_type (content_type),
-  KEY idx_content_published (publication_date)
+  KEY idx_content_published (publication_date),
+  KEY idx_content_user (user_id),
+  CONSTRAINT fk_content_user
+    FOREIGN KEY (user_id) REFERENCES user_records (user_id)
+    ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-  COMMENT='D5 — published articles and events';
+  COMMENT='D5 — published content, plus its subscribers and registrants';
 
 
 -- ─── D4 · PAYMENT RECORDS ──────────────────────────────────────────────
@@ -249,10 +270,21 @@ INSERT INTO appointment_records
   (user_id, appointment_date, timeslot_1, timeslot_2, timeslot_3, status, rejection_reason) VALUES
   (3, '2026-09-07', '11:00:00', NULL, NULL, 'rejected', 'Coach Tina is at a client offsite that week. Please pick another day.');
 
+-- Two content rows, then the same store used for a subscriber and a
+-- registrant — which is what makes the shape of D5 visible at a glance.
 INSERT INTO newsletter_event_records
-  (content_type, title, description, content_body, event_date, meeting_link, publication_date) VALUES
-  ('newsletter', 'The quiet collapse of engagement', 'Why people stop speaking up.', 'Full article body.', NULL, NULL, '2026-07-14 09:00:00'),
-  ('event',      'Personal Leadership Masterclass',  'A half-day working session.',  'Agenda and outline.', '2026-09-18 13:00:00', 'https://zoom.us/j/8392384234', '2026-08-01 09:00:00');
+  (content_type, title, description, content_body, event_date, meeting_link, publication_date,
+   user_id, full_name, email, organization, comment, registration_status, subscription_status) VALUES
+  ('newsletter', 'The quiet collapse of engagement', 'Why people stop speaking up.', 'Full article body.',
+     NULL, NULL, '2026-07-14 09:00:00', NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+  ('event', 'Personal Leadership Masterclass', 'A half-day working session.', 'Agenda and outline.',
+     '2026-09-18 13:00:00', 'https://zoom.us/j/8392384234', '2026-08-01 09:00:00',
+     NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+  ('event', 'Personal Leadership Masterclass', NULL, NULL, '2026-09-18 13:00:00', NULL, NULL,
+     3, 'Marcia Reyes', 'client@mcps.test', 'Aboitiz Group', NULL, 'registered', NULL),
+  ('newsletter', 'The quiet collapse of engagement', NULL, NULL, NULL, NULL, NULL,
+     NULL, 'Karen Bautista', 'karen@logistics.ph', 'Northport Logistics',
+     'The section on psychological safety landed.', NULL, 'subscribed');
 
 INSERT INTO project_records
   (customer_id, project_title, organization, email, summary_description, project_status, file_name, uploaded_by) VALUES
@@ -276,3 +308,42 @@ INSERT INTO inquiry_records
   (user_id, name, email, contact_reason, message, admin_response, date_received, date_responded) VALUES
   (NULL, 'Karen Bautista', 'karen@logistics.ph', 'consult',  'Asking about a change-readiness engagement.', 'Sent a proposal and two possible call times.', '2026-08-10 08:14:00', '2026-08-10 16:02:00'),
   (3,    'Marcia Reyes',   'client@mcps.test',   'training', 'Can the coaching circle take two more people?', NULL, '2026-08-12 10:30:00', NULL);
+
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Note — D5 carries three kinds of row                                ║
+-- ║                                                                      ║
+-- ║  As written, newsletter_event_records holds an article, an event, a  ║
+-- ║  subscriber and a registrant in the same table, told apart by which  ║
+-- ║  columns happen to be filled. It matches the dictionary and it       ║
+-- ║  imports, but it has two costs worth being ready to defend:          ║
+-- ║                                                                      ║
+-- ║    · an event with forty registrants repeats its title, date and     ║
+-- ║      meeting link forty times, and changing the date means forty     ║
+-- ║      updates rather than one                                         ║
+-- ║    · most columns are null on most rows, so nothing can be           ║
+-- ║      constrained NOT NULL and the table cannot enforce its own shape ║
+-- ║                                                                      ║
+-- ║  The usual fix is to split the person off from the content:          ║
+-- ║                                                                      ║
+-- ║    newsletter_event_records   content only                           ║
+-- ║      PK content_id, content_type, title, description, content_body,  ║
+-- ║         event_date, meeting_link, publication_date                   ║
+-- ║                                                                      ║
+-- ║    event_registration_records  one row per person per event          ║
+-- ║      PK registration_id                                              ║
+-- ║      FK content_id -> newsletter_event_records                       ║
+-- ║      FK user_id    -> user_records                                   ║
+-- ║         full_name, email, organization, registration_status          ║
+-- ║                                                                      ║
+-- ║    subscriber_records          one row per subscriber                ║
+-- ║      PK subscriber_id                                                ║
+-- ║      FK user_id    -> user_records                                   ║
+-- ║         full_name, email, organization, comment,                     ║
+-- ║         subscription_status                                          ║
+-- ║                                                                      ║
+-- ║  That reads the same on the DFD — 9.3 still writes a registrant and  ║
+-- ║  14.1 still reads subscribers — because a data store may be more     ║
+-- ║  than one table. Say the word and this file can be rewritten that    ║
+-- ║  way.                                                                ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
