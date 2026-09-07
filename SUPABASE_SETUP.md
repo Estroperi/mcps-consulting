@@ -66,7 +66,9 @@ SUPABASE_SERVICE_ROLE_KEY=<paste it here>
    | `SUPABASE_SERVICE_ROLE_KEY` | your secret key |
 
 3. **Deployments** → the newest one → **⋯** → **Redeploy**.
-   Environment variables only apply to a *new* build.
+   Environment variables only apply to a *new* build. The `NEXT_PUBLIC_*` pair
+   is baked into the browser bundle at build time, so a value changed in the
+   dashboard does nothing until you rebuild.
 
 ---
 
@@ -76,7 +78,7 @@ SUPABASE_SERVICE_ROLE_KEY=<paste it here>
 2. Open **`SUPABASE_SETUP.sql`** in the project root, copy the whole file,
    paste it in, click **Run**
 
-That one file is the base schema plus migrations 002–005 in order. Every
+That one file is the base schema plus migrations 002–011 in order. Every
 statement is idempotent, so if you're unsure whether it ran, just run it
 again.
 
@@ -153,6 +155,39 @@ If all five hold, you're done.
 ---
 
 ## Troubleshooting
+
+**Login fails with `Failed to fetch`**
+The browser could not reach the Supabase host at all — this is a network-level
+failure, not a wrong password. When the env vars are set, the login form calls
+Supabase directly (`components/auth/AuthForm.tsx`), so the message is the raw
+`fetch` error passed straight through.
+
+Check the host resolves:
+
+```bash
+nslookup mmngskjjhkazythzwnsy.supabase.co
+```
+
+**`Non-existent domain` (NXDOMAIN) means the project is not running — but it
+does *not* tell you whether it is paused or deleted.** A paused project has its
+subdomain deprovisioned along with its compute, so it looks identical to a
+deleted one from the outside. **The dashboard is the only authority.** Check
+there before concluding anything: almost always it is paused, and **Restore**
+fixes it with no new project, no re-seeding, and no config change — the ref,
+URL, and both keys all survive a pause.
+
+Once you hit Restore, expect this sequence over a few minutes:
+
+| What you see | What it means |
+|---|---|
+| NXDOMAIN | still paused, or DNS hasn't propagated yet |
+| Resolves, then `502 Bad Gateway` | edge is up, Postgres/GoTrue still starting — wait |
+| `401` on `/auth/v1/health` without a key | auth server is healthy; you're done |
+
+**Keeping it from happening again:** free-tier projects pause after ~7 days of
+no queries. If the site has to be live for a demo or a defence, open it a day or
+two beforehand — a restore is not instant, and you don't want to be doing it
+with an audience.
 
 **Banner still showing / still says demo mode**
 `SUPABASE_SERVICE_ROLE_KEY` isn't set, or you didn't redeploy after adding
