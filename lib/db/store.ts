@@ -2889,23 +2889,70 @@ function leadToRow(l: ProjectLead): Record<string, unknown> {
 }
 
 /**
- * Lead + its docs + its meeting plan, in one round trip. Document bytes
- * are excluded; minutes are not, because they're small and the plan is
- * useless without knowing which sessions have been written up.
+ * Lead + its docs, in one round trip. Document bytes are excluded.
  */
-const LEAD_SELECT =
-  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)" +
-  ", meetings:lead_meetings(*)";
+const LEAD_DOCS_SELECT =
+  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)";
+
+/**
+ * The same, plus the meeting plan. Minutes come along — they're small,
+ * and the plan is useless without knowing which sessions are written up.
+ */
+const LEAD_SELECT = `${LEAD_DOCS_SELECT}, meetings:lead_meetings(*)`;
+
+/**
+ * Whether this database has had migration 014 applied.
+ *
+ * Code and schema do not deploy together: a push reaches Vercel in
+ * seconds, a migration is a human pasting SQL some time later. During
+ * that window a query naming `lead_meetings` fails, and because leads are
+ * read by the admin dashboard, the leads list, every lead page and the
+ * customer dashboard, one missing table takes the whole console down.
+ *
+ * So the relation is probed once and remembered. A database without it
+ * serves leads with an empty plan — degraded, not broken — and picks the
+ * plan up on the next cold start after the migration runs. Undefined
+ * means "not yet established"; it is deliberately not defaulted either
+ * way, because guessing wrong in one direction breaks the page and in
+ * the other silently hides every meeting.
+ */
+let hasMeetingsRelation: boolean | undefined;
+
+/** PostgREST's code for "no such relationship in the schema cache". */
+const NO_RELATION = "PGRST200";
+
+/**
+ * Run a lead query, falling back to the meeting-less shape when the
+ * relation isn't there yet. `run` is called with the select string.
+ */
+async function selectLeads<T>(
+  run: (select: string) => PromiseLike<{ data: T; error: { code?: string } | null }>,
+): Promise<T> {
+  if (hasMeetingsRelation !== false) {
+    const { data, error } = await run(LEAD_SELECT);
+    if (!error) {
+      hasMeetingsRelation = true;
+      return data;
+    }
+    if (error.code !== NO_RELATION) throw error;
+    hasMeetingsRelation = false;
+  }
+
+  const { data, error } = await run(LEAD_DOCS_SELECT);
+  if (error) throw error;
+  return data;
+}
 
 export const ProjectLeads = {
   async list(): Promise<ProjectLead[]> {
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { data, error } = await sb
-        .from("project_leads")
-        .select(LEAD_SELECT)
-        .order("started_at", { ascending: false });
-      if (error) throw error;
+      const data = await selectLeads((select) =>
+        sb
+          .from("project_leads")
+          .select(select)
+          .order("started_at", { ascending: false }),
+      );
       // The select omits `data`, so flag downloadability explicitly.
       return (data as unknown as Record<string, unknown>[]).map((r) => {
         const lead = rowToLead(r);
@@ -2924,12 +2971,9 @@ export const ProjectLeads = {
   async byId(id: string): Promise<ProjectLead | null> {
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { data, error } = await sb
-        .from("project_leads")
-        .select(LEAD_SELECT)
-        .eq("id", id)
-        .maybeSingle();
-      if (error) throw error;
+      const data = await selectLeads((select) =>
+        sb.from("project_leads").select(select).eq("id", id).maybeSingle(),
+      );
       if (!data) return null;
       const lead = rowToLead(data as unknown as Record<string, unknown>);
       return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
@@ -2946,12 +2990,13 @@ export const ProjectLeads = {
 
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { data, error } = await sb
-        .from("project_leads")
-        .select(LEAD_SELECT)
-        .ilike("customer_email", likeEscape(e))
-        .order("started_at", { ascending: false });
-      if (error) throw error;
+      const data = await selectLeads((select) =>
+        sb
+          .from("project_leads")
+          .select(select)
+          .ilike("customer_email", likeEscape(e))
+          .order("started_at", { ascending: false }),
+      );
       return (data as unknown as Record<string, unknown>[]).map((r) => {
         const lead = rowToLead(r);
         return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
