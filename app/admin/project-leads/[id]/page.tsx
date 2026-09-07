@@ -5,6 +5,7 @@ import { ProjectLeads } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
 import { EngagementChecklist } from "@/components/admin/EngagementChecklist";
+import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { buildRequirements } from "@/lib/clairea/requirements";
 import {
   IconChevronLeft,
@@ -68,8 +69,21 @@ export default async function ProjectLeadDetail({
         </div>
       </Reveal>
 
+      {/* The plan comes before the paperwork: what the engagement owes
+          and how far along it is, is the thing you open this page for. */}
       <Reveal>
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
+        <div className="mt-8">
+          <MeetingPlan
+            leadId={lead.id}
+            leadTitle={lead.title}
+            contracted={lead.contractedMeetings}
+            meetings={lead.meetings}
+          />
+        </div>
+      </Reveal>
+
+      <Reveal>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
           <ProjectLeadDocs
             leadId={lead.id}
             customerFirstName={firstName}

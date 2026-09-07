@@ -219,6 +219,42 @@ export type ProjectLead = {
   startedAt: string;
   summary: string;
   docs: ProjectLeadDoc[];
+  /**
+   * Sessions the contract bought. 0 means nobody has established it yet
+   * — read as "unknown", never as "none", because it is the denominator
+   * every progress figure on the engagement is divided by.
+   */
+  contractedMeetings: number;
+  meetings: Meeting[];
+};
+
+export type MeetingAttendance = "present" | "no_show";
+
+/**
+ * One session in an engagement's plan.
+ *
+ * A meeting moves through three states, and each one unlocks the next:
+ * planned (exists), booked (has a date), then resolved (attendance
+ * recorded). Only a resolved meeting can be written up, because only a
+ * resolved meeting has happened.
+ */
+export type Meeting = {
+  id: string;
+  leadId: string;
+  /** 1-based position in the plan. */
+  seq: number;
+  title: string;
+  scheduledAt?: string | null;
+  attendance?: MeetingAttendance | null;
+  /** Once set, attendance is fixed — enforced by a database trigger. */
+  attendanceMarkedAt?: string | null;
+  attendanceMarkedBy?: string | null;
+  /** Set when this session makes up for one the client missed. */
+  replacesMeetingId?: string | null;
+  minutes?: string | null;
+  aiSummary?: string | null;
+  minutesLocked: boolean;
+  createdAt: string;
 };
 
 /**
@@ -369,7 +405,10 @@ export type AuditAction =
   | "receipt.viewed"
   | "ledger.exported"
   | "settings.ai_enabled"
-  | "settings.ai_disabled";
+  | "settings.ai_disabled"
+  | "lead.meeting_plan_set"
+  | "lead.meeting_added"
+  | "lead.attendance_marked";
 
 export type AuditEvent = {
   id: string;
@@ -1416,6 +1455,45 @@ function seedContract(
   };
 }
 
+/**
+ * Build a meeting plan for a seeded engagement.
+ *
+ * `spec` is one entry per session, in order. `day` is days from now, so
+ * the demo data stays plausible whenever it's built rather than drifting
+ * into the past. A session with no `day` is planned but unbooked, which
+ * is the state the console most needs to show.
+ */
+function seedMeetings(
+  leadId: string,
+  spec: Array<{
+    day?: number;
+    hour?: number;
+    attendance?: MeetingAttendance;
+    title?: string;
+    replacesSeq?: number;
+  }>,
+): Meeting[] {
+  return spec.map((s, i) => {
+    const seq = i + 1;
+    const scheduledAt = s.day === undefined ? null : daysFromNow(s.day, s.hour ?? 10);
+    return {
+      id: `${leadId}-m${seq}`,
+      leadId,
+      seq,
+      title: s.title ?? "",
+      scheduledAt,
+      attendance: s.attendance ?? null,
+      attendanceMarkedAt: s.attendance ? daysFromNow((s.day ?? 0) + 1, 9) : null,
+      attendanceMarkedBy: s.attendance ? "Coach Tina Sioson" : null,
+      replacesMeetingId: s.replacesSeq ? `${leadId}-m${s.replacesSeq}` : null,
+      minutes: null,
+      aiSummary: null,
+      minutesLocked: false,
+      createdAt: daysFromNow(-60, 9),
+    };
+  });
+}
+
 function seedProjectLeads(): ProjectLead[] {
   return [
     {
@@ -1435,6 +1513,22 @@ function seedProjectLeads(): ProjectLead[] {
         { id: "doc-2", name: "Module 1 deck — Coaching foundations.pptx", size: "12.4 MB", byte_size: 13_002_752, kind: "slide", mime_type: "application/vnd.openxmlformats-officedocument.presentationml.presentation", uploadedAt: "2026-04-21T15:02:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-3", name: "Pulse survey — wave 1 results.xlsx", size: "640 KB", byte_size: 655_360, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-02T08:30:00+08:00", uploadedBy: "Coach Tina" },
       ],
+      // The interesting case: a missed session, and a replacement added
+      // to make the contracted ten deliverable. 4 of 10 delivered.
+      contractedMeetings: 10,
+      meetings: seedMeetings("lead-mariposa-leadership", [
+        { day: -48, attendance: "present", title: "Kickoff & diagnostics" },
+        { day: -34, attendance: "present", title: "Module 1 — Coaching foundations" },
+        { day: -20, attendance: "no_show" },
+        { day: -12, attendance: "present", title: "Module 2 — Feedback" },
+        { day: -4, attendance: "present" },
+        { day: 9 },
+        { day: 23 },
+        {},
+        {},
+        {},
+        { replacesSeq: 3, title: "Replacement for missed session 3" },
+      ]),
     },
     {
       id: "lead-tessera-culture",
@@ -1452,6 +1546,16 @@ function seedProjectLeads(): ProjectLead[] {
         { id: "doc-4", name: "Listening sessions — synthesis.docx", size: "320 KB", byte_size: 327_680, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-05-06T11:48:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-5", name: "Anonymized quote bank.xlsx", size: "210 KB", byte_size: 215_040, kind: "sheet", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", uploadedAt: "2026-05-08T16:21:00+08:00", uploadedBy: "Coach Tina" },
       ],
+      // Nearly done and clean — 5 of 6, nothing missed.
+      contractedMeetings: 6,
+      meetings: seedMeetings("lead-tessera-culture", [
+        { day: -40, attendance: "present", title: "Scoping" },
+        { day: -31, attendance: "present", title: "Listening session — Product" },
+        { day: -24, attendance: "present", title: "Listening session — Engineering" },
+        { day: -15, attendance: "present" },
+        { day: -6, attendance: "present" },
+        { day: 11, title: "Findings readout" },
+      ]),
     },
     {
       id: "lead-aboitiz-coaching-circle",
@@ -1469,6 +1573,19 @@ function seedProjectLeads(): ProjectLead[] {
         { id: "doc-7", name: "Welcome packet — Cohort 1.pdf", size: "1.1 MB", byte_size: 1_153_434, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-04-02T09:30:00+08:00", uploadedBy: "Coach Tina" },
         { id: "doc-8", name: "Reflection prompts — Weeks 1-4.docx", size: "180 KB", byte_size: 184_320, kind: "doc", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", uploadedAt: "2026-04-09T10:14:00+08:00", uploadedBy: "Coach Tina" },
       ],
+      // This one belongs to client@mcps.test — it's what the customer
+      // dashboard will show, so it's the plan worth looking at there.
+      contractedMeetings: 8,
+      meetings: seedMeetings("lead-aboitiz-coaching-circle", [
+        { day: -52, attendance: "present", title: "Circle opening" },
+        { day: -38, attendance: "present" },
+        { day: -25, attendance: "present" },
+        { day: -11, attendance: "present" },
+        { day: 4, title: "1:1 round" },
+        { day: 18 },
+        {},
+        {},
+      ]),
     },
     {
       id: "lead-altavista-feedback",
@@ -1484,6 +1601,11 @@ function seedProjectLeads(): ProjectLead[] {
       docs: [
         { id: "doc-6", name: "Proposal — Feedback fluency Q3.pdf", size: "920 KB", byte_size: 942_080, kind: "pdf", mime_type: "application/pdf", uploadedAt: "2026-05-04T17:08:00+08:00", uploadedBy: "Coach Tina" },
       ],
+      // No countersigned contract, so no agreed session count and no
+      // plan. Deliberately left at zero: this is the state the console
+      // has to handle without inventing a denominator.
+      contractedMeetings: 0,
+      meetings: [],
     },
   ];
 }
@@ -1593,10 +1715,19 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     }
   }
   const payments = s.payments ?? [];
-  const project_leads =
+  // Leads written before the meeting plan existed have neither field.
+  // Left alone they'd read back as undefined and every `.meetings.find`
+  // would throw, so they're backfilled to the same "not established yet"
+  // state a brand-new lead starts in.
+  const project_leads = (
     s.project_leads && s.project_leads.length > 0
       ? s.project_leads
-      : seedProjectLeads();
+      : seedProjectLeads()
+  ).map((l) => ({
+    ...l,
+    contractedMeetings: l.contractedMeetings ?? 0,
+    meetings: l.meetings ?? [],
+  }));
 
   return {
     users,
@@ -2700,6 +2831,46 @@ function rowToLead(r: Record<string, unknown>): ProjectLead {
     startedAt: r.started_at as string,
     summary: (r.summary as string) ?? "",
     docs,
+    contractedMeetings: (r.contracted_meetings as number) ?? 0,
+    meetings: ((r.meetings as Record<string, unknown>[] | null) ?? [])
+      .map(rowToMeeting)
+      .sort((a, b) => a.seq - b.seq),
+  };
+}
+
+function rowToMeeting(r: Record<string, unknown>): Meeting {
+  return {
+    id: r.id as string,
+    leadId: r.lead_id as string,
+    seq: r.seq as number,
+    title: (r.title as string) ?? "",
+    scheduledAt: (r.scheduled_at as string) ?? null,
+    attendance: (r.attendance as MeetingAttendance) ?? null,
+    attendanceMarkedAt: (r.attendance_marked_at as string) ?? null,
+    attendanceMarkedBy: (r.attendance_marked_by as string) ?? null,
+    replacesMeetingId: (r.replaces_meeting_id as string) ?? null,
+    minutes: (r.minutes as string) ?? null,
+    aiSummary: (r.ai_summary as string) ?? null,
+    minutesLocked: Boolean(r.minutes_locked),
+    createdAt: (r.created_at as string) ?? new Date().toISOString(),
+  };
+}
+
+function meetingToRow(m: Meeting): Record<string, unknown> {
+  return {
+    id: m.id,
+    lead_id: m.leadId,
+    seq: m.seq,
+    title: m.title,
+    scheduled_at: m.scheduledAt ?? null,
+    attendance: m.attendance ?? null,
+    attendance_marked_at: m.attendanceMarkedAt ?? null,
+    attendance_marked_by: m.attendanceMarkedBy ?? null,
+    replaces_meeting_id: m.replacesMeetingId ?? null,
+    minutes: m.minutes ?? null,
+    ai_summary: m.aiSummary ?? null,
+    minutes_locked: m.minutesLocked,
+    created_at: m.createdAt,
   };
 }
 
@@ -2717,9 +2888,14 @@ function leadToRow(l: ProjectLead): Record<string, unknown> {
   };
 }
 
-/** Lead + its docs, in one round trip. Bytes are excluded from lists. */
+/**
+ * Lead + its docs + its meeting plan, in one round trip. Document bytes
+ * are excluded; minutes are not, because they're small and the plan is
+ * useless without knowing which sessions have been written up.
+ */
 const LEAD_SELECT =
-  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)";
+  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)" +
+  ", meetings:lead_meetings(*)";
 
 export const ProjectLeads = {
   async list(): Promise<ProjectLead[]> {
@@ -2731,7 +2907,7 @@ export const ProjectLeads = {
         .order("started_at", { ascending: false });
       if (error) throw error;
       // The select omits `data`, so flag downloadability explicitly.
-      return (data as Record<string, unknown>[]).map((r) => {
+      return (data as unknown as Record<string, unknown>[]).map((r) => {
         const lead = rowToLead(r);
         return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
       });
@@ -2755,7 +2931,7 @@ export const ProjectLeads = {
         .maybeSingle();
       if (error) throw error;
       if (!data) return null;
-      const lead = rowToLead(data as Record<string, unknown>);
+      const lead = rowToLead(data as unknown as Record<string, unknown>);
       return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
     }
 
@@ -2776,7 +2952,7 @@ export const ProjectLeads = {
         .ilike("customer_email", likeEscape(e))
         .order("started_at", { ascending: false });
       if (error) throw error;
-      return (data as Record<string, unknown>[]).map((r) => {
+      return (data as unknown as Record<string, unknown>[]).map((r) => {
         const lead = rowToLead(r);
         return { ...lead, docs: lead.docs.map((d) => ({ ...d, has_bytes: true })) };
       });
@@ -2807,6 +2983,10 @@ export const ProjectLeads = {
       startedAt: new Date().toISOString(),
       summary: input.summary.trim(),
       docs: [],
+      // A new lead has no agreed session count until its contract is
+      // read. Left at zero so the console asks rather than guesses.
+      contractedMeetings: 0,
+      meetings: [],
     };
 
     const sb = getSupabaseAdmin();
@@ -3440,6 +3620,241 @@ export const Audit = {
 };
 
 /** Strips the heavy base64 payload before returning to UI lists; preserves a hasBytes flag. */
+/* ─── API: Meetings ──────────────────────────────────────────────────── */
+
+export const Meetings = {
+  /**
+   * Establish the plan: how many sessions the contract bought, and a row
+   * for each one.
+   *
+   * Growing a plan appends; shrinking one only ever removes sessions from
+   * the end that nobody has touched. A meeting that has been booked or
+   * attended is a fact about the engagement, and retyping a number in a
+   * form is not grounds for deleting it — so the shrink stops when it
+   * reaches one, and reports the count it actually reached.
+   */
+  async setPlan(
+    leadId: string,
+    count: number,
+  ): Promise<{ ok: true; contracted: number; planned: number } | { ok: false; reason: string }> {
+    if (!Number.isInteger(count) || count < 0 || count > 200) {
+      return { ok: false, reason: "out_of_range" };
+    }
+
+    const lead = await ProjectLeads.byId(leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+
+    const existing = [...lead.meetings].sort((a, b) => a.seq - b.seq);
+    const keep: Meeting[] = [];
+    const remove: Meeting[] = [];
+
+    for (const m of existing) {
+      if (m.seq <= count) {
+        keep.push(m);
+        continue;
+      }
+      // Beyond the new count — droppable only if untouched.
+      if (m.scheduledAt || m.attendance || m.replacesMeetingId) keep.push(m);
+      else remove.push(m);
+    }
+
+    const highest = keep.reduce((max, m) => Math.max(max, m.seq), 0);
+    const add: Meeting[] = [];
+    for (let seq = highest + 1; seq <= count; seq++) {
+      add.push(newMeeting(leadId, seq));
+    }
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      if (remove.length) {
+        await sb
+          .from("lead_meetings")
+          .delete()
+          .in("id", remove.map((m) => m.id));
+      }
+      if (add.length) {
+        const { error } = await sb
+          .from("lead_meetings")
+          .insert(add.map(meetingToRow));
+        if (error) throw error;
+      }
+      const { error: upErr } = await sb
+        .from("project_leads")
+        .update({ contracted_meetings: count })
+        .eq("id", leadId);
+      if (upErr) throw upErr;
+      return { ok: true, contracted: count, planned: keep.length + add.length };
+    }
+
+    const file = await readFileStore();
+    const target = file.project_leads.find((l) => l.id === leadId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.contractedMeetings = count;
+    target.meetings = [...keep, ...add].sort((a, b) => a.seq - b.seq);
+    await writeFileStore(file);
+    return { ok: true, contracted: count, planned: target.meetings.length };
+  },
+
+  /**
+   * Record whether the client turned up. Writes once.
+   *
+   * The database trigger from migration 014 is the real guard; this check
+   * exists so the console can say why rather than surfacing a constraint
+   * violation, and so the file-store backend behaves the same way.
+   */
+  async markAttendance(
+    leadId: string,
+    meetingId: string,
+    attendance: MeetingAttendance,
+    markedBy: string,
+  ): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
+    const lead = await ProjectLeads.byId(leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+
+    const meeting = lead.meetings.find((m) => m.id === meetingId);
+    if (!meeting) return { ok: false, reason: "not_found" };
+    if (meeting.attendanceMarkedAt) return { ok: false, reason: "already_marked" };
+    if (!meeting.scheduledAt) return { ok: false, reason: "not_scheduled" };
+
+    const patch = {
+      attendance,
+      attendance_marked_at: new Date().toISOString(),
+      attendance_marked_by: markedBy,
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("lead_meetings")
+        .update(patch)
+        .eq("id", meetingId);
+      if (error) throw error;
+    } else {
+      const file = await readFileStore();
+      const target = file.project_leads
+        .find((l) => l.id === leadId)
+        ?.meetings.find((m) => m.id === meetingId);
+      if (!target) return { ok: false, reason: "not_found" };
+      target.attendance = attendance;
+      target.attendanceMarkedAt = patch.attendance_marked_at;
+      target.attendanceMarkedBy = markedBy;
+      await writeFileStore(file);
+    }
+
+    return {
+      ok: true,
+      meeting: {
+        ...meeting,
+        attendance,
+        attendanceMarkedAt: patch.attendance_marked_at,
+        attendanceMarkedBy: markedBy,
+      },
+    };
+  },
+
+  /** Put a date on a session. Re-datable until attendance is recorded. */
+  async schedule(
+    leadId: string,
+    meetingId: string,
+    scheduledAt: string | null,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const lead = await ProjectLeads.byId(leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+    const meeting = lead.meetings.find((m) => m.id === meetingId);
+    if (!meeting) return { ok: false, reason: "not_found" };
+    // Moving a session someone has already been marked present for would
+    // put the record and the calendar into disagreement.
+    if (meeting.attendanceMarkedAt) return { ok: false, reason: "already_marked" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("lead_meetings")
+        .update({ scheduled_at: scheduledAt })
+        .eq("id", meetingId);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const target = file.project_leads
+      .find((l) => l.id === leadId)
+      ?.meetings.find((m) => m.id === meetingId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.scheduledAt = scheduledAt;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * Append a session to make up for one the client missed.
+   *
+   * `contracted_meetings` deliberately does not move: the client agreed
+   * to a number and is owed that number. This adds the row that makes
+   * delivering it possible.
+   */
+  async addReplacement(
+    leadId: string,
+    forMeetingId: string,
+  ): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
+    const lead = await ProjectLeads.byId(leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+
+    const missed = lead.meetings.find((m) => m.id === forMeetingId);
+    if (!missed) return { ok: false, reason: "not_found" };
+    if (missed.attendance !== "no_show") return { ok: false, reason: "not_missed" };
+    if (lead.meetings.some((m) => m.replacesMeetingId === forMeetingId)) {
+      return { ok: false, reason: "already_replaced" };
+    }
+
+    const seq = lead.meetings.reduce((max, m) => Math.max(max, m.seq), 0) + 1;
+    const meeting: Meeting = {
+      ...newMeeting(leadId, seq),
+      title: `Replacement for ${ordinalSeq(missed.seq)} meeting`,
+      replacesMeetingId: forMeetingId,
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("lead_meetings").insert(meetingToRow(meeting));
+      if (error) throw error;
+      return { ok: true, meeting };
+    }
+
+    const file = await readFileStore();
+    const target = file.project_leads.find((l) => l.id === leadId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.meetings.push(meeting);
+    await writeFileStore(file);
+    return { ok: true, meeting };
+  },
+};
+
+function newMeeting(leadId: string, seq: number): Meeting {
+  return {
+    id: `mtg-${uuid()}`,
+    leadId,
+    seq,
+    title: "",
+    scheduledAt: null,
+    attendance: null,
+    attendanceMarkedAt: null,
+    attendanceMarkedBy: null,
+    replacesMeetingId: null,
+    minutes: null,
+    aiSummary: null,
+    minutesLocked: false,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/** Local ordinal — lib/meetings.ts can't be imported here (server-only). */
+function ordinalSeq(n: number): string {
+  const r100 = n % 100;
+  if (r100 >= 11 && r100 <= 13) return `${n}th`;
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+}
+
 function stripDocBytes(d: ProjectLeadDoc): ProjectLeadDoc {
   return { ...d, data: undefined, has_bytes: Boolean(d.data) };
 }

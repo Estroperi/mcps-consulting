@@ -346,6 +346,7 @@ export async function seedSupabase(): Promise<SeedReport> {
       status: l.status,
       started_at: l.startedAt,
       summary: l.summary,
+      contracted_meetings: l.contractedMeetings,
     }));
     const { error } = await sb
       .from("project_leads")
@@ -373,6 +374,53 @@ export async function seedSupabase(): Promise<SeedReport> {
       .upsert(docRows, { onConflict: "id" });
     if (dErr) throw dErr;
     record("lead documents", docRows.length);
+
+    // Meetings go in as their own step so a database that hasn't had
+    // migration 014 applied yet reports exactly that, rather than
+    // failing the whole lead block and leaving no leads at all.
+    try {
+      const meetingRows = snap.project_leads.flatMap((l) =>
+        l.meetings.map((m) => ({
+          id: m.id,
+          lead_id: l.id,
+          seq: m.seq,
+          title: m.title,
+          scheduled_at: m.scheduledAt ?? null,
+          attendance: m.attendance ?? null,
+          attendance_marked_at: m.attendanceMarkedAt ?? null,
+          attendance_marked_by: m.attendanceMarkedBy ?? null,
+          replaces_meeting_id: m.replacesMeetingId ?? null,
+          minutes: m.minutes ?? null,
+          ai_summary: m.aiSummary ?? null,
+          minutes_locked: m.minutesLocked,
+          created_at: m.createdAt,
+        })),
+      );
+
+      if (meetingRows.length === 0) {
+        record("lead meetings", 0, "nothing to seed");
+      } else {
+        // Replacement sessions point at the meeting they stand in for, so
+        // the rows that are referenced have to land first.
+        const base = meetingRows.filter((r) => !r.replaces_meeting_id);
+        const replacements = meetingRows.filter((r) => r.replaces_meeting_id);
+
+        const { error: mErr } = await sb
+          .from("lead_meetings")
+          .upsert(base, { onConflict: "id" });
+        if (mErr) throw mErr;
+
+        if (replacements.length) {
+          const { error: rErr } = await sb
+            .from("lead_meetings")
+            .upsert(replacements, { onConflict: "id" });
+          if (rErr) throw rErr;
+        }
+        record("lead meetings", meetingRows.length);
+      }
+    } catch (err) {
+      fail("lead meetings", err);
+    }
   } catch (err) {
     fail("project leads", err);
   }

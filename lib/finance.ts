@@ -670,6 +670,23 @@ export const auditMeta: Record<
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
     dot: "bg-cocoa-400",
   },
+  "lead.meeting_plan_set": {
+    label: "Meeting plan set",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
+  "lead.meeting_added": {
+    label: "Session added",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
+  // Attendance is the entry someone will go looking for when a progress
+  // figure is questioned, so it reads as a decision, not a note.
+  "lead.attendance_marked": {
+    label: "Attendance recorded",
+    chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
+    dot: "bg-maroon-700",
+  },
 };
 
 export const AUDIT_ACTIONS = Object.keys(auditMeta) as AuditAction[];
