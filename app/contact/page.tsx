@@ -13,6 +13,10 @@ import {
   IconChat,
 } from "@/components/icons/Icon";
 import { site } from "@/lib/site";
+import {
+  ESCALATION_KEY,
+  type StoredEscalation,
+} from "@/components/clairea/ClaireaWidget";
 
 const reasons = [
   { id: "consult", label: "Consulting engagement" },
@@ -28,6 +32,30 @@ export default function ContactPage() {
   const [email, setEmail] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [state, setState] = React.useState<"idle" | "loading" | "ok" | "err">("idle");
+  // The chat Clairéa handed over, if we arrived from the widget.
+  const [escalation, setEscalation] = React.useState<StoredEscalation | null>(
+    null,
+  );
+
+  React.useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(ESCALATION_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as StoredEscalation;
+      if (!parsed?.question) return;
+
+      setEscalation(parsed);
+      // Seed the message with what they already asked, so they can add to
+      // it rather than retype it. Left editable — it's their inquiry.
+      setMessage((m) => (m.trim() ? m : parsed.question));
+
+      // Cleared immediately: a stale transcript attaching itself to an
+      // unrelated inquiry an hour later would be worse than no context.
+      sessionStorage.removeItem(ESCALATION_KEY);
+    } catch {
+      // Unreadable or unavailable storage — the form just opens empty.
+    }
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -36,7 +64,13 @@ export default function ContactPage() {
       await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason, name, email, message }),
+        body: JSON.stringify({
+          reason,
+          name,
+          email,
+          message,
+          ...(escalation ? { ai_context: escalation } : {}),
+        }),
       });
       setState("ok");
     } catch {
@@ -112,6 +146,34 @@ export default function ContactPage() {
                     onSubmit={onSubmit}
                     className="space-y-5"
                   >
+                    {/* Shown rather than attached silently. The transcript
+                        is going to a person either way; someone typing a
+                        follow-up deserves to know what is already
+                        travelling with it, and to be able to read it. */}
+                    {escalation ? (
+                      <details className="rounded-2xl border border-maroon-700/25 bg-maroon-50 p-4">
+                        <summary className="cursor-pointer text-sm text-ink-900 marker:text-maroon-800">
+                          <span className="font-semibold">
+                            Your chat with Clairéa is attached.
+                          </span>{" "}
+                          <span className="text-ink-400">
+                            The team will see it — tap to read what’s
+                            included.
+                          </span>
+                        </summary>
+                        <ul className="mt-3 space-y-2 border-t border-maroon-700/15 pt-3">
+                          {escalation.transcript.map((t, i) => (
+                            <li key={i} className="text-xs">
+                              <span className="font-semibold uppercase tracking-[0.12em] text-maroon-800">
+                                {t.role === "user" ? "You" : "Clairéa"}
+                              </span>
+                              <p className="mt-0.5 text-ink-900">{t.text}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null}
+
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
                         Reason for contact

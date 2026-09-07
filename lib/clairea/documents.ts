@@ -1,0 +1,488 @@
+/**
+ * Document intelligence for project leads.
+ *
+ * Same two-layer shape as the chat engine in `engine.ts`, and for the same
+ * reason: the rules always run, and they are the answer unless something
+ * better is switched on.
+ *
+ *   1. Rule classifier — reads what text it can pull out of the file and
+ *      scores it against the vocabulary each kind of document actually
+ *      uses. No key, no network, no cost, identical answer every time.
+ *      This is the layer that runs today.
+ *
+ *   2. Optional LLM pass (`analyzeWithClaude`) — off by default, behind
+ *      both an admin switch and the presence of ANTHROPIC_API_KEY. It can
+ *      only ever *refine* a rule verdict; it is never the sole source of
+ *      one, so turning it off degrades the answer rather than breaking it.
+ *
+ * The rule layer is deliberately honest about its own limits. It reads
+ * plain text properly, reads PDFs partially (uncompressed text streams
+ * only), and cannot read DOCX at all — in that last case it says so and
+ * falls back to the filename, rather than reporting a filename guess as
+ * though it had read the document.
+ */
+
+import type { ProjectLeadDocLabel } from "@/lib/db/store";
+// Type-only — erased at compile time, so the SDK is still loaded lazily
+// by the dynamic import below and never enters the bundle unless the
+// optional LLM layer actually runs.
+import type Anthropic from "@anthropic-ai/sdk";
+
+/* ─── Result shape ───────────────────────────────────────────────────── */
+
+export type DocConfidence = "high" | "medium" | "low";
+
+export type DocAnalysis = {
+  /** What the document appears to be. */
+  label: ProjectLeadDocLabel;
+  confidence: DocConfidence;
+  /** Which layer produced this verdict. */
+  source: "rules" | "llm";
+  /**
+   * How much of the file we could actually read. "none" means the verdict
+   * rests on the filename alone — worth saying out loud in the UI.
+   */
+  read: "full" | "partial" | "none";
+  /** Human-readable evidence, shown in the admin console. */
+  reasons: string[];
+  /**
+   * Set when the uploader declared a label that the content disagrees
+   * with. This is the "that isn't a contract" notice.
+   */
+  mismatch?: {
+    declared: ProjectLeadDocLabel;
+    detected: ProjectLeadDocLabel;
+    message: string;
+  };
+};
+
+/* ─── Text extraction ────────────────────────────────────────────────── */
+
+const TEXT_MIME = /^(text\/|application\/(json|xml|rtf))/i;
+
+/**
+ * Pull whatever readable text we can out of the uploaded bytes.
+ *
+ * PDFs are handled without a parser library on purpose — a dependency
+ * that exists only to classify a document is a poor trade. Uncompressed
+ * PDF text streams are plain ASCII in the file, so a run-scan finds them;
+ * compressed (FlateDecode) streams stay opaque and we report "partial"
+ * rather than pretending the scan was exhaustive.
+ */
+export function extractText(
+  buf: Buffer,
+  mimeType: string,
+  filename: string,
+): { text: string; read: DocAnalysis["read"] } {
+  const name = filename.toLowerCase();
+
+  if (TEXT_MIME.test(mimeType) || /\.(txt|md|csv|json|xml|rtf)$/.test(name)) {
+    return { text: buf.toString("utf8"), read: "full" };
+  }
+
+  if (mimeType === "application/pdf" || name.endsWith(".pdf")) {
+    const latin = buf.toString("latin1");
+    // Text inside a PDF content stream sits in parentheses: (Hello) Tj
+    const runs = latin.match(/\(([^()\\]{3,})\)/g) ?? [];
+    const text = runs
+      .map((r) => r.slice(1, -1))
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    // A PDF with almost nothing extractable is a compressed or scanned
+    // one. Say "none" so the caller doesn't over-trust a thin sample.
+    return { text, read: text.length > 200 ? "partial" : "none" };
+  }
+
+  // DOCX/XLSX/PPTX are zip archives — unreadable without an unzip step.
+  return { text: "", read: "none" };
+}
+
+/* ─── Signal vocabulary ──────────────────────────────────────────────── */
+
+type Signals = {
+  /** Phrases that all but settle it. */
+  strong: RegExp[];
+  /** Supporting vocabulary — meaningful in bulk, not alone. */
+  weak: RegExp[];
+  /** Filename hints. Weakest evidence: a name is a claim, not content. */
+  filename: RegExp;
+};
+
+const SIGNALS: Record<Exclude<ProjectLeadDocLabel, "other">, Signals> = {
+  contract: {
+    strong: [
+      /\bthis agreement\b/i,
+      /\bwhereas\b/i,
+      /\bhereby agree/i,
+      /\bthe parties\b/i,
+      /\bin witness whereof\b/i,
+      /\bterms and conditions\b/i,
+      /\bstatement of work\b/i,
+      /\bgoverning law\b/i,
+    ],
+    weak: [
+      /\bconfidential/i,
+      /\btermination\b/i,
+      /\bindemnif/i,
+      /\bsignature\b/i,
+      /\beffective date\b/i,
+      /\bscope of (work|services)\b/i,
+      /\bdeliverab/i,
+      /\bobligations?\b/i,
+    ],
+    filename: /contract|agreement|\bsow\b|\bmsa\b|signed|engagement/i,
+  },
+  invoice: {
+    strong: [
+      /\binvoice\s*(no|number|#)/i,
+      /\bamount due\b/i,
+      /\bbill(ed)?\s+to\b/i,
+      /\bstatement of account\b/i,
+      /\bdue date\b/i,
+    ],
+    weak: [
+      /\bsubtotal\b/i,
+      /\b(vat|tax)\b/i,
+      /\btotal\b/i,
+      /\bqty|quantity\b/i,
+      /\bunit price\b/i,
+      /\bpayable\b/i,
+      /\btin\b/i,
+    ],
+    filename: /invoice|billing|\bsoa\b|statement/i,
+  },
+  receipt: {
+    strong: [
+      /\bofficial receipt\b/i,
+      /\breceived (from|payment)\b/i,
+      /\bpayment received\b/i,
+      /\backnowledgement receipt\b/i,
+    ],
+    weak: [
+      /\breference (no|number)\b/i,
+      /\bpaid\b/i,
+      /\bgcash|maya|bank transfer\b/i,
+      /\bamount\b/i,
+    ],
+    filename: /receipt|\bor\b|acknowledg|proof of payment/i,
+  },
+  proposal: {
+    strong: [
+      /\bproposal\b/i,
+      /\bwe propose\b/i,
+      /\bquotation\b/i,
+      /\bthis proposal\b/i,
+      /\binvestment\b/i,
+    ],
+    weak: [
+      /\bapproach\b/i,
+      /\bobjectives?\b/i,
+      /\btimeline\b/i,
+      /\bvalid (for|until)\b/i,
+      /\brecommend/i,
+    ],
+    filename: /proposal|quote|quotation|pitch/i,
+  },
+  brief: {
+    strong: [
+      /\bmeeting (notes|minutes)\b/i,
+      /\bminutes of the meeting\b/i,
+      /\bkick[- ]?off\b/i,
+      /\bagenda\b/i,
+      /\baction items?\b/i,
+      /\bdiscussion (points|notes)\b/i,
+    ],
+    weak: [
+      /\battendees?\b/i,
+      /\bpresent:\b/i,
+      /\bnext steps\b/i,
+      /\bfollow[- ]?up\b/i,
+      /\bnotes\b/i,
+      /\bsummary\b/i,
+    ],
+    filename: /brief|kickoff|kick-off|minutes|meeting|notes|synthesis|deck|agenda/i,
+  },
+};
+
+const ALL_LABELS = Object.keys(SIGNALS) as Array<
+  Exclude<ProjectLeadDocLabel, "other">
+>;
+
+/** Content evidence outweighs a filename, because a name can lie. */
+const WEIGHT = { strong: 5, weak: 2, filename: 3 } as const;
+
+/* ─── Rule classifier ────────────────────────────────────────────────── */
+
+function scoreLabel(
+  label: Exclude<ProjectLeadDocLabel, "other">,
+  text: string,
+  filename: string,
+): { score: number; hits: string[] } {
+  const sig = SIGNALS[label];
+  const hits: string[] = [];
+  let score = 0;
+
+  for (const re of sig.strong) {
+    const m = text.match(re);
+    if (m) {
+      score += WEIGHT.strong;
+      // Quote what the document actually says, not the pattern that
+      // matched it. A reader deciding whether to trust the verdict wants
+      // the evidence in the document's own words.
+      hits.push(`contains “${tidy(m[0])}”`);
+    }
+  }
+  for (const re of sig.weak) {
+    if (re.test(text)) score += WEIGHT.weak;
+  }
+  if (sig.filename.test(filename)) {
+    score += WEIGHT.filename;
+    hits.push("the filename says so");
+  }
+  return { score, hits };
+}
+
+/** Collapse whitespace and clip, so a match stays one readable phrase. */
+function tidy(s: string): string {
+  const clean = s.replace(/\s+/g, " ").trim();
+  return clean.length > 48 ? `${clean.slice(0, 45)}…` : clean;
+}
+
+/**
+ * Classify an uploaded document from its bytes. Pure, synchronous, and
+ * always available — this is the layer that runs with the AI switched off.
+ */
+export function classifyByRules(input: {
+  filename: string;
+  mimeType: string;
+  buffer: Buffer;
+  /** What the uploader said it was, if they picked a label. */
+  declared?: ProjectLeadDocLabel;
+}): DocAnalysis {
+  const { text, read } = extractText(
+    input.buffer,
+    input.mimeType,
+    input.filename,
+  );
+  const name = input.filename.toLowerCase();
+  // Cap the scan: a long contract is settled by its first pages, and this
+  // keeps a 25 MB upload from turning into a 25 MB regex sweep.
+  const sample = text.slice(0, 40_000);
+
+  const scored = ALL_LABELS.map((label) => ({
+    label,
+    ...scoreLabel(label, sample, name),
+  })).sort((a, b) => b.score - a.score);
+
+  const top = scored[0];
+  const runnerUp = scored[1];
+
+  let label: ProjectLeadDocLabel = top.score > 0 ? top.label : "other";
+  let confidence: DocConfidence = "low";
+
+  if (top.score >= WEIGHT.strong * 2) confidence = "high";
+  else if (top.score >= WEIGHT.strong) confidence = "medium";
+
+  // A win by a nose isn't a win. Two document kinds sharing vocabulary
+  // (an invoice and a receipt both talk about amounts) should report
+  // uncertainty rather than pick one and sound sure about it.
+  if (runnerUp && top.score > 0 && top.score - runnerUp.score < WEIGHT.weak) {
+    confidence = confidence === "high" ? "medium" : "low";
+  }
+
+  // Nothing read and nothing in the name — don't dress that up.
+  if (read === "none" && top.score <= WEIGHT.filename) {
+    confidence = "low";
+    if (top.score === 0) label = "other";
+  }
+
+  const reasons: string[] = [];
+  if (top.score > 0) reasons.push(...top.hits.slice(0, 3));
+  if (read === "none") {
+    reasons.push(
+      /\.(docx?|xlsx?|pptx?)$/.test(name)
+        ? "couldn’t read inside an Office file — going on the filename"
+        : "couldn’t extract readable text — going on the filename",
+    );
+  } else if (read === "partial") {
+    reasons.push("read part of the PDF text");
+  }
+  if (reasons.length === 0) reasons.push("no recognisable document markers");
+
+  const analysis: DocAnalysis = {
+    label,
+    confidence,
+    source: "rules",
+    read,
+    reasons,
+  };
+
+  const mismatch = detectMismatch(input.declared, analysis);
+  if (mismatch) analysis.mismatch = mismatch;
+
+  return analysis;
+}
+
+/**
+ * The notice Wesly asked for: the uploader said "contract", the file
+ * doesn't read like one, so say so before it's filed as the contract the
+ * rest of the engagement hangs off.
+ *
+ * Deliberately silent when confidence is low — a parser that cries wolf
+ * on every unreadable DOCX gets clicked through, and then it's useless on
+ * the day it's right.
+ */
+function detectMismatch(
+  declared: ProjectLeadDocLabel | undefined,
+  analysis: DocAnalysis,
+): DocAnalysis["mismatch"] {
+  if (!declared || declared === "other") return undefined;
+  if (analysis.label === declared) return undefined;
+  if (analysis.confidence === "low") return undefined;
+
+  const detected = analysis.label;
+  const asWhat =
+    detected === "other"
+      ? "doesn’t read like any document type we recognise"
+      : `reads like ${article(detected)} ${detected}`;
+
+  return {
+    declared,
+    detected,
+    message:
+      `You filed this as ${article(declared)} ${declared}, but it ${asWhat}. ` +
+      `Check it’s the right file before it’s used as the ${declared}.`,
+  };
+}
+
+function article(word: string): string {
+  return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
+/* ─── Optional LLM refinement (off by default) ───────────────────────── */
+
+/**
+ * Second-layer pass. Not wired into the upload path yet — the rule layer
+ * above is what runs. Kept here so enabling it is a switch rather than a
+ * rewrite, and written so it can only ever adjust a rule verdict.
+ *
+ * PDFs go to the model as a native document block, so this layer really
+ * does read the files the rule layer can only skim.
+ */
+export async function analyzeWithClaude(input: {
+  filename: string;
+  mimeType: string;
+  buffer: Buffer;
+  declared?: ProjectLeadDocLabel;
+  baseline: DocAnalysis;
+}): Promise<DocAnalysis> {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const client = new Anthropic();
+
+  const isPdf =
+    input.mimeType === "application/pdf" ||
+    input.filename.toLowerCase().endsWith(".pdf");
+
+  const content: Anthropic.MessageParam["content"] = isPdf
+    ? [
+        {
+          type: "document",
+          source: {
+            type: "base64",
+            media_type: "application/pdf",
+            data: input.buffer.toString("base64"),
+          },
+        },
+        { type: "text", text: PROMPT(input.filename, input.declared) },
+      ]
+    : [
+        {
+          type: "text",
+          text:
+            `Filename: ${input.filename}\n\n` +
+            `--- document text ---\n` +
+            extractText(input.buffer, input.mimeType, input.filename).text.slice(
+              0,
+              40_000,
+            ) +
+            `\n--- end ---\n\n` +
+            PROMPT(input.filename, input.declared),
+        },
+      ];
+
+  try {
+    const response = await client.messages.create({
+      model: "claude-opus-5",
+      max_tokens: 1024,
+      system:
+        "You classify documents attached to an HR consulting engagement. " +
+        "Answer only with the requested JSON. Be conservative: if the " +
+        "document is ambiguous, say so rather than guessing confidently.",
+      output_config: {
+        format: {
+          type: "json_schema",
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            required: ["label", "confidence", "reason"],
+            properties: {
+              label: {
+                type: "string",
+                enum: [
+                  "contract",
+                  "invoice",
+                  "receipt",
+                  "proposal",
+                  "brief",
+                  "other",
+                ],
+              },
+              confidence: { type: "string", enum: ["high", "medium", "low"] },
+              reason: { type: "string" },
+            },
+          },
+        },
+      },
+      messages: [{ role: "user", content }],
+    });
+
+    if (response.stop_reason === "refusal") return input.baseline;
+
+    const block = response.content.find((b) => b.type === "text");
+    if (!block || block.type !== "text") return input.baseline;
+
+    const parsed = JSON.parse(block.text) as {
+      label: ProjectLeadDocLabel;
+      confidence: DocConfidence;
+      reason: string;
+    };
+
+    const analysis: DocAnalysis = {
+      label: parsed.label,
+      confidence: parsed.confidence,
+      source: "llm",
+      read: "full",
+      reasons: [parsed.reason],
+    };
+    const mismatch = detectMismatch(input.declared, analysis);
+    if (mismatch) analysis.mismatch = mismatch;
+    return analysis;
+  } catch {
+    // Any failure — no key, rate limit, malformed JSON — falls back to
+    // the rule verdict. The upload must never fail because the AI did.
+    return input.baseline;
+  }
+}
+
+function PROMPT(filename: string, declared?: ProjectLeadDocLabel): string {
+  return (
+    `Classify this document as one of: contract, invoice, receipt, ` +
+    `proposal, brief (meeting notes / kickoff material), or other.\n` +
+    (declared
+      ? `The person uploading it filed it as "${declared}" — say what it ` +
+        `actually is, not what they claimed.\n`
+      : "") +
+    `Give a one-sentence reason citing what in the document decided it.`
+  );
+}

@@ -177,6 +177,15 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-right">
+                      {/* Flagged in the collapsed row, not just inside the
+                          expanded panel — whether a question already
+                          defeated Clairéa changes how you read it, and
+                          that has to be visible while triaging the list. */}
+                      {c.source === "clairea" ? (
+                        <span className="rounded-full bg-maroon-800 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
+                          Escalated from AI
+                        </span>
+                      ) : null}
                       <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-700">
                         {REASON_LABEL[c.reason] ?? c.reason}
                       </span>
@@ -210,6 +219,31 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden border-t border-cocoa-700/5 bg-bone-50/60"
                     >
+                      {/* The conversation that led here. Reading it before
+                          replying is the whole point of carrying it —
+                          otherwise the customer explains twice. */}
+                      {c.ai_context ? (
+                        <div className="border-b border-cocoa-700/5 p-6">
+                          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+                            Conversation with Clairéa
+                          </p>
+                          <p className="mt-2 text-sm text-ink-900">
+                            <span className="font-semibold">Asked:</span>{" "}
+                            {c.ai_context.question}
+                          </p>
+                          <ul className="mt-3 space-y-2 rounded-2xl bg-white/60 p-4 ring-1 ring-cocoa-700/8">
+                            {c.ai_context.transcript.map((t, i) => (
+                              <li key={i} className="text-xs">
+                                <span className="font-semibold uppercase tracking-[0.12em] text-maroon-800">
+                                  {t.role === "user" ? "Customer" : "Clairéa"}
+                                </span>
+                                <p className="mt-0.5 text-ink-700">{t.text}</p>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
                       <div className="grid gap-4 p-6 md:grid-cols-[1fr_auto] md:items-center">
                         <div>
                           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">

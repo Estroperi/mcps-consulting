@@ -8,7 +8,10 @@ import {
   Notifications,
   ProjectLeads,
   Payments,
+  Settings,
+  hasAiKey,
 } from "@/lib/db/store";
+import { AiLayerSwitch } from "@/components/admin/AiLayerSwitch";
 import { events as catalog, upcomingEvents } from "@/data/events";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
@@ -31,7 +34,7 @@ import { cn, formatDate } from "@/lib/utils";
 export const metadata: Metadata = { title: "Admin · Your performance" };
 
 export default async function AdminOverviewPage() {
-  const [allBookings, subs, contacts, notifs, projectLeads, payments] =
+  const [allBookings, subs, contacts, notifs, projectLeads, payments, aiSettings] =
     await Promise.all([
       Bookings.listAll(),
       Subscribers.list(),
@@ -39,7 +42,10 @@ export default async function AdminOverviewPage() {
       Notifications.listAll(8),
       ProjectLeads.list(),
       Payments.listAll(),
+      Settings.get(),
     ]);
+
+  const aiHasKey = hasAiKey();
 
   // Read-only headline figure. Payment *management* lives entirely in
   // the Finance console now; admin only ever sees the summary.
@@ -346,6 +352,18 @@ export default async function AdminOverviewPage() {
           </Panel>
         </Reveal>
       </div>
+
+      <Reveal>
+        <div className="mt-8">
+          <AiLayerSwitch
+            initial={{
+              ai_enabled: aiSettings.ai_enabled,
+              has_key: aiHasKey,
+              effective: aiSettings.ai_enabled && aiHasKey,
+            }}
+          />
+        </div>
+      </Reveal>
     </>
   );
 }

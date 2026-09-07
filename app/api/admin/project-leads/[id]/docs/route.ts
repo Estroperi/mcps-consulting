@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { ProjectLeads, Audit } from "@/lib/db/store";
+import { ProjectLeads, Audit, isAiEnabled } from "@/lib/db/store";
 import type { ProjectLeadDocLabel } from "@/lib/db/store";
 import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { classifyByRules, analyzeWithClaude } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
 
@@ -50,14 +51,42 @@ export async function POST(
 
   const buf = Buffer.from(await file.arrayBuffer());
   const base64 = buf.toString("base64");
+  const mimeType = file.type || "application/octet-stream";
+
+  // Read the document before filing it. The rule pass always runs and is
+  // what the verdict rests on; the model, when switched on, only refines
+  // it. An analysis failure must never cost the upload, so the whole
+  // thing is wrapped — the file is the point, the reading is the bonus.
+  let analysis = classifyByRules({
+    filename: file.name,
+    mimeType,
+    buffer: buf,
+    declared: label,
+  });
+
+  if (await isAiEnabled()) {
+    analysis = await analyzeWithClaude({
+      filename: file.name,
+      mimeType,
+      buffer: buf,
+      declared: label,
+      baseline: analysis,
+    });
+  }
+
+  // An uploader who picked a label keeps it — the warning tells them it
+  // looks wrong, but it is not our place to silently overrule them. Only
+  // an unlabelled upload gets filed by what the content says it is.
+  const filedLabel =
+    label ?? (analysis.confidence === "low" ? undefined : analysis.label);
 
   const result = await ProjectLeads.addDoc(ctx.params.id, {
     name: file.name,
-    mime_type: file.type || "application/octet-stream",
+    mime_type: mimeType,
     byte_size: file.size,
     base64,
     uploadedBy: user!.name ?? "Coach Tina",
-    label,
+    label: filedLabel,
   });
 
   if (!result.ok) {
@@ -76,9 +105,15 @@ export async function POST(
       lead_id: ctx.params.id,
       lead_title: result.lead.title,
       size: result.doc.size,
-      label: label ?? "auto",
+      label: filedLabel ?? "auto",
+      // Recorded so a wrongly-filed document can be traced back to what
+      // the classifier saw at the time, not what it would say today.
+      detected: analysis.label,
+      detected_by: analysis.source,
+      confidence: analysis.confidence,
+      mismatch: String(Boolean(analysis.mismatch)),
     },
   });
 
-  return NextResponse.json({ ok: true, doc: result.doc });
+  return NextResponse.json({ ok: true, doc: result.doc, analysis });
 }

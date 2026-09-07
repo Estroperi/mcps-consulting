@@ -38,7 +38,26 @@ type Message =
       followups?: string[];
       cta?: { label: string; href: string };
       recommendations?: Recommendation[];
+      /** Clairéa ran out of answer — offer to hand this to a person. */
+      escalate?: boolean;
+      /** Set once the visitor accepts the offer. */
+      escalationAccepted?: boolean;
     };
+
+/**
+ * Where the conversation is parked on the way to the contact form.
+ *
+ * sessionStorage rather than a query string: a transcript is far too big
+ * for a URL, and putting someone's question in the address bar means it
+ * lands in browser history and any analytics that log paths.
+ */
+export const ESCALATION_KEY = "clairea:escalation";
+
+export type StoredEscalation = {
+  question: string;
+  reply: string;
+  transcript: Array<{ role: "user" | "clairea"; text: string }>;
+};
 
 const seed: Message[] = [
   {
@@ -120,6 +139,7 @@ export function ClaireaWidget() {
           followups: reply.followups ?? [],
           cta: reply.cta,
           recommendations: reply.recommendations ?? [],
+          escalate: Boolean(reply.escalate),
         },
       ]);
     } catch (err) {
@@ -136,6 +156,53 @@ export function ClaireaWidget() {
     } finally {
       setThinking(false);
     }
+  }
+
+  /**
+   * The visitor accepted the offer to hand this to a person. Flips the
+   * bubble into its second state — the guidance message plus the button —
+   * rather than navigating straight away, so nobody is thrown off the
+   * page by a click they meant as "yes, tell me more".
+   */
+  function acceptEscalation(id: string) {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === id && m.role === "clairea"
+          ? { ...m, escalationAccepted: true }
+          : m,
+      ),
+    );
+  }
+
+  /**
+   * Park the conversation and send them to the inquiry form.
+   *
+   * The last thing the visitor actually asked is the question, not
+   * whatever they clicked afterwards — so the transcript is searched
+   * backwards for the last user turn rather than assuming a position.
+   */
+  function handoff() {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const lastClairea = [...messages]
+      .reverse()
+      .find((m) => m.role === "clairea");
+
+    const payload: StoredEscalation = {
+      question: lastUser?.text ?? "",
+      reply: lastClairea?.text ?? "",
+      transcript: messages
+        .slice(-10)
+        .map((m) => ({ role: m.role, text: m.text })),
+    };
+
+    try {
+      sessionStorage.setItem(ESCALATION_KEY, JSON.stringify(payload));
+    } catch {
+      // Private mode, storage disabled, quota — the form still works,
+      // it just opens empty. Losing the prefill is not worth blocking
+      // the handoff over.
+    }
+    window.location.href = "/contact?from=clairea";
   }
 
   function onSubmit(e: React.FormEvent) {
@@ -206,7 +273,11 @@ export function ClaireaWidget() {
                     followups={m.followups}
                     cta={m.cta}
                     recommendations={m.recommendations}
+                    escalate={m.escalate}
+                    escalationAccepted={m.escalationAccepted}
                     onFollowup={send}
+                    onAcceptEscalation={() => acceptEscalation(m.id)}
+                    onGoToInquiry={handoff}
                   />
                 ),
               )}
@@ -291,13 +362,21 @@ function ClaireaBubble({
   followups,
   cta,
   recommendations,
+  escalate,
+  escalationAccepted,
   onFollowup,
+  onAcceptEscalation,
+  onGoToInquiry,
 }: {
   text: string;
   followups?: string[];
   cta?: { label: string; href: string };
   recommendations?: Recommendation[];
+  escalate?: boolean;
+  escalationAccepted?: boolean;
   onFollowup: (s: string) => void;
+  onAcceptEscalation: () => void;
+  onGoToInquiry: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -325,6 +404,43 @@ function ClaireaBubble({
           {cta.label}
           <IconArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
         </Link>
+      ) : null}
+
+      {/* The handover. Two states: the offer, then — once accepted — the
+          reassurance that the conversation travels with them, and the
+          button that takes them there. */}
+      {escalate ? (
+        escalationAccepted ? (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex w-fit max-w-[88%] flex-col gap-2.5 rounded-2xl border border-maroon-700/20 bg-maroon-50 px-4 py-3"
+          >
+            <p className="text-sm text-ink-900">
+              I’ll help you submit an inquiry. Don’t worry — I’ve already
+              included our conversation, so the team will have the context
+              behind your question.
+            </p>
+            <button
+              type="button"
+              onClick={onGoToInquiry}
+              className="group inline-flex w-fit items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
+            >
+              Go to the inquiry form
+              <IconArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </button>
+          </motion.div>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={onAcceptEscalation}
+              className="rounded-full bg-maroon-800 px-3 py-1.5 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
+            >
+              Yes, submit an inquiry
+            </button>
+          </div>
+        )
       ) : null}
 
       {followups && followups.length > 0 ? (

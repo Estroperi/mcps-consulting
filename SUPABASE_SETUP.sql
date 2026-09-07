@@ -1272,3 +1272,97 @@ exception when duplicate_object then null;
 --
 -- "hour" prints as RATE/HR × HOURS on the invoice document — the same
 -- arithmetic, said the way a time-and-materials engagement is billed.
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/012_app_settings.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 012 — runtime settings                                    ║
+-- ║                                                                      ║
+-- ║  One key-value row per switch an admin can flip without a redeploy.  ║
+-- ║  Today that is `ai_enabled`, the master switch for the optional      ║
+-- ║  Claude layer in lib/clairea.                                        ║
+-- ║                                                                      ║
+-- ║  Deliberately not an env var: an env var change needs a rebuild on   ║
+-- ║  Vercel, and a kill switch you have to redeploy to pull is not a     ║
+-- ║  kill switch. This is the one piece of configuration that has to be  ║
+-- ║  changeable while something is going wrong.                          ║
+-- ║                                                                      ║
+-- ║  Run AFTER 011. Idempotent — safe to re-run.                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+create table if not exists public.app_settings (
+  key        text primary key,
+  /** jsonb so a future switch can hold something richer than a boolean. */
+  value      jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by text
+);
+
+-- The default is written explicitly rather than left absent, so the
+-- switch reads as a deliberate "off" rather than a missing row that some
+-- later caller might interpret as "unset, therefore on".
+insert into public.app_settings (key, value)
+values ('ai_enabled', 'false'::jsonb)
+on conflict (key) do nothing;
+
+alter table public.app_settings enable row level security;
+
+-- Staff read the switches; only admins flip them. An accountant has no
+-- business enabling a feature that spends money per request.
+drop policy if exists "settings staff read" on public.app_settings;
+create policy "settings staff read" on public.app_settings for select
+  using (public.is_staff() or public.is_finance());
+
+drop policy if exists "settings admin write" on public.app_settings;
+create policy "settings admin write" on public.app_settings for all
+  using (
+    exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role = 'admin'
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles
+      where id = auth.uid() and role = 'admin'
+    )
+  );
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- SOURCE: lib/db/migrations/013_clairea_escalation.sql
+-- ═══════════════════════════════════════════════════════════════
+
+-- ╔══════════════════════════════════════════════════════════════════════╗
+-- ║  Migration 013 — Clairéa escalation context                          ║
+-- ║                                                                      ║
+-- ║  When Clairéa can't answer, it hands the question to the team along  ║
+-- ║  with the conversation that led there. Two columns carry that: where ║
+-- ║  the inquiry came from, and the chat itself.                         ║
+-- ║                                                                      ║
+-- ║  The transcript is a column rather than text appended to `message`   ║
+-- ║  on purpose. `message` is what the customer wrote and is what gets   ║
+-- ║  read first; a conversation pasted into it buries the actual ask     ║
+-- ║  under a wall of chat and can't be filtered on afterwards.           ║
+-- ║                                                                      ║
+-- ║  Run AFTER 012. Idempotent — safe to re-run.                         ║
+-- ╚══════════════════════════════════════════════════════════════════════╝
+
+alter table public.contact_requests
+  add column if not exists source text not null default 'site'
+  check (source in ('site', 'clairea'));
+
+-- Null for every inquiry typed straight into the contact form; populated
+-- only when Clairéa escalated. Shape mirrors ClaireaEscalation in
+-- lib/db/store.ts:
+--   { question, reply, transcript: [{role, text}], escalated_at }
+alter table public.contact_requests
+  add column if not exists ai_context jsonb;
+
+-- The admin console leads with escalated inquiries, so this is the index
+-- that list actually sorts on.
+create index if not exists contact_requests_source_idx
+  on public.contact_requests (source, created_at desc);

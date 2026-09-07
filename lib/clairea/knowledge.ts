@@ -279,9 +279,12 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Default",
     triggers: ["__fallback__"],
     answer:
-      "I don't have a confident answer for that yet — but a real human reply is one form away. Want me to point you to the contact page, or shall I list the things I do know about?",
-    followups: ["What can you help with?", "Open the contact form"],
-    cta: { label: "Contact a human", href: "/contact" },
+      "I don't have enough to answer that one properly. I can hand it to the team along with everything we've discussed, so you don't have to explain it twice. Would you like to submit an inquiry?",
+    // No `cta` here on purpose. A plain link to /contact would open an
+    // empty form and drop the conversation on the floor — the escalation
+    // button in the widget is the path that carries it. Two routes where
+    // one quietly loses context is worse than one route.
+    followups: ["What can you help with?"],
   },
 ];
 

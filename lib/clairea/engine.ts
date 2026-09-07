@@ -56,6 +56,16 @@ export type ClaireaReply = {
   }>;
   confidence: "high" | "medium" | "low";
   source: "dynamic" | "knowledge" | "fallback";
+  /**
+   * Set when Clairéa has run out of answer and the question should go to
+   * a person. The widget turns this into the offer to file an inquiry,
+   * carrying the conversation with it.
+   *
+   * Only the fallback sets it. A low-confidence *answer* is still an
+   * answer, and offering to escalate on top of one reads as though the
+   * bot doesn't trust what it just said.
+   */
+  escalate?: boolean;
 };
 
 /* ─── Dynamic matchers ───────────────────────────────────────────────── */
@@ -308,6 +318,7 @@ function fallbackReply(): ClaireaReply {
     cta: fb.cta,
     confidence: "low",
     source: "fallback",
+    escalate: true,
   };
 }
 

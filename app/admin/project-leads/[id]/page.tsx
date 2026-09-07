@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ProjectLeads } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
+import { EngagementChecklist } from "@/components/admin/EngagementChecklist";
+import { buildRequirements } from "@/lib/clairea/requirements";
 import {
   IconChevronLeft,
   IconBriefcase,
@@ -67,12 +69,13 @@ export default async function ProjectLeadDetail({
       </Reveal>
 
       <Reveal>
-        <div className="mt-8">
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
           <ProjectLeadDocs
             leadId={lead.id}
             customerFirstName={firstName}
             docs={lead.docs}
           />
+          <EngagementChecklist report={buildRequirements(lead.docs)} />
         </div>
       </Reveal>
     </>

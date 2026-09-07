@@ -657,6 +657,19 @@ export const auditMeta: Record<
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
     dot: "bg-cocoa-400",
   },
+  // Turning the model on is the louder of the two: it is the entry
+  // someone will be looking for when they ask why a document was
+  // classified the way it was.
+  "settings.ai_enabled": {
+    label: "AI layer enabled",
+    chip: "bg-maroon-800 text-cream-50 ring-maroon-800",
+    dot: "bg-maroon-800",
+  },
+  "settings.ai_disabled": {
+    label: "AI layer disabled",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
 };
 
 export const AUDIT_ACTIONS = Object.keys(auditMeta) as AuditAction[];

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ProjectLeadDoc, ProjectLeadDocLabel } from "@/lib/db/store";
 import { docLabelMeta, DOC_LABELS, guessDocLabel } from "@/lib/finance";
+import type { DocAnalysis } from "@/lib/clairea/documents";
 import {
   IconPlus,
   IconCheck,
@@ -47,11 +48,16 @@ export function ProjectLeadDocs({
   );
   const [state, setState] = React.useState<"idle" | "uploading" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
+  // What the classifier made of the last upload. Held at card level, not
+  // inside the upload panel, so a mismatch notice survives the panel
+  // closing on success — the whole point is that it gets read.
+  const [analysis, setAnalysis] = React.useState<DocAnalysis | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   function pickFile(f: File | null) {
     setFile(f);
     setError(null);
+    setAnalysis(null);
     if (f) setLabel(guessDocLabel(f.name));
   }
 
@@ -68,7 +74,12 @@ export function ProjectLeadDocs({
         method: "POST",
         body: form,
       });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; doc?: ProjectLeadDoc; error?: string };
+      const j = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        doc?: ProjectLeadDoc;
+        error?: string;
+        analysis?: DocAnalysis;
+      };
       if (!res.ok || !j.ok || !j.doc) {
         setState("err");
         setError(
@@ -81,6 +92,7 @@ export function ProjectLeadDocs({
         return;
       }
       setDocs((prev) => [j.doc!, ...prev]);
+      setAnalysis(j.analysis ?? null);
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
       setState("ok");
@@ -119,6 +131,15 @@ export function ProjectLeadDocs({
               : "Upload a document"}
         </button>
       </div>
+
+      <AnimatePresence>
+        {analysis ? (
+          <DocAnalysisNotice
+            analysis={analysis}
+            onDismiss={() => setAnalysis(null)}
+          />
+        ) : null}
+      </AnimatePresence>
 
       <AnimatePresence>
         {open ? (
@@ -370,5 +391,90 @@ function DocTypePicker({
         ))}
       </select>
     </span>
+  );
+}
+
+/**
+ * What the classifier made of the document that was just filed.
+ *
+ * Two tones on purpose. A mismatch is a warning and looks like one — it
+ * is the case Wesly asked for, where a file goes in as the contract and
+ * isn't one. Everything else is a quiet confirmation, because a notice
+ * that shouts on every successful upload stops being read by the second
+ * week, and then it is not there on the day it matters.
+ */
+function DocAnalysisNotice({
+  analysis,
+  onDismiss,
+}: {
+  analysis: DocAnalysis;
+  onDismiss: () => void;
+}) {
+  const warn = Boolean(analysis.mismatch);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0 }}
+      className="mb-5 overflow-hidden"
+    >
+      <div
+        className={cn(
+          "rounded-2xl border p-4",
+          warn
+            ? "border-maroon-700/40 bg-maroon-50"
+            : "border-cocoa-700/15 bg-bone-50/60",
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p
+              className={cn(
+                "text-xs font-semibold uppercase tracking-[0.12em]",
+                warn ? "text-maroon-800" : "text-cocoa-700",
+              )}
+            >
+              {warn ? "Check this file" : "Read on upload"}
+            </p>
+
+            <p className="mt-1.5 text-sm text-ink-900">
+              {analysis.mismatch
+                ? analysis.mismatch.message
+                : `Reads like ${
+                    docLabelMeta[analysis.label]?.label.toLowerCase() ??
+                    analysis.label
+                  }.`}
+            </p>
+
+            <p className="mt-1.5 text-xs text-ink-400">
+              {analysis.reasons.join(" · ")}
+              {" · "}
+              {analysis.confidence} confidence
+              {analysis.source === "llm" ? " · Claude" : " · rules"}
+            </p>
+
+            {/* Said plainly rather than hidden, because a verdict from a
+                filename is a much weaker claim than one from content and
+                the reader should be able to tell them apart. */}
+            {analysis.read === "none" ? (
+              <p className="mt-1 text-xs italic text-ink-400">
+                Based on the filename only — the file’s contents couldn’t be
+                read.
+              </p>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="shrink-0 rounded-full px-2 py-1 text-xs text-ink-400 transition hover:bg-bone-100 hover:text-ink-900"
+            aria-label="Dismiss"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </motion.div>
   );
 }

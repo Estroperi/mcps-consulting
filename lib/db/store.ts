@@ -82,7 +82,27 @@ export type ContactRequest = {
   name: string;
   email: string;
   message: string;
+  /** Where the inquiry came from. Absent on rows written before this existed. */
+  source?: "site" | "clairea";
+  /**
+   * The chat that led here, when Clairéa escalated the question.
+   *
+   * Stored rather than flattened into `message` so the team reads the
+   * customer's own words as the message and the transcript as context —
+   * pasting a whole conversation into the message body buries the ask.
+   */
+  ai_context?: ClaireaEscalation | null;
   created_at: string;
+};
+
+/** The conversation Clairéa hands over when it can't answer. */
+export type ClaireaEscalation = {
+  /** What the customer originally asked. */
+  question: string;
+  /** What Clairéa said before giving up. */
+  reply: string;
+  transcript: Array<{ role: "user" | "clairea"; text: string }>;
+  escalated_at: string;
 };
 
 export type Enrollment = {
@@ -347,7 +367,9 @@ export type AuditAction =
   | "invoice.created"
   | "invoice.status_changed"
   | "receipt.viewed"
-  | "ledger.exported";
+  | "ledger.exported"
+  | "settings.ai_enabled"
+  | "settings.ai_disabled";
 
 export type AuditEvent = {
   id: string;
@@ -358,7 +380,13 @@ export type AuditEvent = {
   actor_role: string;
   action: AuditAction;
   /** What it happened to. */
-  entity_kind: "payment" | "lead" | "document" | "ledger" | "invoice";
+  entity_kind:
+    | "payment"
+    | "lead"
+    | "document"
+    | "ledger"
+    | "invoice"
+    | "setting";
   entity_id?: string;
   /** One-line human summary, written at log time so it never re-derives wrong. */
   summary: string;
@@ -452,7 +480,26 @@ type FileShape = {
   newsletter_comments: NewsletterComment[];
   audit_log: AuditEvent[];
   invoices: Invoice[];
+  settings: AppSettings;
 };
+
+/**
+ * Runtime switches an admin can flip without a redeploy.
+ *
+ * `ai_enabled` is the master switch for the optional Claude layer in
+ * lib/clairea. It ships **off**: the rule engines are the product, the
+ * model is an upgrade, and an upgrade that has never been exercised
+ * should not be live by default. Turning it on additionally requires
+ * ANTHROPIC_API_KEY — the switch grants permission, the key grants
+ * ability, and both have to agree before a request is ever made.
+ */
+export type AppSettings = {
+  ai_enabled: boolean;
+};
+
+export function defaultSettings(): AppSettings {
+  return { ai_enabled: false };
+}
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
@@ -550,6 +597,7 @@ function emptyStore(): FileShape {
     newsletter_comments: seedNewsletterComments(),
     audit_log: seedAuditLog(payments, project_leads),
     invoices,
+    settings: defaultSettings(),
   };
 }
 
@@ -1573,6 +1621,10 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
       s.audit_log && s.audit_log.length > 0
         ? s.audit_log
         : seedAuditLog(payments, project_leads),
+    // Spread over the defaults rather than replacing them, so a store
+    // written before a switch existed adopts that switch's default
+    // instead of reading back as undefined.
+    settings: { ...defaultSettings(), ...(s.settings ?? {}) },
   };
 }
 
@@ -2060,12 +2112,23 @@ export const Contact = {
     name: string;
     email: string;
     message: string;
+    source?: ContactRequest["source"];
+    ai_context?: ClaireaEscalation | null;
   }): Promise<{ ok: true; id: string }> {
+    const row = {
+      reason: input.reason,
+      name: input.name,
+      email: input.email,
+      message: input.message,
+      source: input.source ?? "site",
+      ai_context: input.ai_context ?? null,
+    };
+
     const sb = getSupabaseAdmin();
     if (sb) {
       const { data, error } = await sb
         .from("contact_requests")
-        .insert(input)
+        .insert(row)
         .select("id")
         .single();
       if (error) throw error;
@@ -2076,7 +2139,7 @@ export const Contact = {
     const id = uuid();
     file.contact_requests.push({
       id,
-      ...input,
+      ...row,
       created_at: new Date().toISOString(),
     });
     await writeFileStore(file);
@@ -3395,6 +3458,94 @@ export function docLabel(d: ProjectLeadDoc): ProjectLeadDocLabel {
   if (/proposal|quote|quotation|scope/.test(n)) return "proposal";
   if (/brief|kickoff|synthesis|deck|packet|prompt/.test(n)) return "brief";
   return "other";
+}
+
+/* ─── API: Runtime settings ──────────────────────────────────────────── */
+
+/**
+ * The admin-flippable switches.
+ *
+ * Reads are on the request path for anything that might call the model,
+ * so a Supabase round-trip per read would be a tax on every upload. The
+ * value is cached for a few seconds instead: long enough to be free in
+ * practice, short enough that flipping the switch off takes effect while
+ * the admin is still looking at the page.
+ *
+ * A read that fails returns the defaults — and the default is AI off. A
+ * database wobble can therefore only ever turn the model off, never on.
+ */
+let settingsCache: { value: AppSettings; at: number } | null = null;
+const SETTINGS_TTL_MS = 5_000;
+
+export const Settings = {
+  async get(): Promise<AppSettings> {
+    if (settingsCache && Date.now() - settingsCache.at < SETTINGS_TTL_MS) {
+      return settingsCache.value;
+    }
+
+    let value = defaultSettings();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("app_settings")
+        .select("key,value")
+        .eq("key", "ai_enabled")
+        .maybeSingle();
+      if (!error && data) {
+        value = { ai_enabled: data.value === true || data.value === "true" };
+      }
+    } else {
+      const file = await readFileStore();
+      value = { ...defaultSettings(), ...file.settings };
+    }
+
+    settingsCache = { value, at: Date.now() };
+    return value;
+  },
+
+  async set(patch: Partial<AppSettings>): Promise<AppSettings> {
+    const current = await Settings.get();
+    const next: AppSettings = { ...current, ...patch };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      await sb
+        .from("app_settings")
+        .upsert(
+          { key: "ai_enabled", value: next.ai_enabled },
+          { onConflict: "key" },
+        );
+    } else {
+      const file = await readFileStore();
+      file.settings = next;
+      await writeFileStore(file);
+    }
+
+    settingsCache = { value: next, at: Date.now() };
+    return next;
+  },
+
+  /** Clears the cache — used right after a write from another process. */
+  invalidate(): void {
+    settingsCache = null;
+  },
+};
+
+/**
+ * Whether the optional Claude layer may run right now.
+ *
+ * Both halves must agree: an admin has switched it on *and* a key is
+ * configured. Anything calling the model asks this first.
+ */
+export async function isAiEnabled(): Promise<boolean> {
+  if (!process.env.ANTHROPIC_API_KEY) return false;
+  const s = await Settings.get();
+  return s.ai_enabled;
+}
+
+/** Whether a key exists at all — lets the UI explain a disabled switch. */
+export function hasAiKey(): boolean {
+  return Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 /* ─── API: Newsletter drafts ─────────────────────────────────────────── */
