@@ -360,6 +360,93 @@ function article(word: string): string {
   return /^[aeiou]/i.test(word) ? "an" : "a";
 }
 
+/* ─── How many sessions the contract bought ──────────────────────────── */
+
+export type MeetingCountGuess = {
+  count: number;
+  /** The sentence it was read from, so the admin can check it. */
+  evidence: string;
+  confidence: DocConfidence;
+};
+
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14,
+  fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, twentyfour: 24,
+};
+
+/** Words a contract uses for "a meeting with the client". */
+const SESSION_NOUN =
+  "(?:sessions?|meetings?|workshops?|modules?|engagements?|consultations?|classes|calls)";
+
+/**
+ * Read the agreed number of sessions out of a contract.
+ *
+ * Only the plainly-stated forms — "ten (10) coaching sessions", "6
+ * workshops", "a series of 8 sessions". A contract that describes its
+ * cadence in prose ("fortnightly across two quarters") is not something
+ * regular expressions should be guessing at, so nothing is returned and
+ * the console asks instead. A wrong count here would become the
+ * denominator of every progress figure on the engagement, which is a
+ * worse outcome than asking a question.
+ */
+export function extractMeetingCount(text: string): MeetingCountGuess | null {
+  const sample = text.replace(/\s+/g, " ").slice(0, 40_000);
+
+  const patterns: Array<{ re: RegExp; confidence: DocConfidence }> = [
+    // "ten (10) sessions" — a contract writing it twice is being explicit.
+    {
+      re: new RegExp(`\\b([a-z]+)\\s*\\((\\d{1,3})\\)\\s*(?:\\w+[- ]){0,3}?${SESSION_NOUN}\\b`, "gi"),
+      confidence: "high",
+    },
+    // "10 coaching sessions", "6 half-day workshops"
+    {
+      re: new RegExp(`\\b(\\d{1,3})\\s*(?:\\w+[- ]){0,3}?${SESSION_NOUN}\\b`, "gi"),
+      confidence: "high",
+    },
+    // "twelve coaching sessions", "a total of eight sessions".
+    //
+    // The number words are spelled into the pattern rather than captured
+    // as any word. A generic `[a-z]+` matches at "of twelve coaching
+    // sessions" with "of" as the capture, swallowing the real number —
+    // and because a global scan then resumes past the whole match,
+    // "twelve" never gets tried as a starting position at all.
+    {
+      re: new RegExp(
+        `\\b(${Object.keys(NUMBER_WORDS).join("|")})\\s*(?:\\w+[- ]){0,2}?${SESSION_NOUN}\\b`,
+        "gi",
+      ),
+      confidence: "medium",
+    },
+  ];
+
+  for (const { re, confidence } of patterns) {
+    // Every match, not just the first. A pattern like "<word> … sessions"
+    // matches at plenty of positions that aren't numbers — "of twelve
+    // coaching sessions" matches with "of" as the word — and abandoning
+    // the pattern on the first non-number would skip the real answer
+    // sitting a few characters to the right.
+    for (const m of sample.matchAll(re)) {
+      // Parenthesised digits win when both forms are present: that is the
+      // one a contract writes precisely to remove ambiguity.
+      const raw = m[2] ?? m[1];
+      if (!raw) continue;
+      const n = /^\d+$/.test(raw)
+        ? Number(raw)
+        : NUMBER_WORDS[raw.toLowerCase()];
+      if (!n || n < 1 || n > 200) continue;
+
+      return { count: n, evidence: tidySentence(m[0]), confidence };
+    }
+  }
+  return null;
+}
+
+function tidySentence(s: string): string {
+  const clean = s.replace(/\s+/g, " ").trim();
+  return clean.length > 90 ? `${clean.slice(0, 87)}…` : clean;
+}
+
 /* ─── Optional LLM refinement (off by default) ───────────────────────── */
 
 /**

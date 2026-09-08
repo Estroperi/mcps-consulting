@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -336,22 +337,21 @@ function MeetingRow({
       />
 
       <td className="py-3 text-right">
-        {/* The details page arrives with the next pass. The gate is real
-            now, so the reason a session can't be written up yet is
-            already visible rather than appearing later. */}
-        <span
-          className={cn(
-            "text-xs",
-            detail.open ? "text-maroon-800 underline" : "text-ink-400",
-          )}
-          title={detail.open ? undefined : detail.reason}
-        >
-          {detail.open
-            ? detail.mode === "add"
-              ? "add details"
-              : "view details"
-            : detail.reason}
-        </span>
+        {/* Open only once the session has both a date and an attendance
+            mark — there is nothing to write up about a meeting that
+            hasn't happened, so the reason is shown instead of a link. */}
+        {detail.open ? (
+          <Link
+            href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
+            className="text-xs text-maroon-800 underline transition hover:text-maroon-700"
+          >
+            {detail.mode === "add" ? "add details" : "view details"}
+          </Link>
+        ) : (
+          <span className="text-xs text-ink-400" title={detail.reason}>
+            {detail.reason}
+          </span>
+        )}
       </td>
     </tr>
   );

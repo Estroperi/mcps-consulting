@@ -6,6 +6,7 @@ import { Enrollments, EventRegistrations } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { events as eventCatalog, formatEventDate } from "@/data/events";
 import { ProjectLeads } from "@/lib/db/store";
+import { EngagementCard } from "@/components/dashboard/EngagementCard";
 import {
   getCustomerContext,
   upcomingBookings,
@@ -395,77 +396,7 @@ export default async function DashboardPage() {
             <div className="mt-6 space-y-3">
               {customerLeads.map((lead) => (
                 <Reveal key={lead.id}>
-                  <article className="card p-6">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={cn(
-                              "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
-                              lead.status === "active"
-                                ? "bg-maroon-50 text-maroon-800"
-                                : "bg-bone-100 text-cocoa-700",
-                            )}
-                          >
-                            {lead.status}
-                          </span>
-                          <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
-                            With {lead.owner}
-                          </span>
-                        </div>
-                        <h3 className="mt-1.5 font-display text-xl text-ink-900">
-                          {lead.title}
-                        </h3>
-                        <p className="mt-1.5 max-w-3xl text-sm text-ink-400">
-                          {lead.summary}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-bone-100 px-3 py-1.5 text-xs font-medium text-cocoa-700">
-                        <IconBriefcase className="h-3.5 w-3.5" />
-                        {lead.docs.length} doc{lead.docs.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
-
-                    {lead.docs.length > 0 ? (
-                      <ul className="mt-5 divide-y divide-cocoa-700/5 border-t border-cocoa-700/5 pt-3">
-                        {lead.docs.slice(0, 3).map((d) => (
-                          <li
-                            key={d.id}
-                            className="flex flex-wrap items-center justify-between gap-3 py-3"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-bone-100 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-700">
-                                {d.kind}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="truncate text-sm font-medium text-ink-900">
-                                  {d.name}
-                                </p>
-                                <p className="text-xs text-ink-400">
-                                  {d.size} · shared {formatDate(d.uploadedAt)}
-                                </p>
-                              </div>
-                            </div>
-                            {d.has_bytes ? (
-                              <a
-                                href={`/api/admin/project-leads/${lead.id}/docs/${d.id}`}
-                                download={d.name}
-                                className="btn-ghost text-xs"
-                                aria-label={`Download ${d.name}`}
-                              >
-                                Download
-                                <IconArrowUpRight className="h-3.5 w-3.5" />
-                              </a>
-                            ) : (
-                              <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
-                                Sample
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </article>
+                  <EngagementCard lead={lead} />
                 </Reveal>
               ))}
             </div>

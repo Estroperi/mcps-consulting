@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils";
-import { DOC_LABELS, docLabelMeta, guessDocLabel, type DocLabel } from "@/lib/finance";
+import type { DocAnalysis, MeetingCountGuess } from "@/lib/clairea/documents";
+import { ordinal } from "@/lib/meetings";
 import {
   IconChevronLeft,
   IconArrowRight,
@@ -21,6 +22,12 @@ import {
  * `basePath` is the only difference between the two: the endpoint and
  * the guard are identical (see canManageLeads), so the form shouldn't be
  * duplicated just to change where "back" points.
+ *
+ * The contract is required rather than optional, and it is checked before
+ * anything is created. Everything downstream hangs off it — the session
+ * count, the progress figure, the invoices raised against the engagement
+ * — so the moment to catch the wrong file is while it can still be
+ * swapped, not after a lead has been built around it.
  */
 export function NewLeadForm({ basePath }: { basePath: string }) {
   const router = useRouter();
@@ -32,25 +39,78 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [createdId, setCreatedId] = React.useState<string | null>(null);
-
-  // Optional contract attached at creation time. The lead has no id
-  // until it exists, so this uploads as a second step once we have one.
-  const [file, setFile] = React.useState<File | null>(null);
-  const [label, setLabel] = React.useState<DocLabel>("contract");
-  const [attached, setAttached] = React.useState<string | null>(null);
   const [attachWarning, setAttachWarning] = React.useState<string | null>(null);
+
+  // The contract, and what reading it turned up.
+  const [file, setFile] = React.useState<File | null>(null);
+  const [checking, setChecking] = React.useState(false);
+  const [analysis, setAnalysis] = React.useState<DocAnalysis | null>(null);
+  const [guess, setGuess] = React.useState<MeetingCountGuess | null>(null);
+  const [overrideWarning, setOverrideWarning] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  function pickFile(f: File | null) {
+  // The plan. Empty string until someone decides — never defaulted, since
+  // it becomes the denominator of every percentage on the engagement.
+  const [count, setCount] = React.useState("");
+  const [firstDate, setFirstDate] = React.useState("");
+  const [firstTime, setFirstTime] = React.useState("");
+
+  const planned = Number(count) > 0 ? Number(count) : 0;
+  const contractOk = analysis?.label === "contract";
+  const canSubmit =
+    Boolean(file) && !checking && (contractOk || overrideWarning);
+
+  async function pickFile(f: File | null) {
     setFile(f);
-    setAttachWarning(null);
-    if (f) setLabel(guessDocLabel(f.name));
+    setAnalysis(null);
+    setGuess(null);
+    setOverrideWarning(false);
+    setError(null);
+    if (!f) return;
+
+    setChecking(true);
+    try {
+      const form = new FormData();
+      form.set("file", f);
+      const res = await fetch("/api/admin/project-leads/verify-contract", {
+        method: "POST",
+        body: form,
+      });
+      const j = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        analysis?: DocAnalysis;
+        meetings?: MeetingCountGuess | null;
+        error?: string;
+      };
+      if (!res.ok || !j.ok || !j.analysis) {
+        setError(
+          j.error === "too_large"
+            ? "That file is over 25 MB."
+            : "Couldn't read the file. Try another.",
+        );
+        return;
+      }
+      setAnalysis(j.analysis);
+      if (j.meetings) {
+        setGuess(j.meetings);
+        setCount(String(j.meetings.count));
+      }
+    } catch {
+      setError("Couldn't check the file — network error.");
+    } finally {
+      setChecking(false);
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!file) {
+      setError("A signed contract is required to open an engagement.");
+      return;
+    }
     setState("saving");
     setError(null);
+
     try {
       const res = await fetch("/api/admin/project-leads", {
         method: "POST",
@@ -80,36 +140,64 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
       const leadId = j.lead.id;
       setCreatedId(leadId);
 
-      // Second step: attach the file, if one was picked. A failure here
-      // must not read as "the lead failed" — the lead exists either way,
-      // so we surface it as a warning and point at the lead page.
-      if (file) {
-        try {
-          const form = new FormData();
-          form.set("file", file);
-          form.set("label", label);
-          const up = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
+      // Everything after this point is a follow-up step. A failure in any
+      // of them must not read as "the lead failed" — it exists — so they
+      // surface as warnings pointing at the lead page.
+      const warnings: string[] = [];
+
+      const form = new FormData();
+      form.set("file", file);
+      form.set("label", "contract");
+      const up = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
+        method: "POST",
+        body: form,
+      }).catch(() => null);
+      if (!up || !up.ok) {
+        warnings.push("the contract couldn't be attached");
+      }
+
+      if (planned > 0) {
+        const plan = await fetch(
+          `/api/admin/project-leads/${leadId}/meetings`,
+          {
             method: "POST",
-            body: form,
-          });
-          const uj = (await up.json().catch(() => ({}))) as {
-            ok?: boolean;
-            error?: string;
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "set_plan", count: planned }),
+          },
+        ).catch(() => null);
+        if (!plan || !plan.ok) {
+          warnings.push("the meeting plan couldn't be created");
+        } else if (firstDate && firstTime) {
+          // The plan's own ids come back from the server, so the first
+          // session is fetched rather than guessed at.
+          const fresh = await fetch(
+            `/api/admin/project-leads/${leadId}/meetings/first`,
+          ).catch(() => null);
+          const fj = (await fresh?.json().catch(() => ({}))) as {
+            meetingId?: string;
           };
-          if (!up.ok || !uj.ok) {
-            setAttachWarning(
-              uj.error === "too_large"
-                ? "The lead was created, but the file was over 25 MB and wasn't attached."
-                : "The lead was created, but the file couldn't be attached. Try again from the lead page.",
-            );
+          if (fj?.meetingId) {
+            await fetch(
+              `/api/admin/project-leads/${leadId}/meetings/${fj.meetingId}`,
+              {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "schedule",
+                  scheduledAt: `${firstDate}T${firstTime}:00+08:00`,
+                }),
+              },
+            ).catch(() => null);
           } else {
-            setAttached(file.name);
+            warnings.push("the first session couldn't be scheduled");
           }
-        } catch {
-          setAttachWarning(
-            "The lead was created, but the upload failed. Try again from the lead page.",
-          );
         }
+      }
+
+      if (warnings.length) {
+        setAttachWarning(
+          `The lead was created, but ${warnings.join(" and ")}. You can fix that from the lead page.`,
+        );
       }
 
       setState("ok");
@@ -136,8 +224,8 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-400">
           Each project lead is a private workspace shared with one customer.
-          Attach the signed contract and any other paperwork from inside the
-          lead once it&rsquo;s created.
+          The signed contract opens it — the session plan and everything
+          billed against the engagement are read from there.
         </p>
       </Reveal>
 
@@ -158,24 +246,16 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   Project Lead created.
                 </h2>
                 <p className="mt-2 text-ink-400">
-                  {customerName || "Your customer"} has been invited.
+                  {customerName || "Your customer"} has been invited
+                  {planned > 0 ? `, with ${planned} sessions planned` : ""}.
                 </p>
 
-                {attached ? (
-                  <p className="mx-auto mt-4 inline-flex max-w-md items-center gap-2 rounded-full bg-maroon-50 px-4 py-2 text-xs font-medium text-maroon-800">
-                    <IconCheck className="h-4 w-4 shrink-0" />
-                    {docLabelMeta[label]?.label ?? "File"} attached —{" "}
-                    {attached}
-                  </p>
-                ) : attachWarning ? (
+                {attachWarning ? (
                   <p className="mx-auto mt-4 max-w-md rounded-2xl bg-gold-500/15 px-4 py-3 text-xs text-cocoa-900">
                     {attachWarning}
                   </p>
-                ) : (
-                  <p className="mt-2 text-sm text-ink-400">
-                    Open the lead to attach the contract.
-                  </p>
-                )}
+                ) : null}
+
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
                   <Link href={basePath} className="btn-ghost">
                     Back to all leads
@@ -235,70 +315,70 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   placeholder="What's the engagement, scope, and timeline?"
                 />
 
-                {/* Optional contract at creation — most engagements
-                    arrive with the signed paperwork already in hand, and
-                    making people create-then-navigate-then-upload loses
-                    contracts. */}
+                {/* ─── Contract ────────────────────────────────────── */}
                 <fieldset className="rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5">
                   <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                    Attach contract or file (optional)
+                    Attach the signed contract (required)
                   </legend>
 
                   <input
                     ref={fileInputRef}
                     type="file"
                     onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
-                    aria-label="Attach a contract or file"
+                    aria-label="Attach the signed contract"
                     className="mt-1 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
                   />
                   <p className="mt-2 text-[0.7rem] text-ink-400">
-                    Max 25 MB. PDF, DOCX, PPTX, XLSX, images, and video all
-                    supported. You can also attach it later from the lead.
+                    Max 25 MB. PDF, DOCX, PPTX, XLSX. It&rsquo;s read on
+                    upload to confirm it&rsquo;s a contract.
                   </p>
 
-                  {file ? (
-                    <>
-                      <div className="mt-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                          Document type
-                        </p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {DOC_LABELS.map((l) => {
-                            const selected = label === l;
-                            return (
-                              <button
-                                key={l}
-                                type="button"
-                                onClick={() => setLabel(l)}
-                                aria-pressed={selected}
-                                className={cn(
-                                  "rounded-full px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] transition",
-                                  selected
-                                    ? "bg-maroon-800 text-cream-50 shadow-soft"
-                                    : "bg-bone-100 text-ink-400 hover:text-cocoa-900",
-                                )}
-                              >
-                                {docLabelMeta[l]?.label ?? l}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                  {checking ? (
+                    <p className="mt-3 text-xs text-ink-400">
+                      Reading the document…
+                    </p>
+                  ) : null}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFile(null);
-                          if (fileInputRef.current) fileInputRef.current.value = "";
-                        }}
-                        className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
-                      >
-                        <IconClose className="h-3 w-3" />
-                        Remove {file.name}
-                      </button>
-                    </>
+                  {analysis ? (
+                    <ContractVerdict
+                      analysis={analysis}
+                      guess={guess}
+                      overridden={overrideWarning}
+                      onOverride={() => setOverrideWarning(true)}
+                    />
+                  ) : null}
+
+                  {file ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFile(null);
+                        setAnalysis(null);
+                        setGuess(null);
+                        setOverrideWarning(false);
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                      }}
+                      className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
+                    >
+                      <IconClose className="h-3 w-3" />
+                      Remove {file.name}
+                    </button>
                   ) : null}
                 </fieldset>
+
+                {/* ─── Meeting plan ────────────────────────────────── */}
+                {contractOk || overrideWarning ? (
+                  <MeetingPlanBuilder
+                    count={count}
+                    setCount={setCount}
+                    guess={guess}
+                    planned={planned}
+                    firstDate={firstDate}
+                    setFirstDate={setFirstDate}
+                    firstTime={firstTime}
+                    setFirstTime={setFirstTime}
+                  />
+                ) : null}
 
                 {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
 
@@ -309,15 +389,13 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   </p>
                   <button
                     type="submit"
-                    disabled={state === "saving"}
-                    className="btn-primary"
+                    disabled={state === "saving" || !canSubmit}
+                    className="btn-primary disabled:opacity-40"
                   >
                     {state === "saving"
-                      ? file
-                        ? "Creating & attaching…"
-                        : "Creating…"
-                      : file
-                        ? "Create lead & attach file"
+                      ? "Creating…"
+                      : planned > 0
+                        ? `Create lead & plan ${planned} sessions`
                         : "Create lead"}
                     <IconArrowRight />
                   </button>
@@ -328,6 +406,214 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         </div>
       </Reveal>
     </>
+  );
+}
+
+/* ─── The contract verdict ───────────────────────────────────────────── */
+
+function ContractVerdict({
+  analysis,
+  guess,
+  overridden,
+  onOverride,
+}: {
+  analysis: DocAnalysis;
+  guess: MeetingCountGuess | null;
+  overridden: boolean;
+  onOverride: () => void;
+}) {
+  const ok = analysis.label === "contract";
+
+  return (
+    <div
+      className={cn(
+        "mt-4 rounded-2xl border p-4",
+        ok
+          ? "border-cocoa-700/15 bg-cream-50"
+          : "border-maroon-700/40 bg-maroon-50",
+      )}
+    >
+      <p
+        className={cn(
+          "text-xs font-semibold uppercase tracking-[0.12em]",
+          ok ? "text-cocoa-700" : "text-maroon-800",
+        )}
+      >
+        {ok ? "Reads like a contract" : "This doesn’t look like a contract"}
+      </p>
+
+      <p className="mt-1.5 text-sm text-ink-900">
+        {ok
+          ? guess
+            ? `It mentions ${guess.count} sessions.`
+            : "No session count found in the text — set one below."
+          : analysis.mismatch?.message ??
+            "A signed contract is what opens an engagement. Check the file."}
+      </p>
+
+      <p className="mt-1.5 text-xs text-ink-400">
+        {analysis.reasons.join(" · ")} · {analysis.confidence} confidence
+        {analysis.source === "llm" ? " · Claude" : " · rules"}
+      </p>
+
+      {analysis.read === "none" ? (
+        <p className="mt-1 text-xs italic text-ink-400">
+          Based on the filename only — the contents couldn’t be read.
+        </p>
+      ) : null}
+
+      {/* The check is a warning, not a lock. It reads filenames and text,
+          and it will be wrong sometimes — a scanned contract is
+          unreadable to it. The admin is the one who knows, so they can
+          proceed; they just have to say so deliberately. */}
+      {!ok && !overridden ? (
+        <button
+          type="button"
+          onClick={onOverride}
+          className="mt-3 rounded-full border border-maroon-700/40 px-3.5 py-1.5 text-xs text-maroon-800 transition hover:bg-maroon-100"
+        >
+          It is a contract — continue anyway
+        </button>
+      ) : null}
+
+      {!ok && overridden ? (
+        <p className="mt-3 text-xs font-medium text-maroon-800">
+          Continuing — this is filed as the contract.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ─── The plan ───────────────────────────────────────────────────────── */
+
+function MeetingPlanBuilder({
+  count,
+  setCount,
+  guess,
+  planned,
+  firstDate,
+  setFirstDate,
+  firstTime,
+  setFirstTime,
+}: {
+  count: string;
+  setCount: (v: string) => void;
+  guess: MeetingCountGuess | null;
+  planned: number;
+  firstDate: string;
+  setFirstDate: (v: string) => void;
+  firstTime: string;
+  setFirstTime: (v: string) => void;
+}) {
+  return (
+    <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
+      <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        Meeting plan
+      </legend>
+
+      {guess ? (
+        <div className="rounded-2xl bg-maroon-50 p-3.5">
+          <p className="text-sm text-ink-900">
+            The contract mentions{" "}
+            <span className="font-semibold">{guess.count} sessions</span>. Set
+            that as the plan?
+          </p>
+          <p className="mt-1 text-xs italic text-ink-400">
+            Read from “{guess.evidence}”
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-ink-400">
+          No session count could be read from the contract. Enter how many it
+          bought.
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <label className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          Sessions
+        </label>
+        <input
+          type="number"
+          min={1}
+          max={200}
+          value={count}
+          onChange={(e) => setCount(e.target.value)}
+          placeholder="e.g. 10"
+          className="w-24 rounded-full border border-ink-900/10 bg-white px-4 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700"
+        />
+        {guess && Number(count) !== guess.count ? (
+          <button
+            type="button"
+            onClick={() => setCount(String(guess.count))}
+            className="text-xs text-maroon-800 underline"
+          >
+            Use {guess.count} from the contract
+          </button>
+        ) : null}
+      </div>
+
+      {/* The plan as it will exist. Shown because "10" is a number and
+          "1st … 10th meeting" is a commitment, and the second is the one
+          being made. */}
+      {planned > 0 ? (
+        <div className="mt-4 rounded-2xl border border-cocoa-700/10 bg-cream-50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-400">
+            {planned} {planned === 1 ? "session" : "sessions"} will be created
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {Array.from({ length: Math.min(planned, 12) }, (_, i) => (
+              <span
+                key={i}
+                className="rounded-full bg-bone-100 px-2.5 py-1 text-[0.65rem] text-cocoa-700"
+              >
+                {ordinal(i + 1)}
+              </span>
+            ))}
+            {planned > 12 ? (
+              <span className="px-1 py-1 text-[0.65rem] text-ink-400">
+                +{planned - 12} more
+              </span>
+            ) : null}
+          </div>
+
+          <div className="mt-4 border-t border-cocoa-700/10 pt-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              First session (optional)
+            </p>
+            <p className="mt-1 text-xs text-ink-400">
+              Set it now if a date was agreed. If not, leave it — you can book
+              it from the lead&rsquo;s calendar.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <input
+                type="date"
+                value={firstDate}
+                onChange={(e) => setFirstDate(e.target.value)}
+                className="rounded-full border border-ink-900/10 bg-white px-4 py-2 text-sm text-ink-900 outline-none focus:border-maroon-700"
+              />
+              <select
+                value={firstTime}
+                onChange={(e) => setFirstTime(e.target.value)}
+                className="rounded-full border border-ink-900/10 bg-white px-4 py-2 text-sm text-ink-900 outline-none focus:border-maroon-700"
+              >
+                <option value="">Time…</option>
+                {["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00"].map(
+                  (t) => (
+                    <option key={t} value={t}>
+                      {Number(t.slice(0, 2)) > 12
+                        ? `${Number(t.slice(0, 2)) - 12}:00 PM`
+                        : `${Number(t.slice(0, 2))}:00 AM`}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </fieldset>
   );
 }
 

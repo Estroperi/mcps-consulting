@@ -31,6 +31,17 @@ interface Props {
   docs: ProjectLeadDoc[];
   /** Copy shifts when finance is the one attaching a contract. */
   context?: "admin" | "finance";
+  /**
+   * Hides the attach control.
+   *
+   * On a lead with a meeting plan, everything shared with the client is
+   * shared *at* a session, from that session's write-up. Leaving a second
+   * upload here would produce documents belonging to the engagement and
+   * to no meeting — invisible in the place the client goes looking.
+   * Finance keeps its own copy of this card, where attaching the contract
+   * is still exactly the right thing to do.
+   */
+  readOnly?: boolean;
 }
 
 export function ProjectLeadDocs({
@@ -38,6 +49,7 @@ export function ProjectLeadDocs({
   customerFirstName,
   docs: initial,
   context = "admin",
+  readOnly = false,
 }: Props) {
   const router = useRouter();
   const [docs, setDocs] = React.useState<ProjectLeadDoc[]>(initial);
@@ -118,18 +130,20 @@ export function ProjectLeadDocs({
               : `${customerFirstName} sees these inside their dashboard.`}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen((s) => !s)}
-          className="btn-primary"
-        >
-          <IconPlus className="h-4 w-4" />
-          {open
-            ? "Cancel upload"
-            : context === "finance"
-              ? "Attach contract or document"
-              : "Upload a document"}
-        </button>
+        {readOnly ? null : (
+          <button
+            type="button"
+            onClick={() => setOpen((s) => !s)}
+            className="btn-primary"
+          >
+            <IconPlus className="h-4 w-4" />
+            {open
+              ? "Cancel upload"
+              : context === "finance"
+                ? "Attach contract or document"
+                : "Upload a document"}
+          </button>
+        )}
       </div>
 
       <AnimatePresence>

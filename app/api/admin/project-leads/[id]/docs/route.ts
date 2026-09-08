@@ -18,6 +18,9 @@ const LABELS: ProjectLeadDocLabel[] = [
   "other",
 ];
 
+/** What may be attached to a single session. See the check below. */
+const MEETING_SHAREABLE: ProjectLeadDocLabel[] = ["brief", "proposal", "other"];
+
 export async function POST(
   req: Request,
   ctx: { params: { id: string } },
@@ -48,6 +51,39 @@ export async function POST(
   const label = LABELS.includes(rawLabel as ProjectLeadDocLabel)
     ? (rawLabel as ProjectLeadDocLabel)
     : undefined;
+
+  // Attaching to a session rather than to the engagement as a whole.
+  const rawMeetingId = String(form.get("meetingId") ?? "").trim();
+  const meetingId = rawMeetingId || null;
+
+  if (meetingId) {
+    const lead = await ProjectLeads.byId(ctx.params.id);
+    const meeting = lead?.meetings.find((m) => m.id === meetingId);
+    if (!meeting) {
+      return NextResponse.json(
+        { ok: false, error: "meeting_not_found" },
+        { status: 404 },
+      );
+    }
+    // Same gate as the write-up: nothing is shared at a session that
+    // hasn't happened.
+    if (!meeting.scheduledAt || !meeting.attendance) {
+      return NextResponse.json(
+        { ok: false, error: "meeting_not_ready" },
+        { status: 409 },
+      );
+    }
+    // Money leaves the firm through Finance, where an invoice gets a
+    // number, VAT and a due date. A bill attached to a meeting write-up
+    // would be a second, unnumbered path to the client for the one
+    // document that must have exactly one.
+    if (label && !MEETING_SHAREABLE.includes(label)) {
+      return NextResponse.json(
+        { ok: false, error: "label_not_allowed" },
+        { status: 422 },
+      );
+    }
+  }
 
   const buf = Buffer.from(await file.arrayBuffer());
   const base64 = buf.toString("base64");
@@ -87,6 +123,7 @@ export async function POST(
     base64,
     uploadedBy: user!.name ?? "Coach Tina",
     label: filedLabel,
+    meetingId,
   });
 
   if (!result.ok) {

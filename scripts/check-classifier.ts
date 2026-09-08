@@ -9,7 +9,7 @@
  *   npx tsx scripts/check-classifier.ts
  */
 
-import { classifyByRules } from "../lib/clairea/documents";
+import { classifyByRules, extractMeetingCount } from "../lib/clairea/documents";
 
 type Case = {
   name: string;
@@ -100,5 +100,38 @@ for (const c of cases) {
   console.log();
 }
 
-console.log(failures === 0 ? "All cases passed." : `${failures} failed.`);
+/* ─── Reading the session count out of a contract ────────────────────── */
+
+console.log("── contract session count ──\n");
+
+const countCases: Array<{ text: string; expect: number | null }> = [
+  {
+    text: "The Consultant shall deliver ten (10) coaching sessions to the Client.",
+    expect: 10,
+  },
+  { text: "This engagement comprises 6 half-day workshops for senior managers.", expect: 6 },
+  { text: "The parties agree to a total of 12 sessions across two quarters.", expect: 12 },
+  { text: "The programme consists of twelve coaching sessions.", expect: 12 },
+  { text: "The parties agree to eight (8) modules of leadership training.", expect: 8 },
+  // Prose cadence is not something regexes should guess at — the console
+  // must ask rather than invent a denominator.
+  { text: "Delivery shall be fortnightly across two quarters.", expect: null },
+  { text: "Payment of 50,000 pesos is due within 30 days of invoice.", expect: null },
+];
+
+for (const c of countCases) {
+  const got = extractMeetingCount(c.text);
+  const n = got?.count ?? null;
+  const ok = n === c.expect;
+  if (!ok) failures++;
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  ${String(n ?? "none").padEnd(5)} ${c.text.slice(0, 58)}`,
+  );
+  if (!ok) console.log(`      expected ${c.expect ?? "none"}`);
+  else if (got) console.log(`      from “${got.evidence}” (${got.confidence})`);
+}
+
+console.log(
+  failures === 0 ? "\nAll cases passed." : `\n${failures} failed.`,
+);
 process.exit(failures === 0 ? 0 : 1);

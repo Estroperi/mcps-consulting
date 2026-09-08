@@ -687,6 +687,12 @@ export const auditMeta: Record<
     chip: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
     dot: "bg-maroon-700",
   },
+  // The moment minutes stop being editable — worth being able to find.
+  "lead.minutes_shared": {
+    label: "Minutes shared",
+    chip: "bg-maroon-800 text-cream-50 ring-maroon-800",
+    dot: "bg-maroon-800",
+  },
 };
 
 export const AUDIT_ACTIONS = Object.keys(auditMeta) as AuditAction[];

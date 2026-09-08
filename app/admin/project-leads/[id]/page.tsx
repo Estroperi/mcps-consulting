@@ -95,10 +95,14 @@ export default async function ProjectLeadDetail({
 
       <Reveal>
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
+          {/* Only what belongs to the engagement itself — the contract,
+              the proposal. Anything shared at a session lives on that
+              session's write-up, which is where the client looks for it. */}
           <ProjectLeadDocs
             leadId={lead.id}
             customerFirstName={firstName}
-            docs={lead.docs}
+            docs={lead.docs.filter((d) => !d.meetingId)}
+            readOnly={lead.contractedMeetings > 0}
           />
           <EngagementChecklist report={buildRequirements(lead.docs)} />
         </div>

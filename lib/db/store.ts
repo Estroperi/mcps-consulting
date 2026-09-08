@@ -204,6 +204,12 @@ export type ProjectLeadDoc = {
   data?: string;
   /** True when the doc has real bytes attached and is downloadable. */
   has_bytes?: boolean;
+  /**
+   * The session this was shared at, when it belongs to one. Null for the
+   * contract and the proposal — those belong to the engagement, not to
+   * any single meeting.
+   */
+  meetingId?: string | null;
   uploadedAt: string;
   uploadedBy: string;
 };
@@ -408,7 +414,8 @@ export type AuditAction =
   | "settings.ai_disabled"
   | "lead.meeting_plan_set"
   | "lead.meeting_added"
-  | "lead.attendance_marked";
+  | "lead.attendance_marked"
+  | "lead.minutes_shared";
 
 export type AuditEvent = {
   id: string;
@@ -2792,6 +2799,7 @@ function rowToDoc(r: Record<string, unknown>): ProjectLeadDoc {
     label: (r.label as ProjectLeadDocLabel | undefined) ?? undefined,
     mime_type: (r.mime_type as string) ?? "application/octet-stream",
     data: (r.data as string | undefined) ?? undefined,
+    meetingId: (r.meeting_id as string | null) ?? null,
     uploadedAt: r.uploaded_at as string,
     uploadedBy: (r.uploaded_by as string) ?? "Coach Tina",
   };
@@ -2808,6 +2816,7 @@ function docToRow(leadId: string, d: ProjectLeadDoc): Record<string, unknown> {
     label: d.label ?? null,
     mime_type: d.mime_type,
     data: d.data ?? null,
+    meeting_id: d.meetingId ?? null,
     uploaded_at: d.uploadedAt,
     uploaded_by: d.uploadedBy,
   };
@@ -3056,6 +3065,8 @@ export const ProjectLeads = {
       base64: string;
       uploadedBy?: string;
       label?: ProjectLeadDocLabel;
+      /** Attach to a session rather than to the engagement as a whole. */
+      meetingId?: string | null;
     },
   ): Promise<
     | { ok: true; doc: ProjectLeadDoc; lead: ProjectLead }
@@ -3070,6 +3081,7 @@ export const ProjectLeads = {
       label: input.label,
       mime_type: input.mime_type || "application/octet-stream",
       data: input.base64,
+      meetingId: input.meetingId ?? null,
       uploadedAt: new Date().toISOString(),
       uploadedBy: input.uploadedBy ?? "Coach Tina",
     };
@@ -3874,6 +3886,69 @@ export const Meetings = {
     return { ok: true, meeting };
   },
 };
+
+/**
+ * Write-up for a session: the minutes, and optionally the AI pass.
+ *
+ * Minutes stop being editable once the write-up has been shared. Files
+ * can still be added afterwards — a deck that turns up late is normal —
+ * but the record of what was said is fixed at the point the client was
+ * told it was final.
+ */
+export async function saveMeetingWriteUp(
+  leadId: string,
+  meetingId: string,
+  patch: { minutes?: string; aiSummary?: string | null; lock?: boolean },
+): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
+  const lead = await ProjectLeads.byId(leadId);
+  if (!lead) return { ok: false, reason: "not_found" };
+
+  const meeting = lead.meetings.find((m) => m.id === meetingId);
+  if (!meeting) return { ok: false, reason: "not_found" };
+
+  // The gate the console shows is enforced here too: a session with no
+  // date, or one nobody has confirmed happened, has nothing to write up.
+  if (!meeting.scheduledAt) return { ok: false, reason: "not_scheduled" };
+  if (!meeting.attendance) return { ok: false, reason: "not_marked" };
+
+  const editingText = patch.minutes !== undefined || patch.aiSummary !== undefined;
+  if (meeting.minutesLocked && editingText) {
+    return { ok: false, reason: "locked" };
+  }
+
+  const next: Meeting = {
+    ...meeting,
+    minutes: patch.minutes ?? meeting.minutes,
+    aiSummary: patch.aiSummary === undefined ? meeting.aiSummary : patch.aiSummary,
+    minutesLocked: patch.lock ? true : meeting.minutesLocked,
+  };
+
+  const row: Record<string, unknown> = {};
+  if (patch.minutes !== undefined) row.minutes = patch.minutes;
+  if (patch.aiSummary !== undefined) row.ai_summary = patch.aiSummary;
+  if (patch.lock) row.minutes_locked = true;
+
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { error } = await sb
+      .from("lead_meetings")
+      .update(row)
+      .eq("id", meetingId);
+    if (error) throw error;
+    return { ok: true, meeting: next };
+  }
+
+  const file = await readFileStore();
+  const target = file.project_leads
+    .find((l) => l.id === leadId)
+    ?.meetings.find((m) => m.id === meetingId);
+  if (!target) return { ok: false, reason: "not_found" };
+  if (patch.minutes !== undefined) target.minutes = patch.minutes;
+  if (patch.aiSummary !== undefined) target.aiSummary = patch.aiSummary;
+  if (patch.lock) target.minutesLocked = true;
+  await writeFileStore(file);
+  return { ok: true, meeting: next };
+}
 
 function newMeeting(leadId: string, seq: number): Meeting {
   return {
