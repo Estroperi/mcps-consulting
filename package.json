@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "diagrams": "tsx scripts/diagrams/render.ts && tsx scripts/diagrams/artifact.ts"
+    "diagrams": "tsx scripts/diagrams/render.ts && tsx scripts/diagrams/artifact.ts && tsx scripts/diagrams/schema-page.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",
