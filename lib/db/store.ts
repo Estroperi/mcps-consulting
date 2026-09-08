@@ -2900,56 +2900,62 @@ function leadToRow(l: ProjectLead): Record<string, unknown> {
 /**
  * Lead + its docs, in one round trip. Document bytes are excluded.
  */
-const LEAD_DOCS_SELECT =
-  "*, docs:project_lead_docs(id,lead_id,name,size,byte_size,kind,label,mime_type,uploaded_at,uploaded_by)";
+const DOC_COLS = "id,lead_id,name,size,byte_size,kind,label,mime_type";
 
 /**
- * The same, plus the meeting plan. Minutes come along — they're small,
- * and the plan is useless without knowing which sessions are written up.
- */
-const LEAD_SELECT = `${LEAD_DOCS_SELECT}, meetings:lead_meetings(*)`;
-
-/**
- * Whether this database has had migration 014 applied.
+ * Lead selects, richest first.
  *
  * Code and schema do not deploy together: a push reaches Vercel in
- * seconds, a migration is a human pasting SQL some time later. During
- * that window a query naming `lead_meetings` fails, and because leads are
- * read by the admin dashboard, the leads list, every lead page and the
- * customer dashboard, one missing table takes the whole console down.
+ * seconds, a migration is a person pasting SQL some time later. In that
+ * window a query naming something the database doesn't have yet fails —
+ * and because leads are read by the admin dashboard, the leads list,
+ * every lead page and the customer dashboard, one missing column takes
+ * the whole console down. It did once already.
  *
- * So the relation is probed once and remembered. A database without it
- * serves leads with an empty plan — degraded, not broken — and picks the
- * plan up on the next cold start after the migration runs. Undefined
- * means "not yet established"; it is deliberately not defaulted either
- * way, because guessing wrong in one direction breaks the page and in
- * the other silently hides every meeting.
+ * So each migration this query depends on gets a rung, and the first one
+ * the database can answer is used and remembered. A database mid-way
+ * through the migrations serves leads with less on them — degraded, not
+ * dark — and climbs back up on the next cold start after the SQL runs.
  */
-let hasMeetingsRelation: boolean | undefined;
-
-/** PostgREST's code for "no such relationship in the schema cache". */
-const NO_RELATION = "PGRST200";
+const LEAD_SELECTS = [
+  // Everything: 014 (meeting plan) and 015 (files belong to a session).
+  `*, docs:project_lead_docs(${DOC_COLS},meeting_id,uploaded_at,uploaded_by), meetings:lead_meetings(*)`,
+  // 014 only — files aren't filed against sessions yet.
+  `*, docs:project_lead_docs(${DOC_COLS},uploaded_at,uploaded_by), meetings:lead_meetings(*)`,
+  // Neither. The shape this query had before any of this work.
+  `*, docs:project_lead_docs(${DOC_COLS},uploaded_at,uploaded_by)`,
+];
 
 /**
- * Run a lead query, falling back to the meeting-less shape when the
- * relation isn't there yet. `run` is called with the select string.
+ * Which rung this database is on. Undefined means "not yet established"
+ * — deliberately not defaulted, because guessing high breaks every page
+ * and guessing low silently hides every meeting.
  */
+let leadSelectRung: number | undefined;
+
+/** PostgREST: unknown relationship, and unknown column. */
+const SCHEMA_GAP = new Set(["PGRST200", "PGRST204", "42703", "42P01"]);
+
 async function selectLeads<T>(
   run: (select: string) => PromiseLike<{ data: T; error: { code?: string } | null }>,
 ): Promise<T> {
-  if (hasMeetingsRelation !== false) {
-    const { data, error } = await run(LEAD_SELECT);
+  const start = leadSelectRung ?? 0;
+
+  for (let i = start; i < LEAD_SELECTS.length; i++) {
+    const { data, error } = await run(LEAD_SELECTS[i]);
     if (!error) {
-      hasMeetingsRelation = true;
+      leadSelectRung = i;
       return data;
     }
-    if (error.code !== NO_RELATION) throw error;
-    hasMeetingsRelation = false;
+    // Only a missing piece of schema justifies stepping down. Anything
+    // else — a bad filter, a permissions problem — must surface as
+    // itself rather than be mistaken for an un-run migration.
+    if (!SCHEMA_GAP.has(String(error.code))) throw error;
   }
 
-  const { data, error } = await run(LEAD_DOCS_SELECT);
-  if (error) throw error;
-  return data;
+  throw new Error(
+    "project_leads could not be read in any known shape — check the migrations have run",
+  );
 }
 
 export const ProjectLeads = {
@@ -3091,10 +3097,19 @@ export const ProjectLeads = {
       const lead = await this.byId(leadId);
       if (!lead) return { ok: false, reason: "not_found" };
 
-      const { error } = await sb
-        .from("project_lead_docs")
-        .insert(docToRow(leadId, doc));
-      if (error) throw error;
+      const row = docToRow(leadId, doc);
+      const { error } = await sb.from("project_lead_docs").insert(row);
+      if (error) {
+        // Same deploy-order gap as the read path: without migration 015
+        // there is no meeting_id column, and an upload failing outright
+        // is a worse outcome than one that lands unfiled. The file is
+        // what matters; which session it belongs to can be set later.
+        if (!SCHEMA_GAP.has(String(error.code))) throw error;
+        const { meeting_id: _dropped, ...withoutMeeting } = row;
+        const retry = await sb.from("project_lead_docs").insert(withoutMeeting);
+        if (retry.error) throw retry.error;
+        doc.meetingId = null;
+      }
 
       const stripped = stripDocBytes(doc);
       return {
