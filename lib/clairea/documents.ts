@@ -102,8 +102,18 @@ export async function extractText(
       } finally {
         await parser.destroy();
       }
-    } catch {
-      // Encrypted, corrupt, or a format pdfjs won't take.
+    } catch (err) {
+      // Encrypted, corrupt, a format pdfjs won't take — or the parser
+      // failing to load at all in this runtime, which looks identical
+      // from here and is the reason this is logged rather than
+      // swallowed. A silent catch here already cost an afternoon: the
+      // console reported "unreadable document" for files that read
+      // perfectly well locally, and there was nothing to go on.
+      console.error("[documents] PDF extraction failed", {
+        filename,
+        bytes: buf.length,
+        error: err instanceof Error ? err.message : String(err),
+      });
       return { text: "", read: "none" };
     }
   }

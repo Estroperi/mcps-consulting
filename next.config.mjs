@@ -10,6 +10,21 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ["framer-motion"],
+    /**
+     * Keep the document parsers out of the bundler.
+     *
+     * pdf-parse pulls in pdfjs-dist, which loads its worker and its
+     * standard font data by path at runtime. Webpack bundles the entry
+     * point but not those side files, so on Vercel the import resolves
+     * and then fails the moment it's used — locally it works, because
+     * node_modules is right there. That asymmetry is what makes it worth
+     * a comment: "works on my machine" here is the expected behaviour of
+     * the bug, not evidence against it.
+     *
+     * Listing them external ships the real packages into the function
+     * instead of a rewritten copy.
+     */
+    serverComponentsExternalPackages: ["pdf-parse", "pdfjs-dist", "mammoth"],
   },
 };
 
