@@ -24,7 +24,7 @@ const nextConfig = {
      * Listing them external ships the real packages into the function
      * instead of a rewritten copy.
      */
-    serverComponentsExternalPackages: ["pdf-parse", "pdfjs-dist", "mammoth"],
+    serverComponentsExternalPackages: ["unpdf", "mammoth"],
   },
 };
 

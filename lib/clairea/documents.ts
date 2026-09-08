@@ -90,18 +90,21 @@ export async function extractText(
 
   if (mimeType === "application/pdf" || name.endsWith(".pdf")) {
     try {
-      const { PDFParse } = await import("pdf-parse");
-      const parser = new PDFParse({ data: new Uint8Array(buf) });
-      try {
-        const result = await parser.getText();
-        const text = result.text.replace(/\s+/g, " ").trim();
-        // A PDF that parses but yields nothing is a scan: pages of
-        // pictures with no text layer. Genuinely unreadable, not a
-        // shortcoming of the parser.
-        return text ? { text, read: "full" } : { text: "", read: "none" };
-      } finally {
-        await parser.destroy();
-      }
+      // unpdf rather than pdf-parse. pdf-parse hands the work to stock
+      // pdfjs-dist, which reaches for browser globals — on Vercel that
+      // surfaced as `DOMMatrix is not defined`, while working perfectly
+      // on a laptop where those paths happened not to be hit. unpdf
+      // ships a pdfjs build compiled for server runtimes, which is the
+      // whole reason it exists.
+      const { extractText: readPdf } = await import("unpdf");
+      const { text } = await readPdf(new Uint8Array(buf), {
+        mergePages: true,
+      });
+      const clean = text.replace(/\s+/g, " ").trim();
+      // A PDF that parses but yields nothing is a scan: pages of
+      // pictures with no text layer. Genuinely unreadable, not a
+      // shortcoming of the parser.
+      return clean ? { text: clean, read: "full" } : { text: "", read: "none" };
     } catch (err) {
       // Encrypted, corrupt, a format pdfjs won't take — or the parser
       // failing to load at all in this runtime, which looks identical
