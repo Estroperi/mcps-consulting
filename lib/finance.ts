@@ -693,6 +693,29 @@ export const auditMeta: Record<
     chip: "bg-maroon-800 text-cream-50 ring-maroon-800",
     dot: "bg-maroon-800",
   },
+  "course.created": {
+    label: "Course drafted",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
+  // Loudest of the four: publishing cannot be undone, and this is the
+  // entry someone goes looking for when they ask who put it in the
+  // catalog and when.
+  "course.published": {
+    label: "Course published",
+    chip: "bg-maroon-800 text-cream-50 ring-maroon-800",
+    dot: "bg-maroon-800",
+  },
+  "course.deleted": {
+    label: "Draft course deleted",
+    chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    dot: "bg-cocoa-400",
+  },
+  "course.material_added": {
+    label: "Course material added",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
+    dot: "bg-gold-500",
+  },
 };
 
 export const AUDIT_ACTIONS = Object.keys(auditMeta) as AuditAction[];

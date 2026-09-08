@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { courses } from "@/data/courses";
+import { Courses } from "@/lib/db/store";
+import { CourseAuthoring } from "@/components/admin/CourseAuthoring";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   IconBookOpen,
@@ -11,7 +13,9 @@ import { cn, formatCompact } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin · Courses" };
 
-export default function AdminCoursesPage() {
+export default async function AdminCoursesPage() {
+  const managed = await Courses.list();
+
   const free = courses.filter((c) => c.tier === "free");
   const premium = courses.filter((c) => c.tier === "premium");
   const totalEnrolled = courses.reduce((acc, c) => acc + c.enrolled, 0);
@@ -22,6 +26,15 @@ export default function AdminCoursesPage() {
 
   return (
     <>
+      {/* Authoring first: the catalog below is the seeded eight, which
+          are fixtures managed in code. What an admin came here to do is
+          write the next one. */}
+      <Reveal>
+        <div className="mb-10">
+          <CourseAuthoring courses={managed} />
+        </div>
+      </Reveal>
+
       <Reveal>
         <header className="mb-8">
           <p className="font-script text-3xl text-maroon-700/80 -rotate-2">

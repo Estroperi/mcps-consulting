@@ -415,7 +415,11 @@ export type AuditAction =
   | "lead.meeting_plan_set"
   | "lead.meeting_added"
   | "lead.attendance_marked"
-  | "lead.minutes_shared";
+  | "lead.minutes_shared"
+  | "course.created"
+  | "course.published"
+  | "course.deleted"
+  | "course.material_added";
 
 export type AuditEvent = {
   id: string;
@@ -432,7 +436,8 @@ export type AuditEvent = {
     | "document"
     | "ledger"
     | "invoice"
-    | "setting";
+    | "setting"
+    | "course";
   entity_id?: string;
   /** One-line human summary, written at log time so it never re-derives wrong. */
   summary: string;
@@ -527,6 +532,14 @@ type FileShape = {
   audit_log: AuditEvent[];
   invoices: Invoice[];
   settings: AppSettings;
+  /**
+   * Courses authored in the console, as opposed to the seeded catalog in
+   * data/courses.ts. Kept apart because the seeded eight are fixtures
+   * the whole site reads from a static file, and turning them into
+   * editable rows would mean rewriting fifteen call sites for a feature
+   * that is about the courses Tina writes next.
+   */
+  managed_courses: ManagedCourse[];
 };
 
 /**
@@ -644,6 +657,9 @@ function emptyStore(): FileShape {
     audit_log: seedAuditLog(payments, project_leads),
     invoices,
     settings: defaultSettings(),
+    // Nothing seeded: the console's job here is authoring new courses,
+    // and a fixture pretending to be one Tina wrote would be in the way.
+    managed_courses: [],
   };
 }
 
@@ -1763,6 +1779,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     // written before a switch existed adopts that switch's default
     // instead of reading back as undefined.
     settings: { ...defaultSettings(), ...(s.settings ?? {}) },
+    managed_courses: s.managed_courses ?? [],
   };
 }
 
@@ -3692,6 +3709,397 @@ export const Audit = {
 };
 
 /** Strips the heavy base64 payload before returning to UI lists; preserves a hasBytes flag. */
+/* ─── API: Courses ───────────────────────────────────────────────────── */
+
+export type CourseMaterialKind =
+  | "lesson"
+  | "video"
+  | "worksheet"
+  | "reading"
+  | "assessment";
+
+export type CourseMaterial = {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string;
+  kind: CourseMaterialKind;
+  sortOrder: number;
+  fileName?: string | null;
+  fileSize?: number | null;
+  mimeType?: string | null;
+  hasFile?: boolean;
+  createdBy: string;
+  createdAt: string;
+};
+
+export type ManagedCourse = {
+  id: string;
+  title: string;
+  tagline: string;
+  category: string;
+  tier: "free" | "premium";
+  level: string;
+  duration: string;
+  lessons: number;
+  price?: number | null;
+  instructor: string;
+  highlights: string[];
+  /**
+   * The whole lifecycle, in one boolean.
+   *
+   * A draft is editable and deletable because nobody has it yet. A
+   * published course is neither: learners have enrolled against it, paid
+   * for it, and are part-way through its material. Editing the thing
+   * underneath them — or deleting it — would rewrite what they bought.
+   */
+  published: boolean;
+  publishedAt?: string | null;
+  createdBy: string;
+  createdAt: string;
+  materials: CourseMaterial[];
+};
+
+function rowToMaterial(r: Record<string, unknown>): CourseMaterial {
+  return {
+    id: r.id as string,
+    courseId: r.course_id as string,
+    title: (r.title as string) ?? "",
+    description: (r.description as string) ?? "",
+    kind: ((r.kind as CourseMaterialKind) ?? "lesson"),
+    sortOrder: Number(r.sort_order ?? 0),
+    fileName: (r.file_name as string) ?? null,
+    fileSize: r.file_size == null ? null : Number(r.file_size),
+    mimeType: (r.mime_type as string) ?? null,
+    hasFile: Boolean(r.file_data),
+    createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
+    createdAt: (r.created_at as string) ?? new Date().toISOString(),
+  };
+}
+
+function rowToCourse(r: Record<string, unknown>): ManagedCourse {
+  return {
+    id: r.id as string,
+    title: (r.title as string) ?? "",
+    tagline: (r.tagline as string) ?? "",
+    category: (r.category as string) ?? "",
+    tier: ((r.tier as "free" | "premium") ?? "free"),
+    level: (r.level as string) ?? "",
+    duration: (r.duration as string) ?? "",
+    lessons: Number(r.lessons ?? 0),
+    price: r.price == null ? null : Number(r.price),
+    instructor: (r.instructor as string) ?? "Coach Tina Sioson",
+    highlights: Array.isArray(r.highlights) ? (r.highlights as string[]) : [],
+    published: Boolean(r.published),
+    publishedAt: (r.published_at as string) ?? null,
+    createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
+    createdAt: (r.created_at as string) ?? new Date().toISOString(),
+    materials: ((r.materials as Record<string, unknown>[] | null) ?? [])
+      .map(rowToMaterial)
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+  };
+}
+
+const COURSE_SELECT =
+  "*, materials:course_materials(id,course_id,title,description,kind,sort_order," +
+  "file_name,file_size,mime_type,published,created_by,created_at)";
+
+/**
+ * Course authoring.
+ *
+ * The one rule that shapes all of it: publishing is a one-way door. A
+ * draft belongs to the author and can be changed or thrown away; a
+ * published course belongs to the people who enrolled in it, and the
+ * system will not let it be edited or deleted out from under them.
+ * Material can still be added afterwards — a course growing is not the
+ * same as a course changing.
+ */
+export const Courses = {
+  async list(): Promise<ManagedCourse[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("courses")
+        .select(COURSE_SELECT)
+        .order("created_at", { ascending: false });
+      if (error) {
+        // Without migration 008 there is no materials relation. Same
+        // deploy-order gap as the leads query; degrade rather than fail.
+        if (!SCHEMA_GAP.has(String(error.code))) throw error;
+        const flat = await sb
+          .from("courses")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (flat.error) throw flat.error;
+        return (flat.data as unknown as Record<string, unknown>[]).map(rowToCourse);
+      }
+      return (data as unknown as Record<string, unknown>[]).map(rowToCourse);
+    }
+
+    const file = await readFileStore();
+    return [...file.managed_courses].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  },
+
+  async byId(id: string): Promise<ManagedCourse | null> {
+    const all = await Courses.list();
+    return all.find((c) => c.id === id) ?? null;
+  },
+
+  async create(input: {
+    title: string;
+    tagline: string;
+    category: string;
+    tier: "free" | "premium";
+    level: string;
+    duration: string;
+    price?: number | null;
+    instructor: string;
+    highlights: string[];
+    createdBy: string;
+  }): Promise<{ ok: true; course: ManagedCourse } | { ok: false; reason: string }> {
+    const id = slugifyCourse(input.title);
+    if (!id) return { ok: false, reason: "bad_title" };
+
+    const existing = await Courses.byId(id);
+    if (existing) return { ok: false, reason: "duplicate" };
+
+    const course: ManagedCourse = {
+      id,
+      title: input.title.trim(),
+      tagline: input.tagline.trim(),
+      category: input.category.trim(),
+      tier: input.tier,
+      level: input.level.trim(),
+      duration: input.duration.trim(),
+      lessons: 0,
+      price: input.tier === "premium" ? (input.price ?? 0) : null,
+      instructor: input.instructor.trim() || "Coach Tina Sioson",
+      highlights: input.highlights.filter((h) => h.trim()),
+      // Always a draft. A course is not publishable before it has any
+      // material in it, and nothing has been added yet.
+      published: false,
+      publishedAt: null,
+      createdBy: input.createdBy,
+      createdAt: new Date().toISOString(),
+      materials: [],
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("courses").insert({
+        id: course.id,
+        title: course.title,
+        tagline: course.tagline,
+        category: course.category,
+        tier: course.tier,
+        level: course.level,
+        duration: course.duration,
+        lessons: 0,
+        price: course.price,
+        instructor: course.instructor,
+        highlights: course.highlights,
+        published: false,
+      });
+      if (error) throw error;
+      return { ok: true, course };
+    }
+
+    const file = await readFileStore();
+    file.managed_courses.unshift(course);
+    await writeFileStore(file);
+    return { ok: true, course };
+  },
+
+  async update(
+    id: string,
+    patch: Partial<{
+      title: string;
+      tagline: string;
+      category: string;
+      tier: "free" | "premium";
+      level: string;
+      duration: string;
+      price: number | null;
+      instructor: string;
+      highlights: string[];
+    }>,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(id);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("courses").update(patch).eq("id", id);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses.find((c) => c.id === id);
+    if (!target) return { ok: false, reason: "not_found" };
+    Object.assign(target, patch);
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /** One way. There is deliberately no unpublish. */
+  async publish(id: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(id);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "already_published" };
+    // Publishing an empty course puts a purchasable thing in the catalog
+    // with nothing inside it.
+    if (course.materials.length === 0) return { ok: false, reason: "no_material" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("courses")
+        .update({ published: true, lessons: course.materials.length })
+        .eq("id", id);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses.find((c) => c.id === id);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.published = true;
+    target.publishedAt = new Date().toISOString();
+    target.lessons = target.materials.length;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  async remove(id: string): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(id);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("courses").delete().eq("id", id);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    file.managed_courses = file.managed_courses.filter((c) => c.id !== id);
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * Material may be added to a published course, but not rewritten or
+   * removed from one — a learner part-way through should find more than
+   * they started with, never less.
+   */
+  async addMaterial(
+    courseId: string,
+    input: {
+      title: string;
+      description: string;
+      kind: CourseMaterialKind;
+      fileName?: string;
+      fileSize?: number;
+      mimeType?: string;
+      base64?: string;
+      createdBy: string;
+    },
+  ): Promise<{ ok: true; material: CourseMaterial } | { ok: false; reason: string }> {
+    const course = await Courses.byId(courseId);
+    if (!course) return { ok: false, reason: "not_found" };
+
+    const material: CourseMaterial = {
+      id: `mat-${uuid()}`,
+      courseId,
+      title: input.title.trim(),
+      description: input.description.trim(),
+      kind: input.kind,
+      sortOrder: course.materials.length,
+      fileName: input.fileName ?? null,
+      fileSize: input.fileSize ?? null,
+      mimeType: input.mimeType ?? null,
+      hasFile: Boolean(input.base64),
+      createdBy: input.createdBy,
+      createdAt: new Date().toISOString(),
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("course_materials").insert({
+        id: material.id,
+        course_id: courseId,
+        title: material.title,
+        description: material.description,
+        kind: material.kind,
+        sort_order: material.sortOrder,
+        file_name: material.fileName,
+        file_size: material.fileSize,
+        mime_type: material.mimeType,
+        file_data: input.base64 ?? null,
+        published: course.published,
+        created_by: input.createdBy,
+      });
+      if (error) throw error;
+      // Keep the lesson count honest as material arrives.
+      await sb
+        .from("courses")
+        .update({ lessons: course.materials.length + 1 })
+        .eq("id", courseId);
+      return { ok: true, material };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses.find((c) => c.id === courseId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.materials.push(material);
+    target.lessons = target.materials.length;
+    await writeFileStore(file);
+    return { ok: true, material };
+  },
+
+  async removeMaterial(
+    courseId: string,
+    materialId: string,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(courseId);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("course_materials")
+        .delete()
+        .eq("id", materialId);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses.find((c) => c.id === courseId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.materials = target.materials.filter((m) => m.id !== materialId);
+    target.lessons = target.materials.length;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+};
+
+/** Course ids are slugs — they appear in the Learning Hub URL. */
+function slugifyCourse(title: string): string {
+  return title
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
 /* ─── API: Meetings ──────────────────────────────────────────────────── */
 
 export const Meetings = {

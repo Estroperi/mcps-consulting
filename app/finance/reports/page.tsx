@@ -103,6 +103,7 @@ export default async function ReportsPage({
       : null;
 
   const exportYear = `/api/finance/export?from=${year}-01-01&to=${year}-12-31`;
+  const salesReport = `/api/finance/report?year=${year}`;
 
   return (
     <>
@@ -132,11 +133,22 @@ export default async function ReportsPage({
                   ))}
                 </div>
               ) : null}
+              {/* Two exports, because they answer different questions.
+                  The ledger is for reconciling — every row, nothing
+                  added. The sales report is for reading: the year's
+                  totals, a line per month, then the rows underneath for
+                  anyone who wants to check the working. */}
               <a
                 href={exportYear}
+                className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-4 py-2 text-xs font-medium text-ink-900 transition hover:border-maroon-700 hover:text-maroon-800"
+              >
+                Ledger CSV
+              </a>
+              <a
+                href={salesReport}
                 className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
               >
-                Export {year} CSV
+                {year} sales report
               </a>
             </>
           }
