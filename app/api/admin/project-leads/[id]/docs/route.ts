@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ProjectLeads, Audit, isAiEnabled } from "@/lib/db/store";
 import type { ProjectLeadDocLabel } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import { classifyByRules, analyzeWithClaude } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
@@ -26,7 +26,7 @@ export async function POST(
   ctx: { params: { id: string } },
 ) {
   const user = await getCurrentUser();
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

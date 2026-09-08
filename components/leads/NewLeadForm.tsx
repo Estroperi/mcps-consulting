@@ -20,8 +20,9 @@ import {
  * Create-a-lead form, shared by the Admin and Finance consoles.
  *
  * `basePath` is the only difference between the two: the endpoint and
- * the guard are identical (see canManageLeads), so the form shouldn't be
- * duplicated just to change where "back" points.
+ * the guard are identical (see canEditLeads), so the form should not be
+ * duplicated just to change where "back" points. Both consoles reach it,
+ * but only an admin gets past the guard behind it.
  *
  * The contract is required rather than optional, and it is checked before
  * anything is created. Everything downstream hangs off it — the session

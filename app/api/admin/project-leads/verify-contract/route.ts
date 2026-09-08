@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAiEnabled } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import {
   classifyByRules,
   analyzeWithClaude,
@@ -24,7 +24,7 @@ const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
  */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

@@ -97,13 +97,39 @@ export function canAccessAdmin(user: CurrentUser | null): boolean {
 }
 
 /**
- * Project leads are shared ground: admins run the engagement, finance
- * attaches and reads the contract it gets invoiced against. Both
- * consoles hit the same endpoints — the guard is what matters, not the
- * URL prefix they happen to live under.
+ * Project leads are shared ground, but not equally.
+ *
+ * Reading is shared: the accountant has to see the engagement, its
+ * documents and its schedule to bill it correctly.
+ *
+ * Running it is not. Opening an engagement, agreeing how many sessions
+ * it buys, marking who attended, attaching the contract and writing up
+ * a meeting are all the admin's — they are statements about what the
+ * firm agreed and delivered, and the accountant is not the one who
+ * agreed or delivered it. The accountant's write access is the ledger:
+ * invoices raised against the engagement, and the payments settling
+ * them.
+ *
+ * These were one predicate until the panel pointed out the gap, which
+ * meant an accountant could create leads, set meeting plans and record
+ * attendance. Nobody had done it; the permission simply said they could.
+ */
+export function canViewLeads(user: CurrentUser | null): boolean {
+  return canAccessAdmin(user) || user?.role === "accountant";
+}
+
+/** Create a lead, attach its documents, set its plan, mark attendance. */
+export function canEditLeads(user: CurrentUser | null): boolean {
+  return canAccessAdmin(user);
+}
+
+/**
+ * @deprecated Ambiguous — it read as "may touch leads" and granted
+ * everything to everyone who could see one. Use canViewLeads for reads
+ * and canEditLeads for writes.
  */
 export function canManageLeads(user: CurrentUser | null): boolean {
-  return canAccessAdmin(user) || user?.role === "accountant";
+  return canViewLeads(user);
 }
 
 export async function requireFinance(): Promise<CurrentUser> {

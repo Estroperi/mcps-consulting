@@ -172,7 +172,12 @@ export const PROCESSES: Process[] = [
       { with: "admin", dir: "in", label: "Attached Project Document" },
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
-      { with: "accountant", dir: "in", label: "Attached Project Contract" },
+      // The contract arrives from the admin, not the accountant. Opening
+      // an engagement and saying what was agreed is the admin's; the
+      // accountant bills against it. The old diagram had the accountant
+      // attaching it, and so did the code — see canEditLeads.
+      { with: "admin", dir: "in", label: "Attached Project Contract" },
+      { with: "accountant", dir: "out", label: "Shared Project Documents" },
       { with: "customer", dir: "in", label: "Selected Project" },
       { with: "customer", dir: "out", label: "Document List" },
       { with: "customer", dir: "out", label: "Project Progress" },

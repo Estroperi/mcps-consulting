@@ -8,7 +8,7 @@ import {
   hasAiKey,
   Settings,
 } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import { meetingLabel } from "@/lib/meetings";
 import { summariseMinutes } from "@/lib/clairea/minutes";
 
@@ -33,7 +33,7 @@ export async function POST(
   ctx: { params: { id: string; meetingId: string } },
 ) {
   const user = await getCurrentUser();
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

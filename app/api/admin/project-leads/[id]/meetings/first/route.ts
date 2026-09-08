@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ProjectLeads } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -14,7 +14,7 @@ export const runtime = "nodejs";
  */
 export async function GET(_req: Request, ctx: { params: { id: string } }) {
   const user = await getCurrentUser();
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

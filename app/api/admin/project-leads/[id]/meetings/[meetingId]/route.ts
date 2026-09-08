@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Meetings, ProjectLeads, Audit } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import { meetingLabel } from "@/lib/meetings";
 
 export const runtime = "nodejs";
@@ -36,7 +36,7 @@ export async function PATCH(
   ctx: { params: { id: string; meetingId: string } },
 ) {
   const user = await getCurrentUser();
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

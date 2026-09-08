@@ -458,7 +458,7 @@ function check(): string[] {
   const { placed } = layout();
 
   const storeIds = new Set(STORES.map((s) => s.id));
-  const entityIds = new Set(ENTITIES.map((e) => e.id));
+  const entityIds = new Set<string>(ENTITIES.map((e) => e.id));
 
   for (const p of placed) {
     for (const f of p.left) {

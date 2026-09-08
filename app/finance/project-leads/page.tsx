@@ -79,19 +79,14 @@ export default async function FinanceProjectLeadsPage({
   return (
     <>
       <Reveal>
+        {/* No "new project lead" action here any more. Opening an
+            engagement is a statement about what the firm agreed to
+            deliver, and that is the admin's to make — Finance reads the
+            engagement and bills against it. */}
         <FinanceHeader
           script="the engagements,"
           title="Project Leads."
-          blurb="Every active engagement and the paperwork behind it. Attach the signed contract here so the invoice always has something to point at."
-          actions={
-            <Link
-              href="/finance/project-leads/new"
-              className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
-            >
-              <IconPlus className="h-3.5 w-3.5" />
-              New project lead
-            </Link>
-          }
+          blurb="Every active engagement and the paperwork behind it, so an invoice always has something to point at. Engagements are opened by the admin; raise the invoice from here."
         />
       </Reveal>
 

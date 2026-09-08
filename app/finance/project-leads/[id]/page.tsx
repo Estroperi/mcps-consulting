@@ -348,11 +348,16 @@ export default async function FinanceLeadDetail({
       {/* Documents + contract upload */}
       <Reveal>
         <div id="documents" className="mt-6 scroll-mt-24">
+          {/* Read-only. The accountant needs to see the contract an
+              invoice is raised against and whatever else was shared, but
+              attaching to the engagement is the admin's — and anything
+              shared at a session belongs on that session's write-up. */}
           <ProjectLeadDocs
             leadId={lead.id}
             customerFirstName={firstName}
             docs={lead.docs}
             context="finance"
+            readOnly
           />
         </div>
       </Reveal>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ProjectLeads, Audit, docLabel } from "@/lib/db/store";
-import { getCurrentUser, canManageLeads } from "@/lib/auth";
+import { getCurrentUser, canEditLeads, canViewLeads } from "@/lib/auth";
 import { DOC_LABELS } from "@/lib/finance";
 
 export const runtime = "nodejs";
@@ -29,7 +29,7 @@ export async function PATCH(
   if (!user) {
     return NextResponse.json({ ok: false, error: "Sign in required" }, { status: 401 });
   }
-  if (!canManageLeads(user)) {
+  if (!canEditLeads(user)) {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
 
@@ -90,7 +90,7 @@ export async function GET(
 
   const isOwner =
     user.email.toLowerCase() === lead.customerEmail.toLowerCase();
-  if (!canManageLeads(user) && !isOwner) {
+  if (!canViewLeads(user) && !isOwner) {
     return NextResponse.json({ ok: false, error: "forbidden" }, { status: 403 });
   }
 

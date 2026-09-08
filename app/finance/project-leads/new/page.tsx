@@ -1,8 +1,12 @@
-import type { Metadata } from "next";
-import { NewLeadForm } from "@/components/leads/NewLeadForm";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Finance · New Project Lead" };
-
-export default function NewFinanceProjectLeadPage() {
-  return <NewLeadForm basePath="/finance/project-leads" />;
+/**
+ * Finance can no longer open an engagement.
+ *
+ * Kept as a redirect rather than deleted: the link was in the console
+ * until recently and is probably bookmarked. A 404 would read as the
+ * page being broken, when the truth is that the capability moved.
+ */
+export default function FinanceNewProjectLeadPage() {
+  redirect("/finance/project-leads");
 }
