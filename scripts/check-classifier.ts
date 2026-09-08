@@ -9,7 +9,12 @@
  *   npx tsx scripts/check-classifier.ts
  */
 
-import { classifyByRules, extractMeetingCount } from "../lib/clairea/documents";
+import fs from "node:fs";
+import {
+  classifyByRules,
+  extractMeetingCount,
+  extractText,
+} from "../lib/clairea/documents";
 
 type Case = {
   name: string;
@@ -72,8 +77,9 @@ const cases: Case[] = [
 
 let failures = 0;
 
+async function main() {
 for (const c of cases) {
-  const a = classifyByRules({
+  const a = await classifyByRules({
     filename: c.filename,
     mimeType: c.mime,
     buffer: Buffer.from(c.body, "utf8"),
@@ -131,7 +137,41 @@ for (const c of countCases) {
   else if (got) console.log(`      from “${got.evidence}” (${got.confidence})`);
 }
 
+/* ─── A real PDF must actually be readable ───────────────────────────── */
+
+// The regression that motivated this: extraction used to scan raw bytes
+// for parenthesised text, which works only on uncompressed streams. Every
+// PDF a real tool produces is FlateDecode-compressed, so this returned a
+// few bytes of noise and the classifier quietly fell back to the
+// filename — reading documents in name only. Asserted against a PDF in
+// the repo rather than a hand-built one, because the hand-built ones are
+// exactly the case that used to pass.
+
+console.log("\n── real PDF extraction ──\n");
+
+const realPdf = "DEFENCE_SCRIPT.pdf";
+if (!fs.existsSync(realPdf)) {
+  console.log(`SKIP  ${realPdf} not in the repo`);
+} else {
+  const r = await extractText(
+    fs.readFileSync(realPdf),
+    "application/pdf",
+    realPdf,
+  );
+  // A few hundred characters would mean the parser ran but found almost
+  // nothing, which is the failure mode worth catching.
+  const ok = r.read === "full" && r.text.length > 2000;
+  if (!ok) failures++;
+  console.log(
+    `${ok ? "PASS" : "FAIL"}  read=${r.read} chars=${r.text.length}`,
+  );
+  if (!ok) console.log(`      expected read=full and >2000 chars`);
+}
+
 console.log(
   failures === 0 ? "\nAll cases passed." : `\n${failures} failed.`,
 );
 process.exit(failures === 0 ? 0 : 1);
+}
+
+main();

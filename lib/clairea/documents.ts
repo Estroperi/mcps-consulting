@@ -61,40 +61,69 @@ export type DocAnalysis = {
 const TEXT_MIME = /^(text\/|application\/(json|xml|rtf))/i;
 
 /**
- * Pull whatever readable text we can out of the uploaded bytes.
+ * Pull the readable text out of an uploaded document.
  *
- * PDFs are handled without a parser library on purpose — a dependency
- * that exists only to classify a document is a poor trade. Uncompressed
- * PDF text streams are plain ASCII in the file, so a run-scan finds them;
- * compressed (FlateDecode) streams stay opaque and we report "partial"
- * rather than pretending the scan was exhaustive.
+ * This began as a dependency-free scan of the raw bytes, on the theory
+ * that a parser library was too much to carry just to classify a file.
+ * That was wrong, and wrong in the way that mattered: PDF text is
+ * normally FlateDecode-compressed, so the scan returned a handful of
+ * garbage characters for essentially every real contract, and a DOCX is
+ * a zip and returned nothing at all. The feature looked like it read
+ * documents and actually read filenames.
+ *
+ * So both formats are now parsed properly. "none" is reserved for what
+ * it should always have meant: a document whose text genuinely cannot be
+ * recovered — a scan, a photograph, an encrypted file — where falling
+ * back to the filename is honest rather than a silent downgrade.
  */
-export function extractText(
+export async function extractText(
   buf: Buffer,
   mimeType: string,
   filename: string,
-): { text: string; read: DocAnalysis["read"] } {
+): Promise<{ text: string; read: DocAnalysis["read"] }> {
   const name = filename.toLowerCase();
 
   if (TEXT_MIME.test(mimeType) || /\.(txt|md|csv|json|xml|rtf)$/.test(name)) {
-    return { text: buf.toString("utf8"), read: "full" };
+    const text = buf.toString("utf8").replace(/\s+/g, " ").trim();
+    return { text, read: text ? "full" : "none" };
   }
 
   if (mimeType === "application/pdf" || name.endsWith(".pdf")) {
-    const latin = buf.toString("latin1");
-    // Text inside a PDF content stream sits in parentheses: (Hello) Tj
-    const runs = latin.match(/\(([^()\\]{3,})\)/g) ?? [];
-    const text = runs
-      .map((r) => r.slice(1, -1))
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    // A PDF with almost nothing extractable is a compressed or scanned
-    // one. Say "none" so the caller doesn't over-trust a thin sample.
-    return { text, read: text.length > 200 ? "partial" : "none" };
+    try {
+      const { PDFParse } = await import("pdf-parse");
+      const parser = new PDFParse({ data: new Uint8Array(buf) });
+      try {
+        const result = await parser.getText();
+        const text = result.text.replace(/\s+/g, " ").trim();
+        // A PDF that parses but yields nothing is a scan: pages of
+        // pictures with no text layer. Genuinely unreadable, not a
+        // shortcoming of the parser.
+        return text ? { text, read: "full" } : { text: "", read: "none" };
+      } finally {
+        await parser.destroy();
+      }
+    } catch {
+      // Encrypted, corrupt, or a format pdfjs won't take.
+      return { text: "", read: "none" };
+    }
   }
 
-  // DOCX/XLSX/PPTX are zip archives — unreadable without an unzip step.
+  if (
+    name.endsWith(".docx") ||
+    mimeType ===
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    try {
+      const mammoth = await import("mammoth");
+      const result = await mammoth.extractRawText({ buffer: buf });
+      const text = result.value.replace(/\s+/g, " ").trim();
+      return text ? { text, read: "full" } : { text: "", read: "none" };
+    } catch {
+      return { text: "", read: "none" };
+    }
+  }
+
+  // Legacy .doc, spreadsheets, slides, images. Filename only.
   return { text: "", read: "none" };
 }
 
@@ -253,14 +282,14 @@ function tidy(s: string): string {
  * Classify an uploaded document from its bytes. Pure, synchronous, and
  * always available — this is the layer that runs with the AI switched off.
  */
-export function classifyByRules(input: {
+export async function classifyByRules(input: {
   filename: string;
   mimeType: string;
   buffer: Buffer;
   /** What the uploader said it was, if they picked a label. */
   declared?: ProjectLeadDocLabel;
-}): DocAnalysis {
-  const { text, read } = extractText(
+}): Promise<DocAnalysis> {
+  const { text, read } = await extractText(
     input.buffer,
     input.mimeType,
     input.filename,
@@ -471,6 +500,13 @@ export async function analyzeWithClaude(input: {
     input.mimeType === "application/pdf" ||
     input.filename.toLowerCase().endsWith(".pdf");
 
+  // Only extracted for the non-PDF branch — a PDF goes to the model as a
+  // document block and is read there, so parsing it here would be work
+  // done twice and thrown away.
+  const extracted = isPdf
+    ? ""
+    : (await extractText(input.buffer, input.mimeType, input.filename)).text;
+
   const content: Anthropic.MessageParam["content"] = isPdf
     ? [
         {
@@ -489,10 +525,7 @@ export async function analyzeWithClaude(input: {
           text:
             `Filename: ${input.filename}\n\n` +
             `--- document text ---\n` +
-            extractText(input.buffer, input.mimeType, input.filename).text.slice(
-              0,
-              40_000,
-            ) +
+            extracted.slice(0, 40_000) +
             `\n--- end ---\n\n` +
             PROMPT(input.filename, input.declared),
         },

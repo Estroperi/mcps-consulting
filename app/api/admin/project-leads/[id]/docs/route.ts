@@ -93,7 +93,7 @@ export async function POST(
   // what the verdict rests on; the model, when switched on, only refines
   // it. An analysis failure must never cost the upload, so the whole
   // thing is wrapped — the file is the point, the reading is the bonus.
-  let analysis = classifyByRules({
+  let analysis = await classifyByRules({
     filename: file.name,
     mimeType,
     buffer: buf,

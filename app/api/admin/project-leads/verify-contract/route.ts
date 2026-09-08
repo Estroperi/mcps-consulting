@@ -42,7 +42,7 @@ export async function POST(req: Request) {
 
   // Declared as a contract, because that is what this slot is for — so a
   // file that reads as something else comes back carrying a mismatch.
-  let analysis = classifyByRules({
+  let analysis = await classifyByRules({
     filename: file.name,
     mimeType,
     buffer: buf,
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   // Only worth reading a session count out of something that reads like
   // a contract. Pulling "6 workshops" out of a proposal would seed the
   // plan from a document nobody has signed.
-  const { text } = extractText(buf, mimeType, file.name);
+  const { text } = await extractText(buf, mimeType, file.name);
   const meetings =
     analysis.label === "contract" ? extractMeetingCount(text) : null;
 
