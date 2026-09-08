@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
 import { EngagementChecklist } from "@/components/admin/EngagementChecklist";
 import { MeetingPlan } from "@/components/admin/MeetingPlan";
+import { LeadCalendar } from "@/components/admin/LeadCalendar";
 import { buildRequirements } from "@/lib/clairea/requirements";
 import {
   IconChevronLeft,
@@ -81,6 +82,16 @@ export default async function ProjectLeadDetail({
           />
         </div>
       </Reveal>
+
+      {/* Calendar sits directly under the plan, as in the sketch: the
+          table says which session is next, this is where it gets a date. */}
+      {lead.contractedMeetings > 0 ? (
+        <Reveal>
+          <div className="mt-6">
+            <LeadCalendar leadId={lead.id} meetings={lead.meetings} />
+          </div>
+        </Reveal>
+      ) : null}
 
       <Reveal>
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
