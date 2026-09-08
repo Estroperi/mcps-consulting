@@ -1,0 +1,556 @@
+<title>MCPS Data Flow Diagrams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  /* Light palette first and complete, so the un-stamped default resolves. */
+  :root {
+    --paper:      #ffffff;
+    --ground:     #f6f2ea;
+    --surface:    #fffdf9;
+    --ink:        #241a12;
+    --ink-soft:   #5c4d3c;
+    --ink-faint:  #8a7862;
+    --rule:       #e2d8c6;
+    --rule-soft:  #efe8da;
+    --maroon:     #7c1d2e;
+    --maroon-lit: #a8324a;
+    --gold:       #8a6416;
+    --shadow:     0 1px 2px rgba(60,44,26,.05), 0 10px 30px -18px rgba(60,44,26,.28);
+
+    --display: "Newsreader", Georgia, "Times New Roman", serif;
+    --body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
+  }
+
+  /* Media query outside the selector, not nested inside it: CSS nesting
+     is well supported now but this file has one job and no reason to
+     depend on it. Guarded so an explicit light choice beats a dark OS. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:    #14100b;
+      --surface:   #1c1710;
+      --ink:       #f0e7d7;
+      --ink-soft:  #c0ae92;
+      --ink-faint: #8e7d64;
+      --rule:      #3a2f20;
+      --rule-soft: #2a2217;
+      --maroon:    #e29aab;
+      --maroon-lit:#f0b6c4;
+      --gold:      #d7ae5f;
+      --shadow:    0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:    #14100b;
+    --surface:   #1c1710;
+    --ink:       #f0e7d7;
+    --ink-soft:  #c0ae92;
+    --ink-faint: #8e7d64;
+    --rule:      #3a2f20;
+    --rule-soft: #2a2217;
+    --maroon:    #e29aab;
+    --maroon-lit:#f0b6c4;
+    --gold:      #d7ae5f;
+    --shadow:    0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 74rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+
+  /* ── Masthead ───────────────────────────────────────────────── */
+  .mast { border-bottom: 2px solid var(--ink); padding-bottom: 1.5rem; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--maroon);
+    margin: 0 0 .6rem;
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(2rem, 4.6vw, 3.1rem);
+    line-height: 1.08;
+    letter-spacing: -.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h1 em { font-style: italic; font-weight: 400; color: var(--maroon); }
+  .standfirst {
+    margin: .9rem 0 0;
+    max-width: 62ch;
+    font-size: 1.06rem;
+    color: var(--ink-soft);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2.4rem;
+    margin-top: 1.6rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .fact { display: flex; flex-direction: column; gap: .1rem; }
+  .fact dt {
+    font-family: var(--mono);
+    font-size: .66rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .fact dd {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .fact dd small {
+    font-family: var(--body);
+    font-size: .8rem;
+    color: var(--ink-faint);
+  }
+
+  /* ── Sections ───────────────────────────────────────────────── */
+  section { margin-top: 3.4rem; }
+  h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.6rem;
+    letter-spacing: -.01em;
+    margin: 0 0 .35rem;
+  }
+  .lede { margin: 0 0 1.5rem; max-width: 64ch; color: var(--ink-soft); }
+
+  /* ── Revision ledger ────────────────────────────────────────── */
+  /* Numbered because the panel gave a numbered list — the numbers
+     are the panel's, not decoration. */
+  .ledger { display: flex; flex-direction: column; gap: 0; }
+  .rev {
+    display: grid;
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0 1.1rem;
+    padding: 1.4rem 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .rev:last-child { border-bottom: 1px solid var(--rule-soft); }
+  .rev-n {
+    font-family: var(--mono);
+    font-size: .82rem;
+    color: var(--maroon);
+    padding-top: .18rem;
+  }
+  .asked {
+    margin: 0 0 .55rem;
+    font-family: var(--display);
+    font-size: 1.12rem;
+    line-height: 1.42;
+  }
+  .did { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+  .note {
+    margin: .55rem 0 0;
+    padding-left: .85rem;
+    border-left: 2px solid var(--gold);
+    font-size: .9rem;
+    color: var(--ink-faint);
+    max-width: 66ch;
+  }
+
+  /* ── Merge table ────────────────────────────────────────────── */
+  .merges { display: grid; gap: .5rem; margin-top: 1.2rem; }
+  .merge {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--rule-soft);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: .78rem;
+  }
+  .merge .old { color: var(--ink-faint); }
+  .merge .old span { display: block; }
+  .merge .arrow { color: var(--maroon); }
+  .merge .new { color: var(--ink); font-weight: 500; }
+
+  /* ── Diagram plates ─────────────────────────────────────────── */
+  /* Always white with black ink, in both themes. These go into the
+     Word document and get printed in greyscale; a diagram that
+     inverts with the reader's theme would paste back wrong. */
+  figure { margin: 0; }
+  .plate {
+    background: #ffffff;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+    padding: 1.5rem;
+  }
+  .plate svg { display: block; }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 1.5rem;
+    margin-top: .7rem;
+    font-size: .82rem;
+    color: var(--ink-faint);
+  }
+  figcaption b {
+    font-family: var(--mono);
+    font-weight: 500;
+    font-size: .72rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .swatch-note {
+    margin: .9rem 0 0;
+    font-size: .85rem;
+    color: var(--ink-faint);
+  }
+
+  /* ── Inventory ──────────────────────────────────────────────── */
+  .inv { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .inv th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: .66rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 400;
+    padding: 0 .8rem .5rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .inv td {
+    padding: .5rem .8rem .5rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+  }
+  .inv td:first-child {
+    font-family: var(--mono);
+    color: var(--maroon);
+    white-space: nowrap;
+    width: 3.4rem;
+  }
+  .inv .who { color: var(--ink-faint); font-size: .82rem; }
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: .64rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    padding: .1rem .42rem;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    border-radius: 2px;
+    margin-left: .4rem;
+    vertical-align: 1px;
+  }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--rule);
+    font-size: .84rem;
+    color: var(--ink-faint);
+    max-width: 66ch;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: .85em;
+    background: var(--surface);
+    border: 1px solid var(--rule-soft);
+    padding: .05em .35em;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .rev { grid-template-columns: 1fr; gap: .4rem; }
+    .merge { grid-template-columns: 1fr; gap: .3rem; }
+    .merge .arrow { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <p class="eyebrow">Data flow diagrams &middot; revision after defence</p>
+    <h1>What the panel asked for, and <em>where it landed</em></h1>
+    <p class="standfirst">
+      Five revisions to the data flow model for the MCPS Consulting
+      platform. Seventeen processes become fifteen, three entities become
+      three different ones, and one process is added.
+    </p>
+
+    <dl class="facts">
+      <div class="fact"><dt>Processes</dt><dd>17 &rarr; 15</dd></div>
+      <div class="fact"><dt>External entities</dt><dd>5 &rarr; 3</dd></div>
+      <div class="fact"><dt>Data stores</dt><dd>7 <small>unchanged</small></dd></div>
+      <div class="fact"><dt>Data flows</dt><dd>80</dd></div>
+    </dl>
+  </header>
+
+  <section>
+    <h2>The revisions</h2>
+    <p class="lede">
+      Each item is what the panel raised, followed by what the diagram now
+      does about it.
+    </p>
+
+    <div class="ledger">
+      
+      <article class="rev">
+        <div class="rev-n">01</div>
+        <div>
+          <p class="asked">Remove Email Service and Visitor. Customer and Visitor should be one entity — so the entities are Customer, Admin, Accountant.</p>
+          <p class="did">Visitor is folded into Customer: a visitor is a customer who hasn't signed in, and the flows were already the same ones. Email Service is gone from Level 1 entirely — it is a mechanism the system uses, not a party it exchanges data with.</p>
+          <p class="note">Email reappears at Level 2, as notification dispatch inside the processes that send.</p>
+        </div>
+      </article>
+      <article class="rev">
+        <div class="rev-n">02</div>
+        <div>
+          <p class="asked">Combine Utilize AI Assistance and Send Inquiry.</p>
+          <p class="did">Merged into 4.0. Asking the assistant and escalating to a formal inquiry are one path: the chatbot answers where it can, and where it can't the same thread becomes an inquiry carrying its own transcript.</p>
+          <p class="note">An inquiry can still be sent without touching the assistant — the merge is of the process, not of the customer's options.</p>
+        </div>
+      </article>
+      <article class="rev">
+        <div class="rev-n">03</div>
+        <div>
+          <p class="asked">Combine View Project Lead and Manage Project Lead, keeping the name Manage Project Lead.</p>
+          <p class="did">Merged into 9.0. The customer's view was never a separate transformation — it is the same project records, read by someone with less authority over them.</p>
+          
+        </div>
+      </article>
+      <article class="rev">
+        <div class="rev-n">04</div>
+        <div>
+          <p class="asked">Combine Verify Payment and Manage Invoice, named Manage Invoice and Payment.</p>
+          <p class="did">Merged into 14.0. An invoice and the payment that settles it are one ledger, and the accountant works them together.</p>
+          
+        </div>
+      </article>
+      <article class="rev">
+        <div class="rev-n">05</div>
+        <div>
+          <p class="asked">Add Generate Sales Report for the accountant — and no more read-only “View” processes at the top level.</p>
+          <p class="did">Added as 15.0, reading the payment and invoice stores. It is kept as its own process rather than tucked under Manage Services Content: a report is a transformation of the ledger, not a window onto it, which is the same test that removed View Project Lead.</p>
+          <p class="note">Content is also the wrong home for a financial report — the accountant owns it, and the admin owns content.</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="merges">
+      
+      <div class="merge">
+        <div class="old"><span>4.0 Utilize AI Assistance</span><span>9.0 Send Inquiry</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="new">4.0 Utilize AI Assistance and Send Inquiry</div>
+      </div>
+      <div class="merge">
+        <div class="old"><span>10.0 View Project Lead</span><span>15.0 Manage Project Lead</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="new">9.0 Manage Project Lead</div>
+      </div>
+      <div class="merge">
+        <div class="old"><span>16.0 Verify Payment</span><span>17.0 Manage Invoice</span></div>
+        <div class="arrow">&rarr;</div>
+        <div class="new">14.0 Manage Invoice and Payment</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Context diagram</h2>
+    <p class="lede">
+      Level 0. Three entities across the system boundary, with Visitor
+      folded into Customer and Email Service removed.
+    </p>
+    <figure>
+      <div class="plate"><svg xmlns="http://www.w3.org/2000/svg"   style="width:956px;height:590px;max-width:none" viewBox="0 0 956 590"><rect width="956" height="590" fill="#fff"/><rect x="188" y="24" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="263" y="48.666666666666664" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">CUSTOMER</text><line x1="263" y1="66" x2="263" y2="410" stroke="#000" stroke-width="1"/><line x1="167" y1="70" x2="263" y2="70" stroke="#000" stroke-width="1"/><path d="M 263 70 L 257 67 L 257 73 Z" fill="#000"/><text x="161" y="73" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registration Details</text><line x1="263" y1="85" x2="167" y2="85" stroke="#000" stroke-width="1"/><path d="M 167 85 L 173 82 L 173 88 Z" fill="#000"/><text x="161" y="88" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="167" y1="100" x2="263" y2="100" stroke="#000" stroke-width="1"/><path d="M 263 100 L 257 97 L 257 103 Z" fill="#000"/><text x="161" y="103" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="167" y1="115" x2="263" y2="115" stroke="#000" stroke-width="1"/><path d="M 263 115 L 257 112 L 257 118 Z" fill="#000"/><text x="161" y="118" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Page Request</text><line x1="263" y1="130" x2="167" y2="130" stroke="#000" stroke-width="1"/><path d="M 167 130 L 173 127 L 173 133 Z" fill="#000"/><text x="161" y="133" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Content List</text><line x1="167" y1="145" x2="263" y2="145" stroke="#000" stroke-width="1"/><path d="M 263 145 L 257 142 L 257 148 Z" fill="#000"/><text x="161" y="148" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Subscription/Feedback</text><line x1="167" y1="160" x2="263" y2="160" stroke="#000" stroke-width="1"/><path d="M 263 160 L 257 157 L 257 163 Z" fill="#000"/><text x="161" y="163" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Chatbot Inquiry</text><line x1="263" y1="175" x2="167" y2="175" stroke="#000" stroke-width="1"/><path d="M 167 175 L 173 172 L 173 178 Z" fill="#000"/><text x="161" y="178" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Chatbot Recommendation</text><line x1="167" y1="190" x2="263" y2="190" stroke="#000" stroke-width="1"/><path d="M 263 190 L 257 187 L 257 193 Z" fill="#000"/><text x="161" y="193" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry Message</text><line x1="263" y1="205" x2="167" y2="205" stroke="#000" stroke-width="1"/><path d="M 167 205 L 173 202 L 173 208 Z" fill="#000"/><text x="161" y="208" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry Confirmation</text><line x1="167" y1="220" x2="263" y2="220" stroke="#000" stroke-width="1"/><path d="M 263 220 L 257 217 L 257 223 Z" fill="#000"/><text x="161" y="223" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Event Registration</text><line x1="263" y1="235" x2="167" y2="235" stroke="#000" stroke-width="1"/><path d="M 167 235 L 173 232 L 173 238 Z" fill="#000"/><text x="161" y="238" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registration Confirmation</text><line x1="167" y1="250" x2="263" y2="250" stroke="#000" stroke-width="1"/><path d="M 263 250 L 257 247 L 257 253 Z" fill="#000"/><text x="161" y="253" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Course Selection</text><line x1="263" y1="265" x2="167" y2="265" stroke="#000" stroke-width="1"/><path d="M 167 265 L 173 262 L 173 268 Z" fill="#000"/><text x="161" y="268" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Course Access</text><line x1="167" y1="280" x2="263" y2="280" stroke="#000" stroke-width="1"/><path d="M 263 280 L 257 277 L 257 283 Z" fill="#000"/><text x="161" y="283" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment Details</text><line x1="263" y1="295" x2="167" y2="295" stroke="#000" stroke-width="1"/><path d="M 167 295 L 173 292 L 173 298 Z" fill="#000"/><text x="161" y="298" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment Confirmation</text><line x1="167" y1="310" x2="263" y2="310" stroke="#000" stroke-width="1"/><path d="M 263 310 L 257 307 L 257 313 Z" fill="#000"/><text x="161" y="313" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Preferred Slot</text><line x1="263" y1="325" x2="167" y2="325" stroke="#000" stroke-width="1"/><path d="M 167 325 L 173 322 L 173 328 Z" fill="#000"/><text x="161" y="328" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Current Status</text><line x1="167" y1="340" x2="263" y2="340" stroke="#000" stroke-width="1"/><path d="M 263 340 L 257 337 L 257 343 Z" fill="#000"/><text x="161" y="343" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Selected Project</text><line x1="263" y1="355" x2="167" y2="355" stroke="#000" stroke-width="1"/><path d="M 167 355 L 173 352 L 173 358 Z" fill="#000"/><text x="161" y="358" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Document List</text><line x1="263" y1="370" x2="167" y2="370" stroke="#000" stroke-width="1"/><path d="M 167 370 L 173 367 L 173 373 Z" fill="#000"/><text x="161" y="373" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Project Progress</text><line x1="263" y1="385" x2="167" y2="385" stroke="#000" stroke-width="1"/><path d="M 167 385 L 173 382 L 173 388 Z" fill="#000"/><text x="161" y="388" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Issued Invoice</text><line x1="263" y1="410" x2="263" y2="500" stroke="#000" stroke-width="1"/><line x1="263" y1="500" x2="328" y2="500" stroke="#000" stroke-width="1"/><path d="M 328 500 L 322 497 L 322 503 Z" fill="#000"/><rect x="483" y="24" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="558" y="48.666666666666664" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">ADMIN</text><line x1="558" y1="66" x2="558" y2="335" stroke="#000" stroke-width="1"/><line x1="462" y1="70" x2="558" y2="70" stroke="#000" stroke-width="1"/><path d="M 558 70 L 552 67 L 552 73 Z" fill="#000"/><text x="456" y="73" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="558" y1="85" x2="462" y2="85" stroke="#000" stroke-width="1"/><path d="M 462 85 L 468 82 L 468 88 Z" fill="#000"/><text x="456" y="88" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="462" y1="100" x2="558" y2="100" stroke="#000" stroke-width="1"/><path d="M 558 100 L 552 97 L 552 103 Z" fill="#000"/><text x="456" y="103" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">New Project Lead</text><line x1="462" y1="115" x2="558" y2="115" stroke="#000" stroke-width="1"/><path d="M 558 115 L 552 112 L 552 118 Z" fill="#000"/><text x="456" y="118" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attached Project Document</text><line x1="462" y1="130" x2="558" y2="130" stroke="#000" stroke-width="1"/><path d="M 558 130 L 552 127 L 552 133 Z" fill="#000"/><text x="456" y="133" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Meeting Plan Details</text><line x1="462" y1="145" x2="558" y2="145" stroke="#000" stroke-width="1"/><path d="M 558 145 L 552 142 L 552 148 Z" fill="#000"/><text x="456" y="148" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attendance Record</text><line x1="462" y1="160" x2="558" y2="160" stroke="#000" stroke-width="1"/><path d="M 558 160 L 552 157 L 552 163 Z" fill="#000"/><text x="456" y="163" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attached Project Contract</text><line x1="462" y1="175" x2="558" y2="175" stroke="#000" stroke-width="1"/><path d="M 558 175 L 552 172 L 552 178 Z" fill="#000"/><text x="456" y="178" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Update</text><line x1="558" y1="190" x2="462" y2="190" stroke="#000" stroke-width="1"/><path d="M 462 190 L 468 187 L 468 193 Z" fill="#000"/><text x="456" y="193" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">User Account List</text><line x1="462" y1="205" x2="558" y2="205" stroke="#000" stroke-width="1"/><path d="M 558 205 L 552 202 L 552 208 Z" fill="#000"/><text x="456" y="208" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">New Content Details</text><line x1="558" y1="220" x2="462" y2="220" stroke="#000" stroke-width="1"/><path d="M 462 220 L 468 217 L 468 223 Z" fill="#000"/><text x="456" y="223" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Subscriber/Feedback List</text><line x1="558" y1="235" x2="462" y2="235" stroke="#000" stroke-width="1"/><path d="M 462 235 L 468 232 L 468 238 Z" fill="#000"/><text x="456" y="238" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registrant List</text><line x1="558" y1="250" x2="462" y2="250" stroke="#000" stroke-width="1"/><path d="M 462 250 L 468 247 L 468 253 Z" fill="#000"/><text x="456" y="253" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Enrollee List</text><line x1="462" y1="265" x2="558" y2="265" stroke="#000" stroke-width="1"/><path d="M 558 265 L 552 262 L 552 268 Z" fill="#000"/><text x="456" y="268" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Approval Decision</text><line x1="558" y1="280" x2="462" y2="280" stroke="#000" stroke-width="1"/><path d="M 462 280 L 468 277 L 468 283 Z" fill="#000"/><text x="456" y="283" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Appointment List</text><line x1="462" y1="295" x2="558" y2="295" stroke="#000" stroke-width="1"/><path d="M 558 295 L 552 292 L 552 298 Z" fill="#000"/><text x="456" y="298" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Addressed Inquiry</text><line x1="558" y1="310" x2="462" y2="310" stroke="#000" stroke-width="1"/><path d="M 462 310 L 468 307 L 468 313 Z" fill="#000"/><text x="456" y="313" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry List</text><line x1="558" y1="335" x2="558" y2="500" stroke="#000" stroke-width="1"/><line x1="558" y1="335" x2="558" y2="454" stroke="#000" stroke-width="1"/><rect x="778" y="24" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="853" y="48.666666666666664" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">ACCOUNTANT</text><line x1="853" y1="66" x2="853" y2="200" stroke="#000" stroke-width="1"/><line x1="757" y1="70" x2="853" y2="70" stroke="#000" stroke-width="1"/><path d="M 853 70 L 847 67 L 847 73 Z" fill="#000"/><text x="751" y="73" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="853" y1="85" x2="757" y2="85" stroke="#000" stroke-width="1"/><path d="M 757 85 L 763 82 L 763 88 Z" fill="#000"/><text x="751" y="88" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="853" y1="100" x2="757" y2="100" stroke="#000" stroke-width="1"/><path d="M 757 100 L 763 97 L 763 103 Z" fill="#000"/><text x="751" y="103" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Shared Project Documents</text><line x1="757" y1="115" x2="853" y2="115" stroke="#000" stroke-width="1"/><path d="M 853 115 L 847 112 L 847 118 Z" fill="#000"/><text x="751" y="118" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Encoded Invoice</text><line x1="757" y1="130" x2="853" y2="130" stroke="#000" stroke-width="1"/><path d="M 853 130 L 847 127 L 847 133 Z" fill="#000"/><text x="751" y="133" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Verification Decision</text><line x1="853" y1="145" x2="757" y2="145" stroke="#000" stroke-width="1"/><path d="M 757 145 L 763 142 L 763 148 Z" fill="#000"/><text x="751" y="148" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment List</text><line x1="757" y1="160" x2="853" y2="160" stroke="#000" stroke-width="1"/><path d="M 853 160 L 847 157 L 847 163 Z" fill="#000"/><text x="751" y="163" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Report Period</text><line x1="853" y1="175" x2="757" y2="175" stroke="#000" stroke-width="1"/><path d="M 757 175 L 763 172 L 763 178 Z" fill="#000"/><text x="751" y="178" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Sales Report</text><line x1="853" y1="200" x2="853" y2="500" stroke="#000" stroke-width="1"/><line x1="853" y1="500" x2="628" y2="500" stroke="#000" stroke-width="1"/><path d="M 628 500 L 634 497 L 634 503 Z" fill="#000"/><rect x="328" y="454" width="300" height="92" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><line x1="328" y1="472" x2="628" y2="472" stroke="#000" stroke-width="1"/><text x="478" y="467" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">0</text><text x="478" y="505.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">A Web-Based Consultancy Management System</text><text x="478" y="519.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">for MCPS Consulting</text></svg></div>
+      <figcaption>
+        <b>Figure &mdash; Level 0</b>
+        <span>Scroll sideways to see the full width</span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Level 1</h2>
+    <p class="lede">
+      Gane and Sarson, read left to right: entities, then the 15
+      processes, then the 7 data stores. Every entity and every
+      store has its own vertical lane, so no flow line has to cross a box to
+      reach what it connects to.
+    </p>
+    <figure>
+      <div class="plate"><svg xmlns="http://www.w3.org/2000/svg"   style="width:1528px;height:1663px;max-width:none" viewBox="0 0 1528 1663"><rect width="1528" height="1663" fill="#fff"/><rect x="24" y="782" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="99" y="806.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">CUSTOMER</text><line x1="174" y1="803" x2="210" y2="803" stroke="#000" stroke-width="1"/><line x1="210" y1="97.5" x2="210" y2="1508.5" stroke="#000" stroke-width="1"/><rect x="24" y="870" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="99" y="894.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">ADMIN</text><line x1="174" y1="891" x2="236" y2="891" stroke="#000" stroke-width="1"/><line x1="236" y1="212.5" x2="236" y2="1393.5" stroke="#000" stroke-width="1"/><rect x="24" y="958" width="150" height="42" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="99" y="982.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">ACCOUNTANT</text><line x1="174" y1="979" x2="262" y2="979" stroke="#000" stroke-width="1"/><line x1="262" y1="242.5" x2="262" y2="1593.5" stroke="#000" stroke-width="1"/><rect x="1294" y="581.5" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="581.5" x2="1320" y2="615.5" stroke="#000" stroke-width="1"/><text x="1307" y="602" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D1</text><text x="1328" y="602" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">User Records</text><line x1="1098" y1="598.5" x2="1294" y2="598.5" stroke="#000" stroke-width="1"/><line x1="1098" y1="97.5" x2="1098" y2="1099.5" stroke="#000" stroke-width="1"/><rect x="1294" y="754" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="754" x2="1320" y2="788" stroke="#000" stroke-width="1"/><text x="1307" y="774.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D2</text><text x="1328" y="774.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Content Records</text><line x1="1124" y1="771" x2="1294" y2="771" stroke="#000" stroke-width="1"/><line x1="1124" y1="327.5" x2="1124" y2="1214.5" stroke="#000" stroke-width="1"/><rect x="1294" y="1130" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="1130" x2="1320" y2="1164" stroke="#000" stroke-width="1"/><text x="1307" y="1150.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D3</text><text x="1328" y="1150.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Payment Records</text><line x1="1150" y1="1147" x2="1294" y2="1147" stroke="#000" stroke-width="1"/><line x1="1150" y1="715.5" x2="1150" y2="1578.5" stroke="#000" stroke-width="1"/><rect x="1294" y="1204" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="1204" x2="1320" y2="1238" stroke="#000" stroke-width="1"/><text x="1307" y="1224.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D4</text><text x="1328" y="1224.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Appointment Records</text><line x1="1176" y1="1221" x2="1294" y2="1221" stroke="#000" stroke-width="1"/><line x1="1176" y1="809.5" x2="1176" y2="1299.5" stroke="#000" stroke-width="1"/><rect x="1294" y="1278" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="1278" x2="1320" y2="1312" stroke="#000" stroke-width="1"/><text x="1307" y="1298.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D5</text><text x="1328" y="1298.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Inquiry Records</text><line x1="1202" y1="1295" x2="1294" y2="1295" stroke="#000" stroke-width="1"/><line x1="1202" y1="442.5" x2="1202" y2="1393.5" stroke="#000" stroke-width="1"/><rect x="1294" y="1352" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="1352" x2="1320" y2="1386" stroke="#000" stroke-width="1"/><text x="1307" y="1372.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D6</text><text x="1328" y="1372.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Project Records</text><line x1="1228" y1="1369" x2="1294" y2="1369" stroke="#000" stroke-width="1"/><line x1="1228" y1="947" x2="1228" y2="1369" stroke="#000" stroke-width="1"/><rect x="1294" y="1426" width="210" height="34" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><line x1="1320" y1="1426" x2="1320" y2="1460" stroke="#000" stroke-width="1"/><text x="1307" y="1446.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#000">D7</text><text x="1328" y="1446.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">Invoice Records</text><line x1="1254" y1="1443" x2="1294" y2="1443" stroke="#000" stroke-width="1"/><line x1="1254" y1="730.5" x2="1254" y2="1593.5" stroke="#000" stroke-width="1"/><rect x="582" y="77" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="93" x2="912" y2="93" stroke="#000" stroke-width="1"/><text x="747" y="89" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">1.0</text><text x="747" y="116.66666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">REGISTER</text><line x1="210" y1="97.5" x2="582" y2="97.5" stroke="#000" stroke-width="1"/><path d="M 582 97.5 L 576 94.5 L 576 100.5 Z" fill="#000"/><text x="572" y="94.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registration Details</text><line x1="582" y1="112.5" x2="210" y2="112.5" stroke="#000" stroke-width="1"/><path d="M 210 112.5 L 216 109.5 L 216 115.5 Z" fill="#000"/><text x="572" y="109.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="912" y1="97.5" x2="1098" y2="97.5" stroke="#000" stroke-width="1"/><path d="M 1098 97.5 L 1092 94.5 L 1092 100.5 Z" fill="#000"/><text x="922" y="94.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">New Account Data</text><line x1="1098" y1="112.5" x2="912" y2="112.5" stroke="#000" stroke-width="1"/><path d="M 912 112.5 L 918 109.5 L 918 115.5 Z" fill="#000"/><text x="922" y="109.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Stored User Records</text><rect x="582" y="192" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="208" x2="912" y2="208" stroke="#000" stroke-width="1"/><text x="747" y="204" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">2.0</text><text x="747" y="231.66666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">LOG IN</text><line x1="210" y1="182.5" x2="582" y2="182.5" stroke="#000" stroke-width="1"/><path d="M 582 182.5 L 576 179.5 L 576 185.5 Z" fill="#000"/><text x="572" y="179.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="582" y1="197.5" x2="210" y2="197.5" stroke="#000" stroke-width="1"/><path d="M 210 197.5 L 216 194.5 L 216 200.5 Z" fill="#000"/><text x="572" y="194.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="236" y1="212.5" x2="582" y2="212.5" stroke="#000" stroke-width="1"/><path d="M 582 212.5 L 576 209.5 L 576 215.5 Z" fill="#000"/><text x="572" y="209.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="582" y1="227.5" x2="236" y2="227.5" stroke="#000" stroke-width="1"/><path d="M 236 227.5 L 242 224.5 L 242 230.5 Z" fill="#000"/><text x="572" y="224.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="262" y1="242.5" x2="582" y2="242.5" stroke="#000" stroke-width="1"/><path d="M 582 242.5 L 576 239.5 L 576 245.5 Z" fill="#000"/><text x="572" y="239.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Login Credentials</text><line x1="582" y1="257.5" x2="262" y2="257.5" stroke="#000" stroke-width="1"/><path d="M 262 257.5 L 268 254.5 L 268 260.5 Z" fill="#000"/><text x="572" y="254.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Confirmation</text><line x1="1098" y1="220" x2="912" y2="220" stroke="#000" stroke-width="1"/><path d="M 912 220 L 918 217 L 918 223 Z" fill="#000"/><text x="922" y="217" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Stored User Records</text><rect x="582" y="307" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="323" x2="912" y2="323" stroke="#000" stroke-width="1"/><text x="747" y="319" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">3.0</text><text x="747" y="346.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">VIEW SERVICES CONTENT</text><line x1="210" y1="320" x2="582" y2="320" stroke="#000" stroke-width="1"/><path d="M 582 320 L 576 317 L 576 323 Z" fill="#000"/><text x="572" y="317" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Page Request</text><line x1="582" y1="335" x2="210" y2="335" stroke="#000" stroke-width="1"/><path d="M 210 335 L 216 332 L 216 338 Z" fill="#000"/><text x="572" y="332" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Content List</text><line x1="210" y1="350" x2="582" y2="350" stroke="#000" stroke-width="1"/><path d="M 582 350 L 576 347 L 576 353 Z" fill="#000"/><text x="572" y="347" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Subscription/Feedback</text><line x1="1124" y1="327.5" x2="912" y2="327.5" stroke="#000" stroke-width="1"/><path d="M 912 327.5 L 918 324.5 L 918 330.5 Z" fill="#000"/><text x="922" y="324.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Published Content</text><line x1="912" y1="342.5" x2="1124" y2="342.5" stroke="#000" stroke-width="1"/><path d="M 1124 342.5 L 1118 339.5 L 1118 345.5 Z" fill="#000"/><text x="922" y="339.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Subscribe/Feedback Details</text><rect x="582" y="407" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="423" x2="912" y2="423" stroke="#000" stroke-width="1"/><text x="747" y="419" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">4.0</text><text x="747" y="446.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">UTILIZE AI ASSISTANCE AND SEND INQUIRY</text><line x1="210" y1="412.5" x2="582" y2="412.5" stroke="#000" stroke-width="1"/><path d="M 582 412.5 L 576 409.5 L 576 415.5 Z" fill="#000"/><text x="572" y="409.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Chatbot Inquiry</text><line x1="582" y1="427.5" x2="210" y2="427.5" stroke="#000" stroke-width="1"/><path d="M 210 427.5 L 216 424.5 L 216 430.5 Z" fill="#000"/><text x="572" y="424.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Chatbot Recommendation</text><line x1="210" y1="442.5" x2="582" y2="442.5" stroke="#000" stroke-width="1"/><path d="M 582 442.5 L 576 439.5 L 576 445.5 Z" fill="#000"/><text x="572" y="439.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry Message</text><line x1="582" y1="457.5" x2="210" y2="457.5" stroke="#000" stroke-width="1"/><path d="M 210 457.5 L 216 454.5 L 216 460.5 Z" fill="#000"/><text x="572" y="454.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry Confirmation</text><line x1="1124" y1="427.5" x2="912" y2="427.5" stroke="#000" stroke-width="1"/><path d="M 912 427.5 L 918 424.5 L 918 430.5 Z" fill="#000"/><text x="922" y="424.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Published Content</text><line x1="912" y1="442.5" x2="1202" y2="442.5" stroke="#000" stroke-width="1"/><path d="M 1202 442.5 L 1196 439.5 L 1196 445.5 Z" fill="#000"/><text x="922" y="439.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Inquiry Details</text><rect x="582" y="507" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="523" x2="912" y2="523" stroke="#000" stroke-width="1"/><text x="747" y="519" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">5.0</text><text x="747" y="546.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">REGISTER EVENT</text><line x1="210" y1="527.5" x2="582" y2="527.5" stroke="#000" stroke-width="1"/><path d="M 582 527.5 L 576 524.5 L 576 530.5 Z" fill="#000"/><text x="572" y="524.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Event Registration</text><line x1="582" y1="542.5" x2="210" y2="542.5" stroke="#000" stroke-width="1"/><path d="M 210 542.5 L 216 539.5 L 216 545.5 Z" fill="#000"/><text x="572" y="539.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registration Confirmation</text><line x1="1124" y1="527.5" x2="912" y2="527.5" stroke="#000" stroke-width="1"/><path d="M 912 527.5 L 918 524.5 L 918 530.5 Z" fill="#000"/><text x="922" y="524.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Event Details</text><line x1="912" y1="542.5" x2="1124" y2="542.5" stroke="#000" stroke-width="1"/><path d="M 1124 542.5 L 1118 539.5 L 1118 545.5 Z" fill="#000"/><text x="922" y="539.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Event Registrant Details</text><rect x="582" y="601" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="617" x2="912" y2="617" stroke="#000" stroke-width="1"/><text x="747" y="613" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">6.0</text><text x="747" y="640.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">ENROLL COURSE</text><line x1="210" y1="621.5" x2="582" y2="621.5" stroke="#000" stroke-width="1"/><path d="M 582 621.5 L 576 618.5 L 576 624.5 Z" fill="#000"/><text x="572" y="618.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Course Selection</text><line x1="582" y1="636.5" x2="210" y2="636.5" stroke="#000" stroke-width="1"/><path d="M 210 636.5 L 216 633.5 L 216 639.5 Z" fill="#000"/><text x="572" y="633.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Course Access</text><line x1="1124" y1="621.5" x2="912" y2="621.5" stroke="#000" stroke-width="1"/><path d="M 912 621.5 L 918 618.5 L 918 624.5 Z" fill="#000"/><text x="922" y="618.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Course Details</text><line x1="912" y1="636.5" x2="1124" y2="636.5" stroke="#000" stroke-width="1"/><path d="M 1124 636.5 L 1118 633.5 L 1118 639.5 Z" fill="#000"/><text x="922" y="633.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Enrollee Details</text><rect x="582" y="695" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="711" x2="912" y2="711" stroke="#000" stroke-width="1"/><text x="747" y="707" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">7.0</text><text x="747" y="734.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">SEND PAYMENT</text><line x1="210" y1="715.5" x2="582" y2="715.5" stroke="#000" stroke-width="1"/><path d="M 582 715.5 L 576 712.5 L 576 718.5 Z" fill="#000"/><text x="572" y="712.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment Details</text><line x1="582" y1="730.5" x2="210" y2="730.5" stroke="#000" stroke-width="1"/><path d="M 210 730.5 L 216 727.5 L 216 733.5 Z" fill="#000"/><text x="572" y="727.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment Confirmation</text><line x1="912" y1="715.5" x2="1150" y2="715.5" stroke="#000" stroke-width="1"/><path d="M 1150 715.5 L 1144 712.5 L 1144 718.5 Z" fill="#000"/><text x="922" y="712.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Customer Payment</text><line x1="1254" y1="730.5" x2="912" y2="730.5" stroke="#000" stroke-width="1"/><path d="M 912 730.5 L 918 727.5 L 918 733.5 Z" fill="#000"/><text x="922" y="727.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Invoice Details</text><rect x="582" y="789" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="805" x2="912" y2="805" stroke="#000" stroke-width="1"/><text x="747" y="801" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">8.0</text><text x="747" y="828.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">BOOK AN APPOINTMENT</text><line x1="210" y1="809.5" x2="582" y2="809.5" stroke="#000" stroke-width="1"/><path d="M 582 809.5 L 576 806.5 L 576 812.5 Z" fill="#000"/><text x="572" y="806.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Preferred Slot</text><line x1="582" y1="824.5" x2="210" y2="824.5" stroke="#000" stroke-width="1"/><path d="M 210 824.5 L 216 821.5 L 216 827.5 Z" fill="#000"/><text x="572" y="821.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Current Status</text><line x1="912" y1="809.5" x2="1176" y2="809.5" stroke="#000" stroke-width="1"/><path d="M 1176 809.5 L 1170 806.5 L 1170 812.5 Z" fill="#000"/><text x="922" y="806.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Appointment Details</text><line x1="1176" y1="824.5" x2="912" y2="824.5" stroke="#000" stroke-width="1"/><path d="M 912 824.5 L 918 821.5 L 918 827.5 Z" fill="#000"/><text x="922" y="821.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Current Status</text><rect x="582" y="926.5" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="942.5" x2="912" y2="942.5" stroke="#000" stroke-width="1"/><text x="747" y="938.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">9.0</text><text x="747" y="966.1666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE PROJECT LEAD</text><line x1="236" y1="894.5" x2="582" y2="894.5" stroke="#000" stroke-width="1"/><path d="M 582 894.5 L 576 891.5 L 576 897.5 Z" fill="#000"/><text x="572" y="891.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">New Project Lead</text><line x1="236" y1="909.5" x2="582" y2="909.5" stroke="#000" stroke-width="1"/><path d="M 582 909.5 L 576 906.5 L 576 912.5 Z" fill="#000"/><text x="572" y="906.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attached Project Document</text><line x1="236" y1="924.5" x2="582" y2="924.5" stroke="#000" stroke-width="1"/><path d="M 582 924.5 L 576 921.5 L 576 927.5 Z" fill="#000"/><text x="572" y="921.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Meeting Plan Details</text><line x1="236" y1="939.5" x2="582" y2="939.5" stroke="#000" stroke-width="1"/><path d="M 582 939.5 L 576 936.5 L 576 942.5 Z" fill="#000"/><text x="572" y="936.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attendance Record</text><line x1="236" y1="954.5" x2="582" y2="954.5" stroke="#000" stroke-width="1"/><path d="M 582 954.5 L 576 951.5 L 576 957.5 Z" fill="#000"/><text x="572" y="951.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Attached Project Contract</text><line x1="582" y1="969.5" x2="262" y2="969.5" stroke="#000" stroke-width="1"/><path d="M 262 969.5 L 268 966.5 L 268 972.5 Z" fill="#000"/><text x="572" y="966.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Shared Project Documents</text><line x1="210" y1="984.5" x2="582" y2="984.5" stroke="#000" stroke-width="1"/><path d="M 582 984.5 L 576 981.5 L 576 987.5 Z" fill="#000"/><text x="572" y="981.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Selected Project</text><line x1="582" y1="999.5" x2="210" y2="999.5" stroke="#000" stroke-width="1"/><path d="M 210 999.5 L 216 996.5 L 216 1002.5 Z" fill="#000"/><text x="572" y="996.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Document List</text><line x1="582" y1="1014.5" x2="210" y2="1014.5" stroke="#000" stroke-width="1"/><path d="M 210 1014.5 L 216 1011.5 L 216 1017.5 Z" fill="#000"/><text x="572" y="1011.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Project Progress</text><line x1="912" y1="947" x2="1228" y2="947" stroke="#000" stroke-width="1"/><path d="M 1228 947 L 1222 944 L 1222 950 Z" fill="#000"/><text x="922" y="944" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Project Details</text><line x1="1228" y1="962" x2="912" y2="962" stroke="#000" stroke-width="1"/><path d="M 912 962 L 918 959 L 918 965 Z" fill="#000"/><text x="922" y="959" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Stored Project Records</text><rect x="582" y="1064" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1080" x2="912" y2="1080" stroke="#000" stroke-width="1"/><text x="747" y="1076" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">10.0</text><text x="747" y="1103.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE USER ACCOUNT</text><line x1="236" y1="1084.5" x2="582" y2="1084.5" stroke="#000" stroke-width="1"/><path d="M 582 1084.5 L 576 1081.5 L 576 1087.5 Z" fill="#000"/><text x="572" y="1081.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Account Update</text><line x1="582" y1="1099.5" x2="236" y2="1099.5" stroke="#000" stroke-width="1"/><path d="M 236 1099.5 L 242 1096.5 L 242 1102.5 Z" fill="#000"/><text x="572" y="1096.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">User Account List</text><line x1="1098" y1="1084.5" x2="912" y2="1084.5" stroke="#000" stroke-width="1"/><path d="M 912 1084.5 L 918 1081.5 L 918 1087.5 Z" fill="#000"/><text x="922" y="1081.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">User Records</text><line x1="912" y1="1099.5" x2="1098" y2="1099.5" stroke="#000" stroke-width="1"/><path d="M 1098 1099.5 L 1092 1096.5 L 1092 1102.5 Z" fill="#000"/><text x="922" y="1096.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Updated User Records</text><rect x="582" y="1164" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1180" x2="912" y2="1180" stroke="#000" stroke-width="1"/><text x="747" y="1176" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">11.0</text><text x="747" y="1203.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE SERVICES CONTENT</text><line x1="236" y1="1169.5" x2="582" y2="1169.5" stroke="#000" stroke-width="1"/><path d="M 582 1169.5 L 576 1166.5 L 576 1172.5 Z" fill="#000"/><text x="572" y="1166.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">New Content Details</text><line x1="582" y1="1184.5" x2="236" y2="1184.5" stroke="#000" stroke-width="1"/><path d="M 236 1184.5 L 242 1181.5 L 242 1187.5 Z" fill="#000"/><text x="572" y="1181.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Subscriber/Feedback List</text><line x1="582" y1="1199.5" x2="236" y2="1199.5" stroke="#000" stroke-width="1"/><path d="M 236 1199.5 L 242 1196.5 L 242 1202.5 Z" fill="#000"/><text x="572" y="1196.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Registrant List</text><line x1="582" y1="1214.5" x2="236" y2="1214.5" stroke="#000" stroke-width="1"/><path d="M 236 1214.5 L 242 1211.5 L 242 1217.5 Z" fill="#000"/><text x="572" y="1211.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Enrollee List</text><line x1="912" y1="1169.5" x2="1124" y2="1169.5" stroke="#000" stroke-width="1"/><path d="M 1124 1169.5 L 1118 1166.5 L 1118 1172.5 Z" fill="#000"/><text x="922" y="1166.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Content Details</text><line x1="1124" y1="1184.5" x2="912" y2="1184.5" stroke="#000" stroke-width="1"/><path d="M 912 1184.5 L 918 1181.5 L 918 1187.5 Z" fill="#000"/><text x="922" y="1181.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Subscriber/Feedback Details</text><line x1="1124" y1="1199.5" x2="912" y2="1199.5" stroke="#000" stroke-width="1"/><path d="M 912 1199.5 L 918 1196.5 L 918 1202.5 Z" fill="#000"/><text x="922" y="1196.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Registrant Details</text><line x1="1124" y1="1214.5" x2="912" y2="1214.5" stroke="#000" stroke-width="1"/><path d="M 912 1214.5 L 918 1211.5 L 918 1217.5 Z" fill="#000"/><text x="922" y="1211.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Enrollee Details</text><rect x="582" y="1264" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1280" x2="912" y2="1280" stroke="#000" stroke-width="1"/><text x="747" y="1276" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">12.0</text><text x="747" y="1303.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE APPOINTMENT</text><line x1="236" y1="1284.5" x2="582" y2="1284.5" stroke="#000" stroke-width="1"/><path d="M 582 1284.5 L 576 1281.5 L 576 1287.5 Z" fill="#000"/><text x="572" y="1281.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Approval Decision</text><line x1="582" y1="1299.5" x2="236" y2="1299.5" stroke="#000" stroke-width="1"/><path d="M 236 1299.5 L 242 1296.5 L 242 1302.5 Z" fill="#000"/><text x="572" y="1296.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Appointment List</text><line x1="1176" y1="1284.5" x2="912" y2="1284.5" stroke="#000" stroke-width="1"/><path d="M 912 1284.5 L 918 1281.5 L 918 1287.5 Z" fill="#000"/><text x="922" y="1281.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Appointment Details</text><line x1="912" y1="1299.5" x2="1176" y2="1299.5" stroke="#000" stroke-width="1"/><path d="M 1176 1299.5 L 1170 1296.5 L 1170 1302.5 Z" fill="#000"/><text x="922" y="1296.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Updated Appointment Details</text><rect x="582" y="1358" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1374" x2="912" y2="1374" stroke="#000" stroke-width="1"/><text x="747" y="1370" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">13.0</text><text x="747" y="1397.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE INQUIRY</text><line x1="236" y1="1378.5" x2="582" y2="1378.5" stroke="#000" stroke-width="1"/><path d="M 582 1378.5 L 576 1375.5 L 576 1381.5 Z" fill="#000"/><text x="572" y="1375.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Addressed Inquiry</text><line x1="582" y1="1393.5" x2="236" y2="1393.5" stroke="#000" stroke-width="1"/><path d="M 236 1393.5 L 242 1390.5 L 242 1396.5 Z" fill="#000"/><text x="572" y="1390.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Inquiry List</text><line x1="1202" y1="1378.5" x2="912" y2="1378.5" stroke="#000" stroke-width="1"/><path d="M 912 1378.5 L 918 1375.5 L 918 1381.5 Z" fill="#000"/><text x="922" y="1375.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Inquiry Details</text><line x1="912" y1="1393.5" x2="1202" y2="1393.5" stroke="#000" stroke-width="1"/><path d="M 1202 1393.5 L 1196 1390.5 L 1196 1396.5 Z" fill="#000"/><text x="922" y="1390.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Inquiry Response</text><rect x="582" y="1458" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1474" x2="912" y2="1474" stroke="#000" stroke-width="1"/><text x="747" y="1470" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">14.0</text><text x="747" y="1497.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">MANAGE INVOICE AND PAYMENT</text><line x1="262" y1="1463.5" x2="582" y2="1463.5" stroke="#000" stroke-width="1"/><path d="M 582 1463.5 L 576 1460.5 L 576 1466.5 Z" fill="#000"/><text x="572" y="1460.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Encoded Invoice</text><line x1="262" y1="1478.5" x2="582" y2="1478.5" stroke="#000" stroke-width="1"/><path d="M 582 1478.5 L 576 1475.5 L 576 1481.5 Z" fill="#000"/><text x="572" y="1475.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Verification Decision</text><line x1="582" y1="1493.5" x2="262" y2="1493.5" stroke="#000" stroke-width="1"/><path d="M 262 1493.5 L 268 1490.5 L 268 1496.5 Z" fill="#000"/><text x="572" y="1490.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Payment List</text><line x1="582" y1="1508.5" x2="210" y2="1508.5" stroke="#000" stroke-width="1"/><path d="M 210 1508.5 L 216 1505.5 L 216 1511.5 Z" fill="#000"/><text x="572" y="1505.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Issued Invoice</text><line x1="912" y1="1471" x2="1254" y2="1471" stroke="#000" stroke-width="1"/><path d="M 1254 1471 L 1248 1468 L 1248 1474 Z" fill="#000"/><text x="922" y="1468" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Invoice Details</text><line x1="1150" y1="1486" x2="912" y2="1486" stroke="#000" stroke-width="1"/><path d="M 912 1486 L 918 1483 L 918 1489 Z" fill="#000"/><text x="922" y="1483" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Submitted Payment</text><line x1="912" y1="1501" x2="1150" y2="1501" stroke="#000" stroke-width="1"/><path d="M 1150 1501 L 1144 1498 L 1144 1504 Z" fill="#000"/><text x="922" y="1498" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Verified Payment</text><rect x="582" y="1558" width="330" height="56" rx="8" fill="#fff" stroke="#000" stroke-width="1"/><line x1="582" y1="1574" x2="912" y2="1574" stroke="#000" stroke-width="1"/><text x="747" y="1570" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="middle" fill="#000">15.0</text><text x="747" y="1597.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#000">GENERATE SALES REPORT</text><line x1="262" y1="1578.5" x2="582" y2="1578.5" stroke="#000" stroke-width="1"/><path d="M 582 1578.5 L 576 1575.5 L 576 1581.5 Z" fill="#000"/><text x="572" y="1575.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Report Period</text><line x1="582" y1="1593.5" x2="262" y2="1593.5" stroke="#000" stroke-width="1"/><path d="M 262 1593.5 L 268 1590.5 L 268 1596.5 Z" fill="#000"/><text x="572" y="1590.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="end" fill="#000">Sales Report</text><line x1="1150" y1="1578.5" x2="912" y2="1578.5" stroke="#000" stroke-width="1"/><path d="M 912 1578.5 L 918 1575.5 L 918 1581.5 Z" fill="#000"/><text x="922" y="1575.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Verified Payment Records</text><line x1="1254" y1="1593.5" x2="912" y2="1593.5" stroke="#000" stroke-width="1"/><path d="M 912 1593.5 L 918 1590.5 L 918 1596.5 Z" fill="#000"/><text x="922" y="1590.5" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="normal" text-anchor="start" fill="#000">Issued Invoice Records</text></svg></div>
+      <figcaption>
+        <b>Figure &mdash; Level 1</b>
+        <span>Scroll sideways to see the full width</span>
+      </figcaption>
+    </figure>
+    <p class="swatch-note">
+      Both diagrams are black on white in Arial, with no fills &mdash; they
+      are meant to be pasted into the paper and to survive greyscale
+      printing, so they keep those colours in either theme here.
+    </p>
+  </section>
+
+  <section>
+    <h2>Process inventory</h2>
+    <p class="lede">The fifteen processes as they now stand.</p>
+    <table class="inv">
+      <thead>
+        <tr><th>No.</th><th>Process</th><th>Reads and writes</th></tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>1.0</td>
+          <td>REGISTER
+            <div class="who">Customer</div>
+          </td>
+          <td>D1</td>
+        </tr>
+        <tr>
+          <td>2.0</td>
+          <td>LOG IN
+            <div class="who">Customer, Admin, Accountant</div>
+          </td>
+          <td>D1</td>
+        </tr>
+        <tr>
+          <td>3.0</td>
+          <td>VIEW SERVICES CONTENT
+            <div class="who">Customer</div>
+          </td>
+          <td>D2</td>
+        </tr>
+        <tr>
+          <td>4.0</td>
+          <td>UTILIZE AI ASSISTANCE AND SEND INQUIRY<span class="tag">merged</span>
+            <div class="who">Customer</div>
+          </td>
+          <td>D2, D5</td>
+        </tr>
+        <tr>
+          <td>5.0</td>
+          <td>REGISTER EVENT
+            <div class="who">Customer</div>
+          </td>
+          <td>D2</td>
+        </tr>
+        <tr>
+          <td>6.0</td>
+          <td>ENROLL COURSE
+            <div class="who">Customer</div>
+          </td>
+          <td>D2</td>
+        </tr>
+        <tr>
+          <td>7.0</td>
+          <td>SEND PAYMENT
+            <div class="who">Customer</div>
+          </td>
+          <td>D3, D7</td>
+        </tr>
+        <tr>
+          <td>8.0</td>
+          <td>BOOK AN APPOINTMENT
+            <div class="who">Customer</div>
+          </td>
+          <td>D4</td>
+        </tr>
+        <tr>
+          <td>9.0</td>
+          <td>MANAGE PROJECT LEAD<span class="tag">merged</span>
+            <div class="who">Admin, Accountant, Customer</div>
+          </td>
+          <td>D6</td>
+        </tr>
+        <tr>
+          <td>10.0</td>
+          <td>MANAGE USER ACCOUNT
+            <div class="who">Admin</div>
+          </td>
+          <td>D1</td>
+        </tr>
+        <tr>
+          <td>11.0</td>
+          <td>MANAGE SERVICES CONTENT
+            <div class="who">Admin</div>
+          </td>
+          <td>D2</td>
+        </tr>
+        <tr>
+          <td>12.0</td>
+          <td>MANAGE APPOINTMENT
+            <div class="who">Admin</div>
+          </td>
+          <td>D4</td>
+        </tr>
+        <tr>
+          <td>13.0</td>
+          <td>MANAGE INQUIRY
+            <div class="who">Admin</div>
+          </td>
+          <td>D5</td>
+        </tr>
+        <tr>
+          <td>14.0</td>
+          <td>MANAGE INVOICE AND PAYMENT<span class="tag">merged</span>
+            <div class="who">Accountant, Customer</div>
+          </td>
+          <td>D7, D3</td>
+        </tr>
+        <tr>
+          <td>15.0</td>
+          <td>GENERATE SALES REPORT<span class="tag">new</span>
+            <div class="who">Accountant</div>
+          </td>
+          <td>D3, D7</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <p>
+      Both diagrams are generated from a single model rather than drawn by
+      hand &mdash; <code>scripts/diagrams/model.ts</code> holds the processes,
+      entities, stores and every flow between them, and
+      <code>npm run diagrams</code> re-emits the SVGs and checks the geometry.
+      The next revision is an edit to that list, not a redraw.
+    </p>
+    <p>
+      Level 2 still needs updating, including where email notification lands.
+      That waits until Levels 0 and 1 are signed off.
+    </p>
+  </footer>
+
+</div>
