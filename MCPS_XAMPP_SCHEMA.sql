@@ -484,3 +484,346 @@ VALUES
 --   INSERT INTO tbl_payment (user_id, pay_amount, pay_referencenumber, pay_date,
 --                            pay_paymentmethod)
 --   VALUES (3, 100.00, 'BAD001', '2026-08-24', 'Cash');
+
+
+-- ============================================================================
+--  SECTION 7 — ADDED AFTER THE DEFENCE
+--
+--  Everything above is the sixteen-table ERD as drawn in Figure 4.19. What
+--  follows is what the system grew afterwards, kept in its own section so the
+--  figure and the schema can still be compared line by line.
+--
+--    * the meeting plan an engagement is delivered through
+--    * the course builder: a course holds lessons, a lesson holds sections,
+--      and a multiple-choice section holds its options
+--    * one row per admin-flippable switch
+--    * a sales view over the ledger
+-- ============================================================================
+
+
+-- ── The meeting plan ────────────────────────────────────────────────────────
+-- A contract buys a number of sessions. That number lives on the project and
+-- never moves; the rows below are what is actually scheduled, and there can be
+-- more of them once a missed session is made up. Keeping the two apart is the
+-- point: ten contracted, two missed, twelve scheduled still means ten owed.
+ALTER TABLE tbl_project
+  ADD COLUMN proj_contractedmeetings INT(4) NOT NULL DEFAULT 0
+  AFTER proj_status;
+
+CREATE TABLE tbl_meeting (
+  meet_id                 INT(15)      NOT NULL AUTO_INCREMENT,
+  proj_id                 INT(15)      NOT NULL,
+  meet_sequence           INT(4)       NOT NULL,
+  meet_title              VARCHAR(150)     NULL,
+  meet_scheduledat        DATETIME         NULL,
+  -- Null until the session has happened and someone has said what happened.
+  meet_attendance         ENUM('present','no_show') NULL,
+  meet_attendancemarkedat DATETIME         NULL,
+  meet_attendancemarkedby VARCHAR(120)     NULL,
+  -- Set when this session exists to make up for one the client missed.
+  meet_replacesid         INT(15)          NULL,
+  meet_minutes            TEXT             NULL,
+  meet_aisummary          TEXT             NULL,
+  -- Sharing the write-up fixes the text. Files may still be added after.
+  meet_minuteslocked      TINYINT(1)   NOT NULL DEFAULT 0,
+  meet_createdat          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (meet_id),
+  -- One row per position per project: a double-click cannot inflate the plan.
+  UNIQUE KEY uq_meeting_sequence (proj_id, meet_sequence),
+  KEY ix_meeting_project (proj_id),
+  KEY ix_meeting_scheduled (meet_scheduledat),
+  CONSTRAINT fk_meeting_project FOREIGN KEY (proj_id)
+    REFERENCES tbl_project (proj_id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_meeting_replaces FOREIGN KEY (meet_replacesid)
+    REFERENCES tbl_meeting (meet_id) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- A document is shared *at* a session — the deck from the second, the minutes
+-- of the fourth. NULL keeps its meaning: the contract belongs to the whole
+-- engagement and to no single meeting. ON DELETE SET NULL because removing a
+-- meeting must not take the paperwork shared at it along with it.
+ALTER TABLE tbl_projectdocument
+  ADD COLUMN meet_id INT(15) NULL AFTER proj_id,
+  ADD KEY ix_projectdocument_meeting (meet_id),
+  ADD CONSTRAINT fk_projectdocument_meeting FOREIGN KEY (meet_id)
+    REFERENCES tbl_meeting (meet_id) ON DELETE SET NULL ON UPDATE CASCADE;
+
+
+-- ── The course builder ──────────────────────────────────────────────────────
+-- A course holds lessons; a lesson holds sections; a section is one block of
+-- teaching — a passage of text, a file, or a question. Three tables rather
+-- than one because a lesson genuinely has an order to it: a video sits in the
+-- middle with commentary above and below it, and that is a sequence of rows,
+-- not one column with everything crammed into it.
+ALTER TABLE tbl_course
+  ADD COLUMN course_status ENUM('draft','published') NOT NULL DEFAULT 'draft'
+    AFTER course_tier,
+  ADD COLUMN course_coverimage VARCHAR(255) NULL AFTER course_status,
+  ADD COLUMN course_publishedat DATETIME NULL AFTER course_coverimage;
+
+CREATE TABLE tbl_courselesson (
+  lesson_id        INT(15)      NOT NULL AUTO_INCREMENT,
+  course_id        INT(15)      NOT NULL,
+  lesson_title     VARCHAR(150) NOT NULL,
+  -- Which page of the course this is.
+  lesson_sequence  INT(4)       NOT NULL DEFAULT 1,
+  lesson_createdat DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (lesson_id),
+  UNIQUE KEY uq_lesson_sequence (course_id, lesson_sequence),
+  KEY ix_lesson_course (course_id),
+  CONSTRAINT fk_lesson_course FOREIGN KEY (course_id)
+    REFERENCES tbl_course (course_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE tbl_coursesection (
+  sect_id       INT(15)      NOT NULL AUTO_INCREMENT,
+  lesson_id     INT(15)      NOT NULL,
+  sect_title    VARCHAR(150)     NULL,
+  sect_type     ENUM('description','file','multiplechoice') NOT NULL,
+  -- Used by description; holds the prompt of the question for multiplechoice.
+  sect_body     TEXT             NULL,
+  -- Used by file. The bytes live on disk; the row records what and where.
+  sect_filename VARCHAR(255)     NULL,
+  sect_filetype VARCHAR(100)     NULL,
+  sect_filesize INT(11)          NULL,
+  sect_sequence INT(4)       NOT NULL DEFAULT 1,
+  PRIMARY KEY (sect_id),
+  UNIQUE KEY uq_section_sequence (lesson_id, sect_sequence),
+  KEY ix_section_lesson (lesson_id),
+  CONSTRAINT fk_section_lesson FOREIGN KEY (lesson_id)
+    REFERENCES tbl_courselesson (lesson_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- One row per choice. A column of comma-separated options would turn "which
+-- one did they pick" into a string search instead of a join.
+CREATE TABLE tbl_sectionoption (
+  opt_id        INT(15)      NOT NULL AUTO_INCREMENT,
+  sect_id       INT(15)      NOT NULL,
+  opt_text      VARCHAR(300) NOT NULL,
+  opt_iscorrect TINYINT(1)   NOT NULL DEFAULT 0,
+  opt_sequence  INT(4)       NOT NULL DEFAULT 1,
+  PRIMARY KEY (opt_id),
+  KEY ix_option_section (sect_id),
+  CONSTRAINT fk_option_section FOREIGN KEY (sect_id)
+    REFERENCES tbl_coursesection (sect_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ── Runtime switches ────────────────────────────────────────────────────────
+-- One row per thing an admin can turn on or off without a redeploy. Today
+-- that is the optional AI layer, which ships off.
+CREATE TABLE tbl_setting (
+  setting_key       VARCHAR(60)  NOT NULL,
+  setting_value     VARCHAR(255) NOT NULL,
+  setting_updatedat DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                 ON UPDATE CURRENT_TIMESTAMP,
+  setting_updatedby VARCHAR(120)     NULL,
+  PRIMARY KEY (setting_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO tbl_setting (setting_key, setting_value)
+VALUES ('ai_enabled', 'false');
+
+
+-- ── Sales ───────────────────────────────────────────────────────────────────
+--  A VIEW, not a table, and that is the modelling decision worth defending.
+--
+--  A sale is not a separate fact the system records — it is a payment that
+--  cleared. Copying verified payments into a tbl_sales would create a second
+--  place for the same money to live, and the two would disagree the first
+--  time a payment was corrected in one and not the other. Process 15.0 in
+--  the DFD reads the payment and invoice stores for exactly this reason: it
+--  generates a report, it does not keep a ledger of its own.
+--
+--  It behaves like a table for reading — SELECT * FROM vw_sales — and appears
+--  in the phpMyAdmin sidebar alongside the tables.
+CREATE OR REPLACE VIEW vw_sales AS
+SELECT
+  p.pay_id                                 AS sale_id,
+  p.pay_date                               AS sale_date,
+  YEAR(p.pay_date)                         AS sale_year,
+  MONTH(p.pay_date)                        AS sale_month,
+  DATE_FORMAT(p.pay_date, '%Y-%m')         AS sale_period,
+  p.user_id                                AS user_id,
+  CONCAT(u.user_fname, ' ', u.user_sname)  AS sale_customer,
+  p.inv_id                                 AS inv_id,
+  e.course_id                              AS course_id,
+  COALESCE(c.course_title, 'Engagement')   AS sale_item,
+  -- A payment settles either an enrollment or an invoice, never both:
+  -- tbl_payment carries a CHECK constraint saying exactly that, so this
+  -- CASE is total rather than merely likely.
+  CASE
+    WHEN p.enroll_id IS NOT NULL THEN 'Course'
+    WHEN p.inv_id    IS NOT NULL THEN 'Engagement'
+    ELSE 'Other'
+  END                                      AS sale_source,
+  p.pay_paymentmethod                      AS sale_method,
+  p.pay_amount                             AS sale_amount
+FROM tbl_payment p
+LEFT JOIN tbl_user       u ON u.user_id   = p.user_id
+-- A course is reached through the enrollment the payment settles; there is
+-- no course_id on tbl_payment, and assuming one is how this view first
+-- failed to import.
+LEFT JOIN tbl_enrollment e ON e.enroll_id = p.enroll_id
+LEFT JOIN tbl_course     c ON c.course_id = e.course_id
+-- Only money that actually cleared. A pending payment is not a sale.
+WHERE p.pay_status = 'verified';
+
+
+-- ============================================================================
+--  Queries for the new sections — paste these into the SQL tab.
+-- ============================================================================
+-- Every sale, newest first:
+--   SELECT * FROM vw_sales ORDER BY sale_date DESC;
+--
+-- The monthly sales report the accountant exports:
+--   SELECT sale_period, COUNT(*) AS transactions, SUM(sale_amount) AS net
+--     FROM vw_sales GROUP BY sale_period ORDER BY sale_period;
+--
+-- Sales split by what was sold:
+--   SELECT sale_source, COUNT(*) AS transactions, SUM(sale_amount) AS net
+--     FROM vw_sales GROUP BY sale_source;
+--
+-- How far along an engagement is: delivered over contracted, the same
+-- arithmetic the progress bar on the project lead shows.
+--   SELECT pr.proj_id, pr.proj_title,
+--          pr.proj_contractedmeetings AS contracted,
+--          SUM(m.meet_attendance = 'present') AS delivered,
+--          SUM(m.meet_attendance = 'no_show') AS missed
+--     FROM tbl_project pr
+--     LEFT JOIN tbl_meeting m ON m.proj_id = pr.proj_id
+--    GROUP BY pr.proj_id;
+--
+-- A course with its lessons and how many sections each one holds:
+--   SELECT c.course_title, l.lesson_sequence, l.lesson_title,
+--          COUNT(s.sect_id) AS sections
+--     FROM tbl_course c
+--     JOIN tbl_courselesson l ON l.course_id = c.course_id
+--     LEFT JOIN tbl_coursesection s ON s.lesson_id = l.lesson_id
+--    GROUP BY c.course_id, l.lesson_id
+--    ORDER BY c.course_title, l.lesson_sequence;
+
+
+-- ============================================================================
+--  SECTION 8 — SAMPLE DATA FOR THE NEW TABLES
+--  Delete this section if you want the new tables empty.
+-- ============================================================================
+
+-- ── A course being built ────────────────────────────────────────────────────
+-- Draft, so it is still editable and deletable. One lesson holding three
+-- sections in order: a passage of text, then a video, then a question — which
+-- is the whole point of sections being rows. A single "content" column could
+-- not put commentary above a video and a quiz below it.
+INSERT INTO tbl_course
+  (user_id, cat_id, course_title, course_desc, course_difficultylevel,
+   course_duration, course_tier, course_status, course_price)
+VALUES
+  (2, 1, 'Feedback Fluency', 'Giving feedback people can act on',
+   'Beginner', 180, 'premium', 'draft', 1500.00);
+SET @course := LAST_INSERT_ID();
+
+INSERT INTO tbl_courselesson (course_id, lesson_title, lesson_sequence)
+VALUES (@course, 'Why feedback fails', 1);
+SET @lesson := LAST_INSERT_ID();
+
+INSERT INTO tbl_coursesection
+  (lesson_id, sect_title, sect_type, sect_body, sect_sequence)
+VALUES
+  (@lesson, 'The setup', 'description',
+   'Most feedback is about the person giving it.', 1);
+
+INSERT INTO tbl_coursesection
+  (lesson_id, sect_title, sect_type, sect_filename, sect_filetype, sect_sequence)
+VALUES
+  (@lesson, 'Watch this first', 'file', 'intro.mp4', 'video/mp4', 2);
+
+INSERT INTO tbl_coursesection
+  (lesson_id, sect_title, sect_type, sect_body, sect_sequence)
+VALUES
+  (@lesson, 'Check yourself', 'multiplechoice',
+   'What makes feedback actionable?', 3);
+SET @quiz := LAST_INSERT_ID();
+
+INSERT INTO tbl_sectionoption (sect_id, opt_text, opt_iscorrect, opt_sequence)
+VALUES
+  (@quiz, 'It names a specific behaviour', 1, 1),
+  (@quiz, 'It is wrapped in two compliments', 0, 2),
+  (@quiz, 'It is delivered in writing', 0, 3);
+
+-- A second page, because a course with two lessons is the case the single
+-- table could not have held.
+INSERT INTO tbl_courselesson (course_id, lesson_title, lesson_sequence)
+VALUES (@course, 'Running the conversation', 2);
+SET @lesson2 := LAST_INSERT_ID();
+
+INSERT INTO tbl_coursesection
+  (lesson_id, sect_title, sect_type, sect_body, sect_sequence)
+VALUES
+  (@lesson2, 'Opening', 'description',
+   'Say what you saw before you say what you thought.', 1);
+
+
+-- ── An engagement being delivered ───────────────────────────────────────────
+-- Four contracted sessions: two delivered, one missed, and a replacement
+-- added so the client still receives the four they agreed to. Progress is
+-- delivered over contracted — 2 of 4 — and the replacement does not raise
+-- the denominator, which is the reason the two numbers are kept apart.
+UPDATE tbl_project SET proj_contractedmeetings = 4 WHERE proj_id = 1;
+
+INSERT INTO tbl_meeting
+  (proj_id, meet_sequence, meet_title, meet_scheduledat, meet_attendance,
+   meet_attendancemarkedat, meet_attendancemarkedby, meet_minutes,
+   meet_minuteslocked)
+VALUES
+  (1, 1, 'Kickoff and diagnostics', '2026-07-22 10:00:00', 'present',
+   '2026-07-23 09:00:00', 'Coach Tina Sioson',
+   'Agreed the scope and the cadence. Cohort list to follow.', 1),
+  (1, 2, 'Module one', '2026-08-05 10:00:00', 'present',
+   '2026-08-06 09:00:00', 'Coach Tina Sioson', NULL, 0),
+  (1, 3, NULL, '2026-08-19 10:00:00', 'no_show',
+   '2026-08-20 09:00:00', 'Coach Tina Sioson', NULL, 0),
+  (1, 4, NULL, '2026-09-16 10:00:00', NULL, NULL, NULL, NULL, 0);
+
+-- The make-up session for the one that was missed. It points at the meeting
+-- it stands in for, so the record says why it exists.
+INSERT INTO tbl_meeting
+  (proj_id, meet_sequence, meet_title, meet_replacesid)
+VALUES
+  (1, 5, 'Replacement for 3rd meeting',
+   (SELECT meet_id FROM (SELECT meet_id FROM tbl_meeting
+                          WHERE proj_id = 1 AND meet_sequence = 3) AS m));
+
+
+-- ============================================================================
+--  Check the sample data — paste into the SQL tab.
+-- ============================================================================
+-- The engagement's progress, the same figure the console shows:
+--   SELECT pr.proj_title,
+--          pr.proj_contractedmeetings                AS contracted,
+--          SUM(m.meet_attendance = 'present')        AS delivered,
+--          SUM(m.meet_attendance = 'no_show')        AS missed,
+--          COUNT(m.meet_id)                          AS scheduled,
+--          ROUND(100 * SUM(m.meet_attendance = 'present')
+--                / pr.proj_contractedmeetings)       AS percent
+--     FROM tbl_project pr
+--     JOIN tbl_meeting m ON m.proj_id = pr.proj_id
+--    WHERE pr.proj_id = 1
+--    GROUP BY pr.proj_id;
+--
+-- Note scheduled (5) exceeds contracted (4): the replacement lets the client
+-- still receive four, without four becoming five.
+--
+-- The course as an author sees it, in order:
+--   SELECT l.lesson_sequence AS page, l.lesson_title,
+--          s.sect_sequence   AS pos, s.sect_type, s.sect_title,
+--          COALESCE(s.sect_body, s.sect_filename) AS content
+--     FROM tbl_courselesson l
+--     JOIN tbl_coursesection s ON s.lesson_id = l.lesson_id
+--    ORDER BY l.lesson_sequence, s.sect_sequence;
+--
+-- The quiz and its options:
+--   SELECT s.sect_body AS question, o.opt_text, o.opt_iscorrect
+--     FROM tbl_coursesection s
+--     JOIN tbl_sectionoption o ON o.sect_id = s.sect_id
+--    WHERE s.sect_type = 'multiplechoice'
+--    ORDER BY o.opt_sequence;
