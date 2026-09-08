@@ -80,7 +80,7 @@ export async function extractText(
   buf: Buffer,
   mimeType: string,
   filename: string,
-): Promise<{ text: string; read: DocAnalysis["read"] }> {
+): Promise<{ text: string; read: DocAnalysis["read"]; error?: string }> {
   const name = filename.toLowerCase();
 
   if (TEXT_MIME.test(mimeType) || /\.(txt|md|csv|json|xml|rtf)$/.test(name)) {
@@ -109,12 +109,16 @@ export async function extractText(
       // swallowed. A silent catch here already cost an afternoon: the
       // console reported "unreadable document" for files that read
       // perfectly well locally, and there was nothing to go on.
+      const message = err instanceof Error ? err.message : String(err);
       console.error("[documents] PDF extraction failed", {
         filename,
         bytes: buf.length,
-        error: err instanceof Error ? err.message : String(err),
+        error: message,
       });
-      return { text: "", read: "none" };
+      // Returned, not just logged. Reading a serverless log needs CLI
+      // access nobody has mid-debug; the admin-only endpoint that calls
+      // this can hand the reason straight back instead.
+      return { text: "", read: "none", error: message };
     }
   }
 

@@ -62,12 +62,16 @@ export async function POST(req: Request) {
   // Only worth reading a session count out of something that reads like
   // a contract. Pulling "6 workshops" out of a proposal would seed the
   // plan from a document nobody has signed.
-  const { text } = await extractText(buf, mimeType, file.name);
+  const { text, error: readError } = await extractText(buf, mimeType, file.name);
   const meetings =
     analysis.label === "contract" ? extractMeetingCount(text) : null;
 
   return NextResponse.json({
     ok: true,
+    // Why the text couldn't be read, when it couldn't. Admin-only route,
+    // and the alternative is a console that says "unreadable" with no way
+    // to tell a scanned page from a broken parser.
+    readError,
     analysis,
     // Null means "couldn't read a number" — the form asks rather than
     // defaulting, because this becomes the denominator of every
