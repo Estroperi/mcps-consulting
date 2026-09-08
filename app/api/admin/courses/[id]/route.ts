@@ -34,7 +34,7 @@ const REASON: Record<string, string> = {
   published:
     "This course is published. Learners are enrolled against it, so it can no longer be edited or deleted — you can still add material.",
   no_material:
-    "Add at least one piece of material before publishing. An empty course in the catalog is a thing people can buy and open to nothing.",
+    "Add at least one lesson with something in it before publishing. An empty course in the catalog is a thing people can buy and open to nothing.",
   already_published: "This course is already published.",
   not_found: "That course no longer exists.",
 };
@@ -84,8 +84,16 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
     action: "course.published",
     entity_kind: "course",
     entity_id: course.id,
-    summary: `Published “${course.title}” with ${course.materials.length} pieces of material.`,
-    meta: { materials: String(course.materials.length), tier: course.tier },
+    summary:
+      `Published “${course.title}” with ${course.lessons.length} ` +
+      `${course.lessons.length === 1 ? "lesson" : "lessons"}.`,
+    meta: {
+      lessons: String(course.lessons.length),
+      sections: String(
+        course.lessons.reduce((n, l) => n + l.sections.length, 0),
+      ),
+      tier: course.tier,
+    },
   });
 
   return NextResponse.json({ ok: true });

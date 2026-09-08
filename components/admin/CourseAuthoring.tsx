@@ -4,26 +4,37 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { ManagedCourse, CourseMaterialKind } from "@/lib/db/store";
+import type {
+  ManagedCourse,
+  CourseLesson,
+  CourseSection,
+  SectionType,
+} from "@/lib/db/store";
+import { courseCategories } from "@/data/courses";
 import { IconPlus, IconCheck, IconClose } from "@/components/icons/Icon";
 
-const KINDS: Array<{ id: CourseMaterialKind; label: string; hint: string }> = [
-  { id: "lesson", label: "Lesson", hint: "Written or mixed teaching material" },
-  { id: "video", label: "Video", hint: "A recording learners watch" },
-  { id: "worksheet", label: "Worksheet", hint: "Something they fill in" },
-  { id: "reading", label: "Reading", hint: "Background material" },
-  { id: "assessment", label: "Quiz", hint: "Checks what they took in" },
+const SECTION_TYPES: Array<{ id: SectionType; label: string }> = [
+  { id: "description", label: "description" },
+  { id: "file", label: "file" },
+  { id: "multiplechoice", label: "multiple choice" },
 ];
+
+const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
 /**
  * Authoring the catalog.
  *
- * The whole screen turns on one distinction. A draft is the author's:
- * editable, deletable, invisible to learners. A published course belongs
- * to the people who enrolled in it, so it can no longer be edited or
- * deleted — only added to. The UI states that before publishing rather
- * than after, because there is no unpublish and an admin who learns the
- * rule from an error message has already lost the choice.
+ * The screen turns on one distinction. A draft is the author's: editable,
+ * deletable, invisible to learners. A published course belongs to the
+ * people who enrolled in it, so it can no longer be edited or deleted.
+ * That is said before publishing rather than after, because there is no
+ * unpublish and an admin who learns the rule from an error message has
+ * already lost the choice — hence the confirm step on the button.
+ *
+ * A course holds lessons and a lesson holds sections in order. Three
+ * levels because a lesson genuinely has an arrangement: a video in the
+ * middle with commentary above it and a question below is a sequence,
+ * and a flat list of attachments cannot express it.
  */
 export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
   const router = useRouter();
@@ -34,77 +45,91 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
   const published = courses.filter((c) => c.published);
 
   return (
-    <div className="space-y-6">
-      <article className="card p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl text-ink-900">Your courses</h2>
-            <p className="mt-1 max-w-xl text-xs text-ink-400">
-              Drafts are yours to change. Publishing puts a course in the
-              catalog for good — after that you can keep adding material, but
-              the course itself can&rsquo;t be edited or deleted.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCreating((s) => !s)}
-            className="btn-primary"
-          >
-            <IconPlus className="h-4 w-4" />
-            {creating ? "Cancel" : "New course"}
-          </button>
-        </div>
-
-        <AnimatePresence>
-          {creating ? (
-            <NewCourse onDone={() => { setCreating(false); router.refresh(); }} />
-          ) : null}
-        </AnimatePresence>
-
-        {courses.length === 0 && !creating ? (
-          <p className="mt-6 text-sm text-ink-400">
-            No courses authored here yet. The eight in the Learning Hub are the
-            seeded catalog and are managed in code.
+    <article className="card p-6 md:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl text-ink-900">Your courses</h2>
+          <p className="mt-1 max-w-xl text-xs text-ink-400">
+            Drafts are yours to change. Publishing puts a course in the catalog
+            for good — after that it can&rsquo;t be edited or deleted.
           </p>
-        ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => setCreating((s) => !s)}
+          className="btn-primary"
+        >
+          <IconPlus className="h-4 w-4" />
+          {creating ? "Cancel" : "New course"}
+        </button>
+      </div>
 
-        {drafts.length > 0 ? (
-          <section className="mt-6">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-              Drafts · {drafts.length}
-            </p>
-            <div className="mt-2.5 space-y-2">
-              {drafts.map((c) => (
-                <CourseRow
-                  key={c.id}
-                  course={c}
-                  open={openId === c.id}
-                  onToggle={() => setOpenId(openId === c.id ? null : c.id)}
-                />
-              ))}
-            </div>
-          </section>
+      <AnimatePresence>
+        {creating ? (
+          <NewCourse
+            onDone={() => {
+              setCreating(false);
+              router.refresh();
+            }}
+          />
         ) : null}
+      </AnimatePresence>
 
-        {published.length > 0 ? (
-          <section className="mt-6">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-              Published · {published.length}
-            </p>
-            <div className="mt-2.5 space-y-2">
-              {published.map((c) => (
-                <CourseRow
-                  key={c.id}
-                  course={c}
-                  open={openId === c.id}
-                  onToggle={() => setOpenId(openId === c.id ? null : c.id)}
-                />
-              ))}
-            </div>
-          </section>
-        ) : null}
-      </article>
-    </div>
+      {courses.length === 0 && !creating ? (
+        <p className="mt-6 text-sm text-ink-400">
+          No courses authored here yet. The eight in the Learning Hub are the
+          seeded catalog and are managed in code.
+        </p>
+      ) : null}
+
+      {drafts.length > 0 ? (
+        <CourseGroup
+          label={`Drafts · ${drafts.length}`}
+          courses={drafts}
+          openId={openId}
+          setOpenId={setOpenId}
+        />
+      ) : null}
+
+      {published.length > 0 ? (
+        <CourseGroup
+          label={`Published · ${published.length}`}
+          courses={published}
+          openId={openId}
+          setOpenId={setOpenId}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+function CourseGroup({
+  label,
+  courses,
+  openId,
+  setOpenId,
+}: {
+  label: string;
+  courses: ManagedCourse[];
+  openId: string | null;
+  setOpenId: (id: string | null) => void;
+}) {
+  return (
+    <section className="mt-6">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+        {label}
+      </p>
+      <div className="mt-2.5 space-y-2">
+        {courses.map((c) => (
+          <CourseRow
+            key={c.id}
+            course={c}
+            open={openId === c.id}
+            onToggle={() => setOpenId(openId === c.id ? null : c.id)}
+          />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -122,7 +147,10 @@ function CourseRow({
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [confirmPublish, setConfirmPublish] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
+
+  const sectionCount = course.lessons.reduce((n, l) => n + l.sections.length, 0);
+  const publishable = course.lessons.length > 0 && sectionCount > 0;
 
   async function act(method: string, body?: unknown) {
     setBusy(true);
@@ -139,14 +167,39 @@ function CourseRow({
       };
       if (!res.ok || !j.ok) {
         setError(j.message ?? "That didn't work.");
-        return false;
+        return;
       }
-      setConfirmPublish(false);
+      setConfirming(false);
       router.refresh();
-      return true;
     } catch {
       setError("Network error.");
-      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addLesson() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/courses/${course.id}/lessons`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `Lesson ${course.lessons.length + 1}`,
+        }),
+      });
+      const j = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+      };
+      if (!res.ok || !j.ok) {
+        setError(j.message ?? "Couldn't add the page.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error.");
     } finally {
       setBusy(false);
     }
@@ -166,28 +219,43 @@ function CourseRow({
         onClick={onToggle}
         className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
       >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium text-ink-900">{course.title}</p>
-            <span
-              className={cn(
-                "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
-                course.published
-                  ? "bg-maroon-800 text-cream-50"
-                  : "bg-bone-100 text-cocoa-700",
-              )}
-            >
-              {course.published ? "Published" : "Draft"}
+        <div className="flex min-w-0 items-center gap-3">
+          {course.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={course.coverImage}
+              alt=""
+              className="h-11 w-16 shrink-0 rounded-lg object-cover ring-1 ring-cocoa-700/10"
+            />
+          ) : (
+            <span className="grid h-11 w-16 shrink-0 place-items-center rounded-lg bg-bone-100 text-[0.55rem] uppercase tracking-[0.12em] text-ink-400">
+              no cover
             </span>
-            <span className="text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
-              {course.tier}
-            </span>
+          )}
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-medium text-ink-900">{course.title}</p>
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
+                  course.published
+                    ? "bg-maroon-800 text-cream-50"
+                    : "bg-bone-100 text-cocoa-700",
+                )}
+              >
+                {course.published ? "Published" : "Draft"}
+              </span>
+              <span className="text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
+                {course.tier}
+                {course.category ? ` · ${course.category}` : ""}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-ink-400">
+              {course.lessons.length}{" "}
+              {course.lessons.length === 1 ? "lesson" : "lessons"} ·{" "}
+              {sectionCount} {sectionCount === 1 ? "section" : "sections"}
+            </p>
           </div>
-          <p className="mt-0.5 text-xs text-ink-400">
-            {course.materials.length}{" "}
-            {course.materials.length === 1 ? "item" : "items"}
-            {course.tagline ? ` · ${course.tagline}` : ""}
-          </p>
         </div>
         <span className="text-xs text-ink-400">{open ? "Close" : "Open"}</span>
       </button>
@@ -201,7 +269,35 @@ function CourseRow({
             className="overflow-hidden"
           >
             <div className="border-t border-cocoa-700/10 p-4">
-              <Materials course={course} />
+              {course.lessons.length === 0 ? (
+                <p className="text-sm text-ink-400">
+                  No lessons yet. A course needs at least one page with
+                  something on it before it can be published.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {course.lessons.map((lesson) => (
+                    <LessonEditor
+                      key={lesson.id}
+                      courseId={course.id}
+                      lesson={lesson}
+                      locked={course.published}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {!course.published ? (
+                <button
+                  type="button"
+                  onClick={addLesson}
+                  disabled={busy}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-dashed border-cocoa-700/30 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 hover:text-maroon-800 disabled:opacity-40"
+                >
+                  <IconPlus className="h-4 w-4" />
+                  add page
+                </button>
+              ) : null}
 
               {error ? (
                 <p className="mt-3 rounded-2xl border border-maroon-700/25 bg-maroon-50 p-3 text-xs text-maroon-800">
@@ -209,130 +305,439 @@ function CourseRow({
                 </p>
               ) : null}
 
+              {/* ── delete draft / publish ─────────────────────────── */}
               {!course.published ? (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-4">
-                  <p className="max-w-md text-xs text-ink-400">
-                    {course.materials.length === 0
-                      ? "Add at least one piece of material before publishing."
-                      : "Publishing is permanent — the course can be added to afterwards, but not edited or deleted."}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act("DELETE")}
-                      className="rounded-full border border-cocoa-700/20 px-3.5 py-1.5 text-xs text-ink-900 transition hover:border-maroon-700 disabled:opacity-40"
-                    >
-                      Delete draft
-                    </button>
-                    {confirmPublish ? (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => act("PATCH", { action: "publish" })}
-                          className="btn-primary"
-                        >
-                          {busy ? "Publishing…" : "Yes, publish for good"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmPublish(false)}
-                          className="rounded-full px-3 py-1.5 text-xs text-ink-400"
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={busy || course.materials.length === 0}
-                        onClick={() => setConfirmPublish(true)}
-                        className="btn-primary disabled:opacity-40"
-                      >
-                        Publish
-                      </button>
-                    )}
-                  </div>
+                <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-cocoa-700/10 pt-4">
+                  {!publishable ? (
+                    <p className="mr-auto max-w-md text-xs text-ink-400">
+                      Add a page with at least one section before publishing.
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => act("DELETE")}
+                    className="rounded-full border border-cocoa-700/20 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 disabled:opacity-40"
+                  >
+                    delete draft
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || !publishable}
+                    onClick={() => setConfirming(true)}
+                    className="btn-primary disabled:opacity-40"
+                  >
+                    publish
+                  </button>
                 </div>
               ) : (
-                <p className="mt-4 inline-flex items-center gap-1.5 border-t border-cocoa-700/10 pt-4 text-xs text-maroon-800">
+                <p className="mt-5 inline-flex items-center gap-1.5 border-t border-cocoa-700/10 pt-4 text-xs text-maroon-800">
                   <IconCheck className="h-3.5 w-3.5" />
-                  Published — material can still be added.
+                  Published{" "}
+                  {course.publishedAt
+                    ? `on ${new Date(course.publishedAt).toLocaleDateString("en-PH", { dateStyle: "long" })}`
+                    : ""}{" "}
+                  — this course can no longer be edited or deleted.
                 </p>
               )}
             </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {/* The confirm the brief asked for. A modal rather than a second
+          inline button: publishing cannot be undone, and the one control
+          in the app with no undo should interrupt rather than sit next to
+          the thing it is confirming. */}
+      <AnimatePresence>
+        {confirming ? (
+          <PublishConfirm
+            course={course}
+            sections={sectionCount}
+            busy={busy}
+            onCancel={() => setConfirming(false)}
+            onConfirm={() => act("PATCH", { action: "publish" })}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
 
-/* ─── Material ───────────────────────────────────────────────────────── */
+/* ─── Publish confirmation ───────────────────────────────────────────── */
 
-function Materials({ course }: { course: ManagedCourse }) {
+function PublishConfirm({
+  course,
+  sections,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  course: ManagedCourse;
+  sections: number;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  // Escape closes it. A dialog you can only leave by clicking the right
+  // button is a trap, and this one has a permanent action in it.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 grid place-items-center bg-cocoa-900/40 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="publish-title"
+      onClick={onCancel}
+    >
+      <motion.div
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-3xl bg-cream-50 p-6 shadow-glow md:p-8"
+      >
+        <h3 id="publish-title" className="font-display text-2xl text-ink-900">
+          Publish “{course.title}”?
+        </h3>
+
+        <p className="mt-3 text-sm text-ink-700">
+          This puts the course in the catalog where people can enrol and pay
+          for it.
+        </p>
+
+        <ul className="mt-4 space-y-2 rounded-2xl bg-bone-50/70 p-4 text-sm text-ink-900">
+          <li className="flex gap-2">
+            <span className="text-maroon-800">•</span>
+            {course.lessons.length}{" "}
+            {course.lessons.length === 1 ? "lesson" : "lessons"} and {sections}{" "}
+            {sections === 1 ? "section" : "sections"} will go live.
+          </li>
+          <li className="flex gap-2">
+            <span className="text-maroon-800">•</span>
+            {course.tier === "premium"
+              ? `Learners will be charged ₱${(course.price ?? 0).toLocaleString()}.`
+              : "The course will be free to enrol in."}
+          </li>
+          <li className="flex gap-2">
+            <span className="text-maroon-800">•</span>
+            <span>
+              <strong>This cannot be undone.</strong> Once published, the
+              course can&rsquo;t be edited or deleted — people will be part-way
+              through it.
+            </span>
+          </li>
+        </ul>
+
+        <p className="mt-4 text-xs text-ink-400">
+          Check the title, price and every lesson before you go ahead.
+        </p>
+
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-full border border-cocoa-700/20 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700"
+          >
+            Not yet
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="btn-primary disabled:opacity-40"
+          >
+            {busy ? "Publishing…" : "Yes, publish for good"}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/* ─── One lesson ─────────────────────────────────────────────────────── */
+
+function LessonEditor({
+  courseId,
+  lesson,
+  locked,
+}: {
+  courseId: string;
+  lesson: CourseLesson;
+  locked: boolean;
+}) {
   const router = useRouter();
+  const [title, setTitle] = React.useState(lesson.title);
   const [adding, setAdding] = React.useState(false);
-  const [title, setTitle] = React.useState("");
-  const [description, setDescription] = React.useState("");
-  const [kind, setKind] = React.useState<CourseMaterialKind>("lesson");
-  const [file, setFile] = React.useState<File | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim()) return;
+  async function rename() {
+    if (title === lesson.title) return;
+    await fetch(`/api/admin/courses/${courseId}/lessons/${lesson.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    }).catch(() => null);
+    router.refresh();
+  }
+
+  async function removeLesson() {
+    setBusy(true);
+    await fetch(`/api/admin/courses/${courseId}/lessons/${lesson.id}`, {
+      method: "DELETE",
+    }).catch(() => null);
+    setBusy(false);
+    router.refresh();
+  }
+
+  async function removeSection(sectionId: string) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(
+      `/api/admin/courses/${courseId}/sections/${sectionId}`,
+      { method: "DELETE" },
+    ).catch(() => null);
+    if (!res || !res.ok) setError("Couldn't remove that section.");
+    setBusy(false);
+    router.refresh();
+  }
+
+  return (
+    <div className="rounded-2xl border border-cocoa-700/12 bg-cream-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+          Page {lesson.sequence}
+        </span>
+        {!locked ? (
+          <button
+            type="button"
+            onClick={removeLesson}
+            disabled={busy}
+            className="text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
+          >
+            remove page
+          </button>
+        ) : null}
+      </div>
+
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={rename}
+        readOnly={locked}
+        placeholder="Lesson title"
+        className={cn(
+          "mt-2 w-full rounded-2xl border border-cocoa-700/20 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none transition",
+          locked ? "cursor-default opacity-80" : "focus:border-maroon-700",
+        )}
+      />
+
+      {lesson.sections.length > 0 ? (
+        <ol className="mt-3 space-y-2">
+          {lesson.sections.map((s) => (
+            <SectionCard
+              key={s.id}
+              courseId={courseId}
+              section={s}
+              locked={locked}
+              onRemove={() => removeSection(s.id)}
+              busy={busy}
+            />
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-3 text-xs text-ink-400">Nothing on this page yet.</p>
+      )}
+
+      {error ? <p className="mt-2 text-xs text-maroon-800">{error}</p> : null}
+
+      {!locked ? (
+        <>
+          <AnimatePresence>
+            {adding ? (
+              <NewSection
+                courseId={courseId}
+                lessonId={lesson.id}
+                onDone={() => {
+                  setAdding(false);
+                  router.refresh();
+                }}
+              />
+            ) : null}
+          </AnimatePresence>
+
+          <button
+            type="button"
+            onClick={() => setAdding((s) => !s)}
+            className="mt-3 inline-flex items-center gap-2 rounded-full border border-dashed border-cocoa-700/30 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 hover:text-maroon-800"
+          >
+            {adding ? (
+              <>
+                <IconClose className="h-3.5 w-3.5" />
+                cancel
+              </>
+            ) : (
+              <>
+                <IconPlus className="h-4 w-4" />
+                add new section
+              </>
+            )}
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/* ─── One section, as stored ─────────────────────────────────────────── */
+
+function SectionCard({
+  courseId,
+  section,
+  locked,
+  onRemove,
+  busy,
+}: {
+  courseId: string;
+  section: CourseSection;
+  locked: boolean;
+  onRemove: () => void;
+  busy: boolean;
+}) {
+  return (
+    <li className="rounded-xl border border-cocoa-700/10 bg-bone-50/60 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="font-mono text-[0.65rem] text-ink-400">
+            {String(section.sequence).padStart(2, "0")}
+          </span>
+          <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.14em] text-maroon-800">
+            {SECTION_TYPES.find((t) => t.id === section.type)?.label ??
+              section.type}
+          </span>
+          <p className="truncate text-sm text-ink-900">
+            {section.title || <span className="text-ink-400">Untitled</span>}
+          </p>
+        </div>
+        {!locked ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            disabled={busy}
+            aria-label={`Remove ${section.title || "section"}`}
+            className="text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
+          >
+            <IconClose className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+
+      {section.type === "description" && section.body ? (
+        <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap pl-7 text-xs text-ink-700">
+          {section.body}
+        </p>
+      ) : null}
+
+      {section.type === "file" && section.fileName ? (
+        <a
+          href={`/api/admin/courses/${courseId}/sections/${section.id}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-1.5 block truncate pl-7 text-xs text-maroon-800 underline"
+        >
+          {section.fileName}
+        </a>
+      ) : null}
+
+      {section.type === "multiplechoice" ? (
+        <div className="mt-1.5 pl-7">
+          {section.body ? (
+            <p className="text-xs text-ink-700">{section.body}</p>
+          ) : null}
+          <ul className="mt-1 space-y-0.5">
+            {section.options.map((o) => (
+              <li key={o.id} className="flex items-center gap-1.5 text-xs">
+                <span
+                  className={cn(
+                    "inline-block h-2.5 w-2.5 rounded-full border",
+                    o.isCorrect
+                      ? "border-maroon-800 bg-maroon-800"
+                      : "border-cocoa-700/30",
+                  )}
+                />
+                <span className={o.isCorrect ? "text-ink-900" : "text-ink-400"}>
+                  {o.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/* ─── Adding a section ───────────────────────────────────────────────── */
+
+function NewSection({
+  courseId,
+  lessonId,
+  onDone,
+}: {
+  courseId: string;
+  lessonId: string;
+  onDone: () => void;
+}) {
+  const [title, setTitle] = React.useState("");
+  const [type, setType] = React.useState<SectionType>("description");
+  const [body, setBody] = React.useState("");
+  const [file, setFile] = React.useState<File | null>(null);
+  const [options, setOptions] = React.useState([
+    { text: "", isCorrect: true },
+    { text: "", isCorrect: false },
+  ]);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+
+  async function save() {
     setBusy(true);
     setError(null);
     try {
       const form = new FormData();
       form.set("title", title);
-      form.set("description", description);
-      form.set("kind", kind);
-      if (file) form.set("file", file);
-
-      const res = await fetch(`/api/admin/courses/${course.id}/materials`, {
-        method: "POST",
-        body: form,
-      });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean };
-      if (!res.ok || !j.ok) {
-        setError("Couldn't add that.");
-        return;
+      form.set("type", type);
+      if (type === "description") form.set("body", body);
+      if (type === "multiplechoice") {
+        form.set("body", body);
+        form.set("options", JSON.stringify(options.filter((o) => o.text.trim())));
       }
-      setTitle("");
-      setDescription("");
-      setFile(null);
-      if (inputRef.current) inputRef.current.value = "";
-      setAdding(false);
-      router.refresh();
-    } catch {
-      setError("Network error.");
-    } finally {
-      setBusy(false);
-    }
-  }
+      if (type === "file" && file) form.set("file", file);
 
-  async function remove(materialId: string) {
-    setBusy(true);
-    setError(null);
-    try {
       const res = await fetch(
-        `/api/admin/courses/${course.id}/materials?materialId=${materialId}`,
-        { method: "DELETE" },
+        `/api/admin/courses/${courseId}/lessons/${lessonId}`,
+        { method: "POST", body: form },
       );
       const j = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         message?: string;
       };
       if (!res.ok || !j.ok) {
-        setError(j.message ?? "Couldn't remove that.");
+        setError(j.message ?? "Couldn't add the section.");
         return;
       }
-      router.refresh();
+      onDone();
     } catch {
       setError("Network error.");
     } finally {
@@ -341,129 +746,163 @@ function Materials({ course }: { course: ManagedCourse }) {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-          Material
-        </p>
-        <button
-          type="button"
-          onClick={() => setAdding((s) => !s)}
-          className="rounded-full border border-cocoa-700/20 px-3 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:border-maroon-700 hover:text-maroon-800"
-        >
-          {adding ? "Cancel" : "Add material"}
-        </button>
-      </div>
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, height: 0 }}
+      className="overflow-hidden"
+    >
+      <div className="mt-3 space-y-3 rounded-2xl border border-dashed border-maroon-700/30 bg-white p-4">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="title"
+          className="w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+        />
 
-      {course.materials.length === 0 ? (
-        <p className="mt-2 text-sm text-ink-400">Nothing added yet.</p>
-      ) : (
-        <ol className="mt-2 space-y-1.5">
-          {course.materials.map((m, i) => (
-            <li
-              key={m.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream-50 px-3 py-2"
+        <div className="flex flex-wrap gap-2">
+          {SECTION_TYPES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setType(t.id)}
+              className={cn(
+                "rounded-full border px-4 py-1.5 text-sm transition",
+                type === t.id
+                  ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                  : "border-cocoa-700/25 text-ink-900 hover:border-maroon-700/50",
+              )}
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="font-mono text-[0.65rem] text-ink-400">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="rounded-full bg-bone-100 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.14em] text-cocoa-700">
-                  {KINDS.find((k) => k.id === m.kind)?.label ?? m.kind}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm text-ink-900">{m.title}</p>
-                  {m.fileName ? (
-                    <p className="truncate text-[0.65rem] text-ink-400">
-                      {m.fileName}
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-              {!course.published ? (
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {type === "description" ? (
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={6}
+            placeholder="(this is where to put description)"
+            className="w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-3 text-sm leading-relaxed text-ink-900 outline-none focus:border-maroon-700"
+          />
+        ) : null}
+
+        {type === "file" ? (
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className="block w-full text-sm text-ink-900 file:mr-3 file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-2 file:text-xs file:font-medium file:text-cream-50"
+            />
+            {file ? (
+              <p className="mt-2 flex items-center gap-2 text-xs text-ink-900">
+                <span className="truncate">{file.name}</span>
                 <button
                   type="button"
-                  disabled={busy}
-                  onClick={() => remove(m.id)}
-                  className="shrink-0 text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
-                  aria-label={`Remove ${m.title}`}
+                  onClick={() => {
+                    setFile(null);
+                    if (fileRef.current) fileRef.current.value = "";
+                  }}
+                  aria-label="Remove file"
+                  className="text-ink-400 transition hover:text-maroon-800"
                 >
-                  <IconClose className="h-3.5 w-3.5" />
+                  <IconClose className="h-3 w-3" />
                 </button>
-              ) : null}
-            </li>
-          ))}
-        </ol>
-      )}
-
-      <AnimatePresence>
-        {adding ? (
-          <motion.form
-            onSubmit={add}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="mt-3 space-y-3 rounded-2xl border border-dashed border-maroon-700/30 bg-cream-50 p-4">
-              <div className="flex flex-wrap gap-1.5">
-                {KINDS.map((k) => (
-                  <button
-                    key={k.id}
-                    type="button"
-                    onClick={() => setKind(k.id)}
-                    title={k.hint}
-                    className={cn(
-                      "rounded-full border px-3 py-1.5 text-xs transition",
-                      kind === k.id
-                        ? "border-maroon-800 bg-maroon-800 text-cream-50"
-                        : "border-cocoa-700/20 hover:border-maroon-700/40",
-                    )}
-                  >
-                    {k.label}
-                  </button>
-                ))}
-              </div>
-
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Title"
-                required
-                className="w-full rounded-2xl border border-cocoa-700/20 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-              />
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={2}
-                placeholder="What learners get from this"
-                className="w-full rounded-2xl border border-cocoa-700/20 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-              />
-              <input
-                ref={inputRef}
-                type="file"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-ink-900 file:mr-3 file:rounded-full file:border-0 file:bg-maroon-800 file:px-3 file:py-1.5 file:text-xs file:text-cream-50"
-              />
-              <p className="text-[0.65rem] text-ink-400">
-                A file is optional — a reading or a quiz can be all text. Max
-                25 MB.
               </p>
-
-              <button
-                type="submit"
-                disabled={busy || !title.trim()}
-                className="btn-primary disabled:opacity-40"
-              >
-                {busy ? "Adding…" : "Add"}
-              </button>
-            </div>
-          </motion.form>
+            ) : null}
+            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+              Video, image, slides or a document. Max 25 MB.
+            </p>
+          </div>
         ) : null}
-      </AnimatePresence>
 
-      {error ? <p className="mt-2 text-xs text-maroon-800">{error}</p> : null}
-    </div>
+        {type === "multiplechoice" ? (
+          <div className="space-y-2">
+            <input
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="The question"
+              className="w-full rounded-2xl border-0 border-b border-cocoa-700/40 bg-transparent px-1 py-2 text-sm text-ink-900 outline-none focus:border-maroon-700"
+            />
+            {options.map((o, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={o.isCorrect}
+                  aria-label={`Mark option ${i + 1} correct`}
+                  onClick={() =>
+                    setOptions((prev) =>
+                      prev.map((p, j) => ({ ...p, isCorrect: i === j })),
+                    )
+                  }
+                  className={cn(
+                    "grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 transition",
+                    o.isCorrect
+                      ? "border-maroon-800 bg-maroon-800"
+                      : "border-cocoa-700/30 hover:border-maroon-700",
+                  )}
+                >
+                  {o.isCorrect ? (
+                    <span className="h-1 w-1 rounded-full bg-cream-50" />
+                  ) : null}
+                </button>
+                <input
+                  value={o.text}
+                  onChange={(e) =>
+                    setOptions((prev) =>
+                      prev.map((p, j) =>
+                        i === j ? { ...p, text: e.target.value } : p,
+                      ),
+                    )
+                  }
+                  placeholder={`option ${i + 1}`}
+                  className="flex-1 rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-1.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+                />
+                {options.length > 2 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOptions((prev) => prev.filter((_, j) => j !== i))
+                    }
+                    aria-label={`Remove option ${i + 1}`}
+                    className="text-ink-400 transition hover:text-maroon-800"
+                  >
+                    <IconClose className="h-3 w-3" />
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                setOptions((prev) => [...prev, { text: "", isCorrect: false }])
+              }
+              className="flex items-center gap-2 text-sm text-ink-400 transition hover:text-maroon-800"
+            >
+              <span className="grid h-4 w-4 place-items-center rounded-full border-2 border-cocoa-700/25" />
+              add option
+            </button>
+            <p className="text-[0.65rem] text-ink-400">
+              The filled circle marks the correct answer.
+            </p>
+          </div>
+        ) : null}
+
+        {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
+
+        <button
+          type="button"
+          onClick={save}
+          disabled={busy}
+          className="btn-primary disabled:opacity-40"
+        >
+          {busy ? "Adding…" : "Add section"}
+        </button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -472,13 +911,25 @@ function Materials({ course }: { course: ManagedCourse }) {
 function NewCourse({ onDone }: { onDone: () => void }) {
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
-  const [category, setCategory] = React.useState("");
+  const [category, setCategory] = React.useState<string>(courseCategories[0]);
   const [tier, setTier] = React.useState<"free" | "premium">("free");
-  const [level, setLevel] = React.useState("Beginner");
+  const [level, setLevel] = React.useState(LEVELS[0]);
   const [duration, setDuration] = React.useState("");
   const [price, setPrice] = React.useState("");
+  const [cover, setCover] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  function pickCover(f: File | null) {
+    if (!f) return setCover(null);
+    if (f.size > 3 * 1024 * 1024) {
+      setError("Cover images should be under 3 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCover(String(reader.result));
+    reader.readAsDataURL(f);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -497,7 +948,7 @@ function NewCourse({ onDone }: { onDone: () => void }) {
           duration,
           price: tier === "premium" ? Number(price) || 0 : null,
           instructor: "Coach Tina Sioson",
-          highlights: [],
+          coverImage: cover,
         }),
       });
       const j = (await res.json().catch(() => ({}))) as {
@@ -533,34 +984,60 @@ function NewCourse({ onDone }: { onDone: () => void }) {
           minLength={3}
           className="w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
         />
-        <input
+        <textarea
           value={tagline}
           onChange={(e) => setTagline(e.target.value)}
-          placeholder="One line on what it teaches"
+          rows={2}
+          placeholder="Description — what it teaches, in a line or two"
           className="w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
         />
+
         <div className="grid gap-3 sm:grid-cols-3">
-          <input
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            placeholder="Category"
-            className="rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-          />
-          <select
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-            className="rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-          >
-            <option>Beginner</option>
-            <option>Intermediate</option>
-            <option>Advanced</option>
-          </select>
-          <input
-            value={duration}
-            onChange={(e) => setDuration(e.target.value)}
-            placeholder="e.g. 3h 20m"
-            className="rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-          />
+          <label className="block">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              Category
+            </span>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="mt-1 w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+            >
+              {courseCategories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              Level
+            </span>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="mt-1 w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+            >
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              Time
+            </span>
+            <input
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+              placeholder="e.g. 3h 20m"
+              className="mt-1 w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+            />
+          </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -570,7 +1047,7 @@ function NewCourse({ onDone }: { onDone: () => void }) {
               type="button"
               onClick={() => setTier(t)}
               className={cn(
-                "rounded-full border px-4 py-1.5 text-xs capitalize transition",
+                "rounded-full border px-4 py-1.5 text-sm capitalize transition",
                 tier === t
                   ? "border-maroon-800 bg-maroon-800 text-cream-50"
                   : "border-cocoa-700/20 hover:border-maroon-700/40",
@@ -589,6 +1066,35 @@ function NewCourse({ onDone }: { onDone: () => void }) {
               className="w-36 rounded-full border border-cocoa-700/20 bg-cream-50 px-4 py-1.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
             />
           ) : null}
+        </div>
+
+        {/* The cover is what the Learning Hub card shows. Held as a data
+            URL and previewed here, because picking a cover you can't see
+            is guesswork. */}
+        <div className="flex flex-wrap items-center gap-3">
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={cover}
+              alt="Course cover preview"
+              className="h-16 w-24 rounded-xl object-cover ring-1 ring-cocoa-700/15"
+            />
+          ) : (
+            <span className="grid h-16 w-24 place-items-center rounded-xl bg-bone-100 text-[0.55rem] uppercase tracking-[0.12em] text-ink-400">
+              cover
+            </span>
+          )}
+          <div>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => pickCover(e.target.files?.[0] ?? null)}
+              className="block text-xs text-ink-900 file:mr-3 file:rounded-full file:border-0 file:bg-maroon-800 file:px-3 file:py-1.5 file:text-xs file:text-cream-50"
+            />
+            <p className="mt-1 text-[0.65rem] text-ink-400">
+              Shown on the course card in the Learning Hub. Under 3 MB.
+            </p>
+          </div>
         </div>
 
         {error ? <p className="text-xs text-maroon-800">{error}</p> : null}

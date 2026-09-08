@@ -3711,26 +3711,44 @@ export const Audit = {
 /** Strips the heavy base64 payload before returning to UI lists; preserves a hasBytes flag. */
 /* ─── API: Courses ───────────────────────────────────────────────────── */
 
-export type CourseMaterialKind =
-  | "lesson"
-  | "video"
-  | "worksheet"
-  | "reading"
-  | "assessment";
+export type SectionType = "description" | "file" | "multiplechoice";
 
-export type CourseMaterial = {
+export type SectionOption = {
+  id: string;
+  text: string;
+  isCorrect: boolean;
+  sequence: number;
+};
+
+/**
+ * One block inside a lesson.
+ *
+ * The order matters and is the reason sections are rows: a video sits in
+ * the middle of a lesson with commentary above it and a question below,
+ * and that arrangement cannot be held in a single content column.
+ */
+export type CourseSection = {
+  id: string;
+  lessonId: string;
+  title: string;
+  type: SectionType;
+  /** Prose for "description"; the question prompt for "multiplechoice". */
+  body?: string | null;
+  fileName?: string | null;
+  fileType?: string | null;
+  fileSize?: number | null;
+  hasFile?: boolean;
+  sequence: number;
+  options: SectionOption[];
+};
+
+/** A page of a course. */
+export type CourseLesson = {
   id: string;
   courseId: string;
   title: string;
-  description: string;
-  kind: CourseMaterialKind;
-  sortOrder: number;
-  fileName?: string | null;
-  fileSize?: number | null;
-  mimeType?: string | null;
-  hasFile?: boolean;
-  createdBy: string;
-  createdAt: string;
+  sequence: number;
+  sections: CourseSection[];
 };
 
 export type ManagedCourse = {
@@ -3741,10 +3759,10 @@ export type ManagedCourse = {
   tier: "free" | "premium";
   level: string;
   duration: string;
-  lessons: number;
   price?: number | null;
   instructor: string;
-  highlights: string[];
+  /** base64 data URL. The card in the Learning Hub is what it's for. */
+  coverImage?: string | null;
   /**
    * The whole lifecycle, in one boolean.
    *
@@ -3757,23 +3775,45 @@ export type ManagedCourse = {
   publishedAt?: string | null;
   createdBy: string;
   createdAt: string;
-  materials: CourseMaterial[];
+  lessons: CourseLesson[];
 };
 
-function rowToMaterial(r: Record<string, unknown>): CourseMaterial {
+function rowToOption(r: Record<string, unknown>): SectionOption {
+  return {
+    id: r.id as string,
+    text: (r.text as string) ?? "",
+    isCorrect: Boolean(r.is_correct),
+    sequence: Number(r.sequence ?? 1),
+  };
+}
+
+function rowToSection(r: Record<string, unknown>): CourseSection {
+  return {
+    id: r.id as string,
+    lessonId: r.lesson_id as string,
+    title: (r.title as string) ?? "",
+    type: ((r.type as SectionType) ?? "description"),
+    body: (r.body as string) ?? null,
+    fileName: (r.file_name as string) ?? null,
+    fileType: (r.file_type as string) ?? null,
+    fileSize: r.file_size == null ? null : Number(r.file_size),
+    hasFile: Boolean(r.file_data) || Boolean(r.file_name),
+    sequence: Number(r.sequence ?? 1),
+    options: ((r.options as Record<string, unknown>[] | null) ?? [])
+      .map(rowToOption)
+      .sort((a, b) => a.sequence - b.sequence),
+  };
+}
+
+function rowToLesson(r: Record<string, unknown>): CourseLesson {
   return {
     id: r.id as string,
     courseId: r.course_id as string,
     title: (r.title as string) ?? "",
-    description: (r.description as string) ?? "",
-    kind: ((r.kind as CourseMaterialKind) ?? "lesson"),
-    sortOrder: Number(r.sort_order ?? 0),
-    fileName: (r.file_name as string) ?? null,
-    fileSize: r.file_size == null ? null : Number(r.file_size),
-    mimeType: (r.mime_type as string) ?? null,
-    hasFile: Boolean(r.file_data),
-    createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
-    createdAt: (r.created_at as string) ?? new Date().toISOString(),
+    sequence: Number(r.sequence ?? 1),
+    sections: ((r.sections as Record<string, unknown>[] | null) ?? [])
+      .map(rowToSection)
+      .sort((a, b) => a.sequence - b.sequence),
   };
 }
 
@@ -3786,23 +3826,30 @@ function rowToCourse(r: Record<string, unknown>): ManagedCourse {
     tier: ((r.tier as "free" | "premium") ?? "free"),
     level: (r.level as string) ?? "",
     duration: (r.duration as string) ?? "",
-    lessons: Number(r.lessons ?? 0),
     price: r.price == null ? null : Number(r.price),
     instructor: (r.instructor as string) ?? "Coach Tina Sioson",
-    highlights: Array.isArray(r.highlights) ? (r.highlights as string[]) : [],
+    coverImage: (r.cover_image as string) ?? null,
     published: Boolean(r.published),
     publishedAt: (r.published_at as string) ?? null,
     createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
     createdAt: (r.created_at as string) ?? new Date().toISOString(),
-    materials: ((r.materials as Record<string, unknown>[] | null) ?? [])
-      .map(rowToMaterial)
-      .sort((a, b) => a.sortOrder - b.sortOrder),
+    lessons: ((r.lessons as Record<string, unknown>[] | null) ?? [])
+      .map(rowToLesson)
+      .sort((a, b) => a.sequence - b.sequence),
   };
 }
 
+/**
+ * Course, lessons, sections and options in one round trip.
+ *
+ * file_data is excluded on purpose — a lesson with three videos in it
+ * would otherwise ship tens of megabytes of base64 into a list view that
+ * only wants to know the files exist.
+ */
 const COURSE_SELECT =
-  "*, materials:course_materials(id,course_id,title,description,kind,sort_order," +
-  "file_name,file_size,mime_type,published,created_by,created_at)";
+  "*, lessons:course_lessons(id,course_id,title,sequence," +
+  "sections:course_sections(id,lesson_id,title,type,body,file_name,file_type," +
+  "file_size,sequence,options:section_options(id,section_id,text,is_correct,sequence)))";
 
 /**
  * Course authoring.
@@ -3811,8 +3858,6 @@ const COURSE_SELECT =
  * draft belongs to the author and can be changed or thrown away; a
  * published course belongs to the people who enrolled in it, and the
  * system will not let it be edited or deleted out from under them.
- * Material can still be added afterwards — a course growing is not the
- * same as a course changing.
  */
 export const Courses = {
   async list(): Promise<ManagedCourse[]> {
@@ -3823,8 +3868,9 @@ export const Courses = {
         .select(COURSE_SELECT)
         .order("created_at", { ascending: false });
       if (error) {
-        // Without migration 008 there is no materials relation. Same
-        // deploy-order gap as the leads query; degrade rather than fail.
+        // Migration 016 not applied yet. Same deploy-order gap as
+        // everywhere else: serve courses without their lessons rather
+        // than failing the page outright.
         if (!SCHEMA_GAP.has(String(error.code))) throw error;
         const flat = await sb
           .from("courses")
@@ -3856,14 +3902,12 @@ export const Courses = {
     duration: string;
     price?: number | null;
     instructor: string;
-    highlights: string[];
+    coverImage?: string | null;
     createdBy: string;
   }): Promise<{ ok: true; course: ManagedCourse } | { ok: false; reason: string }> {
     const id = slugifyCourse(input.title);
     if (!id) return { ok: false, reason: "bad_title" };
-
-    const existing = await Courses.byId(id);
-    if (existing) return { ok: false, reason: "duplicate" };
+    if (await Courses.byId(id)) return { ok: false, reason: "duplicate" };
 
     const course: ManagedCourse = {
       id,
@@ -3873,17 +3917,15 @@ export const Courses = {
       tier: input.tier,
       level: input.level.trim(),
       duration: input.duration.trim(),
-      lessons: 0,
       price: input.tier === "premium" ? (input.price ?? 0) : null,
       instructor: input.instructor.trim() || "Coach Tina Sioson",
-      highlights: input.highlights.filter((h) => h.trim()),
-      // Always a draft. A course is not publishable before it has any
-      // material in it, and nothing has been added yet.
+      coverImage: input.coverImage ?? null,
+      // Always a draft. Nothing is publishable before it has a lesson.
       published: false,
       publishedAt: null,
       createdBy: input.createdBy,
       createdAt: new Date().toISOString(),
-      materials: [],
+      lessons: [],
     };
 
     const sb = getSupabaseAdmin();
@@ -3899,8 +3941,10 @@ export const Courses = {
         lessons: 0,
         price: course.price,
         instructor: course.instructor,
-        highlights: course.highlights,
+        cover_image: course.coverImage,
+        highlights: [],
         published: false,
+        created_by: course.createdBy,
       });
       if (error) throw error;
       return { ok: true, course };
@@ -3923,7 +3967,7 @@ export const Courses = {
       duration: string;
       price: number | null;
       instructor: string;
-      highlights: string[];
+      coverImage: string | null;
     }>,
   ): Promise<{ ok: true } | { ok: false; reason: string }> {
     const course = await Courses.byId(id);
@@ -3932,7 +3976,10 @@ export const Courses = {
 
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { error } = await sb.from("courses").update(patch).eq("id", id);
+      const { coverImage, ...rest } = patch;
+      const row: Record<string, unknown> = { ...rest };
+      if (coverImage !== undefined) row.cover_image = coverImage;
+      const { error } = await sb.from("courses").update(row).eq("id", id);
       if (error) throw error;
       return { ok: true };
     }
@@ -3950,15 +3997,23 @@ export const Courses = {
     const course = await Courses.byId(id);
     if (!course) return { ok: false, reason: "not_found" };
     if (course.published) return { ok: false, reason: "already_published" };
-    // Publishing an empty course puts a purchasable thing in the catalog
-    // with nothing inside it.
-    if (course.materials.length === 0) return { ok: false, reason: "no_material" };
+
+    // Publishing an empty course puts something purchasable in the
+    // catalog that opens to nothing.
+    const sections = course.lessons.reduce((n, l) => n + l.sections.length, 0);
+    if (course.lessons.length === 0 || sections === 0) {
+      return { ok: false, reason: "no_material" };
+    }
 
     const sb = getSupabaseAdmin();
     if (sb) {
       const { error } = await sb
         .from("courses")
-        .update({ published: true, lessons: course.materials.length })
+        .update({
+          published: true,
+          published_at: new Date().toISOString(),
+          lessons: course.lessons.length,
+        })
         .eq("id", id);
       if (error) throw error;
       return { ok: true };
@@ -3969,7 +4024,6 @@ export const Courses = {
     if (!target) return { ok: false, reason: "not_found" };
     target.published = true;
     target.publishedAt = new Date().toISOString();
-    target.lessons = target.materials.length;
     await writeFileStore(file);
     return { ok: true };
   },
@@ -3992,79 +4046,48 @@ export const Courses = {
     return { ok: true };
   },
 
-  /**
-   * Material may be added to a published course, but not rewritten or
-   * removed from one — a learner part-way through should find more than
-   * they started with, never less.
-   */
-  async addMaterial(
+  /* ─── Lessons ──────────────────────────────────────────────────────── */
+
+  async addLesson(
     courseId: string,
-    input: {
-      title: string;
-      description: string;
-      kind: CourseMaterialKind;
-      fileName?: string;
-      fileSize?: number;
-      mimeType?: string;
-      base64?: string;
-      createdBy: string;
-    },
-  ): Promise<{ ok: true; material: CourseMaterial } | { ok: false; reason: string }> {
+    title: string,
+  ): Promise<{ ok: true; lesson: CourseLesson } | { ok: false; reason: string }> {
     const course = await Courses.byId(courseId);
     if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
 
-    const material: CourseMaterial = {
-      id: `mat-${uuid()}`,
+    const lesson: CourseLesson = {
+      id: `les-${uuid()}`,
       courseId,
-      title: input.title.trim(),
-      description: input.description.trim(),
-      kind: input.kind,
-      sortOrder: course.materials.length,
-      fileName: input.fileName ?? null,
-      fileSize: input.fileSize ?? null,
-      mimeType: input.mimeType ?? null,
-      hasFile: Boolean(input.base64),
-      createdBy: input.createdBy,
-      createdAt: new Date().toISOString(),
+      title: title.trim(),
+      sequence: course.lessons.reduce((max, l) => Math.max(max, l.sequence), 0) + 1,
+      sections: [],
     };
 
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { error } = await sb.from("course_materials").insert({
-        id: material.id,
+      const { error } = await sb.from("course_lessons").insert({
+        id: lesson.id,
         course_id: courseId,
-        title: material.title,
-        description: material.description,
-        kind: material.kind,
-        sort_order: material.sortOrder,
-        file_name: material.fileName,
-        file_size: material.fileSize,
-        mime_type: material.mimeType,
-        file_data: input.base64 ?? null,
-        published: course.published,
-        created_by: input.createdBy,
+        title: lesson.title,
+        sequence: lesson.sequence,
       });
       if (error) throw error;
-      // Keep the lesson count honest as material arrives.
-      await sb
-        .from("courses")
-        .update({ lessons: course.materials.length + 1 })
-        .eq("id", courseId);
-      return { ok: true, material };
+      return { ok: true, lesson };
     }
 
     const file = await readFileStore();
     const target = file.managed_courses.find((c) => c.id === courseId);
     if (!target) return { ok: false, reason: "not_found" };
-    target.materials.push(material);
-    target.lessons = target.materials.length;
+    target.lessons.push(lesson);
     await writeFileStore(file);
-    return { ok: true, material };
+    return { ok: true, lesson };
   },
 
-  async removeMaterial(
+  async renameLesson(
     courseId: string,
-    materialId: string,
+    lessonId: string,
+    title: string,
   ): Promise<{ ok: true } | { ok: false; reason: string }> {
     const course = await Courses.byId(courseId);
     if (!course) return { ok: false, reason: "not_found" };
@@ -4073,9 +4096,34 @@ export const Courses = {
     const sb = getSupabaseAdmin();
     if (sb) {
       const { error } = await sb
-        .from("course_materials")
-        .delete()
-        .eq("id", materialId);
+        .from("course_lessons")
+        .update({ title: title.trim() })
+        .eq("id", lessonId);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const lesson = file.managed_courses
+      .find((c) => c.id === courseId)
+      ?.lessons.find((l) => l.id === lessonId);
+    if (!lesson) return { ok: false, reason: "not_found" };
+    lesson.title = title.trim();
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  async removeLesson(
+    courseId: string,
+    lessonId: string,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(courseId);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("course_lessons").delete().eq("id", lessonId);
       if (error) throw error;
       return { ok: true };
     }
@@ -4083,10 +4131,144 @@ export const Courses = {
     const file = await readFileStore();
     const target = file.managed_courses.find((c) => c.id === courseId);
     if (!target) return { ok: false, reason: "not_found" };
-    target.materials = target.materials.filter((m) => m.id !== materialId);
-    target.lessons = target.materials.length;
+    target.lessons = target.lessons.filter((l) => l.id !== lessonId);
     await writeFileStore(file);
     return { ok: true };
+  },
+
+  /* ─── Sections ─────────────────────────────────────────────────────── */
+
+  async addSection(
+    courseId: string,
+    lessonId: string,
+    input: {
+      title: string;
+      type: SectionType;
+      body?: string;
+      fileName?: string;
+      fileType?: string;
+      fileSize?: number;
+      base64?: string;
+      options?: Array<{ text: string; isCorrect: boolean }>;
+    },
+  ): Promise<{ ok: true; section: CourseSection } | { ok: false; reason: string }> {
+    const course = await Courses.byId(courseId);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const lesson = course.lessons.find((l) => l.id === lessonId);
+    if (!lesson) return { ok: false, reason: "not_found" };
+
+    const sectionId = `sec-${uuid()}`;
+    const section: CourseSection = {
+      id: sectionId,
+      lessonId,
+      title: input.title.trim(),
+      type: input.type,
+      body: input.body?.trim() || null,
+      fileName: input.fileName ?? null,
+      fileType: input.fileType ?? null,
+      fileSize: input.fileSize ?? null,
+      hasFile: Boolean(input.base64),
+      sequence:
+        lesson.sections.reduce((max, s) => Math.max(max, s.sequence), 0) + 1,
+      options: (input.options ?? []).map((o, i) => ({
+        id: `opt-${uuid()}`,
+        text: o.text.trim(),
+        isCorrect: o.isCorrect,
+        sequence: i + 1,
+      })),
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("course_sections").insert({
+        id: section.id,
+        lesson_id: lessonId,
+        title: section.title,
+        type: section.type,
+        body: section.body,
+        file_name: section.fileName,
+        file_type: section.fileType,
+        file_size: section.fileSize,
+        file_data: input.base64 ?? null,
+        sequence: section.sequence,
+      });
+      if (error) throw error;
+
+      if (section.options.length) {
+        const { error: oErr } = await sb.from("section_options").insert(
+          section.options.map((o) => ({
+            id: o.id,
+            section_id: sectionId,
+            text: o.text,
+            is_correct: o.isCorrect,
+            sequence: o.sequence,
+          })),
+        );
+        if (oErr) throw oErr;
+      }
+      return { ok: true, section };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses
+      .find((c) => c.id === courseId)
+      ?.lessons.find((l) => l.id === lessonId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.sections.push(section);
+    await writeFileStore(file);
+    return { ok: true, section };
+  },
+
+  async removeSection(
+    courseId: string,
+    sectionId: string,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const course = await Courses.byId(courseId);
+    if (!course) return { ok: false, reason: "not_found" };
+    if (course.published) return { ok: false, reason: "published" };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("course_sections")
+        .delete()
+        .eq("id", sectionId);
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    const file = await readFileStore();
+    const target = file.managed_courses.find((c) => c.id === courseId);
+    if (!target) return { ok: false, reason: "not_found" };
+    for (const l of target.lessons) {
+      l.sections = l.sections.filter((s) => s.id !== sectionId);
+    }
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /** The bytes of one file section, for download. */
+  async sectionFile(
+    sectionId: string,
+  ): Promise<{ name: string; type: string; base64: string } | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("course_sections")
+        .select("file_name,file_type,file_data")
+        .eq("id", sectionId)
+        .maybeSingle();
+      if (error || !data?.file_data) return null;
+      return {
+        name: (data.file_name as string) ?? "file",
+        type: (data.file_type as string) ?? "application/octet-stream",
+        base64: data.file_data as string,
+      };
+    }
+    // The file store keeps no bytes for sections — nothing to hand back.
+    return null;
   },
 };
 
