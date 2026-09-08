@@ -122,11 +122,13 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
           <ul className="mt-5 space-y-1.5 border-t border-cocoa-700/5 pt-4">
             {lead.meetings.map((m) => {
               const tone = meetingTone(m);
-              return (
-                <li
-                  key={m.id}
-                  className="flex flex-wrap items-center gap-2 text-xs"
-                >
+              // Only a shared write-up. Unshared minutes are the
+              // consultant's working notes, and the act of sharing is
+              // what turns them into the client's record.
+              const notes = m.minutesLocked ? m.minutes?.trim() : null;
+
+              const row = (
+                <>
                   <span
                     className={cn(
                       "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
@@ -161,6 +163,29 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
                       {m.attendance === "present" ? "Attended" : "Missed"}
                     </span>
                   ) : null}
+                </>
+              );
+
+              return (
+                <li key={m.id} className="text-xs">
+                  {notes ? (
+                    // <details> rather than a client component: the
+                    // dashboard is a server component and one expandable
+                    // block is not worth shipping JavaScript for.
+                    <details className="group">
+                      <summary className="flex cursor-pointer flex-wrap items-center gap-2 marker:text-maroon-800">
+                        {row}
+                        <span className="text-[0.65rem] text-maroon-800 underline">
+                          notes
+                        </span>
+                      </summary>
+                      <div className="ml-3.5 mt-2 whitespace-pre-wrap border-l-2 border-maroon-700/25 py-1 pl-3 text-xs leading-relaxed text-ink-700">
+                        {notes}
+                      </div>
+                    </details>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">{row}</div>
+                  )}
                 </li>
               );
             })}
