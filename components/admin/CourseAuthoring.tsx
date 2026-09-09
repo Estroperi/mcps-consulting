@@ -11,6 +11,7 @@ import type {
   SectionType,
 } from "@/lib/db/store";
 import { courseCategories } from "@/data/courses";
+import { isNewlyPublished, newBadgeRemaining } from "@/lib/courses";
 import { IconPlus, IconCheck, IconClose } from "@/components/icons/Icon";
 
 const SECTION_TYPES: Array<{ id: SectionType; label: string }> = [
@@ -245,6 +246,14 @@ function CourseRow({
               >
                 {course.published ? "Published" : "Draft"}
               </span>
+              {isNewlyPublished(course.publishedAt) ? (
+                // The author sees how long the mark has left; a learner
+                // just sees "New". A countdown is a fact about the badge,
+                // not about the course.
+                <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-900">
+                  New · {newBadgeRemaining(course.publishedAt)}
+                </span>
+              ) : null}
               <span className="text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
                 {course.tier}
                 {course.category ? ` · ${course.category}` : ""}

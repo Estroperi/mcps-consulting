@@ -18,6 +18,16 @@ type Props = {
   leadTitle: string;
   contracted: number;
   meetings: Meeting[];
+  /**
+   * Finance sees the plan but does not run it.
+   *
+   * The accountant needs the schedule and the progress to bill the
+   * engagement correctly, and needs neither the ability to resize the
+   * plan nor to say who turned up — those are statements about what the
+   * firm agreed and delivered. Same component, because a second
+   * read-only copy would drift from this one by the second revision.
+   */
+  readOnly?: boolean;
 };
 
 /**
@@ -29,7 +39,13 @@ type Props = {
  * turns a misclick into a permanent record — attendance can't be undone,
  * so it must not be a single accidental click away.
  */
-export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) {
+export function MeetingPlan({
+  leadId,
+  leadTitle,
+  contracted,
+  meetings,
+  readOnly = false,
+}: Props) {
   const router = useRouter();
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
   const [busy, setBusy] = React.useState(false);
@@ -93,6 +109,21 @@ export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) 
   }
 
   if (contracted === 0) {
+    // Finance gets told, not asked. Establishing the session count is a
+    // statement about what was agreed, and the accountant did not agree
+    // it — offering them the form would invite a number nobody signed.
+    if (readOnly) {
+      return (
+        <article className="card p-6 md:p-8">
+          <h2 className="font-display text-xl text-ink-900">Meeting plan</h2>
+          <p className="mt-1.5 max-w-xl text-sm text-ink-400">
+            No session count has been set for {leadTitle} yet. The admin
+            establishes it from the contract; until then there is nothing to
+            bill against a schedule.
+          </p>
+        </article>
+      );
+    }
     return <NoPlanYet leadId={leadId} leadTitle={leadTitle} />;
   }
 
@@ -108,10 +139,11 @@ export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) 
         progress={progress}
         onAdjust={() => setAdjusting((s) => !s)}
         adjusting={adjusting}
+        readOnly={readOnly}
       />
 
       <AnimatePresence>
-        {adjusting ? (
+        {adjusting && !readOnly ? (
           <AdjustPlan
             leadId={leadId}
             contracted={contracted}
@@ -139,7 +171,8 @@ export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) 
                 key={m.id}
                 meeting={m}
                 draft={draft[m.id]}
-                disabled={busy}
+                disabled={busy || readOnly}
+                readOnly={readOnly}
                 onPick={(a) =>
                   setDraft((d) => {
                     // Clicking the same choice again clears it, so a
@@ -166,6 +199,7 @@ export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) 
         </p>
       ) : null}
 
+      {readOnly ? null : (
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
         {error ? (
           <p className="mr-auto text-xs text-maroon-800">{error}</p>
@@ -187,9 +221,10 @@ export function MeetingPlan({ leadId, leadTitle, contracted, meetings }: Props) 
           {busy ? "Saving…" : "Save attendance"}
         </button>
       </div>
+      )}
 
       <AnimatePresence>
-        {missedWithoutReplacement.length > 0 ? (
+        {missedWithoutReplacement.length > 0 && !readOnly ? (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
@@ -237,10 +272,12 @@ function ProgressHeader({
   progress,
   onAdjust,
   adjusting,
+  readOnly,
 }: {
   progress: ReturnType<typeof computeProgress>;
   onAdjust: () => void;
   adjusting: boolean;
+  readOnly?: boolean;
 }) {
   return (
     <div>
@@ -248,13 +285,15 @@ function ProgressHeader({
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="font-display text-xl text-ink-900">Meeting plan</h2>
-            <button
-              type="button"
-              onClick={onAdjust}
-              className="rounded-full border border-cocoa-700/20 px-3 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:border-maroon-700 hover:text-maroon-800"
-            >
-              {adjusting ? "Cancel" : "Adjust"}
-            </button>
+            {readOnly ? null : (
+              <button
+                type="button"
+                onClick={onAdjust}
+                className="rounded-full border border-cocoa-700/20 px-3 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:border-maroon-700 hover:text-maroon-800"
+              >
+                {adjusting ? "Cancel" : "Adjust"}
+              </button>
+            )}
           </div>
           <p className="mt-1 text-xs text-ink-400">
             {progress.present} of {progress.contracted} contracted sessions
@@ -304,11 +343,13 @@ function MeetingRow({
   meeting,
   draft,
   disabled,
+  readOnly,
   onPick,
 }: {
   meeting: Meeting;
   draft?: MeetingAttendance;
   disabled: boolean;
+  readOnly?: boolean;
   onPick: (a: MeetingAttendance) => void;
 }) {
   const locked = Boolean(meeting.attendanceMarkedAt);
@@ -370,12 +411,21 @@ function MeetingRow({
             mark — there is nothing to write up about a meeting that
             hasn't happened, so the reason is shown instead of a link. */}
         {detail.open ? (
-          <Link
-            href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
-            className="text-xs text-maroon-800 underline transition hover:text-maroon-700"
-          >
-            {detail.mode === "add" ? "add details" : "view details"}
-          </Link>
+          readOnly ? (
+            // Finance sees that a session has been written up, but the
+            // write-up itself is behind canEditLeads — a link here would
+            // hand the accountant a 403 and look like a broken page.
+            <span className="text-xs text-ink-400">
+              {detail.mode === "add" ? "not written up yet" : "written up"}
+            </span>
+          ) : (
+            <Link
+              href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
+              className="text-xs text-maroon-800 underline transition hover:text-maroon-700"
+            >
+              {detail.mode === "add" ? "add details" : "view details"}
+            </Link>
+          )
         ) : (
           <span className="text-xs text-ink-400" title={detail.reason}>
             {detail.reason}

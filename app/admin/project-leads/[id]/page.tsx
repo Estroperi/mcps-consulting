@@ -3,11 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectLeads } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
-import { EngagementChecklist } from "@/components/admin/EngagementChecklist";
+import { ContractOnFile } from "@/components/admin/ContractOnFile";
 import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { LeadCalendar } from "@/components/admin/LeadCalendar";
-import { buildRequirements } from "@/lib/clairea/requirements";
 import {
   IconChevronLeft,
   IconBriefcase,
@@ -24,8 +22,6 @@ export default async function ProjectLeadDetail({
 }) {
   const lead = await ProjectLeads.byId(params.id);
   if (!lead) notFound();
-
-  const firstName = lead.customerName.split(" ")[0] ?? lead.customerName;
 
   return (
     <>
@@ -93,18 +89,15 @@ export default async function ProjectLeadDetail({
         </Reveal>
       ) : null}
 
+      {/* The contract, and nothing else. The document library and the
+          checklist that used to sit here are gone: everything shared with
+          a client now belongs to the session it was shared at, so a flat
+          list beside the plan was showing the same files a second time
+          and burying the one document the engagement actually hangs off.
+          Same strip the Finance console shows, for the same reason. */}
       <Reveal>
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
-          {/* Only what belongs to the engagement itself — the contract,
-              the proposal. Anything shared at a session lives on that
-              session's write-up, which is where the client looks for it. */}
-          <ProjectLeadDocs
-            leadId={lead.id}
-            customerFirstName={firstName}
-            docs={lead.docs.filter((d) => !d.meetingId)}
-            readOnly={lead.contractedMeetings > 0}
-          />
-          <EngagementChecklist report={buildRequirements(lead.docs)} />
+        <div className="mt-6">
+          <ContractOnFile leadId={lead.id} docs={lead.docs} />
         </div>
       </Reveal>
     </>

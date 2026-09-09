@@ -10,6 +10,7 @@ import {
   IconStar,
 } from "@/components/icons/Icon";
 import { cn, formatCompact } from "@/lib/utils";
+import { isNewlyPublished } from "@/lib/courses";
 
 export const metadata: Metadata = { title: "Admin · Courses" };
 
@@ -23,6 +24,45 @@ export default async function AdminCoursesPage() {
     (acc, c) => acc + (c.price ?? 0) * c.enrolled,
     0,
   );
+
+  /**
+   * The catalog as it actually stands: the seeded eight, plus everything
+   * published from the console.
+   *
+   * A course that has been published and does not appear in the catalog
+   * is indistinguishable from one that failed to publish, which is the
+   * worst possible outcome for an action with no undo. Newly published
+   * ones sort to the top and carry the badge; the seeded courses have no
+   * publish date and so can never be new.
+   */
+  const catalog = [
+    ...managed
+      .filter((c) => c.published)
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        tier: c.tier,
+        category: c.category || "Uncategorised",
+        level: c.level || "—",
+        duration: c.duration || "—",
+        lessons: c.lessons.length,
+        // Nothing has been enrolled or rated yet — shown as zero rather
+        // than borrowed from the seeded courses, which would be a
+        // flattering lie on a brand-new course.
+        rating: 0,
+        ratingsCount: 0,
+        enrolled: 0,
+        price: c.price ?? undefined,
+        cover: "from-maroon-800 to-cocoa-700",
+        coverImage: c.coverImage ?? null,
+        isNew: isNewlyPublished(c.publishedAt),
+      })),
+    ...courses.map((c) => ({
+      ...c,
+      coverImage: null as string | null,
+      isNew: false,
+    })),
+  ].sort((a, b) => Number(b.isNew) - Number(a.isNew));
 
   return (
     <>
@@ -45,9 +85,9 @@ export default async function AdminCoursesPage() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
             {free.length} free · {premium.length} premium ·{" "}
-            {formatCompact(totalEnrolled)} total enrollments. Editing courses
-            in-app arrives once the catalog moves to Supabase — for now the
-            source of truth is <code>data/courses.ts</code>.
+            {formatCompact(totalEnrolled)} total enrollments. Courses published
+            from the console appear here too, marked new for their first few
+            days; the eight seeded ones live in <code>data/courses.ts</code>.
           </p>
         </header>
       </Reveal>
@@ -73,16 +113,25 @@ export default async function AdminCoursesPage() {
       </Reveal>
 
       <div className="space-y-3">
-        {courses.map((c) => (
+        {catalog.map((c) => (
           <Reveal key={c.id}>
             <article className="card flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex min-w-0 items-start gap-4">
-                <div
-                  className={cn(
-                    "h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br ring-1 ring-cocoa-700/10",
-                    c.cover,
-                  )}
-                />
+                {c.coverImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={c.coverImage}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-cocoa-700/10"
+                  />
+                ) : (
+                  <div
+                    className={cn(
+                      "h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br ring-1 ring-cocoa-700/10",
+                      c.cover,
+                    )}
+                  />
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -95,6 +144,13 @@ export default async function AdminCoursesPage() {
                     >
                       {c.tier}
                     </span>
+                    {c.isNew ? (
+                      /* Earned by a publish timestamp inside the window,
+                         not by a flag somebody has to remember to clear. */
+                      <span className="rounded-full bg-maroon-800 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
+                        New
+                      </span>
+                    ) : null}
                     <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
                       {c.category} · {c.level}
                     </span>

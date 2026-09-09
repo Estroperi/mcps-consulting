@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectLeads, Payments, Invoices, docLabel } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { ProjectLeadDocs } from "@/components/admin/ProjectLeadDocs";
+import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { InvoiceEncoder } from "@/components/finance/InvoiceEncoder";
 import { InvoiceList } from "@/components/finance/InvoiceList";
 import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
@@ -203,6 +203,25 @@ export default async function FinanceLeadDetail({
         </div>
       </Reveal>
 
+      {/* The same plan the admin console shows, read-only.
+          Finance needs it to bill correctly: how many sessions were
+          contracted, how many have actually been delivered, and what is
+          still owed. What it does not need is the ability to resize the
+          plan or record who turned up — those are statements about what
+          the firm agreed and delivered, and the accountant is neither
+          the party who agreed nor the one who delivered. */}
+      <Reveal>
+        <div className="mt-6">
+          <MeetingPlan
+            leadId={lead.id}
+            leadTitle={lead.title}
+            contracted={lead.contractedMeetings}
+            meetings={lead.meetings}
+            readOnly
+          />
+        </div>
+      </Reveal>
+
       {/* Commercials */}
       <Reveal>
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -345,22 +364,10 @@ export default async function FinanceLeadDetail({
         </Panel>
       </Reveal>
 
-      {/* Documents + contract upload */}
-      <Reveal>
-        <div id="documents" className="mt-6 scroll-mt-24">
-          {/* Read-only. The accountant needs to see the contract an
-              invoice is raised against and whatever else was shared, but
-              attaching to the engagement is the admin's — and anything
-              shared at a session belongs on that session's write-up. */}
-          <ProjectLeadDocs
-            leadId={lead.id}
-            customerFirstName={firstName}
-            docs={lead.docs}
-            context="finance"
-            readOnly
-          />
-        </div>
-      </Reveal>
+      {/* The document library is gone from here. Everything shared with a
+          client now belongs to the session it was shared at, and the one
+          file Finance needs — the contract an invoice is raised against —
+          is on the strip near the top with its download. */}
 
       {/* Payments from this customer */}
       <Reveal>
