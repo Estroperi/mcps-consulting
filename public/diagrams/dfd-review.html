@@ -228,6 +228,118 @@
     color: var(--ink-faint);
   }
 
+
+  /* ── Wide tables ────────────────────────────────────────────── */
+  /* The event table has six columns and will not fit a phone. It
+     scrolls inside its own box rather than making the page scroll
+     sideways, which would drag every other section with it. */
+  .scroller { overflow-x: auto; }
+  .inv.wide { min-width: 52rem; }
+  .inv.wide td { font-size: .84rem; }
+  .row-changed td { background: var(--surface); }
+  .row-changed td:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+
+  /* ── Backlog ────────────────────────────────────────────────── */
+  .stories { display: grid; gap: 1rem; }
+  .story {
+    border: 1px solid var(--rule-soft);
+    background: var(--surface);
+    border-radius: 3px;
+    padding: 1.1rem 1.2rem;
+  }
+  .story-head {
+    display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem;
+  }
+  .story-id {
+    font-family: var(--mono); font-size: .72rem; color: var(--maroon);
+    letter-spacing: .06em;
+  }
+  .story-text {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.1rem;
+    line-height: 1.45;
+    max-width: 66ch;
+  }
+  .story-why {
+    margin: .6rem 0 0;
+    padding-left: .85rem;
+    border-left: 2px solid var(--gold);
+    font-size: .88rem;
+    color: var(--ink-faint);
+    max-width: 66ch;
+  }
+  .ac-label {
+    margin: .9rem 0 .35rem;
+    font-family: var(--mono); font-size: .62rem;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  ul.ac { margin: 0; padding-left: 1.1rem; color: var(--ink-soft); font-size: .89rem; }
+  ul.ac li { margin: .2rem 0; }
+
+  /* ── Use cases ──────────────────────────────────────────────── */
+  .uc { margin-top: 1.6rem; }
+  .uc-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem;
+    padding-bottom: .5rem; border-bottom: 1px solid var(--rule);
+  }
+  .uc-num { font-family: var(--mono); font-size: .8rem; color: var(--maroon); }
+  .uc-head h3 {
+    margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.2rem;
+  }
+  .uc-table { width: 100%; border-collapse: collapse; margin-top: .2rem; }
+  .uc-table th {
+    width: 11rem;
+    text-align: left; vertical-align: top;
+    font-family: var(--mono); font-size: .64rem;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 400;
+    padding: .7rem .9rem .7rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .uc-table td {
+    padding: .7rem 0; vertical-align: top;
+    border-bottom: 1px solid var(--rule-soft);
+    color: var(--ink-soft); font-size: .9rem;
+  }
+  ul.tight { margin: 0; padding-left: 1.05rem; }
+  ul.tight li { margin: .18rem 0; }
+
+  /* Two columns, because a use case flow is a conversation: what the
+     actor does, and what the system does back. Stacking them would
+     lose the pairing that is the whole point of the format. */
+  .flow-cell { padding-right: 0; }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--rule-soft);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .flow-h {
+    font-family: var(--mono); font-size: .6rem;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: .45rem .7rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .flow-a, .flow-s {
+    padding: .55rem .7rem;
+    font-size: .85rem;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .flow-a { border-right: 1px solid var(--rule-soft); color: var(--ink); }
+  .flow-s { color: var(--ink-soft); }
+  .flow > :nth-last-child(1), .flow > :nth-last-child(2) { border-bottom: 0; }
+
+  @media (max-width: 720px) {
+    .uc-table th { width: auto; display: block; padding-bottom: .2rem; border: 0; }
+    .uc-table td { display: block; padding-top: 0; }
+    .flow { grid-template-columns: 1fr; }
+    .flow-a { border-right: 0; }
+  }
   /* ── Inventory ──────────────────────────────────────────────── */
   .inv { width: 100%; border-collapse: collapse; font-size: .88rem; }
   .inv th {
@@ -419,6 +531,406 @@
       are meant to be pasted into the paper and to survive greyscale
       printing, so they keep those colours in either theme here.
     </p>
+  </section>
+
+  <section>
+    <h2>Event table</h2>
+    <p class="lede">
+      What happens, and what the system does about it. Rows the revisions
+      touched are marked &mdash; those are the ones that replace what is in
+      the paper.
+    </p>
+    <div class="scroller">
+      <table class="inv wide">
+        <thead>
+          <tr>
+            <th>No.</th><th>Source</th><th>Event</th>
+            <th>Trigger</th><th>Response</th><th>Destination</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td>1.0</td>
+            <td class="who">Customer</td>
+            <td>Customer creates an account</td>
+            <td class="who">Registration details</td>
+            <td class="who">Account confirmation</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr class="row-changed">
+            <td>2.0</td>
+            <td class="who">Customer, Admin, Accountant</td>
+            <td>A user signs in<span class="tag">reworded</span></td>
+            <td class="who">Login credentials</td>
+            <td class="who">Account confirmation</td>
+            <td class="who">Customer, Admin, Accountant</td>
+          </tr>
+          <tr>
+            <td>3.0</td>
+            <td class="who">Customer</td>
+            <td>Customer browses the published site</td>
+            <td class="who">Page request</td>
+            <td class="who">Content list</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr class="row-changed">
+            <td>4.0</td>
+            <td class="who">Customer</td>
+            <td>Customer asks the assistant a question, or sends an inquiry when it cannot answer<span class="tag">merged</span></td>
+            <td class="who">Chatbot inquiry or inquiry message</td>
+            <td class="who">Chatbot recommendation, or an inquiry confirmation carrying the conversation</td>
+            <td class="who">Customer, Admin</td>
+          </tr>
+          <tr>
+            <td>5.0</td>
+            <td class="who">Customer</td>
+            <td>Customer registers for an event</td>
+            <td class="who">Event registration</td>
+            <td class="who">Registration confirmation</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr>
+            <td>6.0</td>
+            <td class="who">Customer</td>
+            <td>Customer enrols in a course</td>
+            <td class="who">Course selection</td>
+            <td class="who">Course access</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr>
+            <td>7.0</td>
+            <td class="who">Customer</td>
+            <td>Customer pays for a course or an invoice</td>
+            <td class="who">Payment details</td>
+            <td class="who">Payment confirmation</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr>
+            <td>8.0</td>
+            <td class="who">Customer</td>
+            <td>Customer requests an appointment</td>
+            <td class="who">Preferred slot</td>
+            <td class="who">Current status</td>
+            <td class="who">Customer</td>
+          </tr>
+          <tr class="row-changed">
+            <td>9.0</td>
+            <td class="who">Admin, Customer</td>
+            <td>Admin opens or updates an engagement; customer opens the engagement shared with them<span class="tag">merged</span></td>
+            <td class="who">New project lead, attached document, meeting plan, attendance record, or selected project</td>
+            <td class="who">Project details, document list and progress</td>
+            <td class="who">Admin, Accountant, Customer</td>
+          </tr>
+          <tr>
+            <td>10.0</td>
+            <td class="who">Admin</td>
+            <td>Admin updates a user account</td>
+            <td class="who">Account update</td>
+            <td class="who">User account list</td>
+            <td class="who">Admin</td>
+          </tr>
+          <tr>
+            <td>11.0</td>
+            <td class="who">Admin</td>
+            <td>Admin publishes or revises site content</td>
+            <td class="who">New content details</td>
+            <td class="who">Subscriber, registrant and enrollee lists</td>
+            <td class="who">Admin</td>
+          </tr>
+          <tr>
+            <td>12.0</td>
+            <td class="who">Admin</td>
+            <td>Admin approves or declines an appointment request</td>
+            <td class="who">Approval decision</td>
+            <td class="who">Updated appointment details</td>
+            <td class="who">Admin, Customer</td>
+          </tr>
+          <tr>
+            <td>13.0</td>
+            <td class="who">Admin</td>
+            <td>Admin answers an inquiry</td>
+            <td class="who">Addressed inquiry</td>
+            <td class="who">Inquiry response</td>
+            <td class="who">Admin, Customer</td>
+          </tr>
+          <tr class="row-changed">
+            <td>14.0</td>
+            <td class="who">Accountant</td>
+            <td>Accountant raises an invoice, or verifies the payment settling it<span class="tag">merged</span></td>
+            <td class="who">Encoded invoice or verification decision</td>
+            <td class="who">Payment list, and the invoice issued to the customer</td>
+            <td class="who">Accountant, Customer</td>
+          </tr>
+          <tr class="row-changed">
+            <td>15.0</td>
+            <td class="who">Accountant</td>
+            <td>Accountant asks for the sales figures for a period<span class="tag">new</span></td>
+            <td class="who">Report period</td>
+            <td class="who">Sales report</td>
+            <td class="who">Accountant</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Product backlog</h2>
+    <p class="lede">
+      The four entries the revisions rewrote. Written as stories, because
+      the merges only make sense from the customer&rsquo;s side.
+    </p>
+    <div class="stories">
+      
+      <article class="story">
+        <div class="story-head">
+          <span class="story-id">B-04</span>
+          <span class="tag">merged</span>
+        </div>
+        <p class="story-text">As a customer, I want to ask a question and still reach a person when the assistant cannot answer it, so that I never have to start over.</p>
+        <p class="story-why">Two backlog items — one for the chatbot, one for the inquiry form — described a handover the customer was expected to perform. They perform no handover: they ask, and either it is answered or it is escalated with what they already said attached.</p>
+        <p class="ac-label">Acceptance criteria</p>
+        <ul class="ac">
+          <li>The assistant answers from published content where it can.</li><li>Where it cannot, it says so and offers to submit a formal inquiry.</li><li>Accepting carries the conversation into the inquiry form, pre-filled.</li><li>The inquiry reaches the admin tagged as escalated, with the transcript.</li><li>An inquiry can still be sent without using the assistant at all.</li>
+        </ul>
+      </article>
+      <article class="story">
+        <div class="story-head">
+          <span class="story-id">B-09</span>
+          <span class="tag">merged</span>
+        </div>
+        <p class="story-text">As an admin, I want to run an engagement and have the customer see its state, so that neither of us is working from a private copy.</p>
+        <p class="story-why">Viewing and managing were two items, which implied two behaviours. They are one set of records read at two levels of authority — and modelling the reader separately is what produced a 'View Project Lead' process that transformed nothing.</p>
+        <p class="ac-label">Acceptance criteria</p>
+        <ul class="ac">
+          <li>Only an admin opens an engagement, sets its session plan and attaches its contract.</li><li>Attendance is recorded once per session and cannot be revised afterwards.</li><li>Progress is delivered sessions over contracted sessions.</li><li>A missed session does not raise the contracted number; a replacement is added instead.</li><li>The customer sees the schedule, their attendance, the progress and the shared files.</li><li>The accountant reads the engagement but cannot change it.</li>
+        </ul>
+      </article>
+      <article class="story">
+        <div class="story-head">
+          <span class="story-id">B-14</span>
+          <span class="tag">merged</span>
+        </div>
+        <p class="story-text">As an accountant, I want to raise an invoice and settle it in the same place, so that the money and the paperwork cannot disagree.</p>
+        <p class="story-why">An invoice and the payment that clears it were separate items and therefore separate screens, which meant reconciling by moving between them. They are one ledger and the accountant works them together.</p>
+        <p class="ac-label">Acceptance criteria</p>
+        <ul class="ac">
+          <li>An invoice is raised against an engagement, with VAT and a due date.</li><li>A payment is recorded against the invoice it settles.</li><li>Verifying a payment updates the invoice balance without re-typing it.</li><li>The customer receives the issued invoice.</li>
+        </ul>
+      </article>
+      <article class="story">
+        <div class="story-head">
+          <span class="story-id">B-15</span>
+          <span class="tag">new</span>
+        </div>
+        <p class="story-text">As an accountant, I want the sales figures for a period as a statement, so that I can hand them over without rebuilding the totals by hand.</p>
+        <p class="story-why">New, on the panel's instruction. The ledger export already gave every row, which is right for reconciling and wrong for reporting — four hundred lines and the summing left to a spreadsheet is a second place for the arithmetic to go wrong.</p>
+        <p class="ac-label">Acceptance criteria</p>
+        <ul class="ac">
+          <li>The report covers a chosen period.</li><li>It opens with the totals, then one line per month, then the transactions.</li><li>Months with no activity still appear, so a gap reads as nothing happened.</li><li>The figures are derived the same way as the ones on screen.</li><li>It exports in a form that opens cleanly in Excel.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Use case descriptions</h2>
+    <p class="lede">
+      Full descriptions for the four processes the revisions produced. The
+      eleven the panel left alone keep the descriptions already in the paper
+      &mdash; restating them here would only invite the two copies to drift.
+    </p>
+
+    
+    <article class="uc">
+      <header class="uc-head">
+        <span class="uc-num">4.0</span>
+        <h3>Utilize AI Assistance and Send Inquiry</h3>
+        <span class="tag">merged</span>
+      </header>
+
+      <table class="uc-table">
+        <tbody>
+          <tr><th>Scenario</th><td>A customer asks the assistant something. It answers from published content where it can, and where it cannot it offers to pass the question to the team with the conversation attached.</td></tr>
+          <tr><th>Triggering event</th><td>The customer opens the chat widget and types a question, or opens the contact form directly.</td></tr>
+          <tr><th>Brief description</th><td>This use case covers one path with two endings. The assistant answers questions grounded in the site's own content. When it determines it cannot fully answer, it says so and offers to submit a formal inquiry; accepting carries the conversation into the inquiry form so the customer does not repeat themselves, and the admin receives the inquiry with that context attached.</td></tr>
+          <tr><th>Actors</th><td>Customer, Admin</td></tr>
+          <tr><th>Related use case</th><td>Manage Inquiry</td></tr>
+          <tr>
+            <th>Stakeholders</th>
+            <td>
+              <ul class="tight">
+                <li><strong>Customer</strong> &mdash; An answer, or a person, without explaining twice.</li><li><strong>Admin</strong> &mdash; Inquiries that arrive with enough context to answer without a round trip.</li>
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <th>Preconditions</th>
+            <td><ul class="tight"><li>The site is published and its content is available to the assistant.</li><li>The customer does not need an account to ask or to send an inquiry.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Postconditions</th>
+            <td><ul class="tight"><li>An answer has been given, or an inquiry has been recorded.</li><li>An escalated inquiry carries the conversation and is flagged as escalated.</li><li>The customer has a confirmation.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Flow of activities</th>
+            <td class="flow-cell">
+              <div class="flow">
+                <div class="flow-h">Actor</div>
+                <div class="flow-h">System</div>
+                <div class="flow-a">1. The customer opens the assistant and types a question.</div><div class="flow-s">1.1 The system matches the question against published content and answers.</div><div class="flow-a">2. The customer asks something outside that content.</div><div class="flow-s">2.1 The system states it does not have enough to answer fully, and offers to submit a formal inquiry.</div><div class="flow-a">3. The customer accepts the offer.</div><div class="flow-s">3.1 The system confirms the conversation will travel with the inquiry, and offers a link to the form.</div><div class="flow-a">4. The customer opens the form.</div><div class="flow-s">4.1 The system pre-fills the message with the original question and attaches the transcript.</div><div class="flow-a">5. The customer adds detail and submits.</div><div class="flow-s">5.2 The system validates and records the inquiry, tagged as escalated from the assistant.</div><div class="flow-a">6. The customer receives confirmation.</div><div class="flow-s">6.1 The system shows the confirmation and makes the inquiry available to the admin with its full context.</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Exception conditions</th>
+            <td><ul class="tight"><li>The customer declines to escalate: the conversation continues and nothing is recorded.</li><li>The customer sends an inquiry without using the assistant: it is recorded with no transcript, which is not an error.</li><li>The transcript cannot be carried (private browsing, storage blocked): the form still opens and can still be sent, without the attachment.</li></ul></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+    <article class="uc">
+      <header class="uc-head">
+        <span class="uc-num">9.0</span>
+        <h3>Manage Project Lead</h3>
+        <span class="tag">merged</span>
+      </header>
+
+      <table class="uc-table">
+        <tbody>
+          <tr><th>Scenario</th><td>An admin opens an engagement, plans the sessions it was contracted for, records who attended, and writes each one up. The customer sees where their programme stands; the accountant reads it in order to bill it.</td></tr>
+          <tr><th>Triggering event</th><td>The admin opens the Project Leads page, or the customer opens their dashboard.</td></tr>
+          <tr><th>Brief description</th><td>This use case covers an engagement from the signed contract to the last session. The admin opens it against a contract, sets how many sessions it bought, schedules them, records attendance once each, and writes up what was discussed. Progress is delivered sessions over contracted sessions. A missed session does not reduce what the client is owed; a replacement is added so the contracted number can still be delivered.</td></tr>
+          <tr><th>Actors</th><td>Admin, Customer, Accountant</td></tr>
+          <tr><th>Related use case</th><td>Manage Invoice and Payment</td></tr>
+          <tr>
+            <th>Stakeholders</th>
+            <td>
+              <ul class="tight">
+                <li><strong>Admin</strong> &mdash; To run the engagement and keep its record straight.</li><li><strong>Customer</strong> &mdash; To see what they have received and what is still to come.</li><li><strong>Accountant</strong> &mdash; To read the contract and documents the invoice is raised against.</li>
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <th>Preconditions</th>
+            <td><ul class="tight"><li>The admin is signed in.</li><li>A signed contract is available to attach — an engagement is not opened without one.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Postconditions</th>
+            <td><ul class="tight"><li>The engagement exists with its contract attached and its session plan set.</li><li>Attendance is recorded and cannot afterwards be altered.</li><li>Progress reflects sessions actually delivered.</li><li>Documents shared at a session are visible to the customer against that session.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Flow of activities</th>
+            <td class="flow-cell">
+              <div class="flow">
+                <div class="flow-h">Actor</div>
+                <div class="flow-h">System</div>
+                <div class="flow-a">1. The admin opens the new project lead form and fills the details.</div><div class="flow-s">1.1 The system displays the form and validates the entries.</div><div class="flow-a">2. The admin attaches the signed contract.</div><div class="flow-s">2.1 The system reads the document, confirms it is a contract, and warns if it is not.</div><div class="flow-a">3. The admin confirms the number of sessions.</div><div class="flow-s">3.1 The system reads the number from the contract where it is stated, and asks where it is not. 3.2 It creates one session per contracted meeting.</div><div class="flow-a">4. The admin sets a date for the first session.</div><div class="flow-s">4.1 The system records the schedule and shows it on the engagement calendar.</div><div class="flow-a">5. After a session, the admin records who attended.</div><div class="flow-s">5.1 The system saves the attendance, fixes it against further change, and recalculates progress.</div><div class="flow-a">6. The admin writes up the session and shares it.</div><div class="flow-s">6.1 The system stores the minutes, closes them to further editing, and makes them and the session's files visible to the customer.</div><div class="flow-a">7. Where a session was missed, the admin adds a replacement.</div><div class="flow-s">7.1 The system appends the session and links it to the one it replaces, without altering the contracted number.</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Exception conditions</th>
+            <td><ul class="tight"><li>The attached file is not a contract: the system warns and the admin may proceed deliberately, which is recorded.</li><li>The contract does not state a session count: the system asks rather than assuming one.</li><li>Attendance has already been recorded: the system refuses to change it and says why.</li><li>The accountant attempts to open or alter an engagement: the system refuses; only an admin may.</li></ul></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+    <article class="uc">
+      <header class="uc-head">
+        <span class="uc-num">14.0</span>
+        <h3>Manage Invoice and Payment</h3>
+        <span class="tag">merged</span>
+      </header>
+
+      <table class="uc-table">
+        <tbody>
+          <tr><th>Scenario</th><td>The accountant raises an invoice against an engagement and records the payments that settle it, verifying each before it counts as money received.</td></tr>
+          <tr><th>Triggering event</th><td>The accountant opens the Finance console to bill an engagement or to review a submitted payment.</td></tr>
+          <tr><th>Brief description</th><td>This use case covers the money for an engagement in one place. The accountant raises an invoice with its line items, VAT and due date, and records payments against it — whether they arrive through the gateway or as cash handed over. Verifying a payment updates the balance rather than requiring it to be re-typed, and the customer receives the issued invoice.</td></tr>
+          <tr><th>Actors</th><td>Accountant, Customer</td></tr>
+          <tr><th>Related use case</th><td>Manage Project Lead, Generate Sales Report</td></tr>
+          <tr>
+            <th>Stakeholders</th>
+            <td>
+              <ul class="tight">
+                <li><strong>Accountant</strong> &mdash; One ledger where the invoice and its settlement agree.</li><li><strong>Customer</strong> &mdash; A clear invoice and confirmation of payment.</li><li><strong>Admin</strong> &mdash; The engagement billed correctly without doing it themselves.</li>
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <th>Preconditions</th>
+            <td><ul class="tight"><li>The accountant is signed in.</li><li>An engagement exists with a contract to bill against.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Postconditions</th>
+            <td><ul class="tight"><li>The invoice is recorded with a number that is issued once and never recalculated.</li><li>Verified payments reduce the outstanding balance.</li><li>The transaction is available to the sales report.</li><li>Every verification is written to the audit log with the name attached.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Flow of activities</th>
+            <td class="flow-cell">
+              <div class="flow">
+                <div class="flow-h">Actor</div>
+                <div class="flow-h">System</div>
+                <div class="flow-a">1. The accountant opens the engagement and raises an invoice.</div><div class="flow-s">1.1 The system displays the invoice form with the customer and contract already filled in.</div><div class="flow-a">2. The accountant enters the line items and the due date.</div><div class="flow-s">2.1 The system totals them, applies VAT at the rate stored on the invoice, and issues a number.</div><div class="flow-a">3. The customer pays, or the accountant encodes a cash payment.</div><div class="flow-s">3.1 The system records the payment against the invoice and marks it pending.</div><div class="flow-a">4. The accountant verifies the payment.</div><div class="flow-s">4.1 The system marks it verified, updates the balance, notifies the customer, and writes the decision to the audit log.</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Exception conditions</th>
+            <td><ul class="tight"><li>The reference has already been verified against another payment: the system refuses it rather than crediting the same receipt twice.</li><li>The payment does not match: the accountant rejects it and the customer is told to re-submit.</li><li>An admin attempts to verify a payment: the system refuses; money is the accountant's.</li></ul></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
+    <article class="uc">
+      <header class="uc-head">
+        <span class="uc-num">15.0</span>
+        <h3>Generate Sales Report</h3>
+        <span class="tag">new</span>
+      </header>
+
+      <table class="uc-table">
+        <tbody>
+          <tr><th>Scenario</th><td>The accountant asks for the sales figures for a period and receives a statement: the totals, a line per month, and the transactions behind them.</td></tr>
+          <tr><th>Triggering event</th><td>The accountant opens Reports and selects a period.</td></tr>
+          <tr><th>Brief description</th><td>This use case produces the firm's sales figures for a chosen period. The report is derived from verified payments and the invoices they settle — it keeps no ledger of its own, which is why the same numbers appear here and on screen. It opens with the totals, breaks them down by month, and carries the transactions underneath for anyone checking the working.</td></tr>
+          <tr><th>Actors</th><td>Accountant</td></tr>
+          <tr><th>Related use case</th><td>Manage Invoice and Payment</td></tr>
+          <tr>
+            <th>Stakeholders</th>
+            <td>
+              <ul class="tight">
+                <li><strong>Accountant</strong> &mdash; Figures they can hand over without rebuilding them by hand.</li><li><strong>Admin</strong> &mdash; To see how the year is going.</li>
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <th>Preconditions</th>
+            <td><ul class="tight"><li>The accountant is signed in.</li><li>There is at least one verified payment in the period.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Postconditions</th>
+            <td><ul class="tight"><li>The report has been produced for the selected period.</li><li>The export has been written to the audit log.</li><li>No stored figure has been changed — the report only reads.</li></ul></td>
+          </tr>
+          <tr>
+            <th>Flow of activities</th>
+            <td class="flow-cell">
+              <div class="flow">
+                <div class="flow-h">Actor</div>
+                <div class="flow-h">System</div>
+                <div class="flow-a">1. The accountant opens Reports and selects a year.</div><div class="flow-s">1.1 The system summarises the verified payments in that period and displays the totals and the monthly chart.</div><div class="flow-a">2. The accountant reviews the monthly breakdown.</div><div class="flow-s">2.1 The system lists every month, including those with no activity.</div><div class="flow-a">3. The accountant exports the sales report.</div><div class="flow-s">3.1 The system produces the statement — header, totals, monthly lines, then the transactions — and records the export in the audit log.</div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Exception conditions</th>
+            <td><ul class="tight"><li>The period has no transactions: the system says so rather than producing an empty file.</li><li>An admin or a customer attempts to open the report: the system refuses; the figures are the accountant's.</li></ul></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>
   </section>
 
   <section>

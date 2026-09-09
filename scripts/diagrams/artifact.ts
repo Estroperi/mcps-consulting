@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PROCESSES, ENTITIES, STORES } from "./model";
+import { EVENT_TABLE, BACKLOG, USE_CASES } from "./narrative";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
@@ -300,6 +301,118 @@ const html = `<title>MCPS Data Flow Diagrams</title>
     color: var(--ink-faint);
   }
 
+
+  /* ── Wide tables ────────────────────────────────────────────── */
+  /* The event table has six columns and will not fit a phone. It
+     scrolls inside its own box rather than making the page scroll
+     sideways, which would drag every other section with it. */
+  .scroller { overflow-x: auto; }
+  .inv.wide { min-width: 52rem; }
+  .inv.wide td { font-size: .84rem; }
+  .row-changed td { background: var(--surface); }
+  .row-changed td:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+
+  /* ── Backlog ────────────────────────────────────────────────── */
+  .stories { display: grid; gap: 1rem; }
+  .story {
+    border: 1px solid var(--rule-soft);
+    background: var(--surface);
+    border-radius: 3px;
+    padding: 1.1rem 1.2rem;
+  }
+  .story-head {
+    display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem;
+  }
+  .story-id {
+    font-family: var(--mono); font-size: .72rem; color: var(--maroon);
+    letter-spacing: .06em;
+  }
+  .story-text {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 1.1rem;
+    line-height: 1.45;
+    max-width: 66ch;
+  }
+  .story-why {
+    margin: .6rem 0 0;
+    padding-left: .85rem;
+    border-left: 2px solid var(--gold);
+    font-size: .88rem;
+    color: var(--ink-faint);
+    max-width: 66ch;
+  }
+  .ac-label {
+    margin: .9rem 0 .35rem;
+    font-family: var(--mono); font-size: .62rem;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint);
+  }
+  ul.ac { margin: 0; padding-left: 1.1rem; color: var(--ink-soft); font-size: .89rem; }
+  ul.ac li { margin: .2rem 0; }
+
+  /* ── Use cases ──────────────────────────────────────────────── */
+  .uc { margin-top: 1.6rem; }
+  .uc-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem;
+    padding-bottom: .5rem; border-bottom: 1px solid var(--rule);
+  }
+  .uc-num { font-family: var(--mono); font-size: .8rem; color: var(--maroon); }
+  .uc-head h3 {
+    margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.2rem;
+  }
+  .uc-table { width: 100%; border-collapse: collapse; margin-top: .2rem; }
+  .uc-table th {
+    width: 11rem;
+    text-align: left; vertical-align: top;
+    font-family: var(--mono); font-size: .64rem;
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--ink-faint); font-weight: 400;
+    padding: .7rem .9rem .7rem 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .uc-table td {
+    padding: .7rem 0; vertical-align: top;
+    border-bottom: 1px solid var(--rule-soft);
+    color: var(--ink-soft); font-size: .9rem;
+  }
+  ul.tight { margin: 0; padding-left: 1.05rem; }
+  ul.tight li { margin: .18rem 0; }
+
+  /* Two columns, because a use case flow is a conversation: what the
+     actor does, and what the system does back. Stacking them would
+     lose the pairing that is the whole point of the format. */
+  .flow-cell { padding-right: 0; }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--rule-soft);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .flow-h {
+    font-family: var(--mono); font-size: .6rem;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: var(--ink-faint);
+    padding: .45rem .7rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .flow-a, .flow-s {
+    padding: .55rem .7rem;
+    font-size: .85rem;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .flow-a { border-right: 1px solid var(--rule-soft); color: var(--ink); }
+  .flow-s { color: var(--ink-soft); }
+  .flow > :nth-last-child(1), .flow > :nth-last-child(2) { border-bottom: 0; }
+
+  @media (max-width: 720px) {
+    .uc-table th { width: auto; display: block; padding-bottom: .2rem; border: 0; }
+    .uc-table td { display: block; padding-top: 0; }
+    .flow { grid-template-columns: 1fr; }
+    .flow-a { border-right: 0; }
+  }
   /* ── Inventory ──────────────────────────────────────────────── */
   .inv { width: 100%; border-collapse: collapse; font-size: .88rem; }
   .inv th {
@@ -453,6 +566,133 @@ const html = `<title>MCPS Data Flow Diagrams</title>
       are meant to be pasted into the paper and to survive greyscale
       printing, so they keep those colours in either theme here.
     </p>
+  </section>
+
+  <section>
+    <h2>Event table</h2>
+    <p class="lede">
+      What happens, and what the system does about it. Rows the revisions
+      touched are marked &mdash; those are the ones that replace what is in
+      the paper.
+    </p>
+    <div class="scroller">
+      <table class="inv wide">
+        <thead>
+          <tr>
+            <th>No.</th><th>Source</th><th>Event</th>
+            <th>Trigger</th><th>Response</th><th>Destination</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${EVENT_TABLE.map(
+            (e) => `
+          <tr${e.changed ? ' class="row-changed"' : ""}>
+            <td>${esc(e.num)}</td>
+            <td class="who">${esc(e.source)}</td>
+            <td>${esc(e.event)}${e.changed ? `<span class="tag">${e.changed}</span>` : ""}</td>
+            <td class="who">${esc(e.trigger)}</td>
+            <td class="who">${esc(e.response)}</td>
+            <td class="who">${esc(e.destination)}</td>
+          </tr>`,
+          ).join("")}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Product backlog</h2>
+    <p class="lede">
+      The four entries the revisions rewrote. Written as stories, because
+      the merges only make sense from the customer&rsquo;s side.
+    </p>
+    <div class="stories">
+      ${BACKLOG.map(
+        (b) => `
+      <article class="story">
+        <div class="story-head">
+          <span class="story-id">${esc(b.id)}</span>
+          <span class="tag">${b.changed}</span>
+        </div>
+        <p class="story-text">${esc(b.story)}</p>
+        <p class="story-why">${esc(b.because)}</p>
+        <p class="ac-label">Acceptance criteria</p>
+        <ul class="ac">
+          ${b.criteria.map((c) => `<li>${esc(c)}</li>`).join("")}
+        </ul>
+      </article>`,
+      ).join("")}
+    </div>
+  </section>
+
+  <section>
+    <h2>Use case descriptions</h2>
+    <p class="lede">
+      Full descriptions for the four processes the revisions produced. The
+      eleven the panel left alone keep the descriptions already in the paper
+      &mdash; restating them here would only invite the two copies to drift.
+    </p>
+
+    ${USE_CASES.map(
+      (u) => `
+    <article class="uc">
+      <header class="uc-head">
+        <span class="uc-num">${esc(u.num)}</span>
+        <h3>${esc(u.name)}</h3>
+        <span class="tag">${u.changed}</span>
+      </header>
+
+      <table class="uc-table">
+        <tbody>
+          <tr><th>Scenario</th><td>${esc(u.scenario)}</td></tr>
+          <tr><th>Triggering event</th><td>${esc(u.triggeringEvent)}</td></tr>
+          <tr><th>Brief description</th><td>${esc(u.brief)}</td></tr>
+          <tr><th>Actors</th><td>${esc(u.actors)}</td></tr>
+          <tr><th>Related use case</th><td>${esc(u.related)}</td></tr>
+          <tr>
+            <th>Stakeholders</th>
+            <td>
+              <ul class="tight">
+                ${u.stakeholders
+                  .map(
+                    (s) =>
+                      `<li><strong>${esc(s.who)}</strong> &mdash; ${esc(s.wants)}</li>`,
+                  )
+                  .join("")}
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <th>Preconditions</th>
+            <td><ul class="tight">${u.preconditions.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></td>
+          </tr>
+          <tr>
+            <th>Postconditions</th>
+            <td><ul class="tight">${u.postconditions.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></td>
+          </tr>
+          <tr>
+            <th>Flow of activities</th>
+            <td class="flow-cell">
+              <div class="flow">
+                <div class="flow-h">Actor</div>
+                <div class="flow-h">System</div>
+                ${u.flow
+                  .map(
+                    (f) =>
+                      `<div class="flow-a">${esc(f.actor)}</div><div class="flow-s">${esc(f.system)}</div>`,
+                  )
+                  .join("")}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <th>Exception conditions</th>
+            <td><ul class="tight">${u.exceptions.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></td>
+          </tr>
+        </tbody>
+      </table>
+    </article>`,
+    ).join("")}
   </section>
 
   <section>
