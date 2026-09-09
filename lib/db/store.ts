@@ -3799,9 +3799,11 @@ function rowToSection(r: Record<string, unknown>): CourseSection {
     fileSize: r.file_size == null ? null : Number(r.file_size),
     hasFile: Boolean(r.file_data) || Boolean(r.file_name),
     sequence: Number(r.sequence ?? 1),
-    options: ((r.options as Record<string, unknown>[] | null) ?? [])
-      .map(rowToOption)
-      .sort((a, b) => a.sequence - b.sequence),
+    options: Array.isArray(r.options)
+      ? (r.options as Record<string, unknown>[])
+          .map(rowToOption)
+          .sort((a, b) => a.sequence - b.sequence)
+      : [],
   };
 }
 
@@ -3811,9 +3813,11 @@ function rowToLesson(r: Record<string, unknown>): CourseLesson {
     courseId: r.course_id as string,
     title: (r.title as string) ?? "",
     sequence: Number(r.sequence ?? 1),
-    sections: ((r.sections as Record<string, unknown>[] | null) ?? [])
-      .map(rowToSection)
-      .sort((a, b) => a.sequence - b.sequence),
+    sections: Array.isArray(r.sections)
+      ? (r.sections as Record<string, unknown>[])
+          .map(rowToSection)
+          .sort((a, b) => a.sequence - b.sequence)
+      : [],
   };
 }
 
@@ -3833,9 +3837,16 @@ function rowToCourse(r: Record<string, unknown>): ManagedCourse {
     publishedAt: (r.published_at as string) ?? null,
     createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
     createdAt: (r.created_at as string) ?? new Date().toISOString(),
-    lessons: ((r.lessons as Record<string, unknown>[] | null) ?? [])
-      .map(rowToLesson)
-      .sort((a, b) => a.sequence - b.sequence),
+    // Array-guarded, not null-guarded. `courses.lessons` is an integer
+    // column holding the lesson count, and the relation below is aliased
+    // away from it for that reason — but a `?? []` would still have let
+    // the number through, since 0 is neither null nor undefined, and
+    // .map on a number is what took the Courses page down.
+    lessons: Array.isArray(r.course_pages)
+      ? (r.course_pages as Record<string, unknown>[])
+          .map(rowToLesson)
+          .sort((a, b) => a.sequence - b.sequence)
+      : [],
   };
 }
 
@@ -3847,7 +3858,7 @@ function rowToCourse(r: Record<string, unknown>): ManagedCourse {
  * only wants to know the files exist.
  */
 const COURSE_SELECT =
-  "*, lessons:course_lessons(id,course_id,title,sequence," +
+  "*, course_pages:course_lessons(id,course_id,title,sequence," +
   "sections:course_sections(id,lesson_id,title,type,body,file_name,file_type," +
   "file_size,sequence,options:section_options(id,section_id,text,is_correct,sequence)))";
 
