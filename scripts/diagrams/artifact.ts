@@ -731,8 +731,11 @@ const html = `<title>MCPS Data Flow Diagrams</title>
       The next revision is an edit to that list, not a redraw.
     </p>
     <p>
-      Level 2 still needs updating, including where email notification lands.
-      That waits until Levels 0 and 1 are signed off.
+      Level 2 is done and lives on its own page, rebuilt against this level 1:
+      fourteen sheets, one per process, with Submit Feedback deliberately left
+      undecomposed. Levels 0 and 1 here carry the label fixes that rebuild
+      turned up &mdash; the two sheets are generated from the same model, so
+      they cannot disagree.
     </p>
   </footer>
 
