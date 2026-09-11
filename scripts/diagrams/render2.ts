@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ENTITIES, STORES, PROCESSES, type Flow } from "./model";
 import { LEVEL2, type Level2 } from "./level2";
-import { renderSheet, checkBounds } from "./sheet";
+import { renderSheet, checkSheet, checkBounds } from "./sheet";
 
 /**
  * A flow crossing a sub-process boundary must cross the parent's
@@ -94,7 +94,10 @@ for (const d of LEVEL2) {
     continue;
   }
   const r = renderSheet({ subs: d.subs });
-  const bounds = checkBounds(r.svg, r.width, r.height, d.parent);
+  const bounds = [
+    ...checkSheet({ subs: d.subs }, d.parent),
+    ...checkBounds(r.svg, r.width, r.height, d.parent),
+  ];
   for (const b of bounds) console.log(`  x ${b}`);
   errors += bounds.length;
 

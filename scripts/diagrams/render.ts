@@ -16,7 +16,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ENTITIES, STORES, PROCESSES, type Flow } from "./model";
-import { renderSheet, checkBounds, type SheetNode } from "./sheet";
+import { renderSheet, checkSheet, checkBounds, type SheetNode } from "./sheet";
 
 /**
  * Level 0 is level 1 with the fifteen processes collapsed into one.
@@ -90,6 +90,8 @@ const l1 = renderSheet({ subs: PROCESSES });
 
 const problems = [
   ...check(),
+  ...checkSheet({ subs: [contextNode()] }, "level 0", { attachGap: 11 }),
+  ...checkSheet({ subs: PROCESSES }, "level 1"),
   ...checkBounds(l0.svg, l0.width, l0.height, "level 0"),
   ...checkBounds(l1.svg, l1.width, l1.height, "level 1"),
 ];

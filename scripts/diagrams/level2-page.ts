@@ -416,7 +416,8 @@ const html = `<title>MCPS Level 2 Processes</title>
     <h2>How to read these</h2>
     <p class="lede">
       The drawing changed as well as the content. Every flow now has a line of
-      its own from end to end, and its label sits in a break in that line.
+      its own from end to end, drawn at the same proportions as the sheets
+      already in the paper.
     </p>
     <p>
       The first version gave each entity one vertical trunk and hung all its
@@ -430,9 +431,11 @@ const html = `<title>MCPS Level 2 Processes</title>
     <p>
       Left to right on every sheet: external entities, a channel gutter, the
       labels, the process boxes, then the same three mirrored out to the data
-      stores. Arrows point the way the data travels. A line with no label break
-      between two process boxes is an internal flow &mdash; data moving inside
-      the parent process, which is the only kind of flow level 1 cannot show.
+      stores. Labels sit above their own line and end flush against the process
+      box, so they read as one column. Arrows point the way the data travels. A
+      labelled line running straight down between two process boxes is an
+      internal flow &mdash; data moving inside the parent process, which is the
+      only kind of flow level 1 cannot show.
     </p>
   </section>
 

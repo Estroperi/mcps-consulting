@@ -15,13 +15,15 @@
  * cannot be followed from the admin to the box it feeds.
  *
  * So every flow gets a path of its own, start to finish, through its own
- * vertical channel, with the label sitting in a break in that line. Two
- * lines may cross — unavoidable, and the hand-drawn sheets cross too —
- * but no two lines ever run along each other, which is the thing that
- * destroys tracing.
+ * vertical channel. Two lines may cross — unavoidable, and the hand-drawn
+ * sheets cross too — but no two lines ever run along each other, which is
+ * the thing that destroys tracing.
  *
- * Labels all land in one of two vertical bands, so they read as two
- * columns of text rather than as litter scattered over the page.
+ * Labels sit above their line and end flush against the process box, so
+ * they form one column the eye can run down and each one is nearest the
+ * box it describes. Proportions are taken from the sheets in the paper
+ * rather than picked for comfort: these have to sit in the same chapter
+ * as the diagrams they replace.
  */
 
 import { ENTITIES, STORES, type Flow } from "./model";
@@ -45,37 +47,61 @@ export type SheetOpts = {
 };
 /* ─── Metrics ────────────────────────────────────────────────────────── */
 
+/**
+ * Sized against the sheets in the paper rather than picked for comfort.
+ *
+ * The first pass at this was roughly twice as wide and twice as tall as
+ * the hand-drawn level 1, which put every diagram in the chapter at a
+ * different scale from the one it was replacing. These are the
+ * originals' proportions: flows about thirteen pixels apart, a label
+ * column that ends where the process box begins, and boxes only as large
+ * as the words inside them.
+ */
 export const M = {
   font: "Arial, Helvetica, sans-serif",
   labelSize: 9,
-  boxSize: 10,
-  numSize: 9,
+  boxSize: 9.5,
+  numSize: 8.5,
 
-  pad: 26,
+  pad: 20,
 
   /** Vertical gap between two attachment points on the same box edge. */
-  attachGap: 15,
+  attachGap: 13,
   /** Gap between the deepest box and the next one down. */
-  bandGap: 52,
+  bandGap: 32,
 
-  entityW: 132,
-  entityMinH: 40,
-  entityGap: 34,
+  entityW: 108,
+  entityMinH: 32,
+  entityGap: 24,
 
   /** Space either side of the channel gutter. */
-  gutterPad: 20,
-  channelStep: 14,
+  gutterPad: 12,
+  channelStep: 8,
 
-  procW: 258,
-  procNumH: 15,
+  procW: 206,
+  procNumH: 13,
 
-  storeW: 206,
-  storeMinH: 34,
-  storeTab: 24,
-  storeGap: 30,
+  storeW: 158,
+  storeMinH: 28,
+  storeTab: 20,
+  storeGap: 22,
 
-  corner: 6,
-  arrow: 6,
+  /**
+   * Attachment spacing on an entity or store box.
+   *
+   * Tighter than the process side, because the entity a flow belongs to
+   * is already unambiguous from the line: what the gap has to do here is
+   * keep two arrowheads apart, not keep two labels apart. At level-1
+   * spacing the customer box came out 290px tall against the 20px box on
+   * the sheet it is replacing.
+   */
+  boxAttachGap: 7,
+
+  /** Clear space between a label and the box it points at. */
+  labelPad: 8,
+
+  corner: 5,
+  arrow: 5,
 };
 
 const textW = (s: string, size = M.labelSize) => s.length * size * 0.58;
@@ -134,19 +160,20 @@ export function centred(
 }
 
 /**
- * A label sitting in a break in its own line.
+ * A flow label, sitting above its own line and ending at the box it
+ * points at.
  *
- * The white plate under the text is the break: the path is drawn whole
- * and the plate erases the few pixels the words need. Doing it this way
- * rather than splitting the path means the break is always exactly as
- * wide as the text, and a label that moves takes its gap with it.
+ * Not in a break in the line, which was the first attempt: a white plate
+ * under the text also erases whatever else passes beneath it, and on a
+ * dense sheet that is somebody else's flow. Above the line costs nothing
+ * and cuts nothing.
+ *
+ * Anchored at the process box rather than centred in the gutter, so the
+ * labels form a single flush column the eye can run down, and each one
+ * is nearest the box it describes.
  */
-export function onLine(cx: number, cy: number, s: string) {
-  const w = textW(s) + 9;
-  return (
-    `<rect x="${cx - w / 2}" y="${cy - 6}" width="${w}" height="12" fill="#fff"/>` +
-    text(cx, cy + 3.2, s, { anchor: "middle" })
-  );
+export function flowLabel(x: number, y: number, s: string, side: "left" | "right") {
+  return text(x, y - 3, s, { anchor: side === "left" ? "end" : "start" });
 }
 
 export function drawPath(pts: Pt[], arrowAtEnd = true) {
@@ -302,7 +329,7 @@ function geometry(d: Sheet, o: SheetOpts = {}): Geo {
   const R = collect("right", STORES.map((s) => s.id), false);
 
   const sizeOf = (n: number, min: number) =>
-    Math.max(min, (n - 1) * attachGap + 22);
+    Math.max(min, (n - 1) * M.boxAttachGap + 18);
 
   const lH = L.ids.map((id) => sizeOf(L.byId.get(id)!.length, M.entityMinH));
   const rH = R.ids.map((id) => sizeOf(R.byId.get(id)!.length, M.storeMinH));
@@ -333,7 +360,7 @@ function geometry(d: Sheet, o: SheetOpts = {}): Geo {
   let lChannels = 0;
   L.ids.forEach((id, i) => {
     const ws = L.byId.get(id)!;
-    const ys = slots(lCy[i], ws.length, attachGap);
+    const ys = slots(lCy[i], ws.length, M.boxAttachGap);
     ws.forEach((w, k) => {
       w.ay = ys[k];
       w.channel = Math.abs(w.ay - w.py) < 0.5 ? null : lChannels++;
@@ -343,7 +370,7 @@ function geometry(d: Sheet, o: SheetOpts = {}): Geo {
   let rChannels = 0;
   R.ids.forEach((id, i) => {
     const ws = R.byId.get(id)!;
-    const ys = slots(rCy[i], ws.length, attachGap);
+    const ys = slots(rCy[i], ws.length, M.boxAttachGap);
     ws.forEach((w, k) => {
       w.ay = ys[k];
       w.channel = Math.abs(w.ay - w.py) < 0.5 ? null : rChannels++;
@@ -375,9 +402,9 @@ function geometry(d: Sheet, o: SheetOpts = {}): Geo {
   const entityX = M.pad;
   const lGutter = entityX + M.entityW + M.gutterPad;
   const lGutterW = lChannels > 0 ? (lChannels - 1) * M.channelStep : 0;
-  const procX = lGutter + lGutterW + M.gutterPad + widestL + 30;
+  const procX = lGutter + lGutterW + M.gutterPad + widestL + M.labelPad * 2;
   const procR = procX + M.procW;
-  const rGutter = procR + 30 + widestR + M.gutterPad;
+  const rGutter = procR + M.labelPad * 2 + widestR + M.gutterPad;
   const rGutterW = rChannels > 0 ? (rChannels - 1) * M.channelStep : 0;
   const storeX = rGutter + rGutterW + M.gutterPad;
   // The context diagram has no stores at all, and a page that reserves
@@ -458,13 +485,9 @@ export function renderSheet(
     ));
   }
 
-  /* Flows. Each one is a single path from box edge to box edge, and its
-     label goes in the band rather than next to wherever the line happens
-     to bend — so the labels line up as a column and each one sits in a
-     break in its own line. */
-  const labelXL = (g.procX + Math.max(entityR, g.left.x[g.left.x.length - 1] ?? entityR)) / 2;
-  const labelXR = (g.procR + (g.right.x[g.right.x.length - 1] ?? g.storeX)) / 2;
-
+  /* Flows. Each one is a single path from box edge to box edge, with its
+     label above the line and flush against the process box — so the
+     labels read as one column and each sits beside the box it names. */
   for (const b of g.bands) {
     for (const w of b.left) {
       const box: Pt = [entityR, w.ay];
@@ -472,17 +495,15 @@ export function renderSheet(
       const ch = w.channel === null ? null : g.left.x[w.channel];
       const pts = w.dir === "in" ? elbow(box, proc, ch) : elbow(proc, box, ch);
       parts.push(drawPath(pts));
-      labels.push(onLine(labelXL, w.py, w.label));
+      labels.push(flowLabel(g.procX - M.labelPad, w.py, w.label, "left"));
     }
     for (const w of b.right) {
-      const i = g.right.ids.indexOf(w.with);
       const box: Pt = [g.storeX, w.ay];
       const proc: Pt = [g.procR, w.py];
       const ch = w.channel === null ? null : g.right.x[w.channel];
       const pts = w.dir === "in" ? elbow(box, proc, ch) : elbow(proc, box, ch);
       parts.push(drawPath(pts));
-      labels.push(onLine(labelXR, w.py, w.label));
-      void i;
+      labels.push(flowLabel(g.procR + M.labelPad, w.py, w.label, "right"));
     }
   }
 
@@ -495,7 +516,7 @@ export function renderSheet(
       const a: Pt = [cx, g.bands[i].bottom];
       const z: Pt = [cx, g.bands[j].top];
       parts.push(drawPath([a, z]));
-      labels.push(onLine(cx, (a[1] + z[1]) / 2, link.label));
+      labels.push(text(cx + 6, (a[1] + z[1]) / 2 + 3, link.label));
     }
   });
 
@@ -535,6 +556,91 @@ export function renderSheet(
 
 
 /** Nothing may be drawn outside the canvas. */
+/**
+ * The geometry checks, which exist because a diagram that renders is not
+ * the same as a diagram that is readable.
+ *
+ * Every one of these was written after looking at a render and finding
+ * something the code was perfectly happy with: a box drawn on top of
+ * another box, a label running off the page, two labels on the same
+ * line. None of them would have been caught by anything that only asks
+ * whether the SVG is well formed.
+ */
+export function checkSheet(d: Sheet, name: string, o: SheetOpts = {}): string[] {
+  const out: string[] = [];
+  const g = geometry(d, o);
+  const gap = o.attachGap ?? M.attachGap;
+
+  for (let i = 1; i < g.bands.length; i++) {
+    if (g.bands[i].top < g.bands[i - 1].bottom) {
+      out.push(`${name}: box ${g.bands[i].sub.num} overlaps ${g.bands[i - 1].sub.num}`);
+    }
+  }
+
+  const column = (what: string, ids: string[], cy: number[], h: number[]) => {
+    for (let i = 1; i < ids.length; i++) {
+      const clear = cy[i] - h[i] / 2 - (cy[i - 1] + h[i - 1] / 2);
+      if (clear < 4) out.push(`${name}: ${what} "${ids[i]}" overlaps "${ids[i - 1]}"`);
+    }
+  };
+  column("entity", g.left.ids, g.left.cy, g.left.h);
+  column("store", g.right.ids, g.right.cy, g.right.h);
+
+  // An attachment off the edge of the box it claims is a line that ends
+  // in mid-air next to something, which reads as connected and is not.
+  const onBox = (cy: number, h: number, y: number) =>
+    y >= cy - h / 2 - 0.5 && y <= cy + h / 2 + 0.5;
+  for (const b of g.bands) {
+    for (const w of b.left) {
+      const i = g.left.ids.indexOf(w.with);
+      if (!onBox(g.left.cy[i], g.left.h[i], w.ay)) {
+        out.push(`${name}: ${b.sub.num} "${w.label}" attaches off the ${w.with} box`);
+      }
+      if (w.py < b.top + 6 || w.py > b.bottom - 6) {
+        out.push(`${name}: ${b.sub.num} "${w.label}" attaches off its process box`);
+      }
+    }
+    for (const w of b.right) {
+      const i = g.right.ids.indexOf(w.with);
+      if (!onBox(g.right.cy[i], g.right.h[i], w.ay)) {
+        out.push(`${name}: ${b.sub.num} "${w.label}" attaches off the ${w.with} box`);
+      }
+    }
+  }
+
+  // Labels sit above their line, so two lines closer together than the
+  // type is tall means one label is printed over another.
+  const stacked = (pick: (b: Band) => Wire[], side: string) => {
+    const ys: Array<{ y: number; s: string }> = [];
+    for (const b of g.bands) for (const w of pick(b)) ys.push({ y: w.py, s: w.label });
+    ys.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ys.length; i++) {
+      if (ys[i].y - ys[i - 1].y < M.labelSize + 1) {
+        out.push(
+          `${name}: ${side} labels "${ys[i - 1].s}" and "${ys[i].s}" are ` +
+            `${(ys[i].y - ys[i - 1].y).toFixed(0)}px apart, type is ${M.labelSize}px`,
+        );
+      }
+    }
+  };
+  stacked((b) => b.left, "left");
+  stacked((b) => b.right, "right");
+
+  // A label must not run back over the channel gutter it sits beside.
+  const lastL = g.left.x[g.left.x.length - 1];
+  for (const b of g.bands) {
+    for (const w of b.left) {
+      if (lastL === undefined) continue;
+      if (g.procX - M.labelPad - textW(w.label) < lastL + 4) {
+        out.push(`${name}: ${b.sub.num} label "${w.label}" runs into the gutter`);
+      }
+    }
+  }
+
+  void gap;
+  return out;
+}
+
 export function checkBounds(svg: string, w: number, h: number, name: string): string[] {
   const out: string[] = [];
   const bad = (what: string, v: number, axis: "x" | "y") =>
