@@ -532,10 +532,13 @@ export const LEVEL2: Level2[] = [
     parent: "12.0",
     title: "Manage Inquiry Process",
     note:
-      "Old 14.1 and 14.2 kept. 14.3 SEND EMAIL is gone with the Email " +
-      "Service entity — the customer reads the reply in the same thread " +
-      "they sent it from. 12.3 is the close, which the old sheet never " +
-      "showed and which is the only reason an inquiry ever leaves the list.",
+      "Old 14.1 and 14.2 kept. Old 14.3 SEND EMAIL survives as 12.3 " +
+      "SEND RESPONSE: sending is a real step and belongs at level 2, but " +
+      "it is named for what it does rather than for the channel, because " +
+      "naming the channel is what put Email Service on the boundary in " +
+      "the first place. It carries the close as well — an inquiry leaves " +
+      "the open list when the answer goes out, not at some later moment " +
+      "nobody performs.",
     subs: [
       {
         num: "12.1",
@@ -552,7 +555,8 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "12.3",
-        name: "CLOSE INQUIRY",
+        name: "SEND RESPONSE",
+        left: [{ with: "customer", dir: "out", label: "Inquiry Response" }],
         right: [{ with: "D3", dir: "out", label: "Inquiry Response" }],
       },
     ],

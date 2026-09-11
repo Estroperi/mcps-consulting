@@ -255,11 +255,18 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
+    // The reply reaches the customer, and the diagram has to say so.
+    // Sending it is a process at level 2, not an entity: the panel's
+    // objection was to Email Service sitting on the boundary as though
+    // it were a party to the system, not to the sending itself. Named
+    // for what it does rather than for the channel, so nobody has to
+    // ask where SMS went.
     num: "12.0",
     name: "MANAGE INQUIRY",
     left: [
       { with: "admin", dir: "in", label: "Addressed Inquiry" },
       { with: "admin", dir: "out", label: "Inquiry List" },
+      { with: "customer", dir: "out", label: "Inquiry Response" },
     ],
     right: [
       { with: "D3", dir: "in", label: "Inquiry Details" },

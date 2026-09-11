@@ -89,6 +89,95 @@ const flowCount = PROCESSES.reduce((n, p) => n + p.left.length + p.right.length,
 
 /* ─── The verdicts, in her order ─────────────────────────────────────── */
 
+/* ─── Marking the sheets that came back ──────────────────────────────── */
+
+const CORRECT = [
+  "All eight level-1 edits are in.",
+  "Shared Project Document now points out of the system, to the accountant.",
+  "Registrant Details and Enrollee Details read from D4, where 5.3 and 6.6 wrote them.",
+  "8.0 splits the D6 read into Available Slots and Current Status.",
+  "9.0 writes five distinct things to D7 instead of Project Details five times.",
+  "10.0 has three separate admin inputs, so 10.2 has something of its own to add.",
+  "13.0 has Blocked Slot. 14.0 has Installment Schedule and Updated Invoice Balance.",
+  "15.0 reads Enrollment Details from D4, and 6.0 reads Confirmed Payment from D5.",
+  "New Enrollee and Selected Project both point the right way.",
+];
+
+const FINDINGS = [
+  {
+    kind: "numbering",
+    where: "14.0 Manage Invoice and Payment",
+    what: "The sub-processes are numbered 17.1, 17.2, 17.3, 17.4 and 17.6.",
+    fix: "Renumber to 14.1 through 14.5. The old numbering also skips one — it runs 17.4 straight to 17.6 — so a reader counts five boxes and six numbers.",
+  },
+  {
+    kind: "numbering",
+    where: "12.0 Manage Inquiry",
+    what: "The middle box reads 13.2 Save Response.",
+    fix: "Should be 12.2. It is on both versions you sent.",
+  },
+  {
+    kind: "numbering",
+    where: "13.0 Manage Appointment",
+    what: "The store is labelled D8 Appointment Records.",
+    fix: "Should be D6. D8 is Invoice Records, and it is on the sheet directly below this one, so the two will be read together.",
+  },
+  {
+    kind: "label",
+    where: "9.5",
+    what: "The box reads UPDATE PROJECTS PROGRESS.",
+    fix: "UPDATE PROJECT PROGRESS. One project, one progress figure.",
+  },
+  {
+    kind: "label",
+    where: "9.8",
+    what: "It reads Issued Details from D8.",
+    fix: "The flow is called Invoice Details on level 1. As drawn, the two levels name the same arrow differently, which is exactly the check a panel runs.",
+  },
+  {
+    kind: "label",
+    where: "6.1 to 6.2",
+    what: "The internal flow is labelled Content List.",
+    fix: "Course List. Content List is already the customer's output from 2.0, and two different things sharing a name is the kind of thing that gets pulled on.",
+  },
+  {
+    kind: "label",
+    where: "1.5",
+    what: "It writes Update Password to D1.",
+    fix: "Updated Password, to sit with Updated User Records, Updated Content Details and Updated Appointment Details. Everywhere else the write is named for the state it leaves behind.",
+  },
+  {
+    kind: "label",
+    where: "Sheet titles",
+    what: "PROCESS 1: LOGIN, and PROCESS 4: UTILIZE AI ASSISTANCE.",
+    fix: "LOG IN is two words on level 1, and process 4 is UTILIZE AI ASSISTANCE AND SEND INQUIRY. A title that drops half the process name reads as though the other half was cut.",
+  },
+  {
+    kind: "balance",
+    where: "Level 1, process 11.0",
+    what: "It writes only Content Details to D2, but 11.2 Edit Content and 11.3 Delete Content both write Updated Content Details.",
+    fix: "Add Updated Content Details as a second write to D2 on level 1. This is the only place the two levels actually disagree.",
+  },
+  {
+    kind: "missing",
+    where: "15.0 Generate Sales Report",
+    what: "There is no level-2 sheet for it.",
+    fix: "It has one below: 15.1 Select Report Period, 15.2 Compile Sales Data, 15.3 Generate Sales Report.",
+  },
+  {
+    kind: "missing",
+    where: "3.0 Submit Feedback",
+    what: "No sheet, which is correct.",
+    fix: "Say so in one line in the paper rather than leaving a gap in the figure numbers. A missing figure and a deliberate omission look identical otherwise.",
+  },
+  {
+    kind: "optional",
+    where: "1.6 Register New Account",
+    what: "It writes New Account Data to D1 but never reads it.",
+    fix: "Nothing on the sheet checks the email is not already taken. Level 1 already carries Stored User Records, so adding the read costs nothing and closes the question before it is asked.",
+  },
+];
+
 const VERDICTS = [
   {
     on: "Level 0",
@@ -100,7 +189,7 @@ const VERDICTS = [
   },
   {
     on: "Level 1",
-    call: "Sound, with eight label fixes.",
+    call: "Sound, with nine label fixes.",
     body:
       "The merges hold up. Combining the assistant with Send Inquiry describes what the customer actually does, which is keep typing in the same thread. Folding View Project Lead into Manage Project Lead is right because the customer's view was never a separate transformation, only the same records read by someone with less authority over them. One store for enrolments and event registrations is defensible: they differ by service type, not by attributes, and two stores would have meant two of every flow.",
     fix:
@@ -148,6 +237,11 @@ const L1_EDITS = [
     change:
       "Move Registrant Details and Enrollee Details to read from D4, not D2. Add Selected Content in, and Updated Content Details out to D2.",
     why: "5.0 and 6.0 write registrants and enrollees to D4. A list read from a different store than it was written to is the single easiest inconsistency for a panel to find.",
+  },
+  {
+    p: "12.0 Manage Inquiry",
+    change: "Add Inquiry Response out to Customer, and the same flow to Customer on level 0.",
+    why: "This is the one that answers your Send Email question. Keeping the sending step means the reply crosses the system boundary, and the two levels above have to carry it.",
   },
   {
     p: "13.0 Manage Appointment",
@@ -378,6 +472,9 @@ const html = `<title>MCPS Level 2 Processes</title>
     border: 1px solid var(--rule-soft); border-left: 3px solid var(--maroon);
     border-radius: 3px;
   }
+  ul.ok { margin: 0; padding-left: 1.1rem; max-width: 70ch; color: var(--ink-soft); }
+  ul.ok li { margin: .3rem 0; }
+
   .callout p { margin: 0 0 .6rem; }
   .callout p:last-child { margin: 0; }
 
@@ -407,6 +504,7 @@ const html = `<title>MCPS Level 2 Processes</title>
       <div class="fact"><dt>Level-2 sheets</dt><dd>${drawn}</dd></div>
       <div class="fact"><dt>Sub-processes</dt><dd>${subCount}</dd></div>
       <div class="fact"><dt>Steps explained</dt><dd>${stepCount}</dd></div>
+      <div class="fact"><dt>Corrections</dt><dd>${FINDINGS.length}</dd></div>
       <div class="fact"><dt>Data stores</dt><dd>${STORES.length}</dd></div>
       <div class="fact"><dt>Level-1 flows</dt><dd>${flowCount}</dd></div>
     </dl>
@@ -437,6 +535,74 @@ const html = `<title>MCPS Level 2 Processes</title>
       internal flow &mdash; data moving inside the parent process, which is the
       only kind of flow level 1 cannot show.
     </p>
+  </section>
+
+  <section>
+    <h2>Can Send Email be a process?</h2>
+    <p class="lede">Yes. But not as you have drawn it.</p>
+    <div class="callout">
+      <p>
+        The panel's objection was to Email Service sitting on the boundary as
+        though it were a party to the system. It is not one &mdash; it is a
+        channel the system uses, the same way the database is. Sending the
+        reply, on the other hand, is a real step that really happens, and a
+        step is a process. It belongs at level 2 for the same reason 1.4 Show
+        Login Error does: level 1 is too coarse to carry it.
+      </p>
+      <p>
+        <b>What is wrong with the version you drew.</b> 12.3 Send Email takes
+        Addressed Inquiry in and emits nothing. A process with an input and no
+        output is a black hole, and it is the first thing anyone checks on a
+        DFD. As drawn it says the reply is written, handed to a box, and never
+        arrives anywhere.
+      </p>
+      <p>
+        <b>Two fixes, and you need both.</b> Give it an output arrow to
+        CUSTOMER labelled Inquiry Response &mdash; that is where the email
+        actually goes, and the customer is already an entity, so no new box
+        appears. Then add the same Inquiry Response to 12.0 on level 1 and to
+        CUSTOMER on level 0, or level 2 will be carrying a flow the levels
+        above it do not have.
+      </p>
+      <p>
+        <b>And rename it.</b> Call it <b>SEND RESPONSE</b>, not SEND EMAIL.
+        Naming the channel is precisely what put Email Service on the boundary,
+        and the moment the box says EMAIL somebody asks where SMS is. Naming
+        the act closes that. The version below folds the close into it as well,
+        because an inquiry leaves the open list when the answer goes out, not
+        at some later moment nobody performs.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Marking the sheets you sent back</h2>
+    <p class="lede">
+      Twelve things. Three are numbering, five are wording, one is a real
+      imbalance between levels, two are gaps, and one is optional.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Kind</th><th>Where</th><th>What it says</th><th>What it should say</th></tr></thead>
+        <tbody>
+          ${FINDINGS.map((f) => `
+          <tr>
+            <td><span class="tag ${f.kind === "balance" || f.kind === "numbering" ? "gone" : f.kind === "optional" ? "" : "moved"}">${esc(f.kind)}</span></td>
+            <td class="num">${esc(f.where)}</td>
+            <td style="color:var(--ink-faint)">${esc(f.what)}</td>
+            <td>${esc(f.fix)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What is right</h3>
+    <p class="lede">
+      Everything else checks out, flow by flow, against level 1 and level 0.
+    </p>
+    <ul class="ok">
+      ${CORRECT.map((c) => `<li>${esc(c)}</li>`).join("")}
+    </ul>
   </section>
 
   <section>

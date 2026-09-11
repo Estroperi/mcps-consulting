@@ -588,15 +588,20 @@ export const WALK: Record<string, Walk> = {
       {
         from: "12.2 Save Response",
         flow: "Addressed Inquiry",
-        does: "Handed to 12.3 Close Inquiry.",
+        does: "Handed to 12.3 Send Response, which is the step that actually reaches the customer.",
       },
       {
-        from: "12.3 Close Inquiry",
+        from: "12.3 Send Response",
         flow: "Inquiry Response",
-        does: "Marks it answered so it leaves the open list. Without this the list only ever grows, which the old sheet never explained.",
+        does: "Goes out to the customer. Sending is a process here rather than an entity on the boundary — email is a channel the system uses, not a party it exchanges data with, which is what the panel objected to.",
+      },
+      {
+        from: "12.3 Send Response",
+        flow: "Inquiry Response",
+        does: "Written back to D3 as answered, so it leaves the open list. The close rides on the send because an inquiry is finished when the answer goes out, not at some later moment nobody performs.",
       },
     ],
-    ends: "The customer has a human answer in the same place they asked, and the admin's queue is one shorter.",
+    ends: "The customer has a human answer, the admin's queue is one shorter, and neither depended on an Email Service box sitting outside the system.",
   },
 
   "13.0": {
