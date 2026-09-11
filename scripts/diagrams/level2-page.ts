@@ -7,16 +7,18 @@
  * public/diagrams rather than pasted, so the page cannot drift from the
  * model the way a copied diagram would.
  *
- * This page answers three things Sya asked for, in her order: whether
- * levels 0 and 1 and the use case diagram are sound, which level-1
- * processes deserve a sub-process breakdown and which do not, and
- * whether Generate Sales Report has the right data flows.
+ * The page answers, in order: whether levels 0 and 1 and the use case
+ * diagram are sound, what has to change on the level-1 sheet, whether
+ * Generate Sales Report has the right flows, which processes earn a
+ * level 2 — and then walks every sheet step by step, because a diagram
+ * says which data moves and not what the person typed to start it.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { PROCESSES, STORES, ENTITIES } from "./model";
 import { LEVEL2 } from "./level2";
+import { WALK } from "./walkthrough";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
@@ -31,15 +33,58 @@ function inline(svg: string): string {
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/**
+ * The walkthrough quotes flow names off the diagram. When a label is
+ * edited in level2.ts and not here, the prose starts describing a system
+ * that no longer exists — so every quoted name has to still be on the
+ * sheet it claims to be on, or this build fails.
+ */
+function driftCheck(): string[] {
+  const bad: string[] = [];
+  for (const [parent, walk] of Object.entries(WALK)) {
+    const d = LEVEL2.find((x) => x.parent === parent);
+    const p = PROCESSES.find((x) => x.num === parent);
+    if (!d || !p) {
+      bad.push(`walkthrough ${parent}: no such process`);
+      continue;
+    }
+    const names = new Set<string>();
+    for (const f of [...p.left, ...p.right]) names.add(f.label);
+    for (const s of d.subs) {
+      for (const f of [...(s.left ?? []), ...(s.right ?? [])]) names.add(f.label);
+      for (const l of s.down ?? []) names.add(l.label);
+    }
+    for (const step of walk.steps) {
+      if (!names.has(step.flow)) {
+        bad.push(`walkthrough ${parent}: "${step.flow}" is not a flow on that sheet`);
+      }
+    }
+  }
+  for (const d of LEVEL2) {
+    if (!WALK[d.parent]) bad.push(`${d.parent} has no walkthrough`);
+  }
+  return bad;
+}
+
+const problems = driftCheck();
+for (const p of problems) console.log(`  x ${p}`);
+if (problems.length) process.exit(1);
+
 const level0 = inline(read("dfd-level0.svg"));
 const level1 = inline(read("dfd-level1.svg"));
 
-const sheets = LEVEL2.filter((d) => d.subs.length > 0).map((d) => ({
+const sheets = LEVEL2.map((d) => ({
   ...d,
-  svg: inline(read(`dfd-level2-${d.parent.replace(".", "-")}.svg`)),
+  proc: PROCESSES.find((x) => x.num === d.parent)!,
+  walk: WALK[d.parent],
+  svg: d.subs.length
+    ? inline(read(`dfd-level2-${d.parent.replace(".", "-")}.svg`))
+    : null,
 }));
 
+const drawn = sheets.filter((s) => s.svg).length;
 const subCount = LEVEL2.reduce((n, d) => n + d.subs.length, 0);
+const stepCount = Object.values(WALK).reduce((n, w) => n + w.steps.length, 0);
 const flowCount = PROCESSES.reduce((n, p) => n + p.left.length + p.right.length, 0);
 
 /* ─── The verdicts, in her order ─────────────────────────────────────── */
@@ -49,60 +94,38 @@ const VERDICTS = [
     on: "Level 0",
     call: "Sound. Ship it.",
     body:
-      "Three entities, one system box, and every flow crossing the " +
-      "boundary exactly once. Dropping Visitor was right: a visitor is a " +
-      "customer who has not signed in yet, and modelling them separately " +
-      "meant duplicating half the customer's flows. Dropping Email " +
-      "Service was right for a different reason — email is how a message " +
-      "travels, not a party that receives it, and a panel will ask why " +
-      "SMS is not on the diagram too.",
+      "Three entities, one system box, and every flow crossing the boundary exactly once. Dropping Visitor was right: a visitor is a customer who has not signed in yet, and modelling them separately meant duplicating half the customer's flows. Dropping Email Service was right for a different reason — email is how a message travels, not a party that receives it, and a panel will ask why SMS is not on the diagram too.",
     fix:
-      "One addition. Registration Details and New Account Data have to " +
-      "cross the boundary somewhere, and with Register gone they had " +
-      "nowhere to be. They are on Log In now.",
+      "One addition. Registration Details and New Account Data have to cross the boundary somewhere, and with Register gone they had nowhere to be. They are on Log In now.",
   },
   {
     on: "Level 1",
-    call: "Sound, with seven label fixes.",
+    call: "Sound, with eight label fixes.",
     body:
-      "The merges hold up. Combining the assistant with Send Inquiry " +
-      "describes what the customer actually does, which is keep typing " +
-      "in the same thread. Folding View Project Lead into Manage Project " +
-      "Lead is right because the customer's view was never a separate " +
-      "transformation, only the same records read by someone with less " +
-      "authority over them. One store for enrolments and event " +
-      "registrations is defensible: they differ by service type, not by " +
-      "attributes, and two stores would have meant two of every flow.",
+      "The merges hold up. Combining the assistant with Send Inquiry describes what the customer actually does, which is keep typing in the same thread. Folding View Project Lead into Manage Project Lead is right because the customer's view was never a separate transformation, only the same records read by someone with less authority over them. One store for enrolments and event registrations is defensible: they differ by service type, not by attributes, and two stores would have meant two of every flow.",
     fix:
-      "What needed changing was mostly labels — the same word used for " +
-      "two different flows, which is the easiest thing for a panel to " +
-      "pull on. The full list is below.",
+      "What needed changing was mostly labels — the same words used for two different flows, which is the easiest thing for a panel to pull on. The full list is below.",
   },
   {
     on: "Use case diagram",
-    call: "Sound. One relationship to double-check.",
+    call: "Sound. One arrow to turn around.",
     body:
-      "Register as an <<extend>> of Log In is correct — the panel was " +
-      "right, nobody registers on every login. Subscribe to Update and " +
-      "Submit Feedback extending View Services Content match where they " +
-      "actually happen in the interface. Check Availability and Select " +
-      "Slot as <<include>> on Book an Appointment is right too: you " +
-      "cannot book without doing both.",
+      "Register as an <<extend>> of Log In is correct — the panel was right, nobody registers on every login. Subscribe to Update and Submit Feedback extending View Services Content match where they actually happen in the interface. Check Availability and Select Slot as <<include>> on Book an Appointment is right too: you cannot book without doing both.",
     fix:
-      "Send Payment extending Enroll Course is drawn as an arrow from " +
-      "Enroll Course up to Send Payment. An <<extend>> arrow points from " +
-      "the extension to the base use case, so it should run from Send " +
-      "Payment to Enroll Course. Same relationship, arrow the other way.",
+      "Send Payment extending Enroll Course is drawn as an arrow from Enroll Course up to Send Payment. An <<extend>> arrow points from the extension to the base use case, so it should run from Send Payment to Enroll Course. Same relationship, arrow the other way.",
   },
 ];
-
-/* ─── Level-1 edits she has to make on her own sheet ─────────────────── */
 
 const L1_EDITS = [
   {
     p: "1.0 Log In",
     change: "Add Registration Details in from Customer, and New Account Data out to D1.",
     why: "Register stopped being a process, but the data it moved did not stop crossing the boundary. Without these, nothing on the diagram ever creates a user.",
+  },
+  {
+    p: "6.0 Enroll Course",
+    change: "Add Confirmed Payment, read from D5.",
+    why: "A premium course opens when the money has landed. Without this read, 6.4 has no way to know, and the only alternative is a second till inside Enroll Course.",
   },
   {
     p: "8.0 Book an Appointment",
@@ -112,7 +135,7 @@ const L1_EDITS = [
   {
     p: "9.0 Manage Project Lead",
     change:
-      "Turn the accountant's Shared Project Document arrow around, so it points out of the system. Replace the single Project Details write to D7 with five: Project Details, Document Details, Meeting Plan Records, Attendance Details, Updated Project Status.",
+      "Turn the accountant's Shared Project Document arrow around so it points out of the system. Replace the single Project Details write to D7 with five: Project Details, Document Details, Meeting Plan Records, Attendance Details, Updated Project Status.",
     why: "The admin attaches the contract when the lead is opened; the accountant receives a copy and bills against it. And this is the process that changed most, so five admin steps all writing Project Details would say nothing about what any of them does.",
   },
   {
@@ -142,21 +165,6 @@ const L1_EDITS = [
     why: "See the section on the sales report below.",
   },
 ];
-
-/* ─── Which processes earn a level 2 ─────────────────────────────────── */
-
-const DECOMP = LEVEL2.map((d) => {
-  const p = PROCESSES.find((x) => x.num === d.parent)!;
-  return {
-    num: d.parent,
-    name: p.name,
-    n: d.subs.length,
-    subs: d.subs.map((s) => `${s.num} ${s.name}`),
-    primitive: d.primitive,
-  };
-});
-
-/* ─── What happened to each old sub-process ──────────────────────────── */
 
 const OLD_MAP = [
   { old: "1.1–1.5 Register", now: "Folded into Log In as 1.6 Register New Account", kind: "moved" },
@@ -231,7 +239,7 @@ const html = `<title>MCPS Level 2 Processes</title>
     font-family: var(--body); font-size: 15px; line-height: 1.62;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 76rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+  .wrap { max-width: 78rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
 
   .mast { border-bottom: 2px solid var(--ink); padding-bottom: 1.5rem; }
   .eyebrow {
@@ -262,14 +270,9 @@ const html = `<title>MCPS Level 2 Processes</title>
     font-family: var(--display); font-weight: 600; font-size: 1.6rem;
     letter-spacing: -.01em; margin: 0 0 .35rem;
   }
-  h3 {
-    font-family: var(--display); font-weight: 600; font-size: 1.15rem;
-    margin: 2.2rem 0 .3rem;
-  }
   .lede { margin: 0 0 1.5rem; max-width: 66ch; color: var(--ink-soft); }
   p { max-width: 68ch; }
 
-  /* ── Verdicts ───────────────────────────────────────────────── */
   .verdict {
     border-top: 1px solid var(--rule-soft); padding: 1.5rem 0;
     display: grid; grid-template-columns: 13rem 1fr; gap: 0 1.6rem;
@@ -287,7 +290,6 @@ const html = `<title>MCPS Level 2 Processes</title>
   }
   @media (max-width: 46rem) { .verdict { grid-template-columns: 1fr; gap: .5rem; } }
 
-  /* ── Tables ─────────────────────────────────────────────────── */
   .scroller { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: .88rem; }
   th, td { text-align: left; vertical-align: top; padding: .6rem .8rem; border-bottom: 1px solid var(--rule-soft); }
@@ -315,7 +317,7 @@ const html = `<title>MCPS Level 2 Processes</title>
   /* Always white with black ink, in both themes. These go into the
      Word document and get printed in greyscale; a diagram that
      inverted with the reader's theme would paste back wrong. */
-  figure { margin: 2rem 0 0; }
+  figure { margin: 1.6rem 0 0; }
   .plate {
     background: #ffffff; border: 1px solid var(--rule); border-radius: 3px;
     box-shadow: var(--shadow); overflow-x: auto; padding: 1.4rem;
@@ -330,10 +332,46 @@ const html = `<title>MCPS Level 2 Processes</title>
     font-family: var(--mono); font-weight: 500; font-size: .7rem;
     letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft);
   }
+
+  /* ── One process, walked through ────────────────────────────── */
+  .proc { margin-top: 3.6rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
+  .proc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .7rem; }
+  .proc-num {
+    font-family: var(--mono); font-size: .95rem; color: var(--maroon);
+  }
+  .proc-head h3 {
+    margin: 0; font-family: var(--display); font-weight: 600; font-size: 1.45rem;
+  }
+  .opens {
+    margin: .7rem 0 0; font-family: var(--display); font-size: 1.1rem;
+    line-height: 1.5; color: var(--ink-soft); max-width: 68ch;
+  }
+  .ends {
+    margin: 1.2rem 0 0; padding-left: .9rem; border-left: 3px solid var(--maroon);
+    font-size: .95rem; max-width: 68ch;
+  }
   .sheet-note {
-    margin: .8rem 0 0; padding-left: .85rem; border-left: 2px solid var(--gold);
+    margin: 1rem 0 0; padding-left: .85rem; border-left: 2px solid var(--gold);
     font-size: .9rem; color: var(--ink-faint); max-width: 70ch;
   }
+  .steps { margin-top: 1.5rem; }
+  .steps table { font-size: .86rem; }
+  .steps td.step-n {
+    font-family: var(--mono); font-size: .72rem; color: var(--ink-faint);
+    width: 2.2rem; padding-right: 0;
+  }
+  .steps td.step-from {
+    font-family: var(--mono); font-size: .74rem; color: var(--ink-soft);
+    width: 11rem; line-height: 1.5;
+  }
+  .steps td.step-flow { width: 12rem; }
+  .steps td.step-flow span {
+    display: inline-block; font-family: var(--mono); font-size: .74rem;
+    padding: .1rem .4rem; border: 1px solid var(--rule); border-radius: 2px;
+    background: var(--surface); color: var(--ink);
+  }
+  .steps td.step-does { color: var(--ink-soft); }
+  .steps .wide { min-width: 44rem; }
 
   .callout {
     margin: 1.4rem 0 0; padding: 1.1rem 1.3rem; background: var(--surface);
@@ -357,27 +395,52 @@ const html = `<title>MCPS Level 2 Processes</title>
 
   <header class="mast">
     <p class="eyebrow">MCPS Consulting &middot; paper diagrams &middot; revision 2</p>
-    <h1>Level 2, rebuilt against the <em>new</em> level 1.</h1>
+    <h1>Level 2, rebuilt and <em>walked through</em>.</h1>
     <p class="standfirst">
-      Every level-1 process, decomposed or explicitly left alone, with the
-      old sub-process names kept wherever the step survived. Levels 0 and 1
-      and the use case diagram are reviewed first, because level 2 is only
-      as sound as what it hangs off.
+      Every level-1 process decomposed or explicitly left alone, with the old
+      sub-process names kept wherever the step survived &mdash; and every sheet
+      read out step by step: who types what, which arrow it becomes, and what
+      the box on the other end does with it.
     </p>
     <dl class="facts">
       <div class="fact"><dt>Level-1 processes</dt><dd>${PROCESSES.length}</dd></div>
-      <div class="fact"><dt>Level-2 sheets</dt><dd>${sheets.length}</dd></div>
+      <div class="fact"><dt>Level-2 sheets</dt><dd>${drawn}</dd></div>
       <div class="fact"><dt>Sub-processes</dt><dd>${subCount}</dd></div>
+      <div class="fact"><dt>Steps explained</dt><dd>${stepCount}</dd></div>
       <div class="fact"><dt>Data stores</dt><dd>${STORES.length}</dd></div>
       <div class="fact"><dt>Level-1 flows</dt><dd>${flowCount}</dd></div>
     </dl>
   </header>
 
   <section>
+    <h2>How to read these</h2>
+    <p class="lede">
+      The drawing changed as well as the content. Every flow now has a line of
+      its own from end to end, and its label sits in a break in that line.
+    </p>
+    <p>
+      The first version gave each entity one vertical trunk and hung all its
+      flows off it as stubs. That is what made it unreadable: at the first
+      junction a flow stops being its own line, so you cannot follow
+      &ldquo;Attendance Record&rdquo; from the admin to the box it feeds. Lines
+      still cross &mdash; unavoidable, and the hand-drawn sheets cross too
+      &mdash; but no two lines run along each other any more. Pick any label
+      and you can trace it in both directions with a finger.
+    </p>
+    <p>
+      Left to right on every sheet: external entities, a channel gutter, the
+      labels, the process boxes, then the same three mirrored out to the data
+      stores. Arrows point the way the data travels. A line with no label break
+      between two process boxes is an internal flow &mdash; data moving inside
+      the parent process, which is the only kind of flow level 1 cannot show.
+    </p>
+  </section>
+
+  <section>
     <h2>The judgment you asked for</h2>
     <p class="lede">
-      Short version: all three are sound. What follows is what holds up and
-      the handful of things that do not.
+      Short version: all three are sound. What follows is what holds up and the
+      handful of things that do not.
     </p>
     ${VERDICTS.map((v) => `
     <div class="verdict">
@@ -395,9 +458,9 @@ const html = `<title>MCPS Level 2 Processes</title>
   <section>
     <h2>Edits to make on the level-1 sheet</h2>
     <p class="lede">
-      These are not preferences. Each one is a place where level 2 needs a
-      flow that level 1 does not currently carry, which is the first thing
-      a panel checks when it puts the two sheets side by side.
+      These are not preferences. Each one is a place where level 2 needs a flow
+      that level 1 does not currently carry, which is the first thing a panel
+      checks when it puts the two sheets side by side.
     </p>
     <div class="scroller">
       <table class="wide">
@@ -418,30 +481,27 @@ const html = `<title>MCPS Level 2 Processes</title>
     <h2>Generate Sales Report &mdash; the data flow</h2>
     <p class="lede">You asked specifically about this one.</p>
     <div class="callout">
-      <p>
-        <b>Almost. It needs one more read.</b>
-      </p>
+      <p><b>Almost. It needs one more read.</b></p>
       <p>
         What you have is right as far as it goes: the accountant hands in a
         report period, and the process reads Payment Records and Invoice
-        Records. Those are the two money stores, and nothing is written
-        back, which is correct &mdash; a report is produced and handed over,
-        and that is exactly what makes it a transformation rather than a
-        view. It also earns its place at level 1 for the same reason View
-        Project Lead did not.
+        Records. Those are the two money stores, and nothing is written back,
+        which is correct &mdash; a report is produced and handed over, and that
+        is exactly what makes it a transformation rather than a view. It earns
+        its place at level 1 for the same reason View Project Lead did not.
       </p>
       <p>
-        The gap is that a payment row knows an amount, a date and a
-        reference, but not what was bought. The course or event a payment
-        settled lives in D4. Without that read, every line of the report is
-        a number with no subject, and the first question in the defence
-        will be what the ₱18,000 in March was for. Add
-        <code>Enrollment Details</code> from D4 to 15.0.
+        The gap is that a payment row knows an amount, a date and a reference,
+        but not what was bought. The course or event a payment settled lives in
+        D4. Without that read, every line of the report is a number with no
+        subject, and the first question in the defence will be what the
+        &#8369;18,000 in March was for. Add <code>Enrollment Details</code> from
+        D4 to 15.0.
       </p>
       <p>
-        One thing not to add: a verified-payment flow. The accountant does
-        not verify any more, so the status is already on the record by the
-        time the report reads it.
+        One thing not to add: a verified-payment flow. The accountant does not
+        verify any more, so the status is already on the record by the time the
+        report reads it.
       </p>
     </div>
   </section>
@@ -449,20 +509,23 @@ const html = `<title>MCPS Level 2 Processes</title>
   <section>
     <h2>Which processes get a level 2</h2>
     <p class="lede">
-      Fourteen of the fifteen. Submit Feedback is left undecomposed on
-      purpose &mdash; a second level that restates the first is worse than
-      no second level, because it invites the question of what it added.
+      Fourteen of the fifteen. Submit Feedback is left undecomposed on purpose
+      &mdash; a second level that restates the first is worse than no second
+      level, because it invites the question of what it added.
     </p>
     <div class="scroller">
       <table class="wide">
         <thead><tr><th>Process</th><th>Sub-processes</th><th>Breakdown</th></tr></thead>
         <tbody>
-          ${DECOMP.map((d) => `
+          ${LEVEL2.map((d) => {
+            const p = PROCESSES.find((x) => x.num === d.parent)!;
+            return `
           <tr${d.primitive ? ' class="prim"' : ""}>
-            <td class="num">${esc(d.num)}</td>
-            <td>${esc(d.name)}${d.primitive ? '<span class="tag">primitive</span>' : ` <span class="tag">${d.n}</span>`}</td>
-            <td class="subs">${d.primitive ? esc(d.primitive) : d.subs.map(esc).join("<br>")}</td>
-          </tr>`).join("")}
+            <td class="num">${esc(d.parent)}</td>
+            <td>${esc(p.name)}${d.primitive ? '<span class="tag">primitive</span>' : ` <span class="tag">${d.subs.length}</span>`}</td>
+            <td class="subs">${d.primitive ? esc(d.primitive) : d.subs.map((s) => esc(`${s.num} ${s.name}`)).join("<br>")}</td>
+          </tr>`;
+          }).join("")}
         </tbody>
       </table>
     </div>
@@ -471,8 +534,8 @@ const html = `<title>MCPS Level 2 Processes</title>
   <section>
     <h2>What happened to each old sub-process</h2>
     <p class="lede">
-      You asked to keep the old names where the step still exists. Most of
-      them survived; this is where the rest went.
+      You asked to keep the old names where the step still exists. Most of them
+      survived; this is where the rest went.
     </p>
     <div class="scroller">
       <table class="wide">
@@ -491,9 +554,9 @@ const html = `<title>MCPS Level 2 Processes</title>
   <section>
     <h2>Levels 0 and 1, as corrected</h2>
     <p class="lede">
-      Both redrawn from the model with the label fixes above already in.
-      Black on white so they paste into the Word document and survive being
-      printed in greyscale.
+      Both redrawn with the label fixes above already in, and with the same
+      one-line-per-flow routing as the level-2 sheets. Wide diagrams scroll
+      inside their own frame.
     </p>
 
     <figure>
@@ -514,46 +577,70 @@ const html = `<title>MCPS Level 2 Processes</title>
   </section>
 
   <section>
-    <h2>Level 2, sheet by sheet</h2>
+    <h2>Every process, step by step</h2>
     <p class="lede">
-      One page per process, in level-1 order. Entities on the left,
-      sub-processes down the middle, stores on the right, the same way as
-      level 1, so a reader moving between the two does not have to
-      re-orient.
+      One entry per level-1 process, in order. The table reads left to right:
+      where the step starts, the arrow it travels on, and what happens at the
+      other end. Every flow name in it is quoted off the sheet above it &mdash;
+      the build fails if one of them stops matching.
     </p>
 
-    ${sheets.map((d, i) => {
-      const p = PROCESSES.find((x) => x.num === d.parent)!;
-      return `
-    <figure>
-      <div class="plate">${d.svg}</div>
-      <figcaption>
-        <b>Figure 4.${i + 5} &middot; ${esc(d.title)} Level 2 Data Flow Diagram</b>
-        <span>${esc(d.parent)} ${esc(p.name)} &middot; ${d.subs.length} sub-processes</span>
-      </figcaption>
+    ${sheets.map((d, i) => `
+    <article class="proc">
+      <div class="proc-head">
+        <span class="proc-num">${esc(d.parent)}</span>
+        <h3>${esc(d.proc.name)}</h3>
+      </div>
+      <p class="opens">${esc(d.walk.opens)}</p>
+
+      ${d.svg ? `
+      <figure>
+        <div class="plate">${d.svg}</div>
+        <figcaption>
+          <b>Figure 4.${i + 3} &middot; ${esc(d.title)} Level 2 Data Flow Diagram</b>
+          <span>${d.subs.length} sub-processes</span>
+        </figcaption>
+      </figure>` : `
+      <p class="sheet-note">${esc(d.primitive ?? "")}</p>`}
+
+      <div class="steps scroller">
+        <table class="wide">
+          <thead><tr><th></th><th>From</th><th>Data flow</th><th>What happens</th></tr></thead>
+          <tbody>
+            ${d.walk.steps.map((s, n) => `
+            <tr>
+              <td class="step-n">${n + 1}</td>
+              <td class="step-from">${esc(s.from)}</td>
+              <td class="step-flow"><span>${esc(s.flow)}</span></td>
+              <td class="step-does">${esc(s.does)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <p class="ends">${esc(d.walk.ends)}</p>
       ${d.note ? `<p class="sheet-note">${esc(d.note)}</p>` : ""}
-    </figure>`;
-    }).join("")}
+    </article>`).join("")}
   </section>
 
   <footer>
     <p>
-      All ${sheets.length + 2} diagrams are generated from one model rather
-      than drawn by hand. <code>scripts/diagrams/model.ts</code> holds
-      levels 0 and 1; <code>scripts/diagrams/level2.ts</code> holds every
-      sub-process and every flow between them, and
-      <code>npm run diagrams</code> re-emits the SVGs and checks the
-      geometry. The next revision is an edit to a list, not a redraw.
+      All ${drawn + 2} diagrams are generated from one model rather than drawn
+      by hand. <code>scripts/diagrams/model.ts</code> holds levels 0 and 1,
+      <code>level2.ts</code> holds every sub-process and every flow between
+      them, <code>walkthrough.ts</code> holds the prose above, and
+      <code>npm run diagrams</code> re-emits the SVGs and checks all three
+      against each other. The next revision is an edit to a list, not a redraw.
     </p>
     <p>
-      The check that matters most runs on every build: a flow crossing a
-      sub-process boundary must also cross its parent's boundary, in the
-      same direction, and every parent flow must land in some sub-process.
-      Both directions are enforced, which is why the level-1 edits above
-      are a list and not a guess. The only flows deliberately left
-      unbalanced are Log In's error and reset paths, which are exception
-      handling and are shown once, at level 2, rather than tripling the
-      width of the level-1 band.
+      Three checks run on every build. A flow crossing a sub-process boundary
+      must also cross its parent's boundary, in the same direction. Every
+      parent flow must land in some sub-process. And every flow name quoted in
+      the walkthrough must still exist on the sheet it claims to be on, so the
+      prose cannot quietly start describing a system that no longer exists. The
+      only flows deliberately left unbalanced are Log In's error and reset
+      paths, which are exception handling and are shown once, at level 2,
+      rather than tripling the width of the level-1 band.
     </p>
   </footer>
 
@@ -562,4 +649,4 @@ const html = `<title>MCPS Level 2 Processes</title>
 
 const out = path.join(dir, "dfd-level2-review.html");
 fs.writeFileSync(out, html);
-console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB   ${stepCount} steps`);
