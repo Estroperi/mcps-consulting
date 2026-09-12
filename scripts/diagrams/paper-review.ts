@@ -1,20 +1,22 @@
 /**
- * Build the review page for the paper itself.
+ * Build the paper review page: every fix, with the text to paste.
  *
  *   npx tsx scripts/diagrams/paper-review.ts
  *
- * Sya asked for four tables to be checked against each other and against
- * the revised diagrams, the gap analysis to be derived from the product
- * backlog rather than written beside it, the proposed half of the
- * project context updated, and the executive summary polished. The
- * figures are deliberately not reviewed — the new diagrams are not in
- * the document yet.
+ * Three rules from Wesly's brief shape everything below.
  *
- * Two rules from her brief are load-bearing here. Keep the paper's own
- * terms: Customer, Admin, Accountant, project lead, engagement, meeting
- * plan, Learning Hub, Clairéa, Newsletter and Event Registration
- * Dashboard. And add or remove a thought rather than rewriting a
- * sentence that already works.
+ * Anything already approved stays exactly as it is. Nothing is reworded
+ * for taste — a cell only appears here if it contradicts the revised
+ * diagrams, contradicts another table, or is a typo.
+ *
+ * Where a cell does change, it keeps the paper's own words and sentence
+ * shape. The replacements are edits to the existing sentence, not new
+ * sentences written over the top, so a reader who knows the old table
+ * can still recognise the new one.
+ *
+ * And the title is settled: A Web-Based Consultancy Management System
+ * featuring AI-Assisted Client and Project Operations for MCPS
+ * Consulting, everywhere it appears.
  */
 
 import fs from "node:fs";
@@ -23,404 +25,762 @@ import path from "node:path";
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-type Finding = {
-  /** Row or field the finding sits on. */
+const TITLE =
+  "A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting";
+
+type Fix = {
+  /** Row, table or page. */
   where: string;
-  /** Quoted from the paper. */
-  says: string;
-  /** What to do about it. */
-  fix: string;
-  /** "hard" breaks something; "soft" is wording. */
-  kind: "hard" | "soft";
+  /** Which cell or field. */
+  field: string;
+  /** Quoted from the paper as it stands. */
+  before: string;
+  /** What to paste in its place. */
+  after: string;
+  /** One line, only where the reason is not obvious. */
+  why?: string;
 };
 
 /* ─── 4.1 Product Backlog ────────────────────────────────────────────── */
 
-const BACKLOG: Finding[] = [
+const BACKLOG: Fix[] = [
   {
-    kind: "hard",
+    where: "PB001",
+    field: "Acceptance Criteria",
+    before:
+      "Customer must register first before logging in. The system records the registration details and sends a confirmation email. After confirmation, the customer can log in, while the admin and accountant can log in using their authorized accounts. The system redirects to their assigned dashboards and allows password reset for incorrect or forgotten credentials",
+    after:
+      "Customer must register first before logging in. The system records the registration details and displays a confirmation. After confirmation, the customer can log in, while the admin and accountant can log in using their authorized accounts. The system redirects to their assigned dashboards and allows password reset for incorrect or forgotten credentials.",
+    why: "Email Service is no longer an entity. The full stop at the end was also missing.",
+  },
+  {
     where: "PB003",
-    says: "Status and Sprint are both blank.",
-    fix: "Every other row carries a status. Submit Feedback is built, so it reads the same as PB002.",
+    field: "Status",
+    before: "(blank)",
+    after: "In Progress",
+    why: "Every other row carries one. If feedback shipped with the content site, use Finished instead.",
   },
   {
-    kind: "hard",
-    where: "Sprint column, PB003 to PB015",
-    says: "The cells say Sprint with no number.",
-    fix: "Only PB001 and PB002 say Sprint 1. Either number the rest or drop the column — a column that is blank on thirteen of fifteen rows is answering nothing.",
+    where: "PB003 to PB015",
+    field: "Sprint",
+    before: "(blank)",
+    after: "Sprint 2",
+    why: "Only PB001 and PB002 say Sprint 1. Put the real sprint number in — the point is that no cell stays blank.",
   },
   {
-    kind: "hard",
-    where: "PB007, PB014, PB015",
-    says: "submits it for verification; verify submitted payments; upon payment verification; derived directly from verified payments.",
-    fix: "The Accountant does not verify payments any more. The payment is recorded already confirmed by Send Payment, and 14.4 View Payment List is what is left of the old verification step. Replace verified with recorded throughout.",
-  },
-  {
-    kind: "hard",
-    where: "PB001, PB005, PB010, PB011, PB012",
-    says: "sends a confirmation email; through the external email service; sends the meeting link.",
-    fix: "Email Service is no longer an entity, and Send Meeting Link was deleted from Manage Services Content. Only PB012 still sends anything, and it is now 12.3 Send Response inside the system rather than an outside service.",
-  },
-  {
-    kind: "hard",
-    where: "PB011",
-    says: "The customer is notified of the decision through the external email service.",
-    fix: "The Customer reads the decision through Book an Appointment, which is why Manage Appointment has no arrow to the Customer on the revised sheet.",
-  },
-  {
-    kind: "soft",
-    where: "PB013",
-    says: "make session minutes; creates session minutes.",
-    fix: "There is no minutes step on the Manage Project Lead level-2 sheet — 9.4 is Record Meeting Attendance. Either add the step to the diagram or fold minutes into the attendance record in the backlog. The two have to agree before the defence.",
-  },
-  {
-    kind: "soft",
-    where: "PB013",
-    says: "view all shared documents and customer files.",
-    fix: "The Accountant now receives the contract only, not the whole document library. Narrow it to the contract and the engagement record.",
-  },
-  {
-    kind: "soft",
     where: "PB005",
-    says: "Priority: Could.",
-    fix: "It is the only Could in the backlog, yet events are named as a headline feature in both the executive summary and the project context. Raise it to Should, or stop describing it as central.",
+    field: "Priority",
+    before: "Could",
+    after: "Should",
+    why: "The only Could in the backlog, while events are named as a headline feature in both the executive summary and the project context.",
   },
   {
-    kind: "soft",
-    where: "Status column",
-    says: "In Progress and In progress both appear.",
-    fix: "Pick one. In Progress reads better beside Finished.",
+    where: "PB005",
+    field: "Acceptance Criteria",
+    before:
+      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent through the external email service. The customer receives another message when the admin sends the meeting link.",
+    after:
+      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. The system records the registration and displays a confirmation. The registration is made available to the admin in the registrant list.",
+    why: "Email Service is gone, and Send Meeting Link was deleted from Manage Services Content.",
   },
   {
-    kind: "soft",
     where: "PB007",
-    says: "pay through Gcash or Maya.",
-    fix: "GCash, capital C.",
+    field: "Acceptance Criteria",
+    before:
+      "The customer can pay through Gcash or Maya. The system records the payment details against the course or the invoice being settled, and submits it for verification. Access or the invoice balance is updated once the payment is verified.",
+    after:
+      "The customer can pay through GCash or Maya. The system records the payment details against the course or the invoice being settled, and records the payment as confirmed. Access or the invoice balance is updated once the payment is recorded.",
+    why: "The Accountant stopped verifying when Verify Payment merged into Manage Invoice and Payment. GCash also takes a capital C.",
+  },
+  {
+    where: "PB010",
+    field: "I want to be able to…",
+    before:
+      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content and sending event meeting links, and track subscriber, feedback, event registrant and enrollee lists.",
+    after:
+      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content, and track subscriber, feedback, event registrant and enrollee lists.",
+  },
+  {
+    where: "PB010",
+    field: "Acceptance Criteria",
+    before:
+      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers through the external email service. Published content is displayed on the website for Customers to view.",
+    after:
+      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, and view event registrants and course enrollees. Published content is displayed on the website for Customers to view.",
+  },
+  {
+    where: "PB011",
+    field: "Acceptance Criteria",
+    before:
+      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision through the external email service.",
+    after:
+      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The updated booking status is displayed to the customer through Book an Appointment.",
+    why: "Manage Appointment has no arrow to the Customer on the revised sheet — 8.4 View Appointment Status is how the decision reaches them.",
+  },
+  {
+    where: "PB012",
+    field: "Acceptance Criteria",
+    before:
+      "The system records submitted inquiries and forwards them to the admin for review. After reviewing the inquiry details, the admin enters a response, which is saved with the inquiry and sent to the customer through the external email service.",
+    after:
+      "The system records submitted inquiries and forwards them to the admin for review. After reviewing the inquiry details, the admin enters a response, which is saved with the inquiry and sent to the customer, and the inquiry is closed once the response is sent.",
+    why: "Sending is now 12.3 Send Response, a process inside the system rather than an outside service.",
+  },
+  {
+    where: "PB013",
+    field: "Acceptance Criteria, accountant sentence",
+    before:
+      "Accountant can read engagement details to support billing and view all customer-shared files, but cannot attach documents or modify records.",
+    after:
+      "Accountant can read engagement details to support billing and download the signed contract, but cannot attach documents or modify records.",
+    why: "The accountant receives the contract, not the whole document library.",
+  },
+  {
+    where: "PB014",
+    field: "I want to be able to…",
+    before:
+      "I can create and manage invoices, record payments, and verify submitted payments to maintain accurate financial records.",
+    after:
+      "I can create and manage invoices, record payments, and review submitted payments to maintain accurate financial records.",
+  },
+  {
+    where: "PB014",
+    field: "Acceptance Criteria",
+    before:
+      "Accountant can create and issue invoices, attach invoice files to share with customers, set installment schedules, record cash payments, and verify submitted payments, while the system automatically updates the corresponding invoice status upon payment verification, logs verified payments in the activity log, and makes issued invoices available to customers on their project.",
+    after:
+      "Accountant can create and issue invoices, attach invoice files to share with customers, set installment schedules, record cash payments, and review the payment list, while the system automatically updates the corresponding invoice balance when a payment is recorded, logs recorded payments in the activity log, and makes issued invoices available to customers on their project.",
+  },
+  {
+    where: "PB015",
+    field: "Acceptance Criteria, opening clause",
+    before:
+      "Accountant can select a year or report period and export a sales report derived directly from verified payments and issued invoices",
+    after:
+      "Accountant can select a year or report period and export a sales report derived directly from recorded payments and issued invoices",
+  },
+  {
+    where: "PB007, PB009, PB010, PB011, PB013, PB014",
+    field: "Status",
+    before: "In progress",
+    after: "In Progress",
+    why: "Both spellings appear. This one sits better beside Finished.",
   },
 ];
 
 /* ─── 4.2 Event Table ────────────────────────────────────────────────── */
 
-const EVENTS: Finding[] = [
+const EVENTS: Fix[] = [
   {
-    kind: "hard",
     where: "Row 1, Register",
-    says: "Use Case: Register.",
-    fix: "Register is an <<extend>> of Log In now, not a use case of its own. Either fold the row into Log In or keep it and mark it as the extension, the way the use case diagram does.",
+    field: "Use Case",
+    before: "Register",
+    after: "Log In «extend» Register",
+    why: "Register is an extension of Log In now, not a use case of its own. Writing it this way keeps the row and matches the use case diagram.",
   },
   {
-    kind: "hard",
-    where: "Enroll Course, Send Payment, Manage Invoice and Payments",
-    says: "granted access once the payment is verified; submitted for verification; after payment verification.",
-    fix: "Same verification problem as the backlog. The payment arrives confirmed.",
+    where: "Row 1, Register",
+    field: "Response",
+    before:
+      "The system displays the registration form, creates a new customer account, and sends a confirmation through the external email service.",
+    after:
+      "The system displays the registration form, creates a new customer account, and displays a confirmation.",
   },
   {
-    kind: "hard",
+    where: "Register Event",
+    field: "Response",
+    before:
+      "The registration is recorded, a slot is reserved, a confirmation is sent, and the registration is made available to the admin.",
+    after:
+      "The registration is recorded, a slot is reserved, a confirmation is displayed, and the registration is made available to the admin.",
+  },
+  {
+    where: "Enroll Course",
+    field: "Response",
+    before:
+      "The enrollment record is created. Free courses grant access immediately; premium courses proceed to payment and are granted access once the payment is verified.",
+    after:
+      "The enrollment record is created. Free courses grant access immediately; premium courses proceed to payment and are granted access once the payment is recorded.",
+  },
+  {
+    where: "Send Payment",
+    field: "Response",
+    before:
+      "The payment details are recorded and submitted for verification. Once verified, course access is granted or the invoice balance is updated.",
+    after:
+      "The payment details are recorded and confirmed. Once recorded, course access is granted or the invoice balance is updated.",
+  },
+  {
     where: "Manage Services Content",
-    says: "meeting links are sent to registered participants.",
-    fix: "Send Meeting Link is gone from the level-2 sheet. Destination becomes Admin only unless something else on that row reaches the Customer.",
+    field: "Response",
+    before:
+      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed, and meeting links are sent to registered participants.",
+    after:
+      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed.",
   },
   {
-    kind: "hard",
     where: "Manage Appointment",
-    says: "the customer is notified of the decision. Destination: Admin, Customer.",
-    fix: "The decision reaches the Customer through Book an Appointment, so the destination on this row is Admin.",
+    field: "Response",
+    before:
+      "The booking status is updated, the system calendar is updated, and the customer is notified of the decision.",
+    after:
+      "The booking status is updated and the system calendar is updated. The customer views the decision through Book an Appointment.",
   },
   {
-    kind: "soft",
-    where: "Register, Register Event",
-    says: "sends a confirmation through the external email service; a confirmation is sent.",
-    fix: "Say where it is shown instead, or drop the clause. Nothing on the diagrams sends mail from these two.",
+    where: "Manage Appointment",
+    field: "Destination",
+    before: "Admin, Customer",
+    after: "Admin",
+    why: "Nothing on this row now reaches the Customer directly.",
   },
   {
-    kind: "soft",
     where: "Manage Invoice and Payments",
-    says: "Manage Invoice and Payments.",
-    fix: "Singular on level 1 and in Table 4.17. Make the three match.",
+    field: "Use Case",
+    before: "Manage Invoice and Payments",
+    after: "Manage Invoice and Payment",
+    why: "Singular on level 1 and in Table 4.17. The gap analysis says Payments too — change it there as well.",
   },
   {
-    kind: "soft",
-    where: "The table as a whole",
-    says: "No ID column.",
-    fix: "Every other table in the chapter is keyed. Numbering the rows ET001 and up lets the gap analysis and the use cases point at a row instead of quoting it.",
+    where: "Manage Invoice and Payment",
+    field: "Response, middle clause",
+    before:
+      "updates the related invoice or enrollment status after payment verification",
+    after:
+      "updates the related invoice or enrollment status when the payment is recorded",
   },
 ];
 
 /* ─── 4.1.4 Use Case Full Descriptions ───────────────────────────────── */
 
-const USECASES: Finding[] = [
+const USECASES: Fix[] = [
   {
-    kind: "hard",
-    where: "Table 4.17 Manage Invoice and Payment",
-    says: "Flow of Activities: Admin or Accountant logs in and navigates to the Project Leads page. Admin clicks Add Project Lead. Customer navigates to the Track Progress section. Customer downloads shared documents.",
-    fix: "This is Manage Project Lead's flow pasted into the invoice use case. Actors says Accountant alone, and the flow has the Admin and the Customer acting. Only steps 4 and 5 belong here. Rewrite the flow as encode, set instalments, issue, read the payment list, update the balance.",
-  },
-  {
-    kind: "hard",
-    where: "Table 4.15 Manage Appointment",
-    says: "The actor column starts at step 2.",
-    fix: "There is no step 1, so every actor step is paired with the system step belonging to the one before it. Renumber from 1, or add the missing first step.",
-  },
-  {
-    kind: "hard",
-    where: "Table 4.14 Manage Inquiry",
-    says: "Actor 1 Logs into the system, paired with System 1.1 Displays the list of customer inquiries.",
-    fix: "Off by one the whole way down. Logging in does not display the inquiries — navigating to the dashboard does.",
-  },
-  {
-    kind: "hard",
-    where: "Table 4.10 Send Payment",
-    says: "Related Use Case: Verify Payment, Manage Invoice.",
-    fix: "Verify Payment no longer exists; the panel merged it into Manage Invoice and Payment. Point at the merged name.",
-  },
-  {
-    kind: "hard",
-    where: "Table 4.10 Send Payment",
-    says: "Actor steps 3 and 4 both begin Selects a payment. Step 3 reads Selects a payment instructions.",
-    fix: "Two steps for one act, and the first is not a sentence. Step 3 was meant to be reviewing the payment instructions.",
-  },
-  {
-    kind: "hard",
-    where: "Table 4.10 Send Payment",
-    says: "3.1 Validates the records the submitted payment information.",
-    fix: "Validates and records.",
-  },
-  {
-    kind: "soft",
-    where: "Table 4.10 Send Payment",
-    says: "Actors: Customer, Accountant. Scenario names only the premium course.",
-    fix: "The Accountant is not in Send Payment any more. And the backlog and event table both say the payment can settle an engagement invoice, so the scenario is narrower than the rest of the paper.",
-  },
-  {
-    kind: "soft",
-    where: "Table 4.14 Manage Inquiry",
-    says: "Actors: Customer, Admin. Stakeholders lists Admin only.",
-    fix: "Pick one. The use case diagram links Manage Inquiry to the Admin, so the Customer is at most a secondary actor and should appear in both lists or neither.",
-  },
-  {
-    kind: "soft",
-    where: "Tables 4.3, 4.14, 4.15, 4.17",
-    says: "external email service; sends a verification email; the customer receives the admin reply external email service.",
-    fix: "The last one is also missing a word. Same removal as the backlog, and Manage Inquiry becomes 12.3 Send Response.",
-  },
-  {
-    kind: "soft",
     where: "Table 4.3 Register",
-    says: "The user clicks the Sign Up button.",
-    fix: "The event table says the Register button. One name for one button.",
+    field: "Triggering Event",
+    before: "The user clicks the “Sign Up” button and proceeds to enter their credentials.",
+    after: "The user clicks the “Register” button and proceeds to enter their credentials.",
+    why: "The event table says the Register button. One name for one button.",
   },
   {
-    kind: "soft",
+    where: "Table 4.3 Register",
+    field: "Brief Description, last sentence",
+    before:
+      "Once the registration is successful, the user can log in and access the platform's features after confirming the verification link.",
+    after:
+      "Once the registration is successful, the user can log in and access the platform's features.",
+  },
+  {
+    where: "Table 4.3 Register",
+    field: "Postconditions, third bullet",
+    before:
+      "A confirmation is sent to the user's email address through the external email service",
+    after: "A confirmation is displayed once the account is created.",
+  },
+  {
+    where: "Table 4.3 Register",
+    field: "Flow of Activities",
+    before:
+      "Actor 1–4 with the verification email; System 1.1, 2.1, 3.1, 3.2, 4.1, 4.2",
+    after:
+      "Actor\n1. The Customer clicks the “Register” button.\n2. Enters the required information (full name, email, password).\n3. Clicks “Register” and submits the registration form.\n\nSystem\n1.1 Displays the registration form.\n2.1 Validates the entered information.\n3.1 Checks whether the email address is already registered.\n3.2 Creates the customer account, displays a registration success message, and allows the user to proceed to the login page.",
+    why: "Steps 4 and 4.1 were the email verification round trip. Everything else is kept word for word.",
+  },
+  {
+    where: "Table 4.3 Register",
+    field: "Exception Conditions, third bullet",
+    before:
+      "If the Customer does not verify the email address, the account remains inactive and the user cannot log in until the email verification process is completed.",
+    after: "(delete this bullet)",
+  },
+  {
     where: "Table 4.4 Log In",
-    says: "This use case allowed registered users to surely login into the system.",
-    fix: "allows registered users to log in to the system.",
+    field: "Brief Description, first sentence",
+    before:
+      "This use case allowed registered users to surely login into the system using their registered credentials.",
+    after:
+      "This use case allows registered users to log in to the system using their registered credentials.",
   },
   {
-    kind: "soft",
-    where: "Captions 4.4 and 4.5",
-    says: "Log In use case full case description; View Services Content case full case description.",
-    fix: "use case full description, both times. 4.5 is also missing the word use.",
+    where: "Table 4.4",
+    field: "Caption",
+    before: "Table 4.4: Log In use case full case description",
+    after: "Table 4.4: Log In use case full description",
   },
   {
-    kind: "soft",
-    where: "Table 4.16 Manage Project Lead",
-    says: "System rules automatically calculate progress, fix attendance records.",
-    fix: "fix reads as repair. It means the record is locked once taken, which is what the postcondition says two lines later.",
+    where: "Table 4.5",
+    field: "Caption",
+    before: "Table 4.5: View Services Content case full case description",
+    after: "Table 4.5: View Services Content use case full description",
   },
   {
-    kind: "soft",
-    where: "Table 4.17 Manage Invoice and Payment",
-    says: "The accountant is logged in into the system; the system prevent invoice creation; navigates to the Project Leads page..",
-    fix: "logged in to; prevents; one full stop.",
+    where: "Table 4.10 Send Payment",
+    field: "Scenario",
+    before:
+      "Customer wants to enroll in a premium course offered through the MCPS Consulting platform.",
+    after:
+      "Customer wants to pay for a premium course or settle an engagement invoice through the MCPS Consulting platform.",
+    why: "The backlog and the event table both say the payment can settle an invoice. The scenario was narrower than the rest of the paper.",
   },
   {
-    kind: "soft",
+    where: "Table 4.10 Send Payment",
+    field: "Brief Description, last clause",
+    before:
+      "while the system records and tracks the payment status for verification with the help of payment gateway.",
+    after:
+      "while the system records the payment against the course or the invoice being settled with the help of a payment gateway.",
+  },
+  {
+    where: "Table 4.10 Send Payment",
+    field: "Actors",
+    before: "Customer, Accountant",
+    after: "Customer",
+    why: "The Accountant is not in Send Payment any more, and the use case diagram links it to the Customer only.",
+  },
+  {
+    where: "Table 4.10 Send Payment",
+    field: "Related Use Case",
+    before: "Verify Payment, Manage Invoice",
+    after: "Enroll Course, Manage Invoice and Payment",
+    why: "Verify Payment no longer exists; the panel merged it.",
+  },
+  {
+    where: "Table 4.10 Send Payment",
+    field: "Postconditions, second bullet",
+    before: "The client's enrollment status is updated for payment verification.",
+    after:
+      "The enrollment status or invoice balance is updated once the payment is recorded.",
+  },
+  {
+    where: "Table 4.10 Send Payment",
+    field: "Flow of Activities",
+    before:
+      "Actor 1–5 with two steps beginning “Selects a payment”; System 1.1–5.1 including “Sends the payment record to the accountant for verification”",
+    after:
+      "Actor\n1. Completes the course enrollment process or opens an issued invoice.\n2. Reviews the amount due and the payment instructions.\n3. Selects a payment method and submits payment details.\n4. Confirms the payment submission.\n\nSystem\n1.1 Records the enrollment details and displays the required payment information.\n2.1 Provides the available payment options.\n3.1 Validates and records the submitted payment information.\n4.1 Records the payment as confirmed and updates the course access or the invoice balance.",
+    why: "The old steps 3 and 4 both began “Selects a payment”, and 3.1 read “Validates the records the submitted payment information”.",
+  },
+  {
+    where: "Table 4.10 Send Payment",
+    field: "Exception Conditions, second bullet",
+    before:
+      "If the payment is not verified by the Accountant, the enrollment status will remain pending.",
+    after:
+      "If the payment is not completed, the enrollment status will remain pending and access is not granted.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Scenario, last sentence",
+    before: "Once a response is submitted, the customer receives the reply through email.",
+    after:
+      "Once a response is submitted, the reply is sent to the customer and the inquiry is closed.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Brief Description, last sentence",
+    before:
+      "The system records inquiry details and sends the administrator's response to the customer's registered email address.",
+    after:
+      "The system records inquiry details and sends the administrator's response to the customer.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Actors",
+    before: "Customer, Admin",
+    after: "Admin",
+    why: "The use case diagram links Manage Inquiry to the Admin. Add the Customer to Stakeholders instead, below.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Stakeholders, add a bullet",
+    before: "(only Admin is listed)",
+    after:
+      "● Customer: Receives the response to the inquiry they submitted.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Related Use Case",
+    before: "Send Inquiry",
+    after: "Utilize AI Assistance and Send Inquiry",
+    why: "Send Inquiry was merged into it.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Postconditions, third bullet",
+    before: "The customer receives the admin reply external email service.",
+    after: "The customer receives the admin reply and the inquiry is closed.",
+    why: "A word was missing from this bullet as well.",
+  },
+  {
+    where: "Table 4.14 Manage Inquiry",
+    field: "Flow of Activities",
+    before:
+      "Actor 1 Logs into the system, paired with System 1.1 Displays the list of customer inquiries",
+    after:
+      "Actor\n1. Logs into the system.\n2. Navigates to the Inquiries Dashboard.\n3. Selects an inquiry to review.\n4. Enters a response to the inquiry.\n5. Clicks Send Reply.\n\nSystem\n1.1 Verifies the credentials and opens the admin dashboard.\n2.1 Displays the list of customer inquiries.\n3.1 Displays the complete inquiry details.\n4.1 Validates the response.\n5.1 Saves the response, sends it to the customer, and closes the inquiry.",
+    why: "The columns were off by one the whole way down. Only 1.1 is new text; the rest are the same lines moved down a row.",
+  },
+  {
     where: "Table 4.15 Manage Appointment",
-    says: "displays all pending and processed appointment request; The system updated the booking status to approve; preferred time slot's.",
-    fix: "requests; updates the booking status to approved; time slots, no apostrophe.",
+    field: "Postconditions, last two bullets",
+    before:
+      "● The customer receives an email notification containing the booking status and, if approved, the meeting link.\n● The customer is notified of the decision through the external email service.",
+    after:
+      "● The updated booking status and, if approved, the meeting link are made available to the customer through Book an Appointment.",
+    why: "Two bullets said the same thing, and both went through the email service.",
   },
   {
-    kind: "soft",
+    where: "Table 4.15 Manage Appointment",
+    field: "Flow of Activities",
+    before: "The actor column starts at step 2, so every pair is off by one",
+    after:
+      "Actor\n1. The admin navigates to the “Bookings” page.\n2. The admin selects a pending appointment request.\n3. The admin reviews the booking request.\n4. The admin approves the booking request and selects one of the customer’s preferred time slots.\n5. The admin enters the meeting link and submits the approval.\n6. The admin blocks unavailable dates or time slots when necessary.\n\nSystem\n1.1 The system displays all pending and processed appointment requests.\n2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.\n3.1 The system allows the admin to approve or reject the request.\n4.1 The system updates the booking status to approved.\n5.1 The system saves the selected schedule and meeting link and makes them available to the customer through Book an Appointment.\n6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.",
+    why: "Same steps, renumbered from 1, with request → requests, updated → updates, to approve → to approved, and the stray apostrophe in slot’s removed.",
+  },
+  {
+    where: "Table 4.16 Manage Project Lead",
+    field: "Brief Description, third sentence",
+    before:
+      "System rules automatically calculate progress, fix attendance records, and add replacement meetings for missed sessions without changing contracted totals.",
+    after:
+      "System rules automatically calculate progress, lock attendance records once recorded, and add replacement meetings for missed sessions without changing contracted totals.",
+    why: "fix reads as repair. The postcondition two lines down already says locked.",
+  },
+  {
+    where: "Table 4.16 Manage Project Lead",
+    field: "Related Use Case",
+    before: "Manage Invoice and Payments",
+    after: "Manage Invoice and Payment",
+  },
+  {
+    where: "Table 4.16 Manage Project Lead",
+    field: "Stakeholders, Admin and Accountant bullets",
+    before:
+      "● Admin :To create projects…\n● Accountant : To view engagement details, contracts, and shared files to support billing without modifying records.",
+    after:
+      "● Admin: To create projects, manage session plans, record attendance/minutes, and maintain engagement records.\n● Accountant: To view engagement details and the signed contract to support billing without modifying records.",
+    why: "Spacing around the colon, and the accountant sees the contract rather than every shared file.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Scenario",
+    before:
+      "The accountant wants to create and manage invoices and verify payments for customer transactions.",
+    after:
+      "The accountant wants to create and manage invoices and review the payments recorded against them.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Brief Description, last two sentences",
+    before:
+      "The accountant can view invoice and payment details, set installment schedules, record cash payments, and verify submitted online payments. Verified payments update the related invoice or enrollment status and are recorded in the activity log.",
+    after:
+      "The accountant can view invoice and payment details, set installment schedules, record cash payments, and review submitted online payments. Recorded payments update the related invoice balance and are logged in the activity log.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Related Use Case",
+    before: "Manage Project lead",
+    after: "Manage Project Lead",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Stakeholders, first bullet",
+    before: "● Accountant: Creates, updates, verifies, and manages invoices and payment",
+    after: "● Accountant: Creates, updates, issues, and manages invoices and payments.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Preconditions, first bullet",
+    before: "The accountant is logged in into the system.",
+    after: "The accountant is logged in to the system.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Postconditions, last three bullets",
+    before:
+      "● The customer receives an email notification regarding the issued invoice and payment\n● Payment records are successfully created or updated\n● Verified payments update the related invoice status",
+    after:
+      "● The issued invoice appears on the customer's project, with its current balance.\n● Payment records are successfully created or updated.\n● Recorded payments update the related invoice balance.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Flow of Activities",
+    before:
+      "Admin or Accountant logs in and navigates to the Project Leads page. Admin clicks “Add Project Lead”. Admin enters project lead details. Customer navigates to “Track Progress”. Customer downloads shared documents.",
+    after:
+      "Actor\n1. The Accountant navigates to the Transaction Dashboard.\n2. The Accountant selects the project lead to be billed and enters the invoice line items.\n3. The Accountant sets an installment schedule where required.\n4. The Accountant issues the invoice.\n5. The Accountant opens the payment list.\n\nSystem\n1.1 The system displays the issued invoices and the payments recorded against them.\n2.1 The system records the draft invoice and links it to the selected project lead.\n3.1 The system records the installment details against the invoice.\n4.1 The system marks the invoice as issued and makes it available to the customer on their project.\n5.1 The system displays the payments recorded through the platform with their references, and updates the invoice balance for each one.",
+    why: "This is the big one. The flow in the paper is Manage Project Lead's, pasted in — Actors says Accountant while the steps have the Admin adding project leads and the Customer downloading documents.",
+  },
+  {
+    where: "Table 4.17 Manage Invoice and Payment",
+    field: "Exception Conditions, second bullet",
+    before:
+      "If there is no project available or the selected project does not have a signed contract, the system prevent invoice creation.",
+    after:
+      "If there is no project available or the selected project does not have a signed contract, the system prevents invoice creation.",
+  },
+  {
     where: "Table 4.18 Generate Sales Report",
-    says: "accesses the Transaction dashboard,selects the desired report type.",
-    fix: "Missing space after the comma.",
+    field: "Triggering Event",
+    before:
+      "The Accountant logs into the system, accesses the Transaction dashboard,selects the desired report type, and sets the applicable date range and filters and clicks “export”.",
+    after:
+      "The Accountant logs into the system, accesses the Transaction dashboard, selects the report period or year, and clicks “export”.",
+    why: "Missing space after the comma, and the backlog says a year or report period — not a report type with date filters.",
   },
   {
-    kind: "soft",
-    where: "Table numbering",
-    says: "The use case tables end at 4.18 and the gap analysis is 4.20.",
-    fix: "There is no Table 4.19. The gap analysis is 4.19.",
+    where: "Table 4.18 Generate Sales Report",
+    field: "Brief Description",
+    before:
+      "the Accountant generates sales figures derived directly from verified payments and issued invoices",
+    after:
+      "the Accountant generates sales figures derived directly from recorded payments and issued invoices",
+  },
+  {
+    where: "Table 4.18 Generate Sales Report",
+    field: "Flow of Activities, actor step 2",
+    before:
+      "The Accountant selects the desired report type and applies the necessary filters, such as date range, transaction status, or category.",
+    after: "The Accountant selects the year or report period.",
+    why: "Same reason as the triggering event: the filters listed here are not in PB015.",
   },
 ];
 
 /* ─── 4.2 Gap Analysis ───────────────────────────────────────────────── */
 
-const GAP: Finding[] = [
+const GAP: Fix[] = [
   {
-    kind: "hard",
-    where: "Impact column",
-    says: "PB003 Should to Mid, PB004 Should to Mid, PB015 Should to Mid, but PB008 Should to High. PB005 is Could and maps to Mid.",
-    fix: "This is the one you asked about. Impact is not derived from the backlog: the same priority produces two different impacts, and no row is ever Low even though the backlog has a Could. Either map Must to High, Should to Mid and Could to Low and let the table follow, or say in the paragraph above it why impact is judged separately.",
+    where: "Impact column, the whole table",
+    field: "How Impact is set",
+    before:
+      "PB003 Should → Mid, PB004 Should → Mid, PB015 Should → Mid, but PB008 Should → High. PB005 is Could → Mid, so no row is ever Low.",
+    after:
+      "Must → High. Should → Mid. Could → Low.\n\nWith PB005 raised to Should, that gives: PB001 High, PB002 High, PB003 Mid, PB004 Mid, PB005 Mid, PB006 High, PB007 High, PB008 Mid, PB009 High, PB010 High, PB011 High, PB012 High, PB013 High, PB014 High, PB015 Mid.",
+    why: "This is the question you asked. Only PB008 moves. If you think booking is genuinely High impact, raise PB008's priority to Must in the backlog instead and leave the Impact alone — but the two tables have to agree one way or the other.",
   },
   {
-    kind: "hard",
-    where: "PB015",
-    says: "filter transaction records by date, client, or status, then generate and export reports, as well as print or download receipts.",
-    fix: "The backlog for PB015 says select a year or report period and export, with a summary, a monthly breakdown and itemized transactions. Client and status filters are not in the backlog, and receipts appear nowhere else in the paper. The gap analysis is promising more than the backlog asks for.",
-  },
-  {
-    kind: "hard",
     where: "PB0144",
-    says: "PB0144.",
-    fix: "PB014. Four digits where every other row has three.",
+    field: "Product Backlog ID",
+    before: "PB0144",
+    after: "PB014",
   },
   {
-    kind: "hard",
-    where: "PB006, PB007, PB014",
-    says: "released once payment is verified; submitted for verification; verifies submitted payments.",
-    fix: "Same verification removal as the backlog and the event table. PB014 becomes reviews the recorded payments against the invoice.",
+    where: "PB001",
+    field: "Impact",
+    before: "HIgh",
+    after: "High",
   },
   {
-    kind: "soft",
-    where: "PB001 Impact",
-    says: "HIgh.",
-    fix: "High.",
+    where: "PB001",
+    field: "Proposed Changes, second sentence",
+    before:
+      "Customers can create an account, confirm it through email, log in using their registered credentials.",
+    after:
+      "Customers can create an account and log in using their registered credentials.",
   },
   {
-    kind: "soft",
-    where: "PB001, PB005",
-    says: "confirm it through email; receives an email confirmation, and later receives the meeting link.",
-    fix: "Email Service and Send Meeting Link are both gone.",
+    where: "PB005",
+    field: "Proposed Changes",
+    before:
+      "Adds an event registration feature where a customer registers through the website, receives an email confirmation, and later receives the meeting link.",
+    after:
+      "Adds an event registration feature where a customer registers through the website, receives a confirmation, and appears on the admin's registrant list.",
   },
   {
-    kind: "soft",
+    where: "PB006",
+    field: "Proposed Changes, last clause",
+    before: "premium courses are released once payment is verified.",
+    after: "premium courses are released once the payment is recorded.",
+  },
+  {
+    where: "PB007",
+    field: "Proposed Changes, last sentence",
+    before:
+      "The payment details are recorded against what is being paid for and submitted for verification.",
+    after:
+      "The payment details are recorded against what is being paid for and confirmed on submission.",
+  },
+  {
     where: "PB011",
-    says: "view, approve, reject or reschedule requests ... and have the customer notified automatically.",
-    fix: "The level-2 sheet has approve or reject and block schedule. There is no reschedule step, and the notification reaches the Customer through Book an Appointment.",
+    field: "Proposed Changes",
+    before:
+      "Provides a Manage Appointment feature where staff can view, approve, reject or reschedule requests, block unavailable dates, and have the customer notified automatically.",
+    after:
+      "Provides a Manage Appointment feature where staff can view, approve or reject requests and block unavailable dates, while the customer views the decision through Book an Appointment.",
+    why: "The level-2 sheet has approve or reject and block schedule. There is no reschedule step anywhere.",
   },
   {
-    kind: "soft",
     where: "PB013",
-    says: "records attendance once, creates session minutes.",
-    fix: "Minutes again. Whatever you decide in the backlog has to be the same here.",
+    field: "Proposed Changes, accountant clause",
+    before: "while accountants read engagement records and view shared customer files",
+    after: "while accountants read engagement records and download the signed contract",
+  },
+  {
+    where: "PB014",
+    field: "Proposed Changes, second sentence",
+    before:
+      "records cash payments, and verifies submitted payments. Issued invoices and current balance appear on the customer's project.",
+    after:
+      "records cash payments, and reviews the payments recorded against each invoice. Issued invoices and current balance appear on the customer's project.",
+  },
+  {
+    where: "PB015",
+    field: "Proposed Changes",
+    before:
+      "Provides a Generate Sales Reports feature where the accountant can filter transaction records by date, client, or status, then generate and export reports, as well as print or download receipts.",
+    after:
+      "Provides a Generate Sales Reports feature where the accountant selects a year or report period, then generates and exports a sales report containing the overall summary, a monthly breakdown, and the itemized transactions behind them.",
+    why: "PB015's own acceptance criteria says a year or report period. Client and status filters are not in the backlog, and receipts appear nowhere else in the paper.",
+  },
+  {
+    where: "Caption",
+    field: "Table number",
+    before: "Table 4.20: Gap Analysis",
+    after: "Table 4.19: Gap Analysis",
+    why: "The use case tables end at 4.18 and there is no 4.19.",
   },
 ];
 
-/* ─── Things outside the four tables ─────────────────────────────────── */
+/* ─── Everything else ────────────────────────────────────────────────── */
 
-const ELSEWHERE: Finding[] = [
+const ELSEWHERE: Fix[] = [
   {
-    kind: "hard",
+    where: "Cover page",
+    field: "Title",
+    before: "A Web-Based Consultancy Management System\nFor MCPS Consulting",
+    after: TITLE,
+    why: "Settled. Use the same wording on the cover, in the executive summary, and in the context diagram's system box.",
+  },
+  {
     where: "Executive Summary, page i",
-    says: "(Refer to the following when writing this part of your paper: How to Write an Executive Summary for Your Proposal ...)",
-    fix: "The template instruction is still printed in the document, above the summary itself. Delete it.",
+    field: "The bracketed note above the text",
+    before:
+      "(Refer to the following when writing this part of your paper: How to Write an Executive Summary for Your Proposal How to Write a Compelling Executive Summary)",
+    after: "(delete)",
+    why: "The template instruction is printed in the submitted document.",
   },
   {
-    kind: "hard",
     where: "List of Tables, page iii",
-    says: "The heading, and nothing under it.",
-    fix: "Twenty tables and the list is empty.",
+    field: "The whole list",
+    before: "The heading, and nothing under it.",
+    after:
+      "Table 4.1: Product Backlog\nTable 4.2: Event Table\nTable 4.3: Register use case full description\nTable 4.4: Log In use case full description\nTable 4.5: View Services Content use case full description\nTable 4.6: Submit Feedback use case full description\nTable 4.7: Utilize AI Assistance and Send Inquiry use case full description\nTable 4.8: Register Event use case full description\nTable 4.9: Enroll Course use case full description\nTable 4.10: Send Payment use case full description\nTable 4.11: Book an Appointment use case full description\nTable 4.12: Manage User Account use case full description\nTable 4.13: Manage Services Content use case full description\nTable 4.14: Manage Inquiry use case full description\nTable 4.15: Manage Appointment use case full description\nTable 4.16: Manage Project Lead use case full description\nTable 4.17: Manage Invoice and Payment use case full description\nTable 4.18: Generate Sales Report use case full description\nTable 4.19: Gap Analysis",
   },
   {
-    kind: "hard",
-    where: "Body section numbering",
-    says: "5.1 System Analysis and Design; 5.1.1 Context Diagram; II. Results and Discussion.",
-    fix: "The table of contents has these as 4.3 and 4.3.1, and Results and Discussion is chapter V. The body and the contents page disagree.",
+    where: "Page 51 onwards",
+    field: "Section numbers in the body",
+    before: "5.1 System Analysis and Design, 5.1.1 Context Diagram … 5.1.6 Deployment Diagram",
+    after:
+      "4.3 System Analysis and Design, 4.3.1 Context Diagram, 4.3.2 Data Flow Diagrams, 4.3.3 Entity-Relationship Diagrams, 4.3.4 Activity Diagrams, 4.3.5 Sequence Diagrams, 4.3.6 Deployment Diagram",
+    why: "The table of contents already has them as 4.3. The body disagrees with its own contents page.",
   },
   {
-    kind: "soft",
-    where: "List of Figures, page ii",
-    says: "Four entries, ending at Figure 4.2.",
-    fix: "The body runs to Figure 4.19.",
+    where: "Page 62",
+    field: "Chapter number",
+    before: "II. Results and Discussion",
+    after: "V. Results and Discussion",
   },
   {
-    kind: "soft",
-    where: "Executive Summary, first line",
-    says: "the development of a A Web-Based Consultancy Management System.",
-    fix: "Two articles. Also the title here carries featuring AI-Assisted Client and Project Operations while the cover page does not — the cover, the summary and the context diagram should all use the same one.",
-  },
-  {
-    kind: "soft",
     where: "3.1.3 Software",
-    says: "Youtube; two separate Google Calendar; excel; Google forms; Google Drive stores presentations, contracts, worksheets, and documentaries.",
-    fix: "YouTube; Google Calendars; Excel; Google Forms. And documentaries is almost certainly documents.",
+    field: "Four spellings and one word choice",
+    before:
+      "Youtube … two separate Google Calendar … excel is used to record information … Google Drive stores presentations, contracts, worksheets, and documentaries. Google forms are also used",
+    after:
+      "YouTube … two separate Google Calendars … Excel is used to record information … Google Drive stores presentations, contracts, worksheets, and documents. Google Forms are also used",
   },
   {
-    kind: "soft",
     where: "3.1.4 Network",
-    says: "password protection, for Google accounts; work from places.",
-    fix: "Stray comma; and from different places, or from anywhere.",
+    field: "Two small things",
+    before:
+      "These include password protection, for Google accounts … allows employees to work from places",
+    after:
+      "These include password protection for Google accounts … allows employees to work from different places",
   },
   {
-    kind: "soft",
-    where: "3.2 Proposed System",
-    says: "3.2.1 names the Admin and the Accountant as system users.",
-    fix: "The Customer is a role in the system too, and is the only one of the three who appears on every level-2 sheet. 3.2.3 also stays generic where 3.1.3 names real tools, so the before is concrete and the after is not.",
+    where: "3.2.1 People, second paragraph",
+    field: "Add one sentence at the start",
+    before: "The Accountant will use the system to manage financial records…",
+    after:
+      "Customers will use the system to view the firm's published content, register for events, enroll in courses, book appointments, and follow their own engagements. The Accountant will use the system to manage financial records…",
+    why: "The section names the Admin and the Accountant as system users and leaves out the Customer, who appears on more sheets than either.",
   },
 ];
 
 /* ─── The two rewrites ───────────────────────────────────────────────── */
 
 const EXEC = [
-  "This project document outlines the development of A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting, a consulting firm specializing in Human Resources (HR) and Organizational Development (OD). The project provides the organization with a centralized digital platform where the firm can present its services, interact with customers, manage its engagements, and expand its online offerings through a single platform.",
-  "MCPS Consulting currently relies on separate platforms: social media, email, spreadsheets, cloud storage, Notion, and two separate calendar accounts. Information is scattered across them, records are difficult to retrieve, schedules are unsynchronized, and inquiries and project progress cannot be monitored in one place. The proposed system addresses these problems by consolidating the firm's business processes into a single web-based platform.",
-  "The system provides functionality for three roles. Customers can view the firm's services, credentials, portfolio, newsletters, events, and courses without an account, and once registered can subscribe for updates, submit feedback, register for events, enroll in courses, send payments, book appointments, and follow their own engagements. Admins manage user accounts, services content, appointments, inquiries, and project leads, where a lead is opened against a signed contract, a meeting plan records the sessions contracted, and progress is calculated from attendance rather than entered by hand. Accountants encode and issue invoices against those contracts, set instalment schedules, review the payments recorded against them, and generate sales reports for a selected period.",
-  "An AI assistant, Clairéa, is integrated to help users navigate the platform, answer questions from published MCPS Consulting content, help them find relevant services, events, and courses, and carry the conversation into a formal inquiry when a question needs human assistance.",
-  "Through the implementation of this system, MCPS Consulting is expected to achieve improved operational efficiency, organized information management, enhanced customer accessibility, and a stronger digital presence. The Learning Hub gives the firm a channel to distribute and monetize educational content. Overall, the project supports the firm's digital transformation by establishing a unified and scalable platform that contributes to improved service delivery and long-term organizational growth.",
+  `This project document outlines the development of ${TITLE}, a consulting firm specializing in Human Resources (HR) and Organizational Development (OD). The project aims to provide the organization with a centralized digital platform where the firm can present its services, interact with clients, manage its external activities, and expand its online offerings through a single platform.`,
+  "MCPS Consulting currently relies on various platforms such as social media, email, spreadsheets, cloud storage, Notion, and separate calendar accounts. This setup results in scattered information, inefficient record management, unsynchronized schedules, and difficulties in monitoring inquiries and project progress. The proposed system addresses these challenges by consolidating essential business processes into a single web-based platform.",
+  "The system will provide functionalities for managing appointments, client inquiries, project leads, transactions, events, and learning resources through the website. Customers will be able to access the firm's services, portfolio, newsletters, events, and learning resources through the website, and once registered may subscribe for updates, submit feedback, register for events, enroll in courses, send payments, and follow their own engagements. Admins manage user accounts, services content, appointments, inquiries, and project leads, where a lead is opened against a signed contract, a meeting plan records the sessions contracted, and progress is calculated from recorded attendance. Accountants encode and issue invoices against those contracts, set installment schedules, review the payments recorded against them, and generate sales reports for a selected period.",
+  "An AI assistant, Clairéa, will also be integrated to help users navigate the platform, provide information based on published MCPS Consulting content, assist in finding relevant services, events, courses, and other resources, and support the submission of formal inquiries when further assistance is needed.",
+  "Through the implementation of this system, MCPS Consulting is expected to achieve improved operational efficiency, organized information management, enhanced customer accessibility, and a stronger digital presence. The Learning Hub gives the firm a channel to distribute and monetize educational content. Overall, the project supports the firm's digital transformation by establishing a unified and scalable platform that can contribute to improved service delivery and long-term organizational growth.",
 ];
 
 const EXEC_NOTES = [
-  "The template instruction box above it goes.",
-  "a A becomes A, and the title matches the cover page and the context diagram.",
-  "can result in scattered information becomes a statement. The Statement of the Problem asserts these as facts two pages later, so hedging here reads as uncertainty about your own findings.",
-  "The old third paragraph listed features in one run-on sentence and never named the Accountant. It is now one sentence per role, which is also the order the chapters use.",
-  "Project progress from attendance is in. It is the largest thing in the system and the summary did not mention it.",
-  "events, webinars dropped to events — a webinar is an event, and the rest of the paper treats them as one.",
-  "monitor, and access loses its stray comma. may also provide opportunities becomes gives, because a summary that hedges its own benefit invites the panel to ask whether it happens at all.",
+  "Paragraphs 1, 2, 4 and 5 are the ones you already have. Only the marked phrases move.",
+  "a A becomes the settled title, once.",
+  "can result in becomes results in. The Statement of the Problem asserts these as facts two pages later, so hedging here reads as uncertainty about your own findings.",
+  "events, webinars becomes events. A webinar is an event and the rest of the paper treats them as one.",
+  "The stray comma in monitor, and access is gone along with the sentence it sat in — that sentence is now the Admin and Accountant sentences, which say the same thing by role.",
+  "Paragraph 3 is the one that is genuinely rewritten. The old one listed features in a run and never named the Accountant or the meeting plan, which is the largest thing in the system.",
+  "may also provide opportunities for the firm to distribute and monetize becomes gives the firm a channel to distribute and monetize. Same claim, stated once.",
 ];
 
 const CONTEXT = [
-  "The goal of this project is to design and develop a centralized web-based platform that consolidates the core needs of the business into one digital ecosystem. The public-facing website will serve as the professional home of MCPS Consulting, showcasing its credentials, services, and client portfolio, while allowing potential customers to book appointments directly through an integrated scheduling system. Central to this experience is Clairéa, an AI chatbot assistant named after the concept of clarity. Clairéa functions not as a scripted decision tree but as an intelligent language module capable of understanding what a Customer needs, navigating them to the right section of the platform, and answering questions in real time from the content MCPS Consulting has published. When a question goes beyond what has been published, Clairéa carries the same conversation into a formal inquiry, so the Customer does not have to start again somewhere else.",
-  "The internal system will function as a lightweight CRM where the team can log inquiries, manage project leads, and store files in an organized manner, replacing the current fragmented Excel and Notion setup. A project lead is opened against a signed contract, and the meeting plan drawn from that contract records how many sessions were agreed. Attendance is recorded once per session, and the system calculates progress as delivered sessions against contracted sessions, so the Customer and the team read the same figure without either having to ask the other.",
-  "The Learning Hub will offer courses organized by topic, with free courses opening immediately and premium courses opening once the payment has been recorded. Content is organized into browsable categories for users who prefer to discover rather than search.",
-  "To simplify event management and audience engagement, the system will include a Newsletter and Event Registration Dashboard. This feature allows MCPS Consulting to announce upcoming webinars, workshops, and training sessions directly through the platform. Customers can register for an event in a single step, and the firm gets a centralized dashboard showing registration numbers and attendee details, replacing the manual tracking of attendees through social media and spreadsheets.",
-  "The platform also gives the outsourced accountants a place to work. Invoices are encoded against the contract the engagement was opened on, instalment schedules are set where required, payments recorded through the platform appear against the invoice they settle, and sales reports for a selected period are generated from those records rather than compiled by hand from separate files.",
+  "The goal of this project is to design and develop a centralized web-based platform that consolidates the core needs of the business into one digital ecosystem. The public-facing website will serve as the professional home of MCPS Consulting, showcasing client credentials, services, and client portfolio, while allowing potential clients to book appointments directly through an integrated scheduling system. Central to this experience is Clairéa, an AI chatbot assistant named after the concept of clarity. Clairéa functions not as a scripted decision tree but as an intelligent language module capable of understanding what a Customer needs, navigating them to the right section of the platform, and engaging in natural conversation to answer questions in real time from the content MCPS Consulting has published, whether a Customer is exploring services, looking for a specific course, or trying to reach the team. When a question goes beyond what has been published, Clairéa carries the same conversation into a formal inquiry, so the Customer does not have to start again somewhere else.",
+  "The internal system will function as a lightweight CRM where the team can log inquiries, monitor project statuses, and store files in an organized manner, replacing the current fragmented Excel and Notion setup. A project lead is opened against a signed contract, and the meeting plan drawn from that contract records how many sessions were agreed. Attendance is recorded once per session and session minutes are written up alongside it, and the system calculates progress as delivered sessions against contracted sessions, so the Customer and the team read the same figure without either having to ask the other.",
+  "The Learning Hub will offer courses organized by topic, with free courses opening immediately and premium courses opening once the payment has been recorded. Content is also organized into browsable categories for users who prefer to discover rather than search.",
+  "Additionally, to simplify event management and audience engagement, the system will include a Newsletter and Event Registration Dashboard. This feature allows MCPS Consulting to announce upcoming webinars, workshops, and training sessions directly through the platform. Users can register for events with a single click, and the system provides MCPS with a centralized dashboard to monitor registration numbers and attendee details. This eliminates the need for manual tracking of attendees via social media or spreadsheets and reduces the administrative burden previously encountered when organizing webinars and public events.",
+  "The platform also gives the firm's outsourced accountants a place to work. Invoices are encoded against the contract the engagement was opened on, installment schedules are set where required, payments recorded through the platform appear against the invoice they settle, and sales reports for a selected period are generated from those records rather than compiled by hand from separate files.",
   "Together, these components will enable MCPS Consulting to reach a wider audience, serve customers more efficiently, and transition from a personal-brand-driven model into a scalable, sustainable consulting enterprise.",
 ];
 
 const CONTEXT_NOTES = [
-  "four core needs becomes the core needs. There are five components now that the accountant's side is written in, and a reader who counts will find four described and five listed.",
-  "A fifth paragraph is added for invoicing and sales reporting. The Accountant is an actor on the use case diagram, owns two of the fifteen processes, and did not appear anywhere in the project context.",
-  "The meeting plan, attendance and derived progress are added to the CRM paragraph. monitor project statuses undersold the part of the system that took the most work.",
-  "automatically send email confirmations and reminders to their registered Gmail accounts is removed. Email Service is no longer an entity on any diagram, and Gmail was too specific in any case.",
-  "track RSVPs and send automated follow-up communications are removed. Neither is in the backlog, and the rest of the paper says registrants, not RSVPs.",
-  "paid masterclass-style courses for passive income generation through subscriptions becomes premium courses opening once the payment has been recorded. The system charges once per course; there is no subscription anywhere in the backlog or the diagrams.",
-  "The AI-powered search bar analyzing video transcripts and content metadata is removed, along with aggregating Mrs. Tina's social media content. Neither has a backlog item or a process, and a feature described in the context but missing from the backlog is the easiest question a panel can ask.",
-  "Clairéa now says what happens when it cannot answer, which is the merge the panel asked for in Utilize AI Assistance and Send Inquiry.",
+  "Everything before this — the firm, the outsourced support, the fragmented workflow, Figure 1.1 — is untouched, as you asked.",
+  "four core needs becomes the core needs. There are five components now that the accountant's side is written in, and a reader who counts would find four described and five listed.",
+  "Paragraph 1 keeps its sentence, its clauses and its whether a Customer is exploring… ending. Two clauses are added: answers come from published content, and the conversation becomes an inquiry when it cannot. That is the merge the panel asked for.",
+  "Paragraph 2 keeps its opening sentence word for word and gains the contract, the meeting plan, attendance, minutes and derived progress. monitor project statuses stays, because it is still true — it is now followed by what the monitoring is made of.",
+  "Paragraph 3 loses aggregating Mrs. Tina's social media content, the subscriptions, and the AI search bar that analyses video transcripts and content metadata. None of the three has a backlog item or a process, and a feature described here but missing from the backlog is the easiest question a panel can ask.",
+  "Paragraph 4 keeps its opening and its closing. It loses automatically send email confirmations and reminders to their registered Gmail accounts, track RSVPs, and send automated follow-up communications. Email Service is no longer an entity, and the rest of the paper says registrants rather than RSVPs.",
+  "Paragraph 5 is new. The Accountant is an actor on the use case diagram and owns two of the fifteen processes, and did not appear in the project context at all.",
+  "The closing paragraph is unchanged.",
+];
+
+/* ─── Diagram change that came out of this ───────────────────────────── */
+
+const DIAGRAM_NOTE = [
+  "The backlog, the event table and use case 4.16 all say session minutes, and the system writes them. The Manage Project Lead level-2 sheet was the only place the step was missing, so the sheet moved rather than the paper.",
+  "9.5 RECORD SESSION MINUTES is added between Record Meeting Attendance and Update Project Progress. The four boxes below it renumber: progress is 9.6, view project list is 9.7, view project document is 9.8, view invoice is 9.9.",
+  "Level 1 gains two flows on 9.0 to balance it: Session Minutes in from the Admin, and Session Minutes Records out to D7. Level 0 gains Session Minutes on the Admin.",
+  "The redrawn sheet is on the diagrams page.",
 ];
 
 /* ─── The page ───────────────────────────────────────────────────────── */
 
-const section = (rows: Finding[]) => `
-  <div class="scroller">
-    <table class="wide">
-      <thead><tr><th></th><th>Where</th><th>What it says</th><th>What to do</th></tr></thead>
-      <tbody>
-        ${rows.map((f) => `
-        <tr>
-          <td><span class="tag ${f.kind}">${f.kind === "hard" ? "fix" : "polish"}</span></td>
-          <td class="num">${esc(f.where)}</td>
-          <td class="says">${esc(f.says)}</td>
-          <td>${esc(f.fix)}</td>
-        </tr>`).join("")}
-      </tbody>
-    </table>
+const table = (rows: Fix[]) => `
+  <div class="fixes">
+    ${rows.map((f) => `
+    <article class="fix">
+      <div class="fix-head">
+        <span class="fix-where">${esc(f.where)}</span>
+        <span class="fix-field">${esc(f.field)}</span>
+      </div>
+      <div class="ba">
+        <div class="before">
+          <span class="ba-label">as it stands</span>
+          <p>${esc(f.before).replace(/\n/g, "<br>")}</p>
+        </div>
+        <div class="after">
+          <span class="ba-label">paste this</span>
+          <p>${esc(f.after).replace(/\n/g, "<br>")}</p>
+        </div>
+      </div>
+      ${f.why ? `<p class="why">${esc(f.why)}</p>` : ""}
+    </article>`).join("")}
   </div>`;
 
 const all = [...BACKLOG, ...EVENTS, ...USECASES, ...GAP, ...ELSEWHERE];
-const hard = all.filter((f) => f.kind === "hard").length;
 
-const html = `<title>MCPS Paper Review</title>
+const html = `<title>MCPS Paper Fixes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -430,6 +790,7 @@ const html = `<title>MCPS Paper Review</title>
     --ground:#f6f2ea; --surface:#fffdf9; --ink:#241a12; --ink-soft:#5c4d3c;
     --ink-faint:#8a7862; --rule:#e2d8c6; --rule-soft:#efe8da;
     --maroon:#7c1d2e; --gold:#8a6416; --green:#2f6146;
+    --cut:#fbf3f0; --keep:#f2f7f2;
     --shadow:0 1px 2px rgba(60,44,26,.05), 0 10px 30px -18px rgba(60,44,26,.28);
     --display:"Newsreader", Georgia, "Times New Roman", serif;
     --body:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -440,6 +801,7 @@ const html = `<title>MCPS Paper Review</title>
       --ground:#14100b; --surface:#1c1710; --ink:#f0e7d7; --ink-soft:#c0ae92;
       --ink-faint:#8e7d64; --rule:#3a2f20; --rule-soft:#2a2217;
       --maroon:#e29aab; --gold:#d7ae5f; --green:#8fc9a8;
+      --cut:#241519; --keep:#161f18;
       --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
     }
   }
@@ -447,6 +809,7 @@ const html = `<title>MCPS Paper Review</title>
     --ground:#14100b; --surface:#1c1710; --ink:#f0e7d7; --ink-soft:#c0ae92;
     --ink-faint:#8e7d64; --rule:#3a2f20; --rule-soft:#2a2217;
     --maroon:#e29aab; --gold:#d7ae5f; --green:#8fc9a8;
+    --cut:#241519; --keep:#161f18;
     --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
   }
 
@@ -456,7 +819,7 @@ const html = `<title>MCPS Paper Review</title>
     font-family:var(--body); font-size:15px; line-height:1.62;
     -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width:74rem; margin:0 auto; padding:3rem 1.5rem 5rem; }
+  .wrap { max-width:72rem; margin:0 auto; padding:3rem 1.5rem 5rem; }
 
   .mast { border-bottom:2px solid var(--ink); padding-bottom:1.5rem; }
   .eyebrow {
@@ -487,40 +850,51 @@ const html = `<title>MCPS Paper Review</title>
     font-family:var(--display); font-weight:600; font-size:1.6rem;
     letter-spacing:-.01em; margin:0 0 .35rem;
   }
-  h3 {
-    font-family:var(--display); font-weight:600; font-size:1.15rem;
-    margin:2.4rem 0 .4rem;
-  }
   .lede { margin:0 0 1.4rem; max-width:66ch; color:var(--ink-soft); }
   p { max-width:68ch; }
 
-  .scroller { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:.87rem; }
-  th, td { text-align:left; vertical-align:top; padding:.6rem .8rem; border-bottom:1px solid var(--rule-soft); }
-  th {
-    font-family:var(--mono); font-size:.66rem; letter-spacing:.14em;
-    text-transform:uppercase; color:var(--ink-faint); font-weight:500;
-    border-bottom:1px solid var(--rule);
+  /* A fix is a single object: where it is, then the two versions side by
+     side. Two columns rather than a table, because the replacement text
+     is paragraphs and a table cell would set it in a strip four words
+     wide. */
+  .fixes { display:flex; flex-direction:column; gap:1.1rem; }
+  .fix {
+    border:1px solid var(--rule-soft); border-radius:3px;
+    background:var(--surface); overflow:hidden;
   }
-  td.num { font-family:var(--mono); font-size:.76rem; color:var(--maroon); width:11rem; }
-  td.says { color:var(--ink-faint); font-style:italic; }
-  .wide { min-width:50rem; }
-
-  .tag {
-    display:inline-block; padding:.05rem .45rem;
-    font-family:var(--mono); font-size:.6rem; letter-spacing:.1em;
-    text-transform:uppercase; border-radius:2px;
-    border:1px solid var(--rule); color:var(--ink-faint);
+  .fix-head {
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem .9rem;
+    padding:.7rem 1rem; border-bottom:1px solid var(--rule-soft);
   }
-  .tag.hard { color:var(--maroon); border-color:var(--maroon); }
-  .tag.soft { color:var(--gold); border-color:var(--gold); }
+  .fix-where { font-family:var(--mono); font-size:.78rem; color:var(--maroon); }
+  .fix-field {
+    font-family:var(--mono); font-size:.66rem; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-faint);
+  }
+  .ba { display:grid; grid-template-columns:1fr 1fr; }
+  .before, .after { padding:.9rem 1rem 1.1rem; }
+  .before { background:var(--cut); border-right:1px solid var(--rule-soft); }
+  .after { background:var(--keep); }
+  .ba-label {
+    display:block; font-family:var(--mono); font-size:.6rem;
+    letter-spacing:.14em; text-transform:uppercase; margin-bottom:.4rem;
+  }
+  .before .ba-label { color:var(--maroon); }
+  .after .ba-label { color:var(--green); }
+  .before p { margin:0; font-size:.88rem; color:var(--ink-faint); max-width:none; }
+  .after p { margin:0; font-size:.92rem; max-width:none; }
+  .why {
+    margin:0; padding:.7rem 1rem; border-top:1px solid var(--rule-soft);
+    font-size:.85rem; color:var(--ink-faint); max-width:none;
+  }
+  @media (max-width:52rem) {
+    .ba { grid-template-columns:1fr; }
+    .before { border-right:0; border-bottom:1px solid var(--rule-soft); }
+  }
 
-  /* The replacement prose is the deliverable, so it is set as a document
-     rather than as a quotation — it is meant to be read, and then copied
-     into the paper as it stands. */
   .draft {
     background:var(--surface); border:1px solid var(--rule);
-    border-left:3px solid var(--maroon); border-radius:3px;
+    border-left:3px solid var(--green); border-radius:3px;
     padding:1.6rem 1.8rem; box-shadow:var(--shadow); margin-top:1.2rem;
   }
   .draft p {
@@ -528,7 +902,7 @@ const html = `<title>MCPS Paper Review</title>
     line-height:1.62; max-width:72ch;
   }
   .draft p:last-child { margin:0; }
-  .changes { margin-top:1.4rem; }
+  .changes { margin-top:1.3rem; }
   .changes summary {
     font-family:var(--mono); font-size:.7rem; letter-spacing:.14em;
     text-transform:uppercase; color:var(--maroon); cursor:pointer;
@@ -543,82 +917,86 @@ const html = `<title>MCPS Paper Review</title>
   }
   .callout p { margin:0 0 .6rem; }
   .callout p:last-child { margin:0; }
+  .callout ul { margin:.4rem 0 0; padding-left:1.1rem; }
+  .callout li { margin:.3rem 0; max-width:70ch; }
+
+  .titlebar {
+    margin-top:1.2rem; padding:1rem 1.2rem; border:1px solid var(--green);
+    border-radius:3px; background:var(--keep);
+    font-family:var(--display); font-size:1.1rem; line-height:1.45;
+  }
 
   footer {
     margin-top:4rem; padding-top:1.5rem; border-top:1px solid var(--rule);
     font-size:.88rem; color:var(--ink-faint);
-  }
-  code {
-    font-family:var(--mono); font-size:.85em; background:var(--surface);
-    border:1px solid var(--rule-soft); border-radius:2px; padding:.05em .3em;
   }
 </style>
 
 <div class="wrap">
 
   <header class="mast">
-    <p class="eyebrow">MCPS Consulting &middot; paper review &middot; MSYADD1</p>
-    <h1>Four tables, checked <em>against each other</em>.</h1>
+    <p class="eyebrow">MCPS Consulting &middot; paper fixes &middot; MSYADD1</p>
+    <h1>Every fix, with the text <em>to paste</em>.</h1>
     <p class="standfirst">
-      The product backlog, the event table, the use case descriptions and the
-      gap analysis, read against one another and against the revised diagrams.
-      Plus the executive summary and the proposed half of the project context,
-      rewritten in full and ready to paste. Figures are left alone &mdash; the
-      new diagrams are not in the document yet.
+      Left column is the paper as it stands, right column is what replaces it.
+      Anything not listed here is approved and stays exactly as written. Where
+      a cell does change, it keeps your words and your sentence shape &mdash;
+      these are edits to the sentence you have, not new sentences written over
+      the top.
     </p>
     <dl class="facts">
-      <div class="fact"><dt>Findings</dt><dd>${all.length}</dd></div>
-      <div class="fact"><dt>Must fix</dt><dd>${hard}</dd></div>
+      <div class="fact"><dt>Fixes</dt><dd>${all.length}</dd></div>
       <div class="fact"><dt>Backlog</dt><dd>${BACKLOG.length}</dd></div>
       <div class="fact"><dt>Event table</dt><dd>${EVENTS.length}</dd></div>
       <div class="fact"><dt>Use cases</dt><dd>${USECASES.length}</dd></div>
       <div class="fact"><dt>Gap analysis</dt><dd>${GAP.length}</dd></div>
+      <div class="fact"><dt>Elsewhere</dt><dd>${ELSEWHERE.length}</dd></div>
     </dl>
   </header>
 
   <section>
-    <h2>Read this first</h2>
-    <p class="lede">Three problems account for most of the list.</p>
+    <h2>The title</h2>
+    <p class="lede">Settled. Use this wording on the cover page, in the executive summary, and in the context diagram's system box.</p>
+    <div class="titlebar">${esc(TITLE)}</div>
+  </section>
+
+  <section>
+    <h2>Two things to search for first</h2>
     <div class="callout">
       <p>
-        <b>Payment verification is still everywhere.</b> The Accountant stopped
-        verifying payments when the panel merged Verify Payment into Manage
-        Invoice and Payment. The payment is recorded already confirmed, and
-        14.4 View Payment List is what is left of the old step. The word
-        <i>verified</i> still appears in PB007, PB014 and PB015, in three rows
-        of the event table, in three gap analysis rows, and in three use case
-        descriptions. Every one of them has to change, and a panel that finds
-        one will look for the rest.
+        Before working through the list, run two find-and-replaces. They
+        account for most of it, and a panel that spots one will look for the
+        rest.
       </p>
-      <p>
-        <b>The external email service is still everywhere.</b> It was dropped
-        as an entity because email is a channel, not a party to the system. It
-        survives in five backlog rows, two event rows, two gap rows and four
-        use case descriptions. Only one of those genuinely sends anything now
-        &mdash; Manage Inquiry &mdash; and it does it through 12.3 Send
-        Response, inside the system.
-      </p>
-      <p>
-        <b>Table 4.17's flow of activities belongs to a different use case.</b>
-        It is Manage Project Lead's, pasted in. Actors says Accountant, and the
-        steps have the Admin adding project leads and the Customer downloading
-        documents. This is the single clearest thing on the list and it needs
-        rewriting rather than editing.
-      </p>
+      <ul>
+        <li>
+          <b>verify, verified, verification.</b> The Accountant stopped
+          verifying when Verify Payment merged into Manage Invoice and Payment.
+          The payment arrives already confirmed. Eleven places across four
+          sections.
+        </li>
+        <li>
+          <b>external email service.</b> Dropped as an entity because email is
+          a channel, not a party to the system. Thirteen places. Only Manage
+          Inquiry still sends anything, and it does that through 12.3 Send
+          Response.
+        </li>
+      </ul>
     </div>
   </section>
 
   <section>
-    <h2>Executive Summary, rewritten</h2>
+    <h2>Executive Summary</h2>
     <p class="lede">
-      Same shape, same vocabulary, same five paragraphs. What changed is
-      listed underneath.
+      Paragraphs 1, 2, 4 and 5 are yours, with the marked phrases changed.
+      Paragraph 3 is the one genuinely rewritten &mdash; it never named the
+      Accountant or the meeting plan.
     </p>
     <div class="draft">
       ${EXEC.map((p) => `<p>${esc(p)}</p>`).join("")}
     </div>
     <details class="changes" open>
-      <summary>What changed and why</summary>
+      <summary>What changed</summary>
       <ul>${EXEC_NOTES.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     </details>
   </section>
@@ -626,66 +1004,71 @@ const html = `<title>MCPS Paper Review</title>
   <section>
     <h2>Project Context, the proposed half</h2>
     <p class="lede">
-      The current-state paragraphs and Figure 1.1 are untouched, as you asked.
-      This replaces everything from <i>The goal of this project is to design
-      and develop&hellip;</i> to the end of the section.
+      Everything above this &mdash; the firm, the outsourced support, the
+      fragmented workflow, Figure 1.1 &mdash; is untouched. This replaces from
+      <i>The goal of this project is to design and develop&hellip;</i> to the
+      end of the section.
     </p>
     <div class="draft">
       ${CONTEXT.map((p) => `<p>${esc(p)}</p>`).join("")}
     </div>
     <details class="changes" open>
-      <summary>What changed and why</summary>
+      <summary>What changed</summary>
       <ul>${CONTEXT_NOTES.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     </details>
   </section>
 
   <section>
-    <h2>Gap analysis against the product backlog</h2>
+    <h2>Table 4.19 &middot; Gap Analysis</h2>
     <p class="lede">
-      You asked specifically whether the gap analysis follows the backlog. It
-      mostly does, and where it does not, it is the Impact column.
+      The first entry is the question you asked: whether the gap analysis
+      follows the product backlog.
     </p>
-    ${section(GAP)}
+    ${table(GAP)}
   </section>
 
   <section>
     <h2>Table 4.1 &middot; Product Backlog</h2>
-    ${section(BACKLOG)}
+    ${table(BACKLOG)}
   </section>
 
   <section>
     <h2>Table 4.2 &middot; Event Table</h2>
-    ${section(EVENTS)}
+    ${table(EVENTS)}
   </section>
 
   <section>
     <h2>Tables 4.3 to 4.18 &middot; Use Case Full Descriptions</h2>
     <p class="lede">
-      All sixteen exist and all fifteen level-1 processes are covered, plus
-      Register. The mapping is complete &mdash; what is wrong is inside the
-      tables.
+      All sixteen exist and every level-1 process is covered. What is wrong is
+      inside three of them.
     </p>
-    ${section(USECASES)}
+    ${table(USECASES)}
   </section>
 
   <section>
     <h2>Outside the four tables</h2>
+    ${table(ELSEWHERE)}
+  </section>
+
+  <section>
+    <h2>One change on the diagram side</h2>
     <p class="lede">
-      Noticed while reading across. Not what you asked for, but they are the
-      kind of thing a panel opens the document and sees.
+      Everything above moves the paper. This one moves the diagram instead,
+      because the paper was right.
     </p>
-    ${section(ELSEWHERE)}
+    <div class="callout">
+      ${DIAGRAM_NOTE.map((n) => `<p>${esc(n)}</p>`).join("")}
+    </div>
   </section>
 
   <footer>
     <p>
-      Figures and diagrams are not reviewed here. The revised context diagram,
-      data flow diagrams, use case diagram and ERD are not in the document
-      yet, so every figure caption from 4.3 onwards still names the old
-      process set &mdash; Register, View Project Lead, Manage Invoice, and
-      Figure 4.16 Manage Inquiry. Those captions all change when the new
-      sheets go in, and checking them before that is checking something that
-      is about to be replaced.
+      Figure captions are not listed here. From Figure 4.3 onwards they still
+      name the old process set &mdash; Register, View Project Lead, Manage
+      Invoice, and Figure 4.16 Manage Inquiry &mdash; and every one of them
+      changes when the new sheets go in. Renumbering them before that is
+      renumbering something about to be replaced.
     </p>
   </footer>
 
@@ -694,4 +1077,4 @@ const html = `<title>MCPS Paper Review</title>
 
 const out = path.join(process.cwd(), "public", "diagrams", "paper-review.html");
 fs.writeFileSync(out, html);
-console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB   ${all.length} findings (${hard} must fix)`);
+console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB   ${all.length} fixes`);

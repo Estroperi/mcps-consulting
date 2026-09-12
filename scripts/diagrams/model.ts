@@ -198,6 +198,10 @@ export const PROCESSES: Process[] = [
       { with: "admin", dir: "in", label: "Attached Project Document" },
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
+      // The backlog, the event table and use case 4.16 all say session
+      // minutes, and the built system writes them. The diagram was the
+      // only place the step was missing, so the diagram moves.
+      { with: "admin", dir: "in", label: "Session Minutes" },
       { with: "accountant", dir: "out", label: "Shared Project Document" },
       { with: "customer", dir: "in", label: "Selected Project" },
       { with: "customer", dir: "out", label: "Document List" },
@@ -212,6 +216,7 @@ export const PROCESSES: Process[] = [
       { with: "D7", dir: "out", label: "Document Details" },
       { with: "D7", dir: "out", label: "Meeting Plan Records" },
       { with: "D7", dir: "out", label: "Attendance Details" },
+      { with: "D7", dir: "out", label: "Session Minutes Records" },
       { with: "D7", dir: "out", label: "Updated Project Status" },
       { with: "D7", dir: "in", label: "Stored Project Records" },
       { with: "D8", dir: "in", label: "Invoice Details" },
