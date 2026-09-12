@@ -17,15 +17,19 @@
  *   · Old 6.6 SEND PAYMENT is deleted from Enroll Course. Taking money
  *     is 7.0's job, and having it twice meant two places to change the
  *     day the payment rules move.
- *   · Old 12.2 NOTIFY SUBSCRIBER, 12.4 SEND MEETING LINK and 14.3 SEND
- *     EMAIL are gone with the Email Service entity.
+ *   · Email Service is gone as an entity but not as a mechanism. Old
+ *     12.4 SEND MEETING LINK is back as 11.6 and old 14.3 SEND EMAIL is
+ *     back as 12.3, both drawn with the arrow running to the Customer
+ *     rather than to a service box: email is how the message travels,
+ *     and the Customer is who receives it. Old 12.2 NOTIFY SUBSCRIBER
+ *     stays gone — nothing in the backlog asks for it.
  *   · Old 17.1 VIEW CONTRACT, 17.5 ENCODE CASH AND ONLINE PAYMENT and
  *     17.7 VIEW INVOICE are gone from Manage Invoice. The accountant
  *     does not verify payments any more — 14.4 VIEW PAYMENT LIST is what
  *     is left of that, and the customer's copy of the invoice is read
- *     through 9.8, where the rest of the engagement already lives.
+ *     through 9.9, where the rest of the engagement already lives.
  *   · Old 10.x VIEW PROJECT LEAD and 15.x MANAGE PROJECT LEAD are one
- *     diagram now, 9.1–9.8. This is the sheet that changed most.
+ *     diagram now, 9.1–9.9. This is the sheet that changed most.
  *
  * Every store id below is the D-number from model.ts. Every flow that
  * crosses the process boundary — to an entity or a store — must also
@@ -485,10 +489,14 @@ export const LEVEL2: Level2[] = [
     parent: "11.0",
     title: "Manage Services Content Process",
     note:
-      "Old 12.2 NOTIFY SUBSCRIBER and 12.4 SEND MEETING LINK are gone " +
-      "with the Email Service entity — the meeting link belongs to the " +
-      "engagement now, not to content. 11.5 and 11.6 read D4, which is " +
-      "where 5.0 and 6.0 wrote the registrants and enrollees.",
+      "Old 12.4 SEND MEETING LINK is back, as 11.6. Email Service stays " +
+      "off the boundary — it is a channel, not a party to the system — " +
+      "but sending the link is a step the admin performs, and the party " +
+      "that receives it is the Customer, who is already an entity. So " +
+      "the channel is named in the process and the arrow runs to the " +
+      "Customer. Old 12.2 NOTIFY SUBSCRIBER stays gone: nothing in the " +
+      "backlog asks for it. 11.5 and 11.7 read D4, which is where 5.0 " +
+      "and 6.0 wrote the registrants and enrollees.",
     subs: [
       {
         num: "11.1",
@@ -523,9 +531,23 @@ export const LEVEL2: Level2[] = [
         name: "VIEW EVENT REGISTRANT",
         left: [{ with: "admin", dir: "out", label: "Registrant List" }],
         right: [{ with: "D4", dir: "in", label: "Registrant Details" }],
+        down: [{ to: "11.6", label: "Registrant List" }],
       },
       {
+        // Email named in the process rather than drawn as a box on the
+        // boundary. The panel's objection was to Email Service standing
+        // there as though it were a party to the system; the sending
+        // itself is a step the admin performs, and the party that
+        // receives it is the Customer.
         num: "11.6",
+        name: "SEND MEETING LINK BY EMAIL",
+        left: [
+          { with: "admin", dir: "in", label: "Meeting Link Details" },
+          { with: "customer", dir: "out", label: "Meeting Link" },
+        ],
+      },
+      {
+        num: "11.7",
         name: "VIEW ENROLLEE",
         left: [{ with: "admin", dir: "out", label: "Enrollee List" }],
         right: [{ with: "D4", dir: "in", label: "Enrollee Details" }],
@@ -538,13 +560,12 @@ export const LEVEL2: Level2[] = [
     parent: "12.0",
     title: "Manage Inquiry Process",
     note:
-      "Old 14.1 and 14.2 kept. Old 14.3 SEND EMAIL survives as 12.3 " +
-      "SEND RESPONSE: sending is a real step and belongs at level 2, but " +
-      "it is named for what it does rather than for the channel, because " +
-      "naming the channel is what put Email Service on the boundary in " +
-      "the first place. It carries the close as well — an inquiry leaves " +
-      "the open list when the answer goes out, not at some later moment " +
-      "nobody performs.",
+      "Old 14.1 and 14.2 kept. Old 14.3 SEND EMAIL survives as 12.3 SEND " +
+      "EMAIL RESPONSE, with the arrow running to the Customer rather " +
+      "than to a service box: email is how the reply travels, and the " +
+      "Customer is who receives it. It carries the close as well — an " +
+      "inquiry leaves the open list when the answer goes out, not at " +
+      "some later moment nobody performs.",
     subs: [
       {
         num: "12.1",
@@ -561,7 +582,7 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "12.3",
-        name: "SEND RESPONSE",
+        name: "SEND EMAIL RESPONSE",
         left: [{ with: "customer", dir: "out", label: "Inquiry Response" }],
         right: [{ with: "D3", dir: "out", label: "Inquiry Response" }],
       },
@@ -574,9 +595,10 @@ export const LEVEL2: Level2[] = [
     title: "Manage Appointment Process",
     note:
       "Old 13.1–13.3 kept, store renumbered to D6. The arrow from 13.2 " +
-      "straight to CUSTOMER is gone: the customer sees the decision " +
-      "through 8.4, which is already the process for reading appointment " +
-      "status, and level 1 has no customer flow on 13.0 to balance it.",
+      "to the CUSTOMER is back, carrying the Booking Decision by email. " +
+      "It does not replace 8.4 View Appointment Status — that is still " +
+      "where the customer reads the schedule. This is the notification " +
+      "that tells them to go and look.",
     subs: [
       {
         num: "13.1",
@@ -587,7 +609,10 @@ export const LEVEL2: Level2[] = [
       {
         num: "13.2",
         name: "REJECT OR APPROVE APPOINTMENT",
-        left: [{ with: "admin", dir: "in", label: "Approval Decision" }],
+        left: [
+          { with: "admin", dir: "in", label: "Approval Decision" },
+          { with: "customer", dir: "out", label: "Booking Decision" },
+        ],
         right: [
           { with: "D6", dir: "out", label: "Updated Appointment Details" },
         ],

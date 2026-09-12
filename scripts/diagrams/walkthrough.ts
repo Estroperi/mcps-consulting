@@ -563,9 +563,24 @@ export const WALK: Record<string, Walk> = {
         does: "11.5 View Event Registrant reads from D4 — the same store 5.3 wrote to. Reading this from the content store instead would be the easiest inconsistency on the paper to find.",
       },
       {
+        from: "11.5 View Event Registrant",
+        flow: "Registrant List",
+        does: "The list of who registered is handed to 11.6, because it decides who the link goes to.",
+      },
+      {
+        from: "Admin",
+        flow: "Meeting Link Details",
+        does: "They paste in the link for the session. 11.6 Send Meeting Link by Email sends it to everyone on that registrant list.",
+      },
+      {
+        from: "11.6 Send Meeting Link by Email",
+        flow: "Meeting Link",
+        does: "Reaches the customer in their inbox. Email is named in the process rather than drawn as a box on the boundary — it is how the message travels, and the party that receives it is the Customer, who is already an entity.",
+      },
+      {
         from: "D4 Enrollment and Event Records",
         flow: "Enrollee Details",
-        does: "11.6 View Enrollee reads what 6.6 wrote, for the same reason.",
+        does: "11.7 View Enrollee reads what 6.6 wrote, for the same reason.",
       },
     ],
     ends: "The public site says what the admin meant it to say, and the admin can see who answered without leaving the console.",
@@ -593,25 +608,25 @@ export const WALK: Record<string, Walk> = {
       {
         from: "12.2 Save Response",
         flow: "Inquiry Response",
-        does: "Written to D3. The customer reads it in the thread they sent it from.",
+        does: "Written to D3 against the inquiry it answers.",
       },
       {
         from: "12.2 Save Response",
         flow: "Addressed Inquiry",
-        does: "Handed to 12.3 Send Response, which is the step that actually reaches the customer.",
+        does: "Handed to 12.3 Send Email Response, which is the step that actually reaches the customer.",
       },
       {
-        from: "12.3 Send Response",
+        from: "12.3 Send Email Response",
         flow: "Inquiry Response",
-        does: "Goes out to the customer. Sending is a process here rather than an entity on the boundary — email is a channel the system uses, not a party it exchanges data with, which is what the panel objected to.",
+        does: "Goes out to the customer's registered email address. Sending is a process here rather than an entity on the boundary — email is a channel the system uses, not a party it exchanges data with, which is what the panel objected to.",
       },
       {
-        from: "12.3 Send Response",
+        from: "12.3 Send Email Response",
         flow: "Inquiry Response",
         does: "Written back to D3 as answered, so it leaves the open list. The close rides on the send because an inquiry is finished when the answer goes out, not at some later moment nobody performs.",
       },
     ],
-    ends: "The customer has a human answer, the admin's queue is one shorter, and neither depended on an Email Service box sitting outside the system.",
+    ends: "The customer has a human answer in their inbox, the admin's queue is one shorter, and neither needed an Email Service box sitting outside the system.",
   },
 
   "13.0": {
@@ -635,7 +650,12 @@ export const WALK: Record<string, Walk> = {
       {
         from: "13.2 Reject or Approve Appointment",
         flow: "Updated Appointment Details",
-        does: "Written to D6. There is no arrow from here to the customer — 8.4 is already the process for reading appointment status, and two routes to the same answer is two things to keep in step.",
+        does: "Written to D6, where 8.4 View Appointment Status will read it.",
+      },
+      {
+        from: "13.2 Reject or Approve Appointment",
+        flow: "Booking Decision",
+        does: "Emailed to the customer, with the meeting link when the booking is approved. This does not replace 8.4 — that is still where the schedule is read. This is the notification that tells them to go and look.",
       },
       {
         from: "Admin",
@@ -648,7 +668,7 @@ export const WALK: Record<string, Walk> = {
         does: "Written to D6, which is why 8.1 stops offering it the moment it is blocked.",
       },
     ],
-    ends: "Every pending request has an answer waiting for the customer to look at, and the calendar cannot offer a time the company does not have.",
+    ends: "Every pending request has an answer, the customer has been told, and the calendar cannot offer a time the company does not have.",
   },
 
   "14.0": {

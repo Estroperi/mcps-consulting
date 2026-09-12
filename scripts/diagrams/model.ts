@@ -247,6 +247,13 @@ export const PROCESSES: Process[] = [
     left: [
       { with: "admin", dir: "in", label: "New Content Details" },
       { with: "admin", dir: "in", label: "Selected Content" },
+      // The meeting link is back. Email Service stays off the boundary —
+      // it is a channel, not a party — but sending is a real step the
+      // admin performs, and the customer who receives it is already an
+      // entity. So the flow runs to the Customer and the channel is named
+      // in the process instead of in a box.
+      { with: "admin", dir: "in", label: "Meeting Link Details" },
+      { with: "customer", dir: "out", label: "Meeting Link" },
       { with: "admin", dir: "out", label: "Subscriber/Feedback List" },
       { with: "admin", dir: "out", label: "Registrant List" },
       { with: "admin", dir: "out", label: "Enrollee List" },
@@ -286,6 +293,10 @@ export const PROCESSES: Process[] = [
       // Blocking out a slot is not an approval — nobody asked for it.
       { with: "admin", dir: "in", label: "Blocked Slot" },
       { with: "admin", dir: "out", label: "Appointment List" },
+      // Restored for the same reason as the meeting link. The customer
+      // can still read the status through 8.4; this is the notification
+      // that tells them to go and look.
+      { with: "customer", dir: "out", label: "Booking Decision" },
     ],
     right: [
       { with: "D6", dir: "in", label: "Appointment Details" },

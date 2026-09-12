@@ -17,6 +17,17 @@
  * And the title is settled: A Web-Based Consultancy Management System
  * featuring AI-Assisted Client and Project Operations for MCPS
  * Consulting, everywhere it appears.
+ *
+ * ── Email, after Sya's second pass ──────────────────────────────────
+ *
+ * Email Service is not an entity. That was the panel's ruling and it
+ * stands. But email is still how several of these messages travel, and
+ * saying so is not the same as putting a box on the boundary. So the
+ * word email stays in the prose, the meeting link comes back as 11.6,
+ * the inquiry reply is 12.3 Send Email Response, and 13.2 notifies the
+ * customer again. The only phrase that goes is "the external email
+ * service", which names it as a party the system exchanges data with.
+ * The arrows run to the Customer, who is the party that receives them.
  */
 
 import fs from "node:fs";
@@ -50,8 +61,8 @@ const BACKLOG: Fix[] = [
     before:
       "Customer must register first before logging in. The system records the registration details and sends a confirmation email. After confirmation, the customer can log in, while the admin and accountant can log in using their authorized accounts. The system redirects to their assigned dashboards and allows password reset for incorrect or forgotten credentials",
     after:
-      "Customer must register first before logging in. The system records the registration details and displays a confirmation. After confirmation, the customer can log in, while the admin and accountant can log in using their authorized accounts. The system redirects to their assigned dashboards and allows password reset for incorrect or forgotten credentials.",
-    why: "Email Service is no longer an entity. The full stop at the end was also missing.",
+      "Customer must register first before logging in. The system records the registration details and sends a confirmation email. After confirmation, the customer can log in, while the admin and accountant can log in using their authorized accounts. The system redirects to their assigned dashboards and allows password reset for incorrect or forgotten credentials.",
+    why: "Only the full stop at the end. The confirmation email stays — it never named Email Service as a party.",
   },
   {
     where: "PB003",
@@ -80,8 +91,8 @@ const BACKLOG: Fix[] = [
     before:
       "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent through the external email service. The customer receives another message when the admin sends the meeting link.",
     after:
-      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. The system records the registration and displays a confirmation. The registration is made available to the admin in the registrant list.",
-    why: "Email Service is gone, and Send Meeting Link was deleted from Manage Services Content.",
+      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent to the customer's registered email address. The customer receives the meeting link by email when the admin sends it.",
+    why: "Only the words external email service go. The confirmation and the meeting link both stay.",
   },
   {
     where: "PB007",
@@ -94,19 +105,12 @@ const BACKLOG: Fix[] = [
   },
   {
     where: "PB010",
-    field: "I want to be able to…",
-    before:
-      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content and sending event meeting links, and track subscriber, feedback, event registrant and enrollee lists.",
-    after:
-      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content, and track subscriber, feedback, event registrant and enrollee lists.",
-  },
-  {
-    where: "PB010",
     field: "Acceptance Criteria",
     before:
       "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers through the external email service. Published content is displayed on the website for Customers to view.",
     after:
-      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, and view event registrants and course enrollees. Published content is displayed on the website for Customers to view.",
+      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers by email. Published content is displayed on the website for Customers to view.",
+    why: "Four words change. Sending the meeting link is back on the diagram as 11.6.",
   },
   {
     where: "PB011",
@@ -114,8 +118,8 @@ const BACKLOG: Fix[] = [
     before:
       "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision through the external email service.",
     after:
-      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The updated booking status is displayed to the customer through Book an Appointment.",
-    why: "Manage Appointment has no arrow to the Customer on the revised sheet — 8.4 View Appointment Status is how the decision reaches them.",
+      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision by email.",
+    why: "Five words change. 13.2 sends the Booking Decision to the customer on the revised sheet.",
   },
   {
     where: "PB012",
@@ -123,8 +127,8 @@ const BACKLOG: Fix[] = [
     before:
       "The system records submitted inquiries and forwards them to the admin for review. After reviewing the inquiry details, the admin enters a response, which is saved with the inquiry and sent to the customer through the external email service.",
     after:
-      "The system records submitted inquiries and forwards them to the admin for review. After reviewing the inquiry details, the admin enters a response, which is saved with the inquiry and sent to the customer, and the inquiry is closed once the response is sent.",
-    why: "Sending is now 12.3 Send Response, a process inside the system rather than an outside service.",
+      "The system records submitted inquiries and forwards them to the admin for review. After reviewing the inquiry details, the admin enters a response, which is saved with the inquiry and sent to the customer's registered email address, and the inquiry is closed once the response is sent.",
+    why: "Sending is 12.3 Send Email Response on the revised sheet, and the closing step is added.",
   },
   {
     where: "PB013",
@@ -184,15 +188,7 @@ const EVENTS: Fix[] = [
     before:
       "The system displays the registration form, creates a new customer account, and sends a confirmation through the external email service.",
     after:
-      "The system displays the registration form, creates a new customer account, and displays a confirmation.",
-  },
-  {
-    where: "Register Event",
-    field: "Response",
-    before:
-      "The registration is recorded, a slot is reserved, a confirmation is sent, and the registration is made available to the admin.",
-    after:
-      "The registration is recorded, a slot is reserved, a confirmation is displayed, and the registration is made available to the admin.",
+      "The system displays the registration form, creates a new customer account, and sends a confirmation to the customer's registered email address.",
   },
   {
     where: "Enroll Course",
@@ -211,27 +207,13 @@ const EVENTS: Fix[] = [
       "The payment details are recorded and confirmed. Once recorded, course access is granted or the invoice balance is updated.",
   },
   {
-    where: "Manage Services Content",
-    field: "Response",
-    before:
-      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed, and meeting links are sent to registered participants.",
-    after:
-      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed.",
-  },
-  {
     where: "Manage Appointment",
     field: "Response",
     before:
       "The booking status is updated, the system calendar is updated, and the customer is notified of the decision.",
     after:
-      "The booking status is updated and the system calendar is updated. The customer views the decision through Book an Appointment.",
-  },
-  {
-    where: "Manage Appointment",
-    field: "Destination",
-    before: "Admin, Customer",
-    after: "Admin",
-    why: "Nothing on this row now reaches the Customer directly.",
+      "The booking status is updated, the system calendar is updated, and the customer is notified of the decision by email.",
+    why: "Two words added. The destination stays Admin, Customer.",
   },
   {
     where: "Manage Invoice and Payments",
@@ -262,34 +244,11 @@ const USECASES: Fix[] = [
   },
   {
     where: "Table 4.3 Register",
-    field: "Brief Description, last sentence",
-    before:
-      "Once the registration is successful, the user can log in and access the platform's features after confirming the verification link.",
-    after:
-      "Once the registration is successful, the user can log in and access the platform's features.",
-  },
-  {
-    where: "Table 4.3 Register",
     field: "Postconditions, third bullet",
     before:
       "A confirmation is sent to the user's email address through the external email service",
-    after: "A confirmation is displayed once the account is created.",
-  },
-  {
-    where: "Table 4.3 Register",
-    field: "Flow of Activities",
-    before:
-      "Actor 1–4 with the verification email; System 1.1, 2.1, 3.1, 3.2, 4.1, 4.2",
-    after:
-      "Actor\n1. The Customer clicks the “Register” button.\n2. Enters the required information (full name, email, password).\n3. Clicks “Register” and submits the registration form.\n\nSystem\n1.1 Displays the registration form.\n2.1 Validates the entered information.\n3.1 Checks whether the email address is already registered.\n3.2 Creates the customer account, displays a registration success message, and allows the user to proceed to the login page.",
-    why: "Steps 4 and 4.1 were the email verification round trip. Everything else is kept word for word.",
-  },
-  {
-    where: "Table 4.3 Register",
-    field: "Exception Conditions, third bullet",
-    before:
-      "If the Customer does not verify the email address, the account remains inactive and the user cannot log in until the email verification process is completed.",
-    after: "(delete this bullet)",
+    after: "A confirmation is sent to the user's registered email address.",
+    why: "Only the words external email service go. The verification email itself stays, and so does the flow that sends it.",
   },
   {
     where: "Table 4.4 Log In",
@@ -368,21 +327,6 @@ const USECASES: Fix[] = [
   },
   {
     where: "Table 4.14 Manage Inquiry",
-    field: "Scenario, last sentence",
-    before: "Once a response is submitted, the customer receives the reply through email.",
-    after:
-      "Once a response is submitted, the reply is sent to the customer and the inquiry is closed.",
-  },
-  {
-    where: "Table 4.14 Manage Inquiry",
-    field: "Brief Description, last sentence",
-    before:
-      "The system records inquiry details and sends the administrator's response to the customer's registered email address.",
-    after:
-      "The system records inquiry details and sends the administrator's response to the customer.",
-  },
-  {
-    where: "Table 4.14 Manage Inquiry",
     field: "Actors",
     before: "Customer, Admin",
     after: "Admin",
@@ -406,8 +350,8 @@ const USECASES: Fix[] = [
     where: "Table 4.14 Manage Inquiry",
     field: "Postconditions, third bullet",
     before: "The customer receives the admin reply external email service.",
-    after: "The customer receives the admin reply and the inquiry is closed.",
-    why: "A word was missing from this bullet as well.",
+    after: "The customer receives the admin reply at their registered email address, and the inquiry is closed.",
+    why: "A word was missing from this bullet. Only external email service is reworded.",
   },
   {
     where: "Table 4.14 Manage Inquiry",
@@ -415,7 +359,7 @@ const USECASES: Fix[] = [
     before:
       "Actor 1 Logs into the system, paired with System 1.1 Displays the list of customer inquiries",
     after:
-      "Actor\n1. Logs into the system.\n2. Navigates to the Inquiries Dashboard.\n3. Selects an inquiry to review.\n4. Enters a response to the inquiry.\n5. Clicks Send Reply.\n\nSystem\n1.1 Verifies the credentials and opens the admin dashboard.\n2.1 Displays the list of customer inquiries.\n3.1 Displays the complete inquiry details.\n4.1 Validates the response.\n5.1 Saves the response, sends it to the customer, and closes the inquiry.",
+      "Actor\n1. Logs into the system.\n2. Navigates to the Inquiries Dashboard.\n3. Selects an inquiry to review.\n4. Enters a response to the inquiry.\n5. Clicks Send Reply.\n\nSystem\n1.1 Verifies the credentials and opens the admin dashboard.\n2.1 Displays the list of customer inquiries.\n3.1 Displays the complete inquiry details.\n4.1 Validates the response.\n5.1 Saves the response, sends it to the customer's registered email address, and closes the inquiry.",
     why: "The columns were off by one the whole way down. Only 1.1 is new text; the rest are the same lines moved down a row.",
   },
   {
@@ -424,15 +368,15 @@ const USECASES: Fix[] = [
     before:
       "● The customer receives an email notification containing the booking status and, if approved, the meeting link.\n● The customer is notified of the decision through the external email service.",
     after:
-      "● The updated booking status and, if approved, the meeting link are made available to the customer through Book an Appointment.",
-    why: "Two bullets said the same thing, and both went through the email service.",
+      "● The customer receives an email notification containing the booking status and, if approved, the meeting link.",
+    why: "Two bullets said the same thing. Keep the first and delete the second.",
   },
   {
     where: "Table 4.15 Manage Appointment",
     field: "Flow of Activities",
     before: "The actor column starts at step 2, so every pair is off by one",
     after:
-      "Actor\n1. The admin navigates to the “Bookings” page.\n2. The admin selects a pending appointment request.\n3. The admin reviews the booking request.\n4. The admin approves the booking request and selects one of the customer’s preferred time slots.\n5. The admin enters the meeting link and submits the approval.\n6. The admin blocks unavailable dates or time slots when necessary.\n\nSystem\n1.1 The system displays all pending and processed appointment requests.\n2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.\n3.1 The system allows the admin to approve or reject the request.\n4.1 The system updates the booking status to approved.\n5.1 The system saves the selected schedule and meeting link and makes them available to the customer through Book an Appointment.\n6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.",
+      "Actor\n1. The admin navigates to the “Bookings” page.\n2. The admin selects a pending appointment request.\n3. The admin reviews the booking request.\n4. The admin approves the booking request and selects one of the customer’s preferred time slots.\n5. The admin enters the meeting link and submits the approval.\n6. The admin blocks unavailable dates or time slots when necessary.\n\nSystem\n1.1 The system displays all pending and processed appointment requests.\n2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.\n3.1 The system allows the admin to approve or reject the request.\n4.1 The system updates the booking status to approved.\n5.1 The system sends an approval email with the selected schedule and meeting link to the customer.\n6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.",
     why: "Same steps, renumbered from 1, with request → requests, updated → updates, to approve → to approved, and the stray apostrophe in slot’s removed.",
   },
   {
@@ -499,7 +443,7 @@ const USECASES: Fix[] = [
     before:
       "● The customer receives an email notification regarding the issued invoice and payment\n● Payment records are successfully created or updated\n● Verified payments update the related invoice status",
     after:
-      "● The issued invoice appears on the customer's project, with its current balance.\n● Payment records are successfully created or updated.\n● Recorded payments update the related invoice balance.",
+      "● The customer receives an email notification regarding the issued invoice and payment.\n● Payment records are successfully created or updated.\n● Recorded payments update the related invoice balance.",
   },
   {
     where: "Table 4.17 Manage Invoice and Payment",
@@ -570,22 +514,6 @@ const GAP: Fix[] = [
     after: "High",
   },
   {
-    where: "PB001",
-    field: "Proposed Changes, second sentence",
-    before:
-      "Customers can create an account, confirm it through email, log in using their registered credentials.",
-    after:
-      "Customers can create an account and log in using their registered credentials.",
-  },
-  {
-    where: "PB005",
-    field: "Proposed Changes",
-    before:
-      "Adds an event registration feature where a customer registers through the website, receives an email confirmation, and later receives the meeting link.",
-    after:
-      "Adds an event registration feature where a customer registers through the website, receives a confirmation, and appears on the admin's registrant list.",
-  },
-  {
     where: "PB006",
     field: "Proposed Changes, last clause",
     before: "premium courses are released once payment is verified.",
@@ -605,8 +533,8 @@ const GAP: Fix[] = [
     before:
       "Provides a Manage Appointment feature where staff can view, approve, reject or reschedule requests, block unavailable dates, and have the customer notified automatically.",
     after:
-      "Provides a Manage Appointment feature where staff can view, approve or reject requests and block unavailable dates, while the customer views the decision through Book an Appointment.",
-    why: "The level-2 sheet has approve or reject and block schedule. There is no reschedule step anywhere.",
+      "Provides a Manage Appointment feature where staff can view, approve or reject requests, block unavailable dates, and have the customer notified automatically.",
+    why: "One word goes: reschedule. The level-2 sheet has approve or reject and block schedule, and no reschedule step anywhere. The automatic notification stays.",
   },
   {
     where: "PB013",
@@ -729,7 +657,7 @@ const CONTEXT = [
   "The goal of this project is to design and develop a centralized web-based platform that consolidates the core needs of the business into one digital ecosystem. The public-facing website will serve as the professional home of MCPS Consulting, showcasing client credentials, services, and client portfolio, while allowing potential clients to book appointments directly through an integrated scheduling system. Central to this experience is Clairéa, an AI chatbot assistant named after the concept of clarity. Clairéa functions not as a scripted decision tree but as an intelligent language module capable of understanding what a Customer needs, navigating them to the right section of the platform, and engaging in natural conversation to answer questions in real time from the content MCPS Consulting has published, whether a Customer is exploring services, looking for a specific course, or trying to reach the team. When a question goes beyond what has been published, Clairéa carries the same conversation into a formal inquiry, so the Customer does not have to start again somewhere else.",
   "The internal system will function as a lightweight CRM where the team can log inquiries, monitor project statuses, and store files in an organized manner, replacing the current fragmented Excel and Notion setup. A project lead is opened against a signed contract, and the meeting plan drawn from that contract records how many sessions were agreed. Attendance is recorded once per session and session minutes are written up alongside it, and the system calculates progress as delivered sessions against contracted sessions, so the Customer and the team read the same figure without either having to ask the other.",
   "The Learning Hub will offer courses organized by topic, with free courses opening immediately and premium courses opening once the payment has been recorded. Content is also organized into browsable categories for users who prefer to discover rather than search.",
-  "Additionally, to simplify event management and audience engagement, the system will include a Newsletter and Event Registration Dashboard. This feature allows MCPS Consulting to announce upcoming webinars, workshops, and training sessions directly through the platform. Users can register for events with a single click, and the system provides MCPS with a centralized dashboard to monitor registration numbers and attendee details. This eliminates the need for manual tracking of attendees via social media or spreadsheets and reduces the administrative burden previously encountered when organizing webinars and public events.",
+  "Additionally, to simplify event management and audience engagement, the system will include a Newsletter and Event Registration Dashboard. This feature allows MCPS Consulting to announce upcoming webinars, workshops, and training sessions directly through the platform. Users can register for events with a single click and receive their confirmation and meeting link by email, while the system provides MCPS with a centralized dashboard to monitor registration numbers and attendee details. This eliminates the need for manual tracking of attendees via social media or spreadsheets and reduces the administrative burden previously encountered when organizing webinars and public events.",
   "The platform also gives the firm's outsourced accountants a place to work. Invoices are encoded against the contract the engagement was opened on, installment schedules are set where required, payments recorded through the platform appear against the invoice they settle, and sales reports for a selected period are generated from those records rather than compiled by hand from separate files.",
   "Together, these components will enable MCPS Consulting to reach a wider audience, serve customers more efficiently, and transition from a personal-brand-driven model into a scalable, sustainable consulting enterprise.",
 ];
@@ -740,7 +668,7 @@ const CONTEXT_NOTES = [
   "Paragraph 1 keeps its sentence, its clauses and its whether a Customer is exploring… ending. Two clauses are added: answers come from published content, and the conversation becomes an inquiry when it cannot. That is the merge the panel asked for.",
   "Paragraph 2 keeps its opening sentence word for word and gains the contract, the meeting plan, attendance, minutes and derived progress. monitor project statuses stays, because it is still true — it is now followed by what the monitoring is made of.",
   "Paragraph 3 loses aggregating Mrs. Tina's social media content, the subscriptions, and the AI search bar that analyses video transcripts and content metadata. None of the three has a backlog item or a process, and a feature described here but missing from the backlog is the easiest question a panel can ask.",
-  "Paragraph 4 keeps its opening and its closing. It loses automatically send email confirmations and reminders to their registered Gmail accounts, track RSVPs, and send automated follow-up communications. Email Service is no longer an entity, and the rest of the paper says registrants rather than RSVPs.",
+  "Paragraph 4 keeps its opening and its closing, and keeps the email. What goes is registered Gmail accounts, which was too specific, along with track RSVPs and send automated follow-up communications — neither is in the backlog, and the rest of the paper says registrants rather than RSVPs.",
   "Paragraph 5 is new. The Accountant is an actor on the use case diagram and owns two of the fifteen processes, and did not appear in the project context at all.",
   "The closing paragraph is unchanged.",
 ];
@@ -748,6 +676,11 @@ const CONTEXT_NOTES = [
 /* ─── Diagram change that came out of this ───────────────────────────── */
 
 const DIAGRAM_NOTE = [
+  "Email Service is still not an entity, and that is not being reopened. What changed is that email is allowed to be named where it actually happens — in a process, and in the prose — rather than being scrubbed out of the paper altogether.",
+  "11.6 SEND MEETING LINK BY EMAIL joins the Manage Services Content sheet, fed by the registrant list from 11.5. View Enrollee renumbers to 11.7. Level 1 gains Meeting Link Details in from the Admin and Meeting Link out to the Customer.",
+  "12.3 is SEND EMAIL RESPONSE rather than SEND RESPONSE. Same box, same arrows, the channel now named.",
+  "13.2 sends a Booking Decision to the Customer again. It does not replace 8.4 View Appointment Status — that is still where the schedule is read. This is the notification that tells them to go and look. Level 1 and level 0 carry the flow to balance it.",
+  "In every case the arrow runs to the Customer, because the Customer is the party that receives the message. Email is how it travels, which is a fact about the mechanism and belongs in the process name and the description, not in a box on the boundary.",
   "The backlog, the event table and use case 4.16 all say session minutes, and the system writes them. The Manage Project Lead level-2 sheet was the only place the step was missing, so the sheet moved rather than the paper.",
   "9.5 RECORD SESSION MINUTES is added between Record Meeting Attendance and Update Project Progress. The four boxes below it renumber: progress is 9.6, view project list is 9.7, view project document is 9.8, view invoice is 9.9.",
   "Level 1 gains two flows on 9.0 to balance it: Session Minutes in from the Admin, and Session Minutes Records out to D7. Level 0 gains Session Minutes on the Admin.",
@@ -970,16 +903,17 @@ const html = `<title>MCPS Paper Fixes</title>
       </p>
       <ul>
         <li>
-          <b>verify, verified, verification.</b> The Accountant stopped
-          verifying when Verify Payment merged into Manage Invoice and Payment.
-          The payment arrives already confirmed. Eleven places across four
-          sections.
+          <b>verify, verified, verification &mdash; delete.</b> The Accountant
+          stopped verifying when Verify Payment merged into Manage Invoice and
+          Payment. The payment arrives already confirmed. Eleven places across
+          four sections, and every one has to change.
         </li>
         <li>
-          <b>external email service.</b> Dropped as an entity because email is
-          a channel, not a party to the system. Thirteen places. Only Manage
-          Inquiry still sends anything, and it does that through 12.3 Send
-          Response.
+          <b>the external email service &mdash; reword, don't delete.</b> That
+          phrase names email as a party the system exchanges data with, which
+          is what the panel threw out. Email itself is fine. Replace the phrase
+          with <i>by email</i> or <i>to the customer's registered email
+          address</i> and the sentence keeps its meaning. Seven places.
         </li>
       </ul>
     </div>
@@ -1052,9 +986,9 @@ const html = `<title>MCPS Paper Fixes</title>
   </section>
 
   <section>
-    <h2>One change on the diagram side</h2>
+    <h2>What moved on the diagram side</h2>
     <p class="lede">
-      Everything above moves the paper. This one moves the diagram instead,
+      Everything above moves the paper. These move the diagram instead,
       because the paper was right.
     </p>
     <div class="callout">
