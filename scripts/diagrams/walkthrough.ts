@@ -563,24 +563,9 @@ export const WALK: Record<string, Walk> = {
         does: "11.5 View Event Registrant reads from D4 — the same store 5.3 wrote to. Reading this from the content store instead would be the easiest inconsistency on the paper to find.",
       },
       {
-        from: "11.5 View Event Registrant",
-        flow: "Registrant List",
-        does: "The list of who registered is handed to 11.6, because it decides who the link goes to.",
-      },
-      {
-        from: "Admin",
-        flow: "Meeting Link Details",
-        does: "They paste in the link for the session. 11.6 Send Meeting Link by Email sends it to everyone on that registrant list.",
-      },
-      {
-        from: "11.6 Send Meeting Link by Email",
-        flow: "Meeting Link",
-        does: "Reaches the customer in their inbox. Email is named in the process rather than drawn as a box on the boundary — it is how the message travels, and the party that receives it is the Customer, who is already an entity.",
-      },
-      {
         from: "D4 Enrollment and Event Records",
         flow: "Enrollee Details",
-        does: "11.7 View Enrollee reads what 6.6 wrote, for the same reason.",
+        does: "11.6 View Enrollee reads what 6.6 wrote, for the same reason.",
       },
     ],
     ends: "The public site says what the admin meant it to say, and the admin can see who answered without leaving the console.",
@@ -650,25 +635,35 @@ export const WALK: Record<string, Walk> = {
       {
         from: "13.2 Reject or Approve Appointment",
         flow: "Updated Appointment Details",
-        does: "Written to D6, where 8.4 View Appointment Status will read it.",
+        does: "Written to D6, where 8.4 View Appointment Status will read it. Nothing is sent to the customer here: the decision is the status, and 8.4 is already the process that reads it.",
       },
       {
         from: "13.2 Reject or Approve Appointment",
-        flow: "Booking Decision",
-        does: "Emailed to the customer, with the meeting link when the booking is approved. This does not replace 8.4 — that is still where the schedule is read. This is the notification that tells them to go and look.",
+        flow: "Approved Appointment",
+        does: "Handed to 13.3. Only an approval gets this far — there is no link to send for a booking that was turned down.",
+      },
+      {
+        from: "Admin",
+        flow: "Meeting Link Details",
+        does: "They paste in the link for the consultation. 13.3 Send Meeting Link by Email sends it to the customer who booked.",
+      },
+      {
+        from: "13.3 Send Meeting Link by Email",
+        flow: "Meeting Link",
+        does: "Reaches the customer in their inbox. Email is named in the process rather than drawn as a box on the boundary — it is how the message travels, and the party that receives it is the Customer, who is already an entity.",
       },
       {
         from: "Admin",
         flow: "Blocked Slot",
-        does: "They block out a holiday or an internal meeting. 13.3 Block Schedule takes the time off the calendar.",
+        does: "They block out a holiday or an internal meeting. 13.4 Block Schedule takes the time off the calendar.",
       },
       {
-        from: "13.3 Block Schedule",
+        from: "13.4 Block Schedule",
         flow: "Updated Appointment Details",
         does: "Written to D6, which is why 8.1 stops offering it the moment it is blocked.",
       },
     ],
-    ends: "Every pending request has an answer, the customer has been told, and the calendar cannot offer a time the company does not have.",
+    ends: "Every pending request has an answer waiting in 8.4, an approved one has its link in the customer's inbox, and the calendar cannot offer a time the company does not have.",
   },
 
   "14.0": {

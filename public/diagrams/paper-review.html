@@ -163,11 +163,11 @@
       the top.
     </p>
     <dl class="facts">
-      <div class="fact"><dt>Fixes</dt><dd>72</dd></div>
-      <div class="fact"><dt>Backlog</dt><dd>14</dd></div>
-      <div class="fact"><dt>Event table</dt><dd>7</dd></div>
+      <div class="fact"><dt>Fixes</dt><dd>75</dd></div>
+      <div class="fact"><dt>Backlog</dt><dd>15</dd></div>
+      <div class="fact"><dt>Event table</dt><dd>8</dd></div>
       <div class="fact"><dt>Use cases</dt><dd>33</dd></div>
-      <div class="fact"><dt>Gap analysis</dt><dd>10</dd></div>
+      <div class="fact"><dt>Gap analysis</dt><dd>11</dd></div>
       <div class="fact"><dt>Elsewhere</dt><dd>8</dd></div>
     </dl>
   </header>
@@ -333,6 +333,23 @@
     </article>
     <article class="fix">
       <div class="fix-head">
+        <span class="fix-where">PB005</span>
+        <span class="fix-field">Proposed Changes</span>
+      </div>
+      <div class="ba">
+        <div class="before">
+          <span class="ba-label">as it stands</span>
+          <p>Adds an event registration feature where a customer registers through the website, receives an email confirmation, and later receives the meeting link.</p>
+        </div>
+        <div class="after">
+          <span class="ba-label">paste this</span>
+          <p>Adds an event registration feature where a customer registers through the website, receives an email confirmation, and appears on the admin's registrant list.</p>
+        </div>
+      </div>
+      <p class="why">The confirmation stays. The meeting link belongs to Book an Appointment.</p>
+    </article>
+    <article class="fix">
+      <div class="fix-head">
         <span class="fix-where">PB011</span>
         <span class="fix-field">Proposed Changes</span>
       </div>
@@ -343,10 +360,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>Provides a Manage Appointment feature where staff can view, approve or reject requests, block unavailable dates, and have the customer notified automatically.</p>
+          <p>Provides a Manage Appointment feature where staff can view, approve or reject requests, block unavailable dates, and send the meeting link for an approved booking to the customer by email.</p>
         </div>
       </div>
-      <p class="why">One word goes: reschedule. The level-2 sheet has approve or reject and block schedule, and no reschedule step anywhere. The automatic notification stays.</p>
+      <p class="why">reschedule goes — the level-2 sheet has approve or reject and block schedule, and no reschedule step. And what is sent is the link, not the decision: the decision is the status, read through Book an Appointment.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -504,10 +521,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent to the customer's registered email address. The customer receives the meeting link by email when the admin sends it.</p>
+          <p>Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent to the customer's registered email address. The registration is made available to the admin in the registrant list.</p>
         </div>
       </div>
-      <p class="why">Only the words external email service go. The confirmation and the meeting link both stay.</p>
+      <p class="why">The confirmation email stays; only external email service goes. The meeting link moves out of here entirely — it is the link to a consultation, so it belongs to Book an Appointment.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -529,6 +546,23 @@
     <article class="fix">
       <div class="fix-head">
         <span class="fix-where">PB010</span>
+        <span class="fix-field">I want to be able to…</span>
+      </div>
+      <div class="ba">
+        <div class="before">
+          <span class="ba-label">as it stands</span>
+          <p>I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content and sending event meeting links, and track subscriber, feedback, event registrant and enrollee lists.</p>
+        </div>
+        <div class="after">
+          <span class="ba-label">paste this</span>
+          <p>I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content, and track subscriber, feedback, event registrant and enrollee lists.</p>
+        </div>
+      </div>
+      
+    </article>
+    <article class="fix">
+      <div class="fix-head">
+        <span class="fix-where">PB010</span>
         <span class="fix-field">Acceptance Criteria</span>
       </div>
       <div class="ba">
@@ -538,10 +572,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers by email. Published content is displayed on the website for Customers to view.</p>
+          <p>The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, and view event registrants and course enrollees. Published content is displayed on the website for Customers to view.</p>
         </div>
       </div>
-      <p class="why">Four words change. Sending the meeting link is back on the diagram as 11.6.</p>
+      <p class="why">The meeting link clause goes. The link belongs to Manage Appointment, not to content, so 11.0 has no sending step at all.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -555,10 +589,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision by email.</p>
+          <p>Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The meeting link for an approved booking is sent to the customer by email, and the booking status is displayed to the customer through Book an Appointment.</p>
         </div>
       </div>
-      <p class="why">Five words change. 13.2 sends the Booking Decision to the customer on the revised sheet.</p>
+      <p class="why">Two things separate here. 13.3 Send Meeting Link by Email follows an approval and only an approval. The decision itself is not sent anywhere — it is the status, and 8.4 View Appointment Status already reads it.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -740,6 +774,23 @@
     </article>
     <article class="fix">
       <div class="fix-head">
+        <span class="fix-where">Manage Services Content</span>
+        <span class="fix-field">Response</span>
+      </div>
+      <div class="ba">
+        <div class="before">
+          <span class="ba-label">as it stands</span>
+          <p>Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed, and meeting links are sent to registered participants.</p>
+        </div>
+        <div class="after">
+          <span class="ba-label">paste this</span>
+          <p>Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed.</p>
+        </div>
+      </div>
+      <p class="why">The meeting link moves to Manage Appointment. Nothing else on this row changes.</p>
+    </article>
+    <article class="fix">
+      <div class="fix-head">
         <span class="fix-where">Manage Appointment</span>
         <span class="fix-field">Response</span>
       </div>
@@ -750,10 +801,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>The booking status is updated, the system calendar is updated, and the customer is notified of the decision by email.</p>
+          <p>The booking status is updated, the system calendar is updated, and the meeting link for an approved booking is sent to the customer by email. The customer views the booking status through Book an Appointment.</p>
         </div>
       </div>
-      <p class="why">Two words added. The destination stays Admin, Customer.</p>
+      <p class="why">The link is sent; the decision is read. Destination stays Admin, Customer.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -1102,10 +1153,10 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>● The customer receives an email notification containing the booking status and, if approved, the meeting link.</p>
+          <p>● The meeting link for an approved booking is sent to the customer by email.<br>● The booking status is displayed to the customer through Book an Appointment.</p>
         </div>
       </div>
-      <p class="why">Two bullets said the same thing. Keep the first and delete the second.</p>
+      <p class="why">Two bullets said the same thing, and both sent the decision. What is emailed is the link. The status is read, not sent.</p>
     </article>
     <article class="fix">
       <div class="fix-head">
@@ -1119,7 +1170,7 @@
         </div>
         <div class="after">
           <span class="ba-label">paste this</span>
-          <p>Actor<br>1. The admin navigates to the “Bookings” page.<br>2. The admin selects a pending appointment request.<br>3. The admin reviews the booking request.<br>4. The admin approves the booking request and selects one of the customer’s preferred time slots.<br>5. The admin enters the meeting link and submits the approval.<br>6. The admin blocks unavailable dates or time slots when necessary.<br><br>System<br>1.1 The system displays all pending and processed appointment requests.<br>2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.<br>3.1 The system allows the admin to approve or reject the request.<br>4.1 The system updates the booking status to approved.<br>5.1 The system sends an approval email with the selected schedule and meeting link to the customer.<br>6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.</p>
+          <p>Actor<br>1. The admin navigates to the “Bookings” page.<br>2. The admin selects a pending appointment request.<br>3. The admin reviews the booking request.<br>4. The admin approves the booking request and selects one of the customer’s preferred time slots.<br>5. The admin enters the meeting link and submits the approval.<br>6. The admin blocks unavailable dates or time slots when necessary.<br><br>System<br>1.1 The system displays all pending and processed appointment requests.<br>2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.<br>3.1 The system allows the admin to approve or reject the request.<br>4.1 The system updates the booking status to approved.<br>5.1 The system saves the approval and sends the selected schedule and meeting link to the customer by email.<br>6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.</p>
         </div>
       </div>
       <p class="why">Same steps, renumbered from 1, with request → requests, updated → updates, to approve → to approved, and the stray apostrophe in slot’s removed.</p>
@@ -1516,7 +1567,7 @@
       because the paper was right.
     </p>
     <div class="callout">
-      <p>Email Service is still not an entity, and that is not being reopened. What changed is that email is allowed to be named where it actually happens — in a process, and in the prose — rather than being scrubbed out of the paper altogether.</p><p>11.6 SEND MEETING LINK BY EMAIL joins the Manage Services Content sheet, fed by the registrant list from 11.5. View Enrollee renumbers to 11.7. Level 1 gains Meeting Link Details in from the Admin and Meeting Link out to the Customer.</p><p>12.3 is SEND EMAIL RESPONSE rather than SEND RESPONSE. Same box, same arrows, the channel now named.</p><p>13.2 sends a Booking Decision to the Customer again. It does not replace 8.4 View Appointment Status — that is still where the schedule is read. This is the notification that tells them to go and look. Level 1 and level 0 carry the flow to balance it.</p><p>In every case the arrow runs to the Customer, because the Customer is the party that receives the message. Email is how it travels, which is a fact about the mechanism and belongs in the process name and the description, not in a box on the boundary.</p><p>The backlog, the event table and use case 4.16 all say session minutes, and the system writes them. The Manage Project Lead level-2 sheet was the only place the step was missing, so the sheet moved rather than the paper.</p><p>9.5 RECORD SESSION MINUTES is added between Record Meeting Attendance and Update Project Progress. The four boxes below it renumber: progress is 9.6, view project list is 9.7, view project document is 9.8, view invoice is 9.9.</p><p>Level 1 gains two flows on 9.0 to balance it: Session Minutes in from the Admin, and Session Minutes Records out to D7. Level 0 gains Session Minutes on the Admin.</p><p>The redrawn sheet is on the diagrams page.</p>
+      <p>Email Service is still not an entity, and that is not being reopened. What changed is that email is allowed to be named where it actually happens — in a process, and in the prose — rather than being scrubbed out of the paper altogether.</p><p>11.6 SEND MEETING LINK BY EMAIL joins the Manage Services Content sheet, fed by the registrant list from 11.5. View Enrollee renumbers to 11.7. Level 1 gains Meeting Link Details in from the Admin and Meeting Link out to the Customer.</p><p>12.3 is SEND EMAIL RESPONSE rather than SEND RESPONSE. Same box, same arrows, the channel now named.</p><p>The meeting link is not a content step. It is the link to a consultation, so it is 13.3 SEND MEETING LINK BY EMAIL on Manage Appointment, reached only from an approval, and BLOCK SCHEDULE renumbers to 13.4. Manage Services Content has no sending step at all, and View Enrollee renumbers back to 11.6.</p><p>13.2 sends nothing to the Customer. The decision is the status, and 8.4 View Appointment Status is already the process that reads it — two routes to one answer is two things to keep in step.</p><p>In every case the arrow runs to the Customer, because the Customer is the party that receives the message. Email is how it travels, which is a fact about the mechanism and belongs in the process name and the description, not in a box on the boundary.</p><p>The backlog, the event table and use case 4.16 all say session minutes, and the system writes them. The Manage Project Lead level-2 sheet was the only place the step was missing, so the sheet moved rather than the paper.</p><p>9.5 RECORD SESSION MINUTES is added between Record Meeting Attendance and Update Project Progress. The four boxes below it renumber: progress is 9.6, view project list is 9.7, view project document is 9.8, view invoice is 9.9.</p><p>Level 1 gains two flows on 9.0 to balance it: Session Minutes in from the Admin, and Session Minutes Records out to D7. Level 0 gains Session Minutes on the Admin.</p><p>The redrawn sheet is on the diagrams page.</p>
     </div>
   </section>
 

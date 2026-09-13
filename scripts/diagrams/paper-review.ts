@@ -91,8 +91,8 @@ const BACKLOG: Fix[] = [
     before:
       "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent through the external email service. The customer receives another message when the admin sends the meeting link.",
     after:
-      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent to the customer's registered email address. The customer receives the meeting link by email when the admin sends it.",
-    why: "Only the words external email service go. The confirmation and the meeting link both stay.",
+      "Customers can join the upcoming events displayed in the system with full details. The customer inputs their full name and email to register. A confirmation is sent to the customer's registered email address. The registration is made available to the admin in the registrant list.",
+    why: "The confirmation email stays; only external email service goes. The meeting link moves out of here entirely — it is the link to a consultation, so it belongs to Book an Appointment.",
   },
   {
     where: "PB007",
@@ -105,12 +105,20 @@ const BACKLOG: Fix[] = [
   },
   {
     where: "PB010",
+    field: "I want to be able to…",
+    before:
+      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content and sending event meeting links, and track subscriber, feedback, event registrant and enrollee lists.",
+    after:
+      "I can manage newsletters, events, and courses through one dashboard by publishing, editing and deleting content, and track subscriber, feedback, event registrant and enrollee lists.",
+  },
+  {
+    where: "PB010",
     field: "Acceptance Criteria",
     before:
       "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers through the external email service. Published content is displayed on the website for Customers to view.",
     after:
-      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, view event registrants and course enrollees, and send meeting links to all registered customers by email. Published content is displayed on the website for Customers to view.",
-    why: "Four words change. Sending the meeting link is back on the diagram as 11.6.",
+      "The admin can create and publish newsletters, events and courses with the required details, edit and delete published content, view customer feedback and subscribers, and view event registrants and course enrollees. Published content is displayed on the website for Customers to view.",
+    why: "The meeting link clause goes. The link belongs to Manage Appointment, not to content, so 11.0 has no sending step at all.",
   },
   {
     where: "PB011",
@@ -118,8 +126,8 @@ const BACKLOG: Fix[] = [
     before:
       "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision through the external email service.",
     after:
-      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The customer is notified of the decision by email.",
-    why: "Five words change. 13.2 sends the Booking Decision to the customer on the revised sheet.",
+      "Admin can view pending booking requests, approve or reject them, select an available time slot, provide a meeting link or rejection reason, and block unavailable dates or schedules from customer bookings. The meeting link for an approved booking is sent to the customer by email, and the booking status is displayed to the customer through Book an Appointment.",
+    why: "Two things separate here. 13.3 Send Meeting Link by Email follows an approval and only an approval. The decision itself is not sent anywhere — it is the status, and 8.4 View Appointment Status already reads it.",
   },
   {
     where: "PB012",
@@ -207,13 +215,22 @@ const EVENTS: Fix[] = [
       "The payment details are recorded and confirmed. Once recorded, course access is granted or the invoice balance is updated.",
   },
   {
+    where: "Manage Services Content",
+    field: "Response",
+    before:
+      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed, and meeting links are sent to registered participants.",
+    after:
+      "Published content is made available on the website. Subscriber, feedback, registrant and enrollee lists are displayed.",
+    why: "The meeting link moves to Manage Appointment. Nothing else on this row changes.",
+  },
+  {
     where: "Manage Appointment",
     field: "Response",
     before:
       "The booking status is updated, the system calendar is updated, and the customer is notified of the decision.",
     after:
-      "The booking status is updated, the system calendar is updated, and the customer is notified of the decision by email.",
-    why: "Two words added. The destination stays Admin, Customer.",
+      "The booking status is updated, the system calendar is updated, and the meeting link for an approved booking is sent to the customer by email. The customer views the booking status through Book an Appointment.",
+    why: "The link is sent; the decision is read. Destination stays Admin, Customer.",
   },
   {
     where: "Manage Invoice and Payments",
@@ -368,15 +385,15 @@ const USECASES: Fix[] = [
     before:
       "● The customer receives an email notification containing the booking status and, if approved, the meeting link.\n● The customer is notified of the decision through the external email service.",
     after:
-      "● The customer receives an email notification containing the booking status and, if approved, the meeting link.",
-    why: "Two bullets said the same thing. Keep the first and delete the second.",
+      "● The meeting link for an approved booking is sent to the customer by email.\n● The booking status is displayed to the customer through Book an Appointment.",
+    why: "Two bullets said the same thing, and both sent the decision. What is emailed is the link. The status is read, not sent.",
   },
   {
     where: "Table 4.15 Manage Appointment",
     field: "Flow of Activities",
     before: "The actor column starts at step 2, so every pair is off by one",
     after:
-      "Actor\n1. The admin navigates to the “Bookings” page.\n2. The admin selects a pending appointment request.\n3. The admin reviews the booking request.\n4. The admin approves the booking request and selects one of the customer’s preferred time slots.\n5. The admin enters the meeting link and submits the approval.\n6. The admin blocks unavailable dates or time slots when necessary.\n\nSystem\n1.1 The system displays all pending and processed appointment requests.\n2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.\n3.1 The system allows the admin to approve or reject the request.\n4.1 The system updates the booking status to approved.\n5.1 The system sends an approval email with the selected schedule and meeting link to the customer.\n6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.",
+      "Actor\n1. The admin navigates to the “Bookings” page.\n2. The admin selects a pending appointment request.\n3. The admin reviews the booking request.\n4. The admin approves the booking request and selects one of the customer’s preferred time slots.\n5. The admin enters the meeting link and submits the approval.\n6. The admin blocks unavailable dates or time slots when necessary.\n\nSystem\n1.1 The system displays all pending and processed appointment requests.\n2.1 The system displays the customer’s booking details, including the selected date and three preferred time slots.\n3.1 The system allows the admin to approve or reject the request.\n4.1 The system updates the booking status to approved.\n5.1 The system saves the approval and sends the selected schedule and meeting link to the customer by email.\n6.1 The system updates the booking calendar, making the blocked schedule unavailable for future bookings.",
     why: "Same steps, renumbered from 1, with request → requests, updated → updates, to approve → to approved, and the stray apostrophe in slot’s removed.",
   },
   {
@@ -528,13 +545,22 @@ const GAP: Fix[] = [
       "The payment details are recorded against what is being paid for and confirmed on submission.",
   },
   {
+    where: "PB005",
+    field: "Proposed Changes",
+    before:
+      "Adds an event registration feature where a customer registers through the website, receives an email confirmation, and later receives the meeting link.",
+    after:
+      "Adds an event registration feature where a customer registers through the website, receives an email confirmation, and appears on the admin's registrant list.",
+    why: "The confirmation stays. The meeting link belongs to Book an Appointment.",
+  },
+  {
     where: "PB011",
     field: "Proposed Changes",
     before:
       "Provides a Manage Appointment feature where staff can view, approve, reject or reschedule requests, block unavailable dates, and have the customer notified automatically.",
     after:
-      "Provides a Manage Appointment feature where staff can view, approve or reject requests, block unavailable dates, and have the customer notified automatically.",
-    why: "One word goes: reschedule. The level-2 sheet has approve or reject and block schedule, and no reschedule step anywhere. The automatic notification stays.",
+      "Provides a Manage Appointment feature where staff can view, approve or reject requests, block unavailable dates, and send the meeting link for an approved booking to the customer by email.",
+    why: "reschedule goes — the level-2 sheet has approve or reject and block schedule, and no reschedule step. And what is sent is the link, not the decision: the decision is the status, read through Book an Appointment.",
   },
   {
     where: "PB013",
@@ -679,7 +705,8 @@ const DIAGRAM_NOTE = [
   "Email Service is still not an entity, and that is not being reopened. What changed is that email is allowed to be named where it actually happens — in a process, and in the prose — rather than being scrubbed out of the paper altogether.",
   "11.6 SEND MEETING LINK BY EMAIL joins the Manage Services Content sheet, fed by the registrant list from 11.5. View Enrollee renumbers to 11.7. Level 1 gains Meeting Link Details in from the Admin and Meeting Link out to the Customer.",
   "12.3 is SEND EMAIL RESPONSE rather than SEND RESPONSE. Same box, same arrows, the channel now named.",
-  "13.2 sends a Booking Decision to the Customer again. It does not replace 8.4 View Appointment Status — that is still where the schedule is read. This is the notification that tells them to go and look. Level 1 and level 0 carry the flow to balance it.",
+  "The meeting link is not a content step. It is the link to a consultation, so it is 13.3 SEND MEETING LINK BY EMAIL on Manage Appointment, reached only from an approval, and BLOCK SCHEDULE renumbers to 13.4. Manage Services Content has no sending step at all, and View Enrollee renumbers back to 11.6.",
+  "13.2 sends nothing to the Customer. The decision is the status, and 8.4 View Appointment Status is already the process that reads it — two routes to one answer is two things to keep in step.",
   "In every case the arrow runs to the Customer, because the Customer is the party that receives the message. Email is how it travels, which is a fact about the mechanism and belongs in the process name and the description, not in a box on the boundary.",
   "The backlog, the event table and use case 4.16 all say session minutes, and the system writes them. The Manage Project Lead level-2 sheet was the only place the step was missing, so the sheet moved rather than the paper.",
   "9.5 RECORD SESSION MINUTES is added between Record Meeting Attendance and Update Project Progress. The four boxes below it renumber: progress is 9.6, view project list is 9.7, view project document is 9.8, view invoice is 9.9.",

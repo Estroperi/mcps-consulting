@@ -158,11 +158,12 @@ n("a-save", "admin", 2, 4, "action", "Save Response");
 n("a-approve", "admin", 3, 4, "action", "Reject or Approve Appointment");
 
 n("a-edituser", "admin", 0, 5, "action", "Edit User Account");
-n("a-link", "admin", 1, 5, "action", "Send Meeting Link by Email");
+n("a-enrollees", "admin", 1, 5, "action", "View Enrollee");
 n("a-send", "admin", 2, 5, "action", "Send Email Response");
-n("a-block", "admin", 3, 5, "action", "Block Schedule");
+n("a-link", "admin", 3, 5, "action", "Send Meeting Link by Email");
 
 n("a-deactivate", "admin", 0, 6, "action", "Deactivate User Account");
+n("a-block", "admin", 3, 6, "action", "Block Schedule");
 n("a-join", "admin", 0, 7, "join");
 
 n("a-lead", "admin", 1, 8, "action", "Add New Project Lead");
@@ -181,13 +182,14 @@ e("a-adduser", "a-edituser");
 e("a-edituser", "a-deactivate");
 e("a-deactivate", "a-join");
 e("a-content", "a-registrants");
-e("a-registrants", "a-link");
-e("a-link", "a-join");
+e("a-registrants", "a-enrollees");
+e("a-enrollees", "a-join");
 e("a-viewinq", "a-save");
 e("a-save", "a-send");
 e("a-send", "a-join");
 e("a-viewbook", "a-approve");
-e("a-approve", "a-block");
+e("a-approve", "a-link", "approved");
+e("a-link", "a-block");
 e("a-block", "a-join");
 e("a-join", "a-lead");
 e("a-lead", "a-contract");
@@ -243,7 +245,6 @@ e("c-inquiry", "a-viewinq");
 e("c-book", "a-viewbook");
 e("a-link", "c-status");
 e("a-send", "c-status");
-e("a-approve", "c-status");
 e("a-progress", "c-projects");
 
 n("h-pay", "accountant", 1, 4.5, "object", "Customer Payment", "recorded");

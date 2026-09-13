@@ -489,14 +489,12 @@ export const LEVEL2: Level2[] = [
     parent: "11.0",
     title: "Manage Services Content Process",
     note:
-      "Old 12.4 SEND MEETING LINK is back, as 11.6. Email Service stays " +
-      "off the boundary — it is a channel, not a party to the system — " +
-      "but sending the link is a step the admin performs, and the party " +
-      "that receives it is the Customer, who is already an entity. So " +
-      "the channel is named in the process and the arrow runs to the " +
-      "Customer. Old 12.2 NOTIFY SUBSCRIBER stays gone: nothing in the " +
-      "backlog asks for it. 11.5 and 11.7 read D4, which is where 5.0 " +
-      "and 6.0 wrote the registrants and enrollees.",
+      "Old 12.4 SEND MEETING LINK does not come back here. The link is " +
+      "the link to a consultation, so it belongs to 13.0 Manage " +
+      "Appointment, not to content. Old 12.2 NOTIFY SUBSCRIBER stays " +
+      "gone too: nothing in the backlog asks for it. 11.5 and 11.6 read " +
+      "D4, which is where 5.0 and 6.0 wrote the registrants and " +
+      "enrollees.",
     subs: [
       {
         num: "11.1",
@@ -531,23 +529,9 @@ export const LEVEL2: Level2[] = [
         name: "VIEW EVENT REGISTRANT",
         left: [{ with: "admin", dir: "out", label: "Registrant List" }],
         right: [{ with: "D4", dir: "in", label: "Registrant Details" }],
-        down: [{ to: "11.6", label: "Registrant List" }],
       },
       {
-        // Email named in the process rather than drawn as a box on the
-        // boundary. The panel's objection was to Email Service standing
-        // there as though it were a party to the system; the sending
-        // itself is a step the admin performs, and the party that
-        // receives it is the Customer.
         num: "11.6",
-        name: "SEND MEETING LINK BY EMAIL",
-        left: [
-          { with: "admin", dir: "in", label: "Meeting Link Details" },
-          { with: "customer", dir: "out", label: "Meeting Link" },
-        ],
-      },
-      {
-        num: "11.7",
         name: "VIEW ENROLLEE",
         left: [{ with: "admin", dir: "out", label: "Enrollee List" }],
         right: [{ with: "D4", dir: "in", label: "Enrollee Details" }],
@@ -594,11 +578,14 @@ export const LEVEL2: Level2[] = [
     parent: "13.0",
     title: "Manage Appointment Process",
     note:
-      "Old 13.1–13.3 kept, store renumbered to D6. The arrow from 13.2 " +
-      "to the CUSTOMER is back, carrying the Booking Decision by email. " +
-      "It does not replace 8.4 View Appointment Status — that is still " +
-      "where the customer reads the schedule. This is the notification " +
-      "that tells them to go and look.",
+      "Old 13.1–13.3 kept, store renumbered to D6, and 13.3 SEND " +
+      "MEETING LINK BY EMAIL added between the approval and the block. " +
+      "The link belongs here rather than in content: it is the link to " +
+      "the consultation that was just approved, which is why it only " +
+      "follows an approval. There is no separate notification of the " +
+      "decision itself — 8.4 View Appointment Status already reads the " +
+      "current status, and two routes to one answer is two things to " +
+      "keep in step.",
     subs: [
       {
         num: "13.1",
@@ -609,16 +596,27 @@ export const LEVEL2: Level2[] = [
       {
         num: "13.2",
         name: "REJECT OR APPROVE APPOINTMENT",
-        left: [
-          { with: "admin", dir: "in", label: "Approval Decision" },
-          { with: "customer", dir: "out", label: "Booking Decision" },
-        ],
+        left: [{ with: "admin", dir: "in", label: "Approval Decision" }],
         right: [
           { with: "D6", dir: "out", label: "Updated Appointment Details" },
         ],
+        down: [{ to: "13.3", label: "Approved Appointment" }],
       },
       {
+        // Email named in the process rather than drawn as a box on the
+        // boundary. The panel's objection was to Email Service standing
+        // there as though it were a party to the system; sending is a
+        // step the admin performs, and the party that receives it is the
+        // Customer.
         num: "13.3",
+        name: "SEND MEETING LINK BY EMAIL",
+        left: [
+          { with: "admin", dir: "in", label: "Meeting Link Details" },
+          { with: "customer", dir: "out", label: "Meeting Link" },
+        ],
+      },
+      {
+        num: "13.4",
         name: "BLOCK SCHEDULE",
         left: [{ with: "admin", dir: "in", label: "Blocked Slot" }],
         right: [
