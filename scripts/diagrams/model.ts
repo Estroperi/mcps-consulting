@@ -247,6 +247,12 @@ export const PROCESSES: Process[] = [
     left: [
       { with: "admin", dir: "in", label: "New Content Details" },
       { with: "admin", dir: "in", label: "Selected Content" },
+      // The admin reads the registrant list, puts the link in, and it
+      // goes to everyone on it. Email Service stays off the boundary —
+      // it is the channel, not a party — so the arrow runs to the
+      // Customer and the channel is named in the process.
+      { with: "admin", dir: "in", label: "Meeting Link Details" },
+      { with: "customer", dir: "out", label: "Meeting Link" },
       { with: "admin", dir: "out", label: "Subscriber/Feedback List" },
       { with: "admin", dir: "out", label: "Registrant List" },
       { with: "admin", dir: "out", label: "Enrollee List" },
@@ -286,14 +292,11 @@ export const PROCESSES: Process[] = [
       // Blocking out a slot is not an approval — nobody asked for it.
       { with: "admin", dir: "in", label: "Blocked Slot" },
       { with: "admin", dir: "out", label: "Appointment List" },
-      // The meeting link belongs here, not to content: it is the link to
-      // the consultation that was just approved. Email Service stays off
-      // the boundary — it is a channel, not a party — so the flow runs to
-      // the Customer and the channel is named in the process.
-      //
-      // There is no separate notification of the decision. 8.4 View
-      // Appointment Status already reads the current status, and two
-      // routes to one answer is two things to keep in step.
+      // Two things reach the customer and they are not the same thing.
+      // The decision goes out either way, carrying the reason when the
+      // booking is turned down. The link only follows an approval —
+      // there is no link to send for a booking that did not happen.
+      { with: "customer", dir: "out", label: "Booking Decision" },
       { with: "admin", dir: "in", label: "Meeting Link Details" },
       { with: "customer", dir: "out", label: "Meeting Link" },
     ],

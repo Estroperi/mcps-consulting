@@ -77,9 +77,9 @@ function edgePath(pts: Pt[], dash = "") {
 
 const A = {
   pad: 24,
-  colW: 172,
+  colW: 158,
   headH: 30,
-  rowGap: 44,
+  rowGap: 62,
   actionW: 140,
   actionH: 42,
   objectW: 150,
@@ -156,6 +156,7 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
      across rather than mistaking it for the next step down. */
   const laneIndex = new Map(lanes.map((l, i) => [l.id, i]));
   const laneOfNode = new Map(nodes.map((nd) => [nd.id, nd.lane]));
+  const kindOf = new Map(nodes.map((nd) => [nd.id, nd.kind]));
 
   for (const ed of edges) {
     const f = pos.get(ed.from);
@@ -170,6 +171,20 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
     let pts: Pt[];
     let guardAt: Pt;
     let anchor: "start" | "middle" | "end";
+
+    /* A fork bar is one node the width of the lane, so a branch leaves it
+       directly above its own column rather than from the bar's midpoint.
+       Drawn from the midpoint, seven branches fan out through the same
+       strip of page and the reader cannot tell which drop belongs to
+       which. A join is the same in reverse. */
+    if (kindOf.get(ed.from) === "fork") {
+      parts.push(edgePath([[t.x, f.y + f.h / 2], [t.x, t.y - t.h / 2]]));
+      continue;
+    }
+    if (kindOf.get(ed.to) === "join") {
+      parts.push(edgePath([[f.x, f.y + f.h / 2], [f.x, t.y - t.h / 2]]));
+      continue;
+    }
 
     if (crossing) {
       /* Out of the side, into the column's own margin, along the gap

@@ -95,6 +95,78 @@ const NOTATION = [
   { sym: "│", what: "Swimlane", note: "Who is responsible. Entities first, then SYSTEM, then DATA STORE." },
 ];
 
+/* ─── Reading the swimlane ───────────────────────────────────────────── */
+
+const SYMBOLS = [
+  {
+    sym: "Partition",
+    what: "The vertical lane, with the role's name at the top",
+    note: "Who is responsible for everything inside it. Three, because the system has three kinds of user.",
+  },
+  {
+    sym: "Initial node ●",
+    what: "The filled circle at the top of each lane",
+    note: "Where that role's work begins. Each partition has its own, because nobody waits for anybody else to sign in.",
+  },
+  {
+    sym: "Fork",
+    what: "The thick black bar under the sign-in step",
+    note: "One incoming flow, several outgoing. Everything below it runs independently: the admin does not have to finish managing accounts before answering an inquiry. The bar is as wide as the branches it splits into, which is the only reason it is long.",
+  },
+  {
+    sym: "Branch",
+    what: "One column under the fork",
+    note: "One activity, read straight down. Steps inside a branch do feed each other — you cannot approve a booking you have not looked at.",
+  },
+  {
+    sym: "Join",
+    what: "The thick black bar above the final node",
+    note: "The mirror of the fork. Several incoming flows, one outgoing: the partition is finished when its branches are.",
+  },
+  {
+    sym: "Action ▭",
+    what: "Rounded rectangle",
+    note: "A step. Every one is a process or sub-process name off the data flow diagrams, word for word.",
+  },
+  {
+    sym: "Decision ◇",
+    what: "Diamond",
+    note: "A branch inside a branch. The guards in square brackets are quoted off the level-2 sheet.",
+  },
+  {
+    sym: "Object node ▭",
+    what: "Square-cornered rectangle",
+    note: "Data in transit, named and with its state underneath. Only on handoffs between partitions — a rectangle after every step says data moved where the arrow already said it.",
+  },
+  {
+    sym: "Handoff",
+    what: "An arrow crossing a lane boundary",
+    note: "One role passing something to another. Routed through the empty band between two rows so it never runs through a box.",
+  },
+  {
+    sym: "Final node ◎",
+    what: "The circle in a ring",
+    note: "Where that partition's work ends.",
+  },
+];
+
+const BRANCHES = [
+  { lane: "Customer", proc: "2.0", what: "Browse Services Content → Subscribe to Updates", note: "Reading the public site, and following it." },
+  { lane: "Customer", proc: "3.0", what: "Submit Feedback", note: "One step. It is primitive on the DFD too." },
+  { lane: "Customer", proc: "4.0", what: "Read Inquiry → Search Answer → decision → Send Inquiry", note: "The assistant answers where it can. Where it cannot, the same thread becomes a formal inquiry, and the admin's reply comes back as an object node." },
+  { lane: "Customer", proc: "5.0", what: "Register Event", note: "The meeting link arrives later, sent by the admin to everyone on the registrant list." },
+  { lane: "Customer", proc: "6.0, 7.0", what: "Enroll Course → decision → Send Payment → Grant Access", note: "A free course opens immediately. A premium one goes through Send Payment first, and the payment crosses to the accountant." },
+  { lane: "Customer", proc: "8.0", what: "Book an Appointment → View Appointment Status", note: "Its own branch, nothing to do with events. The decision comes back either way; the meeting link only if it was approved." },
+  { lane: "Customer", proc: "9.0", what: "View Project List → View Project Document → View Invoice", note: "The customer's half of the engagement. The invoice arrives from the accountant and the progress figure from the admin." },
+  { lane: "Admin", proc: "10.0", what: "View → Add → Edit → Deactivate User Account", note: "Who can sign in." },
+  { lane: "Admin", proc: "11.0", what: "Publish Content → View Subscriber and Feedback → View Event Registrant → Send Meeting Link by Email → View Enrollee", note: "The registrant list is what decides who the meeting link goes to, which is why the send sits after it." },
+  { lane: "Admin", proc: "12.0", what: "View Inquiry → Save Response → Send Email Response", note: "The reply goes to the customer's inbox and closes the inquiry." },
+  { lane: "Admin", proc: "13.0", what: "View Booking Requests → Reject or Approve → Send Meeting Link by Email → Block Schedule", note: "The decision is emailed either way, with the reason when it is a refusal. The link only follows an approval — there is no link to send for a booking that did not happen." },
+  { lane: "Admin", proc: "9.0", what: "Add New Project Lead → Attach Project Contract → Set Meeting Plan → Record Meeting Attendance → Record Session Minutes → Update Project Progress", note: "The longest branch on the sheet, and the one that changed most. The contract crosses to the accountant; the progress figure crosses to the customer." },
+  { lane: "Accountant", proc: "14.0", what: "Encode Invoice → Set Payment Plan → Issue Invoice → View Payment List → Update Invoice Balance", note: "Billed against the contract the admin shared. No verification step: the payment arrives already confirmed." },
+  { lane: "Accountant", proc: "15.0", what: "Select Report Period → Compile Sales Data → Generate Sales Report", note: "Read from the ledger, handed over, nothing written back." },
+];
+
 /* ─── Per-process trace ──────────────────────────────────────────────── */
 
 const storeName = (id: string) => STORES.find((s) => s.id === id)?.name ?? id;
@@ -325,10 +397,9 @@ const html = `<title>MCPS Activity and Sequence</title>
   <section>
     <h2>Swimlane Activity Diagram</h2>
     <p class="lede">
-      Three partitions. Each one starts by signing in, forks into the things
-      that role can be doing, and joins before the work that runs on an
-      engagement. Arrows crossing a partition are handoffs, and they run in the
-      band between two rows so they never pass through a box.
+      Three partitions, and every activity the system supports on one sheet.
+      Each partition signs in, forks into its activities, and joins before it
+      ends. One branch per activity, and the branches do not touch each other.
     </p>
     <figure>
       <div class="plate">${sysActivity}</div>
@@ -337,11 +408,45 @@ const html = `<title>MCPS Activity and Sequence</title>
         <span>${SYSTEM_ACTIVITY.nodes.length} nodes, 3 partitions</span>
       </figcaption>
     </figure>
+    <h3>What each symbol means</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th></th><th>On the sheet</th><th>Means</th></tr></thead>
+        <tbody>
+          ${SYMBOLS.map((x) => `
+          <tr>
+            <td class="mono" style="white-space:nowrap">${esc(x.sym)}</td>
+            <td class="mono" style="color:var(--ink-soft)">${esc(x.what)}</td>
+            <td style="color:var(--ink-faint)">${esc(x.note)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What each branch is</h3>
+    <p class="lede">
+      Fourteen branches across the three partitions. The process column is the
+      level-1 number, so any branch can be checked against its data flow sheet.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Partition</th><th>Process</th><th>The branch</th><th>What it is</th></tr></thead>
+        <tbody>
+          ${BRANCHES.map((b) => `
+          <tr>
+            <td class="mono" style="white-space:nowrap">${esc(b.lane)}</td>
+            <td class="num">${esc(b.proc)}</td>
+            <td class="mono" style="font-size:.72rem">${esc(b.what)}</td>
+            <td style="color:var(--ink-faint)">${esc(b.note)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
     <p class="note">
-      Object nodes appear three times, not on every arrow. A rectangle that
-      says data moved where the arrow already said it is noise; a contract, a
-      payment and an invoice are things a reader asks to see named, so those
-      three are drawn and the other six handoffs are a plain arrow.
+      Object nodes appear eight times, not on every arrow. Every one of them is
+      a handoff between two partitions, where a reader genuinely asks what was
+      passed. Inside a branch the arrow already says it.
     </p>
   </section>
 
