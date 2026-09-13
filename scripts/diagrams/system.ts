@@ -96,6 +96,9 @@ const END = 10;
 
 n("c-start", "customer", 3, 0, "start");
 n("c-login", "customer", 3, 1, "action", "Log In to the Web System");
+/* Columns run left to right in no particular order except one: the
+   branches that hand off to the admin sit nearest the admin lane, so
+   those arrows are a short hop rather than a line across the page. */
 n("c-fork", "customer", 0, FORK, "fork");
 
 /* 0 — content */
@@ -105,28 +108,28 @@ n("c-sub", "customer", 0, 4, "action", "Subscribe to Updates");
 /* 1 — feedback */
 n("c-feedback", "customer", 1, 3, "action", "Submit Feedback");
 
-/* 2 — the assistant, and the inquiry it becomes when it cannot answer */
-n("c-read", "customer", 2, 3, "action", "Read Inquiry");
-n("c-search", "customer", 2, 4, "action", "Search Answer");
-n("c-aidec", "customer", 2, 5, "decision");
-n("c-inquiry", "customer", 2, 6, "action", "Send Inquiry");
-n("c-resp", "customer", 2, 7, "object", "Inquiry Response", "issued");
+/* 2 — courses */
+n("c-course", "customer", 2, 3, "action", "Enroll Course");
+n("c-tier", "customer", 2, 4, "decision");
+n("c-pay", "customer", 2, 5, "action", "Send Payment");
+n("c-access", "customer", 2, 6, "action", "Grant Access");
 
 /* 3 — events */
 n("c-event", "customer", 3, 3, "action", "Register Event");
 n("c-elink", "customer", 3, 7, "object", "Meeting Link", "issued");
 
-/* 4 — courses */
-n("c-course", "customer", 4, 3, "action", "Enroll Course");
-n("c-tier", "customer", 4, 4, "decision");
-n("c-pay", "customer", 4, 5, "action", "Send Payment");
-n("c-access", "customer", 4, 6, "action", "Grant Access");
+/* 4 — appointments, which have nothing to do with events */
+n("c-book", "customer", 4, 3, "action", "Book an Appointment");
+n("c-dec", "customer", 4, 5, "object", "Booking Decision", "issued");
+n("c-alink", "customer", 4, 6, "object", "Meeting Link", "issued");
+n("c-status", "customer", 4, 7, "action", "View Appointment Status");
 
-/* 5 — appointments, which have nothing to do with events */
-n("c-book", "customer", 5, 3, "action", "Book an Appointment");
-n("c-dec", "customer", 5, 5, "object", "Booking Decision", "issued");
-n("c-alink", "customer", 5, 6, "object", "Meeting Link", "issued");
-n("c-status", "customer", 5, 7, "action", "View Appointment Status");
+/* 5 — the assistant, and the inquiry it becomes when it cannot answer */
+n("c-read", "customer", 5, 3, "action", "Read Inquiry");
+n("c-search", "customer", 5, 4, "action", "Search Answer");
+n("c-aidec", "customer", 5, 5, "decision");
+n("c-inquiry", "customer", 5, 6, "action", "Send Inquiry");
+n("c-resp", "customer", 5, 7, "object", "Inquiry Response", "issued");
 
 /* 6 — the engagement. The two objects sit level with the step in the
    other partition that sends them, so each handoff is a short hop rather
@@ -178,37 +181,37 @@ n("a-start", "admin", 2, 0, "start");
 n("a-login", "admin", 2, 1, "action", "Log In to the Web System");
 n("a-fork", "admin", 0, FORK, "fork");
 
-/* 0 — accounts */
-n("a-viewuser", "admin", 0, 3, "action", "View User Account");
-n("a-adduser", "admin", 0, 4, "action", "Add User Account");
-n("a-edituser", "admin", 0, 5, "action", "Edit User Account");
-n("a-deactivate", "admin", 0, 6, "action", "Deactivate User Account");
+/* 0 — engagements, next to the customer's own engagement branch */
+n("a-lead", "admin", 0, 3, "action", "Add New Project Lead");
+n("a-contract", "admin", 0, 4, "action", "Attach Project Contract");
+n("a-plan", "admin", 0, 5, "action", "Set Meeting Plan");
+n("a-attend", "admin", 0, 6, "action", "Record Meeting Attendance");
+n("a-minutes", "admin", 0, 7, "action", "Record Session Minutes");
+n("a-progress", "admin", 0, 8, "action", "Update Project Progress");
 
-/* 1 — content, and the lists it generates */
-n("a-publish", "admin", 1, 3, "action", "Publish Content");
-n("a-feedback", "admin", 1, 4, "action", "View Subscriber and Feedback");
-n("a-registrants", "admin", 1, 5, "action", "View Event Registrant");
-n("a-elink", "admin", 1, 6, "action", "Send Meeting Link by Email");
-n("a-enrollees", "admin", 1, 7, "action", "View Enrollee");
+/* 1 — inquiries */
+n("a-viewinq", "admin", 1, 3, "action", "View Inquiry");
+n("a-save", "admin", 1, 4, "action", "Save Response");
+n("a-send", "admin", 1, 5, "action", "Send Email Response");
 
-/* 2 — inquiries */
-n("a-viewinq", "admin", 2, 3, "action", "View Inquiry");
-n("a-save", "admin", 2, 4, "action", "Save Response");
-n("a-send", "admin", 2, 5, "action", "Send Email Response");
+/* 2 — appointments */
+n("a-viewbook", "admin", 2, 3, "action", "View Booking Requests");
+n("a-approve", "admin", 2, 4, "action", "Reject or Approve Appointment");
+n("a-alink", "admin", 2, 5, "action", "Send Meeting Link by Email");
+n("a-block", "admin", 2, 6, "action", "Block Schedule");
 
-/* 3 — appointments */
-n("a-viewbook", "admin", 3, 3, "action", "View Booking Requests");
-n("a-approve", "admin", 3, 4, "action", "Reject or Approve Appointment");
-n("a-alink", "admin", 3, 5, "action", "Send Meeting Link by Email");
-n("a-block", "admin", 3, 6, "action", "Block Schedule");
+/* 3 — content, and the lists it generates */
+n("a-publish", "admin", 3, 3, "action", "Publish Content");
+n("a-feedback", "admin", 3, 4, "action", "View Subscriber and Feedback");
+n("a-registrants", "admin", 3, 5, "action", "View Event Registrant");
+n("a-elink", "admin", 3, 6, "action", "Send Meeting Link by Email");
+n("a-enrollees", "admin", 3, 7, "action", "View Enrollee");
 
-/* 4 — engagements */
-n("a-lead", "admin", 4, 3, "action", "Add New Project Lead");
-n("a-contract", "admin", 4, 4, "action", "Attach Project Contract");
-n("a-plan", "admin", 4, 5, "action", "Set Meeting Plan");
-n("a-attend", "admin", 4, 6, "action", "Record Meeting Attendance");
-n("a-minutes", "admin", 4, 7, "action", "Record Session Minutes");
-n("a-progress", "admin", 4, 8, "action", "Update Project Progress");
+/* 4 — accounts */
+n("a-viewuser", "admin", 4, 3, "action", "View User Account");
+n("a-adduser", "admin", 4, 4, "action", "Add User Account");
+n("a-edituser", "admin", 4, 5, "action", "Edit User Account");
+n("a-deactivate", "admin", 4, 6, "action", "Deactivate User Account");
 
 n("a-join", "admin", 0, JOIN, "join");
 n("a-end", "admin", 2, END, "end");
@@ -244,24 +247,27 @@ e("a-join", "a-end");
 
 /* ── Accountant: two branches, plus a column for what arrives ───────── */
 
-n("x-start", "accountant", 0, 0, "start");
-n("x-login", "accountant", 0, 1, "action", "Log In to the Web System");
+n("x-start", "accountant", 1, 0, "start");
+n("x-login", "accountant", 1, 1, "action", "Log In to the Web System");
 n("x-fork", "accountant", 0, FORK, "fork");
 
-n("x-doc", "accountant", 2, 4, "object", "Shared Project Document", "issued");
-n("x-encode", "accountant", 0, 3, "action", "Encode Invoice");
-n("x-plan", "accountant", 0, 4, "action", "Set Payment Plan");
-n("x-issue", "accountant", 0, 5, "action", "Issue Invoice");
-n("x-pay", "accountant", 2, 5.5, "object", "Customer Payment", "recorded");
-n("x-payments", "accountant", 0, 6, "action", "View Payment List");
-n("x-balance", "accountant", 0, 7, "action", "Update Invoice Balance");
+/* Column 0 is what arrives from the other two partitions, so it sits
+   against the boundary they arrive from. */
+n("x-doc", "accountant", 0, 4, "object", "Shared Project Document", "issued");
+n("x-pay", "accountant", 0, 5.5, "object", "Customer Payment", "recorded");
 
-n("x-period", "accountant", 1, 3, "action", "Select Report Period");
-n("x-compile", "accountant", 1, 4, "action", "Compile Sales Data");
-n("x-report", "accountant", 1, 5, "action", "Generate Sales Report");
+n("x-encode", "accountant", 1, 3, "action", "Encode Invoice");
+n("x-plan", "accountant", 1, 4, "action", "Set Payment Plan");
+n("x-issue", "accountant", 1, 5, "action", "Issue Invoice");
+n("x-payments", "accountant", 1, 6, "action", "View Payment List");
+n("x-balance", "accountant", 1, 7, "action", "Update Invoice Balance");
+
+n("x-period", "accountant", 2, 3, "action", "Select Report Period");
+n("x-compile", "accountant", 2, 4, "action", "Compile Sales Data");
+n("x-report", "accountant", 2, 5, "action", "Generate Sales Report");
 
 n("x-join", "accountant", 0, JOIN, "join");
-n("x-end", "accountant", 0, END, "end");
+n("x-end", "accountant", 1, END, "end");
 
 e("x-start", "x-login");
 e("x-login", "x-fork");

@@ -177,12 +177,75 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
        Drawn from the midpoint, seven branches fan out through the same
        strip of page and the reader cannot tell which drop belongs to
        which. A join is the same in reverse. */
+    const guard = (at: Pt, a: "start" | "middle" | "end") => {
+      if (!ed.guard) return;
+      const label = `[${ed.guard}]`;
+      const w = textW(label, A.size);
+      const x0 = a === "end" ? at[0] - w : a === "middle" ? at[0] - w / 2 : at[0];
+      labels.push(`<rect x="${x0 - 3}" y="${at[1] - 8}" width="${w + 6}" height="11" fill="#fff"/>`);
+      labels.push(text(at[0], at[1], label, { size: A.size, anchor: a }));
+    };
+
     if (kindOf.get(ed.from) === "fork") {
       parts.push(edgePath([[t.x, f.y + f.h / 2], [t.x, t.y - t.h / 2]]));
+      guard([t.x - 6, f.y + 20], "end");
       continue;
     }
     if (kindOf.get(ed.to) === "join") {
-      parts.push(edgePath([[f.x, f.y + f.h / 2], [f.x, t.y - t.h / 2]]));
+      /* A decision that skips straight to the join has to get past the
+         rest of its own branch on the way down. Drawn straight it runs
+         through every box below it and reads as feeding them. */
+      const inTheWay = nodes.some((nd) => {
+        const q = pos.get(nd.id)!;
+        return (
+          nd.id !== ed.from &&
+          Math.abs(q.x - f.x) < 0.5 &&
+          q.y > f.y &&
+          q.y < t.y
+        );
+      });
+      if (inTheWay) {
+        const gx = f.x + A.actionW / 2 + 14;
+        const out = f.y + f.h / 2 + 12;
+        parts.push(edgePath([
+          [f.x, f.y + f.h / 2], [f.x, out], [gx, out],
+          [gx, t.y - t.h / 2 - 14], [f.x, t.y - t.h / 2 - 14], [f.x, t.y - t.h / 2],
+        ]));
+      } else {
+        parts.push(edgePath([[f.x, f.y + f.h / 2], [f.x, t.y - t.h / 2]]));
+      }
+      /* Right of the line, because a decision whose other branch is an
+         ordinary edge already has a guard sitting to the left of it. */
+      guard([f.x + 9, f.y + f.h / 2 + 15], "start");
+      continue;
+    }
+
+    /* A decision's two branches often sit in the same column, one under
+       the other. The far one has to get past the near one: drawn
+       straight it runs through the box it is skipping, and the two
+       guards land on the same spot so only the second is readable. */
+    const blocked =
+      Math.abs(f.x - t.x) < 0.5 &&
+      !crossing &&
+      nodes.some((nd) => {
+        const q = pos.get(nd.id)!;
+        return (
+          nd.id !== ed.from &&
+          nd.id !== ed.to &&
+          Math.abs(q.x - f.x) < 0.5 &&
+          q.y > Math.min(f.y, t.y) &&
+          q.y < Math.max(f.y, t.y)
+        );
+      });
+    if (blocked) {
+      const gx = f.x + A.actionW / 2 + 14;
+      const out = f.y + f.h / 2 + 12;
+      const back = t.y - t.h / 2 - 14;
+      parts.push(edgePath([
+        [f.x, f.y + f.h / 2], [f.x, out], [gx, out],
+        [gx, back], [t.x, back], [t.x, t.y - t.h / 2],
+      ]));
+      guard([f.x + 9, out - 5], "start");
       continue;
     }
 
@@ -214,14 +277,7 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
       anchor = same ? "end" : "middle";
     }
     parts.push(edgePath(pts));
-
-    if (ed.guard) {
-      const label = `[${ed.guard}]`;
-      const w = textW(label, A.size);
-      const x0 = anchor === "end" ? guardAt[0] - w : guardAt[0] - w / 2;
-      labels.push(`<rect x="${x0 - 3}" y="${guardAt[1] - 8}" width="${w + 6}" height="11" fill="#fff"/>`);
-      labels.push(text(guardAt[0], guardAt[1], label, { size: A.size, anchor }));
-    }
+    guard(guardAt, anchor);
   }
 
   /* Nodes. */
