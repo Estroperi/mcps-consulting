@@ -18,6 +18,7 @@ import path from "node:path";
 import { PROCESSES, STORES } from "./model";
 import { LEVEL2 } from "./level2";
 import { ACTIVITIES, SEQUENCES } from "./uml";
+import { SYSTEM_SEQUENCE, SYSTEM_ACTIVITY } from "./system";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
@@ -140,6 +141,19 @@ const sheets = PROCESSES.map((p) => {
       d.subs.every((x) => (x.down ?? []).length === 0),
     trace: traceOf(p.num),
   };
+});
+
+const sysActivity = inline(read("activity-system.svg"));
+const sysSequence = inline(read("sequence-system.svg"));
+const sysTrace = SYSTEM_SEQUENCE.map((m) => {
+  const proc = PROCESSES.find((x) => x.num === m.proc);
+  const side =
+    m.from === "db" || m.to === "db"
+      ? "Database"
+      : m.kind === "return"
+        ? "back to the actor"
+        : "from the actor";
+  return { n: String(m.n), what: m.text, from: `${m.proc} ${proc?.name ?? ""} · ${side}` };
 });
 
 const nAct = sheets.filter((s) => s.activity).length;
@@ -293,37 +307,98 @@ const html = `<title>MCPS Activity and Sequence</title>
 
   <header class="mast">
     <p class="eyebrow">MCPS Consulting &middot; activity and sequence &middot; MSYADD1</p>
-    <h1>Two more views of the <em>same fifteen</em> processes.</h1>
+    <h1>One swimlane and one sequence, for <em>the whole system</em>.</h1>
     <p class="standfirst">
-      A portrait swimlane and a sequence diagram for every level-1 process,
-      generated from the level-2 model rather than drawn beside it. Every
-      action, every object node and every message traces back to a
-      sub-process and a data flow, and the table under each pair says which.
+      Three partitions &mdash; Customer, Admin, Accountant &mdash; and every
+      activity the system supports on a single sheet, not split by process.
+      Every action is a step the data flow diagrams name, and the trace under
+      each diagram says which.
     </p>
     <dl class="facts">
-      <div class="fact"><dt>Activity</dt><dd>${nAct}</dd></div>
-      <div class="fact"><dt>Sequence</dt><dd>${nSeq}</dd></div>
-      <div class="fact"><dt>Activity nodes</dt><dd>${nNode}</dd></div>
-      <div class="fact"><dt>Messages</dt><dd>${nMsg}</dd></div>
+      <div class="fact"><dt>Partitions</dt><dd>3</dd></div>
+      <div class="fact"><dt>Activity nodes</dt><dd>${SYSTEM_ACTIVITY.nodes.length}</dd></div>
+      <div class="fact"><dt>Object nodes</dt><dd>${SYSTEM_ACTIVITY.nodes.filter((x) => x.kind === "object").length}</dd></div>
+      <div class="fact"><dt>Messages</dt><dd>${SYSTEM_SEQUENCE.length}</dd></div>
     </dl>
   </header>
+
+  <section>
+    <h2>Swimlane Activity Diagram</h2>
+    <p class="lede">
+      Three partitions. Each one starts by signing in, forks into the things
+      that role can be doing, and joins before the work that runs on an
+      engagement. Arrows crossing a partition are handoffs, and they run in the
+      band between two rows so they never pass through a box.
+    </p>
+    <figure>
+      <div class="plate">${sysActivity}</div>
+      <figcaption>
+        <b>Figure &middot; Swimlane Activity Diagram</b>
+        <span>${SYSTEM_ACTIVITY.nodes.length} nodes, 3 partitions</span>
+      </figcaption>
+    </figure>
+    <p class="note">
+      Object nodes appear three times, not on every arrow. A rectangle that
+      says data moved where the arrow already said it is noise; a contract, a
+      payment and an invoice are things a reader asks to see named, so those
+      three are drawn and the other six handoffs are a plain arrow.
+    </p>
+  </section>
+
+  <section>
+    <h2>Sequence Diagram</h2>
+    <p class="lede">
+      The same three actors, the web system, and the database. Every message
+      is a level-1 data flow, numbered so the trace below can point at it.
+      Solid arrows are calls, dashed are returns.
+    </p>
+    <figure>
+      <div class="plate">${sysSequence}</div>
+      <figcaption>
+        <b>Figure &middot; Sequence Diagram</b>
+        <span>${SYSTEM_SEQUENCE.length} messages, 5 lifelines</span>
+      </figcaption>
+    </figure>
+    <p class="note">
+      The eight data stores collapse into one Database lifeline. Eight columns
+      of D-boxes would put the actors and the system so far apart that nothing
+      could be read across the page, and each message already names the records
+      that moved.
+    </p>
+    <details class="trace" open>
+      <summary>Trace &mdash; where each message comes from</summary>
+      <div class="scroller">
+        <table class="wide">
+          <thead><tr><th>#</th><th>Message</th><th>Comes from</th></tr></thead>
+          <tbody>
+            ${sysTrace.map((r) => `
+            <tr>
+              <td class="num">${esc(r.n)}</td>
+              <td class="mono">${esc(r.what)}</td>
+              <td style="color:var(--ink-faint)">${esc(r.from)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
 
   <section>
     <h2>Why these cannot disagree with the DFDs</h2>
     <div class="callout">
       <p>
-        They are not drawn from the DFDs. They are built out of them.
-        <code>uml.ts</code> reads the same <code>level2.ts</code> the data flow
-        sheets are rendered from, and turns each flow into an action, an object
-        node and a message by fixed rules. Rename a flow on a level-2 sheet and
-        it is renamed here on the next build. Delete one and it disappears from
-        both.
+        The swimlane is laid out by hand, because which branches run in
+        parallel and where one role hands to another is a composition decision
+        no code can make. What is not hand-written is the vocabulary: every
+        action on it has to be a process or sub-process name off the DFDs, and
+        every object node a data flow that really crosses a boundary. The build
+        checks both and fails if one drifts, which is what stops a renamed
+        sub-process from quietly leaving the swimlane behind.
       </p>
       <p>
-        Which means the checking you actually have to do is on the level-2
-        sheets. If those are right, these are right, and the trace table under
-        each pair is there so you can confirm that rather than take it on
-        trust.
+        The sequence diagram needs no such check: it is generated outright
+        from level 1, one message per data flow, so it cannot say anything the
+        DFD does not.
       </p>
     </div>
   </section>
@@ -384,11 +459,12 @@ const html = `<title>MCPS Activity and Sequence</title>
   </section>
 
   <section>
-    <h2>Process by process</h2>
+    <h2>Appendix &mdash; the same thing, one process at a time</h2>
     <p class="lede">
-      In level-1 order. Each pair is followed by the trace: every message
-      numbered, pointed at the sub-process it came from and the thing it talks
-      to.
+      Not part of the submission. The two diagrams above are the deliverable;
+      these are the same content split by process, which is useful for
+      checking one workflow against its level-2 sheet and nothing else. If a
+      panel asks how one process works in detail, it is here.
     </p>
 
     ${sheets.map((s, i) => `
