@@ -1,0 +1,466 @@
+/**
+ * Build the shareable page for the activity and sequence diagrams.
+ *
+ *   npx tsx scripts/diagrams/uml-page.ts
+ *
+ * Run uml-render.ts first — the SVGs are spliced in from public/diagrams
+ * rather than pasted, so the page cannot drift from the model.
+ *
+ * Sya asked for a guide showing what connects to what, so she can follow
+ * a diagram back to the sheet it came from and check it. That is the
+ * trace table under each pair: every message numbered and pointed at its
+ * sub-process and its data flow, and every lane and object node
+ * explained once at the top rather than fifteen times.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { PROCESSES, STORES } from "./model";
+import { LEVEL2 } from "./level2";
+import { ACTIVITIES, SEQUENCES } from "./uml";
+
+const dir = path.join(process.cwd(), "public", "diagrams");
+const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function inline(svg: string): string {
+  return svg
+    .replace(/^<\?xml[^>]*\?>/, "")
+    .replace(/<svg /, '<svg style="width:100%;height:auto;max-width:100%" ');
+}
+
+/* ─── The reading key ────────────────────────────────────────────────── */
+
+const RULES = [
+  {
+    dfd: "External entity (CUSTOMER, ADMIN, ACCOUNTANT)",
+    act: "A swimlane, in the same left-to-right order as the DFD",
+    seq: "An actor lifeline, drawn as a stick figure",
+  },
+  {
+    dfd: "The level-1 process itself",
+    act: "The SYSTEM lane",
+    seq: "The controller lifeline, named “: Process Name”",
+  },
+  {
+    dfd: "Data store (D1 … D8)",
+    act: "An object node in the DATA STORE lane",
+    seq: "A lifeline, named “: Store Name”",
+  },
+  {
+    dfd: "Sub-process (1.1, 1.2, …)",
+    act: "An action in the SYSTEM lane, numbered and named exactly as on the sheet",
+    seq: "A message, named the same way",
+  },
+  {
+    dfd: "Flow from an entity into a sub-process",
+    act: "An action “Submit …” in that entity's lane, then an object node carrying the flow's name",
+    seq: "A call from the actor to the controller, with the flow in brackets",
+  },
+  {
+    dfd: "Flow from a sub-process out to an entity",
+    act: "An object node in that entity's lane, state [issued]",
+    seq: "A return message, drawn dashed",
+  },
+  {
+    dfd: "Store read (arrow from D-box to process)",
+    act: "An object node in the DATA STORE lane, state [retrieved]",
+    seq: "A call “read …”, then a dashed return carrying the data",
+  },
+  {
+    dfd: "Store write (arrow from process to D-box)",
+    act: "An object node in the DATA STORE lane, state [recorded]",
+    seq: "A call “write …”",
+  },
+  {
+    dfd: "Internal flow between two sub-processes",
+    act: "An object node in the SYSTEM lane, state [passed]",
+    seq: "A self-message on the controller",
+  },
+  {
+    dfd: "A sub-process with two internal flows out of it",
+    act: "A decision diamond, and the two flow names are the guards",
+    seq: "The two messages, in sheet order",
+  },
+];
+
+const NOTATION = [
+  { sym: "●", what: "Initial node", note: "Where the process starts, in the lane of whoever moves first." },
+  { sym: "◎", what: "Final node", note: "Where it ends." },
+  { sym: "▭ rounded", what: "Action", note: "A step somebody performs. The system's steps carry their level-2 number." },
+  { sym: "▭ square", what: "Object node", note: "Data in transit. Named “: Flow Name” with its state underneath — [entered], [retrieved], [recorded], [passed], [issued]." },
+  { sym: "◇", what: "Decision", note: "A branch. Guards are in square brackets and are quoted off the level-2 sheet." },
+  { sym: "│", what: "Swimlane", note: "Who is responsible. Entities first, then SYSTEM, then DATA STORE." },
+];
+
+/* ─── Per-process trace ──────────────────────────────────────────────── */
+
+const storeName = (id: string) => STORES.find((s) => s.id === id)?.name ?? id;
+
+type Row = { n: string; what: string; from: string };
+
+function traceOf(parent: string): Row[] {
+  const s = SEQUENCES.find((x) => x.parent === parent);
+  const d = LEVEL2.find((x) => x.parent === parent);
+  if (!s) return [];
+  const rows: Row[] = [];
+  for (const m of s.messages) {
+    const sub = d?.subs.find((x) => x.num === m.sub);
+    const where = sub ? `${sub.num} ${sub.name}` : `${m.sub} (level 1)`;
+    const side =
+      m.kind === "self"
+        ? "internal step"
+        : m.to.startsWith("D") || m.from.startsWith("D")
+          ? `${storeName(m.to.startsWith("D") ? m.to : m.from)}`
+          : m.kind === "return"
+            ? "back to the actor"
+            : "from the actor";
+    rows.push({ n: String(m.n), what: esc(m.text), from: `${where} · ${side}` });
+  }
+  return rows;
+}
+
+/* ─── The page ───────────────────────────────────────────────────────── */
+
+const sheets = PROCESSES.map((p) => {
+  const act = ACTIVITIES.find((a) => a.parent === p.num);
+  const seq = SEQUENCES.find((s) => s.parent === p.num);
+  const d = LEVEL2.find((x) => x.parent === p.num);
+  return {
+    num: p.num,
+    name: p.name,
+    primitive: d?.primitive,
+    subs: d?.subs.length ?? 0,
+    activity: act ? inline(read(`activity-${p.num.replace(".", "-")}.svg`)) : null,
+    sequence: seq ? inline(read(`sequence-${p.num.replace(".", "-")}.svg`)) : null,
+    chained:
+      !!d &&
+      d.subs.length > 1 &&
+      d.subs.every((x) => (x.down ?? []).length === 0),
+    trace: traceOf(p.num),
+  };
+});
+
+const nAct = sheets.filter((s) => s.activity).length;
+const nSeq = sheets.filter((s) => s.sequence).length;
+const nMsg = SEQUENCES.reduce((a, s) => a + s.messages.length, 0);
+const nNode = ACTIVITIES.reduce((a, x) => a + x.nodes.length, 0);
+
+const html = `<title>MCPS Activity and Sequence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+
+<style>
+  :root {
+    --ground:#f6f2ea; --surface:#fffdf9; --ink:#241a12; --ink-soft:#5c4d3c;
+    --ink-faint:#8a7862; --rule:#e2d8c6; --rule-soft:#efe8da;
+    --maroon:#7c1d2e; --gold:#8a6416; --green:#2f6146;
+    --shadow:0 1px 2px rgba(60,44,26,.05), 0 10px 30px -18px rgba(60,44,26,.28);
+    --display:"Newsreader", Georgia, "Times New Roman", serif;
+    --body:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, "Cascadia Code", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:#14100b; --surface:#1c1710; --ink:#f0e7d7; --ink-soft:#c0ae92;
+      --ink-faint:#8e7d64; --rule:#3a2f20; --rule-soft:#2a2217;
+      --maroon:#e29aab; --gold:#d7ae5f; --green:#8fc9a8;
+      --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground:#14100b; --surface:#1c1710; --ink:#f0e7d7; --ink-soft:#c0ae92;
+    --ink-faint:#8e7d64; --rule:#3a2f20; --rule-soft:#2a2217;
+    --maroon:#e29aab; --gold:#d7ae5f; --green:#8fc9a8;
+    --shadow:0 1px 2px rgba(0,0,0,.5), 0 10px 34px -18px rgba(0,0,0,.85);
+  }
+
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--ground); color:var(--ink);
+    font-family:var(--body); font-size:15px; line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap { max-width:80rem; margin:0 auto; padding:3rem 1.5rem 5rem; }
+
+  .mast { border-bottom:2px solid var(--ink); padding-bottom:1.5rem; }
+  .eyebrow {
+    font-family:var(--mono); font-size:.7rem; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--maroon); margin:0 0 .6rem;
+  }
+  h1 {
+    font-family:var(--display); font-weight:600;
+    font-size:clamp(2rem,4.6vw,3.1rem); line-height:1.08;
+    letter-spacing:-.015em; margin:0; text-wrap:balance;
+  }
+  h1 em { font-style:italic; font-weight:400; color:var(--maroon); }
+  .standfirst { margin:.9rem 0 0; max-width:62ch; font-size:1.06rem; color:var(--ink-soft); }
+
+  .facts {
+    display:flex; flex-wrap:wrap; gap:0 2.4rem; margin-top:1.6rem;
+    padding-top:1.1rem; border-top:1px solid var(--rule-soft);
+  }
+  .fact { display:flex; flex-direction:column; gap:.1rem; }
+  .fact dt {
+    font-family:var(--mono); font-size:.66rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-faint);
+  }
+  .fact dd { margin:0; font-family:var(--display); font-size:1.5rem; font-variant-numeric:tabular-nums; }
+
+  section { margin-top:3.4rem; }
+  h2 {
+    font-family:var(--display); font-weight:600; font-size:1.6rem;
+    letter-spacing:-.01em; margin:0 0 .35rem;
+  }
+  h3 {
+    font-family:var(--display); font-weight:600; font-size:1.1rem;
+    margin:2rem 0 .3rem;
+  }
+  .lede { margin:0 0 1.4rem; max-width:66ch; color:var(--ink-soft); }
+  p { max-width:68ch; }
+
+  .scroller { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.87rem; }
+  th, td { text-align:left; vertical-align:top; padding:.55rem .8rem; border-bottom:1px solid var(--rule-soft); }
+  th {
+    font-family:var(--mono); font-size:.64rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-faint); font-weight:500;
+    border-bottom:1px solid var(--rule);
+  }
+  td.num { font-family:var(--mono); font-size:.78rem; color:var(--maroon); white-space:nowrap; width:2.6rem; }
+  td.mono { font-family:var(--mono); font-size:.76rem; }
+  .wide { min-width:46rem; }
+  .sym { font-size:1.05rem; width:3rem; text-align:center; }
+
+  /* The plates stay white in both themes: these go into the Word
+     document and get printed in greyscale, and a diagram that inverted
+     with the reader's theme would paste back wrong. */
+  figure { margin:1.4rem 0 0; }
+  .plate {
+    background:#ffffff; border:1px solid var(--rule); border-radius:3px;
+    box-shadow:var(--shadow); overflow-x:auto; padding:1.2rem;
+  }
+  .plate svg { display:block; }
+  figcaption {
+    display:flex; flex-wrap:wrap; align-items:baseline;
+    justify-content:space-between; gap:.4rem 1.5rem;
+    margin-top:.6rem; font-size:.83rem; color:var(--ink-faint);
+  }
+  figcaption b {
+    font-family:var(--mono); font-weight:500; font-size:.68rem;
+    letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft);
+  }
+
+  .pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.4rem; }
+  @media (max-width:64rem) { .pair { grid-template-columns:1fr; } }
+
+  .proc { margin-top:3.6rem; padding-top:2rem; border-top:1px solid var(--rule); }
+  .proc-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:.7rem; }
+  .proc-num { font-family:var(--mono); font-size:.95rem; color:var(--maroon); }
+  .proc-head h3 { margin:0; font-size:1.4rem; }
+  .note {
+    margin:.9rem 0 0; padding-left:.85rem; border-left:2px solid var(--gold);
+    font-size:.89rem; color:var(--ink-faint); max-width:70ch;
+  }
+  details.trace { margin-top:1.3rem; }
+  details.trace summary {
+    font-family:var(--mono); font-size:.68rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--maroon); cursor:pointer;
+  }
+  details.trace .scroller { margin-top:.7rem; }
+
+  .callout {
+    margin:1.4rem 0 0; padding:1.1rem 1.3rem; background:var(--surface);
+    border:1px solid var(--rule-soft); border-left:3px solid var(--maroon);
+    border-radius:3px;
+  }
+  .callout p { margin:0 0 .6rem; }
+  .callout p:last-child { margin:0; }
+
+  footer {
+    margin-top:4rem; padding-top:1.5rem; border-top:1px solid var(--rule);
+    font-size:.88rem; color:var(--ink-faint);
+  }
+  code {
+    font-family:var(--mono); font-size:.85em; background:var(--surface);
+    border:1px solid var(--rule-soft); border-radius:2px; padding:.05em .3em;
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <p class="eyebrow">MCPS Consulting &middot; activity and sequence &middot; MSYADD1</p>
+    <h1>Two more views of the <em>same fifteen</em> processes.</h1>
+    <p class="standfirst">
+      A portrait swimlane and a sequence diagram for every level-1 process,
+      generated from the level-2 model rather than drawn beside it. Every
+      action, every object node and every message traces back to a
+      sub-process and a data flow, and the table under each pair says which.
+    </p>
+    <dl class="facts">
+      <div class="fact"><dt>Activity</dt><dd>${nAct}</dd></div>
+      <div class="fact"><dt>Sequence</dt><dd>${nSeq}</dd></div>
+      <div class="fact"><dt>Activity nodes</dt><dd>${nNode}</dd></div>
+      <div class="fact"><dt>Messages</dt><dd>${nMsg}</dd></div>
+    </dl>
+  </header>
+
+  <section>
+    <h2>Why these cannot disagree with the DFDs</h2>
+    <div class="callout">
+      <p>
+        They are not drawn from the DFDs. They are built out of them.
+        <code>uml.ts</code> reads the same <code>level2.ts</code> the data flow
+        sheets are rendered from, and turns each flow into an action, an object
+        node and a message by fixed rules. Rename a flow on a level-2 sheet and
+        it is renamed here on the next build. Delete one and it disappears from
+        both.
+      </p>
+      <p>
+        Which means the checking you actually have to do is on the level-2
+        sheets. If those are right, these are right, and the trace table under
+        each pair is there so you can confirm that rather than take it on
+        trust.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>The rules, once</h2>
+    <p class="lede">
+      Every diagram below follows these. Nothing is decided case by case.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>On the data flow diagram</th><th>Becomes, on the activity diagram</th><th>Becomes, on the sequence diagram</th></tr></thead>
+        <tbody>
+          ${RULES.map((r) => `
+          <tr>
+            <td>${esc(r.dfd)}</td>
+            <td style="color:var(--ink-soft)">${esc(r.act)}</td>
+            <td style="color:var(--ink-soft)">${esc(r.seq)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Notation on the swimlanes</h3>
+    <div class="scroller">
+      <table>
+        <thead><tr><th></th><th>Means</th><th></th></tr></thead>
+        <tbody>
+          ${NOTATION.map((n) => `
+          <tr>
+            <td class="sym">${esc(n.sym)}</td>
+            <td class="mono">${esc(n.what)}</td>
+            <td style="color:var(--ink-soft)">${esc(n.note)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Two things worth knowing before you read them</h3>
+    <p>
+      <b>Object nodes carry a name and a state, never a yes or a no.</b> The
+      name is the data flow's own name off the DFD, and the state is what the
+      step just did to it. <code>: Login Credentials [entered]</code> is the
+      customer's typing on its way in;
+      <code>: Stored User Records [retrieved]</code> is the same row coming
+      back out of D1. A bare [yes] tells a reader nothing about what moved.
+    </p>
+    <p>
+      <b>Where a process has steps that do not feed each other, they are drawn
+      in a line.</b> On the DFD, the admin's view, add, edit and deactivate are
+      independent — no arrow runs between them. A fork is the more precise
+      notation and it was tried first, but on a portrait swimlane the branches
+      leave one node and land at four different depths in the same lane, so
+      each drop crosses the targets above it. Chaining them costs one sentence
+      of explanation and keeps the page readable. The order shown is
+      illustrative; the figures that do this are marked.
+    </p>
+  </section>
+
+  <section>
+    <h2>Process by process</h2>
+    <p class="lede">
+      In level-1 order. Each pair is followed by the trace: every message
+      numbered, pointed at the sub-process it came from and the thing it talks
+      to.
+    </p>
+
+    ${sheets.map((s, i) => `
+    <article class="proc">
+      <div class="proc-head">
+        <span class="proc-num">${esc(s.num)}</span>
+        <h3>${esc(s.name)}</h3>
+      </div>
+
+      ${s.primitive ? `<p class="note">No level-2 sheet: ${esc(s.primitive)} The sequence diagram is built from the level-1 flows instead.</p>` : ""}
+      ${s.chained ? `<p class="note">The ${s.subs} steps on this sheet are independent of one another on the data flow diagram. They are drawn in a line here; the order is illustrative.</p>` : ""}
+
+      <div class="pair">
+        ${s.activity ? `
+        <figure>
+          <div class="plate">${s.activity}</div>
+          <figcaption>
+            <b>Activity &middot; ${esc(s.num)}</b>
+            <span>swimlane, portrait</span>
+          </figcaption>
+        </figure>` : `<div></div>`}
+
+        ${s.sequence ? `
+        <figure>
+          <div class="plate">${s.sequence}</div>
+          <figcaption>
+            <b>Sequence &middot; ${esc(s.num)}</b>
+            <span>${s.trace.length} messages</span>
+          </figcaption>
+        </figure>` : `<div></div>`}
+      </div>
+
+      ${s.trace.length ? `
+      <details class="trace"${i === 0 ? " open" : ""}>
+        <summary>Trace &mdash; where each message comes from</summary>
+        <div class="scroller">
+          <table class="wide">
+            <thead><tr><th>#</th><th>Message</th><th>Comes from</th></tr></thead>
+            <tbody>
+              ${s.trace.map((r) => `
+              <tr>
+                <td class="num">${esc(r.n)}</td>
+                <td class="mono">${r.what}</td>
+                <td style="color:var(--ink-faint)">${esc(r.from)}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </details>` : ""}
+    </article>`).join("")}
+  </section>
+
+  <footer>
+    <p>
+      All ${nAct + nSeq} diagrams come from
+      <code>scripts/diagrams/uml.ts</code>, which reads the same model as the
+      data flow sheets, and are drawn by
+      <code>scripts/diagrams/uml-render.ts</code>. <code>npm run diagrams</code>
+      re-emits every diagram in the chapter and checks the geometry: no label
+      wider than the box it sits in, no message wider than the arrow it labels,
+      and no edge pointing at a node that is not on the page.
+    </p>
+    <p>
+      Submit Feedback has no activity diagram for the same reason it has no
+      level-2 sheet: one input, one write, no decision in between. It keeps a
+      sequence diagram because two messages still have an order.
+    </p>
+  </footer>
+
+</div>
+`;
+
+const out = path.join(dir, "uml-review.html");
+fs.writeFileSync(out, html);
+console.log(`${out}  ${(html.length / 1024).toFixed(0)} KB   ${nAct} activity, ${nSeq} sequence, ${nMsg} messages`);
