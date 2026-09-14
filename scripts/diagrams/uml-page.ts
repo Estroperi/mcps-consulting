@@ -25,10 +25,26 @@ const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/**
+ * Put a diagram on the page at a size somebody can read.
+ *
+ * Shrinking everything to the width of the column is what made the type
+ * unreadable: a sheet 2,500px wide squeezed into 1,100 divides its font
+ * by more than two, and no amount of enlarging the font in the SVG
+ * survives that, because the box grows with it. So a diagram narrower
+ * than the column is stretched up to fill it — which makes its type
+ * bigger, not smaller — and a wider one is left at its own size and
+ * allowed to scroll sideways inside its frame.
+ */
+const FIT = 1100;
+
 function inline(svg: string): string {
-  return svg
-    .replace(/^<\?xml[^>]*\?>/, "")
-    .replace(/<svg /, '<svg style="width:100%;height:auto;max-width:100%" ');
+  const w = Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"/.exec(svg)?.[1] ?? 0);
+  const style =
+    w > 0 && w <= FIT
+      ? "width:100%;height:auto"
+      : `width:${Math.round(w)}px;height:auto;max-width:none`;
+  return svg.replace(/^<\?xml[^>]*\?>/, "").replace(/<svg /, `<svg style="${style}" `);
 }
 
 /* ─── The reading key ────────────────────────────────────────────────── */

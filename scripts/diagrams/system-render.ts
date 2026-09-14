@@ -75,19 +75,35 @@ function edgePath(pts: Pt[], dash = "") {
 
 /* ─── Activity ───────────────────────────────────────────────────────── */
 
+/**
+ * The type is sized against the width of the whole sheet, not against
+ * the box it sits in.
+ *
+ * This diagram is seventeen columns wide however it is drawn, so it
+ * always reaches the page shrunk to fit — and what a reader ends up
+ * with is the font divided by that shrink. Making the text bigger and
+ * the columns wider in the same proportion changes nothing at all; the
+ * only thing that helps is text that is bigger *relative to the total
+ * width*. So the columns are narrower than before and the type is
+ * nearly twice the size, and the long names take an extra line inside
+ * their box rather than a wider box.
+ */
 const A = {
   pad: 24,
-  colW: 158,
-  headH: 30,
-  rowGap: 62,
-  actionW: 140,
-  actionH: 42,
-  objectW: 150,
-  objectH: 34,
-  decision: 15,
-  node: 13,
-  bar: 6,
-  size: 8.5,
+  colW: 148,
+  headH: 40,
+  rowGap: 68,
+  actionW: 132,
+  actionH: 52,
+  objectW: 132,
+  objectH: 46,
+  decision: 17,
+  node: 15,
+  bar: 8,
+  size: 14,
+  /** The lane names, and the state under an object node. */
+  headSize: 19,
+  stateSize: 11.5,
 };
 
 function drawActivity(): { svg: string; width: number; height: number; problems: string[] } {
@@ -110,7 +126,12 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
     nd.kind === "action"
       ? Math.max(A.actionH, wrap(nd.text ?? "", A.actionW - 12, A.size).length * (A.size + 2) + 16)
       : nd.kind === "object"
-        ? A.objectH
+        ? Math.max(
+            A.objectH,
+            wrap(`: ${nd.text ?? ""}`, A.objectW - 12, A.size).length * (A.size + 2) +
+              (nd.state ? A.stateSize + 6 : 0) +
+              16,
+          )
         : nd.kind === "decision"
           ? A.decision * 2
           : nd.kind === "fork" || nd.kind === "join"
@@ -145,7 +166,7 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
     const lx = laneX.get(l.id)!;
     const lw = l.cols * A.colW;
     parts.push(box(lx, A.pad, lw, A.headH));
-    parts.push(centred(lx + lw / 2, A.pad + A.headH / 2, l.name, lw - 12, 10.5, "bold"));
+    parts.push(centred(lx + lw / 2, A.pad + A.headH / 2, l.name, lw - 12, A.headSize, "bold"));
     parts.push(box(lx, A.pad + A.headH, lw, height - A.pad - A.headH));
   }
 
@@ -347,9 +368,26 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
       parts.push(box(p.x - A.actionW / 2, p.y - p.h / 2, A.actionW, p.h, 9));
       parts.push(centred(p.x, p.y, nd.text ?? "", A.actionW - 12, A.size, "bold"));
     } else {
+      /* Square corners, name with a leading colon, state in brackets
+         underneath. The name wraps the way an action's does — at this
+         size a flow called Shared Project Document does not fit on one
+         line, and a name running out of its box is worse than one on
+         two lines. */
       parts.push(box(p.x - A.objectW / 2, p.y - p.h / 2, A.objectW, p.h));
-      parts.push(text(p.x, p.y - 2, `: ${nd.text}`, { size: A.size, anchor: "middle" }));
-      if (nd.state) parts.push(text(p.x, p.y + 10, `[${nd.state}]`, { size: 7.5, anchor: "middle" }));
+      const lines = wrap(`: ${nd.text}`, A.objectW - 12, A.size);
+      const lead = A.size + 2;
+      const top = p.y - p.h / 2 + 10 + A.size / 3;
+      lines.forEach((ln, i) =>
+        parts.push(text(p.x, top + i * lead, ln, { size: A.size, anchor: "middle" })),
+      );
+      if (nd.state) {
+        parts.push(
+          text(p.x, top + lines.length * lead + 1, `[${nd.state}]`, {
+            size: A.stateSize,
+            anchor: "middle",
+          }),
+        );
+      }
     }
   }
 

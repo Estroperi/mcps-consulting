@@ -22,17 +22,38 @@ import path from "node:path";
 import { MAJORS, DEPLOYMENT, type Major } from "./major";
 import { PROCESSES } from "./model";
 import { LEVEL2 } from "./level2";
-import { SYSTEM_ACTIVITY } from "./system";
+import { SYSTEM_ACTIVITY, coverageTable } from "./system";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-const inline = (svg: string) =>
-  svg
-    .replace(/^<\?xml[^>]*\?>/, "")
-    .replace(/<svg /, '<svg style="width:100%;height:auto;max-width:100%" ');
+/**
+ * Put a diagram on the page at a size somebody can read.
+ *
+ * Shrinking everything to the width of the column is what made the type
+ * unreadable: a sheet 2,500px wide squeezed into 1,000 divides its font
+ * by two and a half, and no amount of enlarging the font in the SVG
+ * survives that, because the box grows with it. So a diagram narrower
+ * than the column is stretched up to fill it — which makes its type
+ * bigger, not smaller — and a diagram wider than the column is left at
+ * its own size and allowed to scroll sideways inside its frame.
+ */
+const FIT = 1000;
+
+function inline(svg: string): string {
+  const w = Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"/.exec(svg)?.[1] ?? 0);
+  const style =
+    w > 0 && w <= FIT
+      ? "width:100%;height:auto"
+      : `width:${Math.round(w)}px;height:auto;max-width:none`;
+  return svg.replace(/^<\?xml[^>]*\?>/, "").replace(/<svg /, `<svg style="${style}" `);
+}
+
+/** Wide sheets scroll; say so under the figure rather than leaving it to be found. */
+const isWide = (svg: string) =>
+  Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"/.exec(svg)?.[1] ?? 0) > FIT;
 
 const procName = (num: string) => PROCESSES.find((p) => p.num === num)?.name ?? num;
 
@@ -431,6 +452,27 @@ const html = `<title>Major Process Diagrams</title>
       not follow the other. Chained, the diagram claimed you had to register
       for an event before you could book a consultation.
     </p>
+
+    <h3>Every level-1 process, and the box that stands for it</h3>
+    <p class="lede">
+      Summarising means fewer boxes, not fewer processes, and once the sheet
+      is drawn the two look identical. So here is the mapping, generated from
+      the diagram itself: all ${coverageTable().length} level-1 processes and
+      where each one appears. The build fails if any row comes up empty.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>#</th><th>Level-1 process</th><th>On the swimlane as</th></tr></thead>
+        <tbody>
+          ${coverageTable().map((r) => `
+          <tr>
+            <td class="num">${esc(r.num)}</td>
+            <td style="font-weight:600">${esc(r.name)}</td>
+            <td style="color:var(--ink-faint)">${esc(r.boxes.join(" &middot; ")).replace(/&amp;middot;/g, "·")}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
   </section>
 
   ${sections}

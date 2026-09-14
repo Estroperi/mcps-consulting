@@ -87,7 +87,7 @@ const n = (
 };
 const e = (from: string, to: string, guard?: string) => E.push({ from, to, guard });
 
-/* Rows: 0 start, 1 sign in, 2 fork, 3–8 the work, 9 join, 10 end.
+/* Rows: 0 start, 1 sign in, 2 fork, 3–9 the work, 10 join, 11 end.
  *
  * One box per major process, not one per step. The per-process activity
  * diagrams already carry the steps; repeating them here would make this
@@ -96,19 +96,24 @@ const e = (from: string, to: string, guard?: string) => E.push({ from, to, guard
  * the work cross between them — would be buried inside the answer to a
  * question nobody asked it.
  *
- * A box therefore names a level-1 process, and the arrows between lanes
- * are the handoffs: the inquiry the customer sends and the admin
- * answers, the booking and its decision, the contract that reaches the
- * accountant, the invoice that comes back.
+ * Summarising is not the same as leaving a role out, though. Every lane
+ * acts in every process it takes part in: the customer opens the project
+ * list and the invoice rather than sitting there receiving them, and the
+ * appointment branch ends where the customer reads the outcome. A lane
+ * that only receives reads as a lane with nothing to do.
+ *
+ * checkCoverage below fails the build if any level-1 process has no box
+ * on this sheet at all, which is the check that catches a process going
+ * missing when the model is rearranged.
  *
  * Rows are staggered on purpose. A handoff runs along the empty band
  * above the row it lands on, so two handoffs that land on the same row
- * would share that band; giving the receiving processes rows of their
- * own keeps each handoff on a band of its own.
+ * share that band; giving the receiving processes rows of their own
+ * keeps each handoff on a band of its own.
  */
 const FORK = 2;
-const JOIN = 9;
-const END = 10;
+const JOIN = 10;
+const END = 11;
 
 /* ── Customer ───────────────────────────────────────────────────────── */
 
@@ -136,11 +141,15 @@ n("c-resp", "customer", 4, 6, "object", "Inquiry Response", "issued");
 n("c-book", "customer", 5, 3, "action", "Book an Appointment");
 n("c-dec", "customer", 5, 7, "object", "Booking Decision", "issued");
 n("c-alink", "customer", 5, 8, "object", "Meeting Link", "issued");
+n("c-status", "customer", 5, 9, "action", "View Appointment Status");
 
-/* Two columns that only receive. The customer starts neither — the
-   engagement is the admin's to run and the invoice the accountant's to
-   raise — so neither hangs off the fork. */
+/* The customer's half of the engagement and of the billing. They are
+   two branches because they are two things: a progress figure is not
+   the step before an invoice. */
+n("c-vlist", "customer", 6, 3, "action", "View Project List");
 n("c-prog", "customer", 6, 5, "object", "Project Progress", "issued");
+
+n("c-vinv", "customer", 7, 3, "action", "View Invoice");
 n("c-inv", "customer", 7, 8, "object", "Issued Invoice", "issued");
 
 n("c-join", "customer", 0, JOIN, "join");
@@ -148,7 +157,10 @@ n("c-end", "customer", 3, END, "end");
 
 e("c-start", "c-login");
 e("c-login", "c-fork");
-for (const t of ["c-content", "c-feedback", "c-course", "c-event", "c-ai", "c-book"]) {
+for (const t of [
+  "c-content", "c-feedback", "c-course", "c-event",
+  "c-ai", "c-book", "c-vlist", "c-vinv",
+]) {
   e("c-fork", t);
 }
 e("c-content", "c-join");
@@ -158,8 +170,11 @@ e("c-pay", "c-join");
 e("c-elink", "c-join");
 e("c-resp", "c-join");
 e("c-dec", "c-alink");
-e("c-alink", "c-join");
+e("c-alink", "c-status");
+e("c-status", "c-join");
+e("c-vlist", "c-prog");
 e("c-prog", "c-join");
+e("c-vinv", "c-inv");
 e("c-inv", "c-join");
 e("c-join", "c-end");
 
@@ -360,5 +375,58 @@ export function checkVocabulary(): string[] {
     if (!ids.has(edge.from)) problems.push(`activity: edge from unknown "${edge.from}"`);
     if (!ids.has(edge.to)) problems.push(`activity: edge to unknown "${edge.to}"`);
   }
+
+  problems.push(...checkCoverage());
   return problems;
+}
+
+/**
+ * Every level-1 process has to be on the swimlane somewhere.
+ *
+ * Summarising means fewer boxes, not fewer processes, and the difference
+ * between the two is invisible once the sheet is drawn — a process that
+ * quietly dropped out during a rearrangement looks exactly like a
+ * process that was deliberately folded into its neighbour. So each one
+ * is required to appear either under its own name or under the name of
+ * one of its sub-processes, and the build says which is missing.
+ */
+export function checkCoverage(): string[] {
+  const problems: string[] = [];
+  const drawn = new Set(
+    N.filter((x) => x.kind === "action").map((x) => (x.text ?? "").toLowerCase()),
+  );
+
+  for (const p of PROCESSES) {
+    if (drawn.has(p.name.toLowerCase())) continue;
+    const subs = LEVEL2.find((d) => d.parent === p.num)?.subs ?? [];
+    if (subs.some((s) => drawn.has(s.name.toLowerCase()))) continue;
+    // Signing in is 1.0, said in the words a person would use.
+    if (p.num === "1.0" && drawn.has("log in to the web system")) continue;
+    problems.push(`activity: level-1 process ${p.num} ${p.name} has no box on the swimlane`);
+  }
+  return problems;
+}
+
+/**
+ * Which box on the swimlane stands for which level-1 process, so the
+ * page can print the mapping instead of asking a reader to trust it.
+ */
+export function coverageTable(): { num: string; name: string; boxes: string[] }[] {
+  const actions = N.filter((x) => x.kind === "action");
+  return PROCESSES.map((p) => {
+    const subs = (LEVEL2.find((d) => d.parent === p.num)?.subs ?? []).map((s) =>
+      s.name.toLowerCase(),
+    );
+    const boxes = actions
+      .filter((x) => {
+        const t = (x.text ?? "").toLowerCase();
+        return (
+          t === p.name.toLowerCase() ||
+          subs.includes(t) ||
+          (p.num === "1.0" && t === "log in to the web system")
+        );
+      })
+      .map((x) => `${x.text} (${LANES.find((l) => l.id === x.lane)!.name})`);
+    return { num: p.num, name: p.name, boxes: [...new Set(boxes)] };
+  });
 }

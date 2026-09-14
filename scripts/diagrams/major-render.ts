@@ -93,7 +93,7 @@ const A = {
   node: 15,
   /** Clear lane down the right, for an edge that has to run backwards. */
   gutter: 54,
-  size: 9,
+  size: 10,
   titleH: 26,
 };
 
@@ -238,7 +238,7 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
       const w = textW(label, 8.5);
       const x0 = guardAnchor === "end" ? guardAt[0] - w : guardAt[0];
       labels.push(`<rect x="${x0 - 3}" y="${guardAt[1] - 8.5}" width="${w + 6}" height="11" fill="#fff"/>`);
-      labels.push(text(guardAt[0], guardAt[1], label, { size: 8.5, anchor: guardAnchor }));
+      labels.push(text(guardAt[0], guardAt[1], label, { size: 9.5, anchor: guardAnchor }));
     }
   }
 
@@ -261,7 +261,7 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
   }
 
   const title = `${mp.num}  ${mp.name.toUpperCase()}`;
-  parts.unshift(text(A.pad, A.pad + 12, title, { size: 11, weight: "bold" }));
+  parts.unshift(text(A.pad, A.pad + 12, title, { size: 13, weight: "bold" }));
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
@@ -276,13 +276,13 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
 
 const S = {
   pad: 24,
-  headH: 34,
+  headH: 38,
   actorH: 46,
   colW: 200,
-  rowH: 34,
+  rowH: 36,
   top: 32,
   bar: 9,
-  size: 9,
+  size: 10,
   titleH: 26,
 };
 
@@ -335,7 +335,7 @@ function drawSequence(mp: Major): { svg: string; width: number; height: number; 
       parts.push(line(lx - 8, cy + 11, lx + 8, cy + 11));
       parts.push(line(lx, cy + 19, lx - 7, cy + 29));
       parts.push(line(lx, cy + 19, lx + 7, cy + 29));
-      parts.push(text(lx, headBottom + 11, l.name, { size: 9.5, anchor: "middle", weight: "bold" }));
+      parts.push(text(lx, headBottom + 11, l.name, { size: 11, anchor: "middle", weight: "bold" }));
     } else {
       const w = Math.min(colW - 26, Math.max(100, textW(l.name, 9.5) + 22));
       parts.push(box(lx - w / 2, headTop, w, S.headH));
@@ -383,7 +383,7 @@ function drawSequence(mp: Major): { svg: string; width: number; height: number; 
     labels.push(text(mid, my - 5, label, { size: S.size, anchor: "middle" }));
   });
 
-  parts.unshift(text(S.pad, S.pad + 12, `${mp.num}  ${mp.name.toUpperCase()}`, { size: 11, weight: "bold" }));
+  parts.unshift(text(S.pad, S.pad + 12, `${mp.num}  ${mp.name.toUpperCase()}`, { size: 13, weight: "bold" }));
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
@@ -399,11 +399,11 @@ function drawSequence(mp: Major): { svg: string; width: number; height: number; 
 const D = {
   pad: 28,
   /** Wide enough that a link label fits in the gap between two boxes. */
-  colW: 350,
+  colW: 390,
   rowH: 200,
-  boxW: 196,
+  boxW: 228,
   depth: 9,
-  size: 8.5,
+  size: 10,
   titleH: 26,
 };
 
@@ -515,12 +515,12 @@ function drawDeployment(): { svg: string; width: number; height: number; problem
     parts.push(box(x0, y0, D.boxW, h));
     parts.push(
       text(x0 + D.boxW / 2, y0 + 14, `«${n.stereotype}»`, {
-        size: 8,
+        size: 9,
         anchor: "middle",
         style: "italic",
       }),
     );
-    parts.push(text(x0 + D.boxW / 2, y0 + 27, n.name, { size: 10, anchor: "middle", weight: "bold" }));
+    parts.push(text(x0 + D.boxW / 2, y0 + 27, n.name, { size: 12, anchor: "middle", weight: "bold" }));
     parts.push(line(x0, y0 + 33, x0 + D.boxW, y0 + 33));
     n.artifacts.forEach((art, i) => {
       if (textW(art, D.size) > D.boxW - 18) {
@@ -532,7 +532,7 @@ function drawDeployment(): { svg: string; width: number; height: number; problem
 
   parts.unshift(
     text(D.pad, D.pad + 12, "DEPLOYMENT DIAGRAM — MCPS CONSULTING WEB SYSTEM", {
-      size: 11,
+      size: 13,
       weight: "bold",
     }),
   );
