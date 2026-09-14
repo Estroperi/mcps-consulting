@@ -383,11 +383,14 @@ export const LEVEL2: Level2[] = [
     note:
       "The sheet that changed most, because the system did. Old 10.x " +
       "and 15.x are one diagram now: 9.1–9.5 are the admin's side, " +
-      "9.6–9.8 are what the customer reads. A contract is attached when " +
+      "9.8–9.10 are what the customer reads. A contract is attached when " +
       "the lead is opened (9.2), the meeting plan sets how many sessions " +
       "were contracted (9.3), attendance is taken per meeting (9.4), and " +
-      "progress is a percentage derived from the two (9.5) rather than a " +
-      "status somebody types.",
+      "progress is a percentage derived from the two (9.7) rather than a " +
+      "status somebody types. 9.6 is the AI summariser: it turns the " +
+      "minutes into an executive summary and suggests what the next " +
+      "session should cover, and stores both against the meeting they " +
+      "belong to — which is why level 1 does not change for it.",
     subs: [
       {
         num: "9.1",
@@ -416,34 +419,44 @@ export const LEVEL2: Level2[] = [
         name: "RECORD MEETING ATTENDANCE",
         left: [{ with: "admin", dir: "in", label: "Attendance Record" }],
         right: [{ with: "D7", dir: "out", label: "Attendance Details" }],
-        down: [{ to: "9.6", label: "Recorded Attendance" }],
+        down: [{ to: "9.7", label: "Recorded Attendance" }],
       },
       {
         num: "9.5",
         name: "RECORD SESSION MINUTES",
         left: [{ with: "admin", dir: "in", label: "Session Minutes" }],
         right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
+        down: [{ to: "9.6", label: "Recorded Minutes" }],
       },
       {
+        // The assistant writes the executive summary and suggests what
+        // the next session should cover. Level 1 does not change for it:
+        // the summary is stored against the meeting it summarises, on
+        // the same flow the minutes themselves went out on.
         num: "9.6",
+        name: "SUMMARIZE SESSION MINUTES",
+        right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
+      },
+      {
+        num: "9.7",
         name: "UPDATE PROJECT PROGRESS",
         left: [{ with: "customer", dir: "out", label: "Project Progress" }],
         right: [{ with: "D7", dir: "out", label: "Updated Project Status" }],
       },
       {
-        num: "9.7",
+        num: "9.8",
         name: "VIEW PROJECT LIST",
         left: [{ with: "customer", dir: "in", label: "Selected Project" }],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
       },
       {
-        num: "9.8",
+        num: "9.9",
         name: "VIEW PROJECT DOCUMENT",
         left: [{ with: "customer", dir: "out", label: "Document List" }],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
       },
       {
-        num: "9.9",
+        num: "9.10",
         name: "VIEW INVOICE",
         left: [{ with: "customer", dir: "out", label: "Issued Invoice" }],
         right: [{ with: "D8", dir: "in", label: "Invoice Details" }],

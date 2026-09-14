@@ -440,10 +440,20 @@ export const WALK: Record<string, Walk> = {
       {
         from: "9.4 Record Meeting Attendance",
         flow: "Recorded Attendance",
-        does: "Handed to 9.6, which is the only reason progress ever changes.",
+        does: "Handed to 9.7, which is the only reason progress ever changes.",
       },
       {
-        from: "9.6 Update Project Progress",
+        from: "9.5 Record Session Minutes",
+        flow: "Recorded Minutes",
+        does: "Handed to 9.6 Summarize Session Minutes when the admin asks for it. The step is optional — minutes stand on their own.",
+      },
+      {
+        from: "9.6 Summarize Session Minutes",
+        flow: "Session Minutes Records",
+        does: "The assistant writes an executive summary of what the session covered and suggests what the next one should address. Both are stored against the same meeting, on the same flow the minutes went out on, which is why level 1 does not change for it.",
+      },
+      {
+        from: "9.7 Update Project Progress",
         flow: "Updated Project Status",
         does: "Sessions attended over sessions contracted. Written to D7 as a derived figure, so nobody can type a percentage that the attendance does not support.",
       },
@@ -455,25 +465,25 @@ export const WALK: Record<string, Walk> = {
       {
         from: "Customer",
         flow: "Selected Project",
-        does: "The client side starts here. 9.7 View Project List shows only the engagements that are theirs.",
+        does: "The client side starts here. 9.8 View Project List shows only the engagements that are theirs.",
       },
       {
         from: "D7 Project Records",
         flow: "Stored Project Records",
-        does: "Read by 9.7 and again by 9.8 — the same rows the admin writes, read by someone with less authority over them. That is why View Project Lead stopped being a process of its own.",
+        does: "Read by 9.8 and again by 9.9 — the same rows the admin writes, read by someone with less authority over them. That is why View Project Lead stopped being a process of its own.",
       },
       {
-        from: "9.8 View Project Document",
+        from: "9.9 View Project Document",
         flow: "Document List",
         does: "The customer can open the contract and anything else attached to their engagement.",
       },
       {
         from: "D8 Invoice Records",
         flow: "Invoice Details",
-        does: "9.9 View Invoice reaches into the ledger for the invoices raised against this engagement.",
+        does: "9.10 View Invoice reaches into the ledger for the invoices raised against this engagement.",
       },
       {
-        from: "9.9 View Invoice",
+        from: "9.10 View Invoice",
         flow: "Issued Invoice",
         does: "The customer reads their invoice here, inside the engagement it belongs to, rather than in a billing screen of its own.",
       },

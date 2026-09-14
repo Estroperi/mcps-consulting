@@ -151,20 +151,21 @@ const SYMBOLS = [
 ];
 
 const BRANCHES = [
-  { lane: "Customer", proc: "2.0", what: "Browse Services Content → Subscribe to Updates", note: "Reading the public site, and following it." },
-  { lane: "Customer", proc: "3.0", what: "Submit Feedback", note: "One step. It is primitive on the DFD too." },
-  { lane: "Customer", proc: "4.0", what: "Read Inquiry → Search Answer → decision → Send Inquiry", note: "The assistant answers where it can. Where it cannot, the same thread becomes a formal inquiry, and the admin's reply comes back as an object node." },
+  { lane: "Customer", proc: "2.0", what: "View Services Content", note: "Reading the public site. Subscribing to updates is a step inside it, not a branch of its own." },
+  { lane: "Customer", proc: "3.0", what: "Submit Feedback", note: "One box. It is primitive on the DFD too." },
+  { lane: "Customer", proc: "4.0", what: "Utilize AI Assistance and Send Inquiry", note: "The assistant answers where it can. Where it cannot, the same thread crosses to the admin and the reply comes back as an object node." },
   { lane: "Customer", proc: "5.0", what: "Register Event", note: "The meeting link arrives later, sent by the admin to everyone on the registrant list." },
-  { lane: "Customer", proc: "6.0, 7.0", what: "Enroll Course → decision → Send Payment → Grant Access", note: "A free course opens immediately. A premium one goes through Send Payment first, and the payment crosses to the accountant." },
-  { lane: "Customer", proc: "8.0", what: "Book an Appointment → View Appointment Status", note: "Its own branch, nothing to do with events. The decision comes back either way; the meeting link only if it was approved." },
-  { lane: "Customer", proc: "9.0", what: "View Project List → View Project Document → View Invoice", note: "The customer's half of the engagement. The invoice arrives from the accountant and the progress figure from the admin." },
-  { lane: "Admin", proc: "10.0", what: "View → Add → Edit → Deactivate User Account", note: "Who can sign in." },
-  { lane: "Admin", proc: "11.0", what: "Publish Content → View Subscriber and Feedback → View Event Registrant → Send Meeting Link by Email → View Enrollee", note: "The registrant list is what decides who the meeting link goes to, which is why the send sits after it." },
-  { lane: "Admin", proc: "12.0", what: "View Inquiry → Save Response → Send Email Response", note: "The reply goes to the customer's inbox and closes the inquiry." },
-  { lane: "Admin", proc: "13.0", what: "View Booking Requests → Reject or Approve → Send Meeting Link by Email → Block Schedule", note: "The decision is emailed either way, with the reason when it is a refusal. The link only follows an approval — there is no link to send for a booking that did not happen." },
-  { lane: "Admin", proc: "9.0", what: "Add New Project Lead → Attach Project Contract → Set Meeting Plan → Record Meeting Attendance → Record Session Minutes → Update Project Progress", note: "The longest branch on the sheet, and the one that changed most. The contract crosses to the accountant; the progress figure crosses to the customer." },
-  { lane: "Accountant", proc: "14.0", what: "Encode Invoice → Set Payment Plan → Issue Invoice → View Payment List → Update Invoice Balance", note: "Billed against the contract the admin shared. No verification step: the payment arrives already confirmed." },
-  { lane: "Accountant", proc: "15.0", what: "Select Report Period → Compile Sales Data → Generate Sales Report", note: "Read from the ledger, handed over, nothing written back." },
+  { lane: "Customer", proc: "6.0, 7.0", what: "Enroll Course → Send Payment", note: "A premium enrolment is not finished until it is paid for, and the payment crosses to the accountant." },
+  { lane: "Customer", proc: "8.0", what: "Book an Appointment", note: "Its own branch, nothing to do with events. The decision comes back either way; the meeting link only if it was approved." },
+  { lane: "Customer", proc: "9.0", what: ": Project Progress", note: "A branch that only receives. The customer does not start the engagement, so it does not hang off the fork." },
+  { lane: "Customer", proc: "14.0", what: ": Issued Invoice", note: "The same: the accountant raises it, the customer reads it." },
+  { lane: "Admin", proc: "11.0", what: "Manage Services Content", note: "Publishing, and the subscriber, registrant and enrollee lists that come back off it. The registrant list is what decides who the meeting link goes to." },
+  { lane: "Admin", proc: "12.0", what: "Manage Inquiry", note: "Opens what the assistant could not answer, and the reply goes to the customer's inbox." },
+  { lane: "Admin", proc: "13.0", what: "Manage Appointment", note: "The decision is emailed either way, with the reason when it is a refusal. The link only follows an approval." },
+  { lane: "Admin", proc: "9.0", what: "Manage Project Lead", note: "The contract crosses to the accountant; the progress figure crosses to the customer. The AI summarizer sits inside this box, at 9.6." },
+  { lane: "Admin", proc: "10.0", what: "Manage User Account", note: "Who can sign in." },
+  { lane: "Accountant", proc: "14.0", what: "Manage Invoice and Payment", note: "Billed against the contract the admin shared. No verification step: the payment arrives already confirmed." },
+  { lane: "Accountant", proc: "15.0", what: "Generate Sales Report", note: "Read from the ledger, handed over, nothing written back." },
 ];
 
 /* ─── Per-process trace ──────────────────────────────────────────────── */
@@ -397,9 +398,12 @@ const html = `<title>MCPS Activity and Sequence</title>
   <section>
     <h2>Swimlane Activity Diagram</h2>
     <p class="lede">
-      Three partitions, and every activity the system supports on one sheet.
-      Each partition signs in, forks into its activities, and joins before it
-      ends. One branch per activity, and the branches do not touch each other.
+      Three partitions, and every major process the system supports on one
+      sheet. Each partition signs in, forks into its processes, and joins
+      before it ends. One box per major process — the steps inside it are in
+      that process's own activity diagram, and repeating them here would make
+      this sheet a copy of all eleven of them. The branches do not touch each
+      other.
     </p>
     <figure>
       <div class="plate">${sysActivity}</div>
@@ -425,7 +429,7 @@ const html = `<title>MCPS Activity and Sequence</title>
 
     <h3>What each branch is</h3>
     <p class="lede">
-      Fourteen branches across the three partitions. The process column is the
+      One box per major process, across the three partitions. The process column is the
       level-1 number, so any branch can be checked against its data flow sheet.
     </p>
     <div class="scroller">

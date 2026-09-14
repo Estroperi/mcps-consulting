@@ -1,0 +1,534 @@
+/**
+ * Build the shareable page for the major-process diagram set.
+ *
+ *   npx tsx scripts/diagrams/major-page.ts
+ *
+ * Run major-render.ts and system-render.ts first — the SVGs are spliced
+ * in from public/diagrams rather than pasted, so the page cannot drift
+ * from the model it was drawn from.
+ *
+ * This is the sheet that answers the four requirements as they were
+ * written: a separate activity diagram per major process, one swimlane
+ * that summarises, sequence diagrams per major process with related
+ * workflows combined and unrelated ones kept apart, and one deployment
+ * diagram for the whole system.
+ *
+ * Everything narrative on this page is generated from the same model the
+ * diagrams are, so a renamed step changes the prose too.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { MAJORS, DEPLOYMENT, type Major } from "./major";
+import { PROCESSES } from "./model";
+import { LEVEL2 } from "./level2";
+import { SYSTEM_ACTIVITY } from "./system";
+
+const dir = path.join(process.cwd(), "public", "diagrams");
+const read = (f: string) => fs.readFileSync(path.join(dir, f), "utf8");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const inline = (svg: string) =>
+  svg
+    .replace(/^<\?xml[^>]*\?>/, "")
+    .replace(/<svg /, '<svg style="width:100%;height:auto;max-width:100%" ');
+
+const procName = (num: string) => PROCESSES.find((p) => p.num === num)?.name ?? num;
+
+/* ─── What the brief asked for, and where it is answered ─────────────── */
+
+const BRIEF = [
+  {
+    ask: "Identify the major processes of your system",
+    done: `${MAJORS.length} of them, listed below with the level-1 processes each one covers.`,
+  },
+  {
+    ask: "Create a separate Activity Diagram for each major process",
+    done: `${MAJORS.length} activity diagrams, one per major process, each from a start node to an end node with its activities and decisions.`,
+  },
+  {
+    ask: "Do not create separate diagrams for minor functions such as Add, Edit, Delete, Search, View or button actions",
+    done: "None of these has a diagram of its own. Each appears as a branch inside the major process it belongs to — Add, Edit and Deactivate are three branches of one User Account Management diagram.",
+  },
+  {
+    ask: "Create one overall Swimlane Diagram showing the major activities and who is responsible",
+    done: "One sheet, three partitions, one box per major process. It names who does what and where the work crosses between them.",
+  },
+  {
+    ask: "The Swimlane should summarize; it does not need to repeat every detailed step",
+    done: `The swimlane carries ${SYSTEM_ACTIVITY.nodes.length} nodes for the whole system. The detailed steps live in the ${MAJORS.length} activity diagrams.`,
+  },
+  {
+    ask: "Create Sequence Diagrams based on the identified major processes",
+    done: `${MAJORS.length} sequence diagrams, one per major process, same names and same order as the activity diagram beside it.`,
+  },
+  {
+    ask: "Related or continuous workflows may be combined; unrelated or independent ones must be separate",
+    done: `${MAJORS.filter((m) => m.covers.length > 1).length} diagrams combine two level-1 processes, each because they are one continuous workflow with a handover in the middle. Invoicing and sales reporting stay apart even though both are the accountant's — the reason is given below.`,
+  },
+  {
+    ask: "Create one Deployment Diagram for the entire system",
+    done: "One, covering client device, network, application server, database server and every external service the processes talk to.",
+  },
+];
+
+/* ─── Why the minor functions have no diagram ────────────────────────── */
+
+const MINORS = [
+  {
+    fn: "Add / Edit / Delete",
+    where: "Inside the major process that owns the record",
+    eg: "MP-09 User Account Management — Add, Edit and Deactivate are three branches off one decision, not three diagrams.",
+  },
+  {
+    fn: "View / Search / Filter",
+    where: "The first activity of the process that needs it",
+    eg: "MP-08 Content Management opens with View Subscriber and Feedback; there is no View Subscriber diagram.",
+  },
+  {
+    fn: "Button actions (Save, Submit, Cancel)",
+    where: "Not drawn at all",
+    eg: "Save is what an activity does. Drawing it would put a box on the sheet for pressing a key.",
+  },
+  {
+    fn: "Log In",
+    where: "MP-01 Account Access",
+    eg: "Signing in is a major process here because registration, validation, role authentication and the password reset all hang off it.",
+  },
+];
+
+/* ─── Trace: what connects to what ───────────────────────────────────── */
+
+type Row = { n: string; what: string; note: string };
+
+function activityTrace(mp: Major): Row[] {
+  const byId = new Map(mp.activity.nodes.map((n) => [n.id, n]));
+  const rows: Row[] = [];
+  for (const n of mp.activity.nodes) {
+    if (n.kind !== "action") continue;
+    const outs = mp.activity.edges.filter((e) => e.from === n.id);
+    const ins = mp.activity.edges.filter((e) => e.to === n.id);
+    const label = (id: string) => {
+      const t = byId.get(id)!;
+      return t.kind === "action"
+        ? t.text!
+        : t.kind === "decision"
+          ? "a decision"
+          : t.kind === "merge"
+            ? "the merge"
+            : t.kind === "end"
+              ? "the end"
+              : "the start";
+    };
+    const from = ins
+      .map((e) => `${label(e.from)}${e.guard ? ` [${e.guard}]` : ""}`)
+      .join(", ");
+    const to = outs
+      .map((e) => `${label(e.to)}${e.guard ? ` [${e.guard}]` : ""}`)
+      .join(", ");
+    rows.push({ n: n.text!, what: from || "—", note: to || "—" });
+  }
+  return rows;
+}
+
+function sequenceTrace(mp: Major): Row[] {
+  const name = (id: string) => mp.sequence.lifelines.find((l) => l.id === id)?.name ?? id;
+  return mp.sequence.messages.map((m, i) => ({
+    n: String(i + 1),
+    what: m.text,
+    note:
+      m.kind === "self"
+        ? `${name(m.from)} to itself`
+        : m.kind === "return"
+          ? `${name(m.from)} → ${name(m.to)} (return)`
+          : `${name(m.from)} → ${name(m.to)}`,
+  }));
+}
+
+/* ─── What a deployment diagram needs, and why ───────────────────────── */
+
+const DEPLOY_NEEDS = [
+  {
+    need: "Nodes — the machines and runtimes",
+    why: "A deployment diagram answers where the software runs, not what it does. Every box is a physical device or an execution environment, drawn with depth so it cannot be mistaken for an activity.",
+    here: "Client Device, Web Application Server, Database Server, File Storage, and the three external services.",
+  },
+  {
+    need: "A stereotype on each node",
+    why: "«device», «execution environment», «network» and «external service» are what tell a reader which boxes the team runs and which belong to somebody else.",
+    here: "Each box carries its stereotype above its name.",
+  },
+  {
+    need: "Artifacts inside the nodes",
+    why: "A node with no artifacts says a machine exists but not what is deployed onto it, which is the only reason to draw it.",
+    here: "The application and its runtime sit inside the server; the data stores sit inside the database server; each external service lists what the system actually asks it for.",
+  },
+  {
+    need: "Communication paths between the nodes",
+    why: "The lines are the point: they say what can reach what. A node with no path is unreachable, and a missing path is a missing integration.",
+    here: `${DEPLOYMENT.links.length} paths, each labelled with what travels along it.`,
+  },
+  {
+    need: "A protocol on every path",
+    why: "Without one, the reader cannot tell a database connection from a web request, and the panel will ask.",
+    here: "HTTPS, SQL over TLS, SMTP/API and HTTPS/REST, written as a «stereotype» under the label.",
+  },
+  {
+    need: "The client, the network, the application server and the database server",
+    why: "This is the shape the requirement names: Client Device → Internet/LAN → Web/Application Server → Database Server. It is the spine of the diagram and everything else hangs off it.",
+    here: "Drawn as the centre row, left to right, in that order.",
+  },
+  {
+    need: "External services, shown as separate nodes",
+    why: "Email, payment, AI and file storage are not inside the application. Drawing them inside would claim the team runs them; drawing them outside, connected, says what is true — the system depends on them and can fail when they do.",
+    here: "Three external services and one storage node, each connected only to the application server, which is the only thing that calls them.",
+  },
+  {
+    need: "Consistency with the data flow diagrams",
+    why: "If a process sends an email and the deployment diagram has no email service, one of the two is wrong.",
+    here: "Every external service here is one a level-2 process talks to: the email service, the payment gateway, and the AI service that answers inquiries and summarises session minutes.",
+  },
+];
+
+/* ─── Page ───────────────────────────────────────────────────────────── */
+
+const sections = MAJORS.map((mp) => {
+  const slug = mp.num.toLowerCase();
+  const act = inline(read(`activity-${slug}.svg`));
+  const seq = inline(read(`sequence-${slug}.svg`));
+  const covered = mp.covers.map((c) => `${c} ${procName(c)}`).join(", ");
+  const shared = (mp.shares ?? []).map((c) => `${c} ${procName(c)}`).join(", ");
+  const subs = mp.covers
+    .flatMap((c) => LEVEL2.find((d) => d.parent === c)?.subs ?? [])
+    .map((s) => `${s.num} ${s.name}`);
+
+  return `
+  <section id="${slug}">
+    <h2>${esc(mp.num)} &middot; ${esc(mp.name)}</h2>
+    <p class="lede">${esc(mp.what)}</p>
+    <div class="facts">
+      <div><span>Covers</span><b>${esc(covered)}</b></div>
+      ${shared ? `<div><span>Borrows from</span><b>${esc(shared)}</b></div>` : ""}
+      <div><span>Sub-processes behind it</span><b>${subs.length}</b></div>
+    </div>
+    ${mp.why ? `<p class="note"><b>Why it is one diagram, not two.</b> ${esc(mp.why)}</p>` : ""}
+
+    <figure>
+      <div class="plate">${act}</div>
+      <figcaption>
+        <b>Figure &middot; Activity Diagram, ${esc(mp.name)}</b>
+        <span>${mp.activity.nodes.filter((n) => n.kind === "action").length} activities,
+          ${mp.activity.nodes.filter((n) => n.kind === "decision").length} decisions</span>
+      </figcaption>
+    </figure>
+    <h3>What connects to what</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Activity</th><th>Reached from</th><th>Leads to</th></tr></thead>
+        <tbody>
+          ${activityTrace(mp).map((r) => `
+          <tr>
+            <td class="mono" style="white-space:nowrap">${esc(r.n)}</td>
+            <td style="color:var(--ink-soft)">${esc(r.what)}</td>
+            <td style="color:var(--ink-faint)">${esc(r.note)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <div class="plate">${seq}</div>
+      <figcaption>
+        <b>Figure &middot; Sequence Diagram, ${esc(mp.name)}</b>
+        <span>${mp.sequence.messages.length} messages, ${mp.sequence.lifelines.length} lifelines</span>
+      </figcaption>
+    </figure>
+    <h3>Message by message</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>#</th><th>Message</th><th>Between</th></tr></thead>
+        <tbody>
+          ${sequenceTrace(mp).map((r) => `
+          <tr>
+            <td class="num">${esc(r.n)}</td>
+            <td class="mono" style="font-size:.72rem">${esc(r.what)}</td>
+            <td style="color:var(--ink-faint)">${esc(r.note)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  </section>`;
+}).join("");
+
+const html = `<title>Major Process Diagrams</title>
+<style>
+  :root {
+    --paper: #faf9f7; --card: #fff; --ink: #1a1715; --ink-soft: #4a423c;
+    --ink-faint: #7b7069; --rule: #e4ded7; --accent: #6d1f2c; --accent-soft: #f3e9ea;
+  }
+  :root:not([data-theme="light"]) { }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #16130f; --card: #1e1a16; --ink: #f2ece4; --ink-soft: #c3b8ac;
+      --ink-faint: #8e8377; --rule: #322b24; --accent: #d99aa6; --accent-soft: #2b1c20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #16130f; --card: #1e1a16; --ink: #f2ece4; --ink-soft: #c3b8ac;
+    --ink-faint: #8e8377; --rule: #322b24; --accent: #d99aa6; --accent-soft: #2b1c20;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.62 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-inline: 20px; padding-block: 0;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header { padding-block: 56px 34px; border-bottom: 2px solid var(--ink); }
+  .kicker { font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-size: clamp(1.7rem, 4.4vw, 2.5rem); line-height: 1.14; margin: .32em 0 .3em; letter-spacing: -.018em; }
+  header p { color: var(--ink-soft); margin: 0; max-width: 62ch; }
+  section { padding-block: 40px; border-bottom: 1px solid var(--rule); }
+  h2 { font-size: 1.32rem; margin: 0 0 .35em; letter-spacing: -.01em; }
+  h3 { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-faint); margin: 30px 0 10px; }
+  .lede { color: var(--ink-soft); margin: 0 0 18px; max-width: 68ch; }
+  .note { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 12px 15px; margin: 18px 0; font-size: .9rem; color: var(--ink-soft); border-radius: 0 6px 6px 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+  .facts > div { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 13px; }
+  .facts span { display: block; font-size: .64rem; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-faint); }
+  .facts b { font-size: .84rem; font-weight: 600; }
+  figure { margin: 22px 0; }
+  .plate { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 14px; overflow-x: auto; }
+  figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: space-between; font-size: .78rem; color: var(--ink-faint); padding-top: 9px; }
+  .scroller { overflow-x: auto; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; }
+  table.wide { min-width: 620px; }
+  th { text-align: left; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); padding: 10px 13px; border-bottom: 1px solid var(--rule); font-weight: 700; }
+  td { padding: 9px 13px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .76rem; }
+  .num { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; white-space: nowrap; }
+  nav { display: flex; flex-wrap: wrap; gap: 7px; margin: 20px 0 0; }
+  nav a { font-size: .76rem; text-decoration: none; color: var(--ink-soft); background: var(--card); border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; }
+  nav a:hover { border-color: var(--accent); color: var(--accent); }
+  footer { padding-block: 34px 60px; color: var(--ink-faint); font-size: .8rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">MCPS Consulting &middot; Chapter 3</div>
+    <h1>Major Process Diagrams</h1>
+    <p>
+      A Web-Based Consultancy Management System featuring AI-Assisted Client and
+      Project Operations for MCPS Consulting. Activity diagrams for each of the
+      ${MAJORS.length} major processes, one swimlane for the whole system, a
+      sequence diagram per major process, and one deployment diagram. Every
+      sheet is generated from the same model as the data flow diagrams, so the
+      names on it are the names on those.
+    </p>
+    <nav>
+      <a href="#brief">The requirements</a>
+      <a href="#majors">The major processes</a>
+      <a href="#swimlane">Swimlane</a>
+      ${MAJORS.map((m) => `<a href="#${m.num.toLowerCase()}">${esc(m.num)}</a>`).join("")}
+      <a href="#deployment">Deployment</a>
+    </nav>
+  </header>
+
+  <section id="brief">
+    <h2>What was asked for, and where it is</h2>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>The requirement</th><th>How it is met</th></tr></thead>
+        <tbody>
+          ${BRIEF.map((b) => `
+          <tr>
+            <td style="color:var(--ink-soft)">${esc(b.ask)}</td>
+            <td style="color:var(--ink-faint)">${esc(b.done)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Why the minor functions have no diagram of their own</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Function</th><th>Where it lives instead</th><th>Example</th></tr></thead>
+        <tbody>
+          ${MINORS.map((m) => `
+          <tr>
+            <td class="mono" style="white-space:nowrap">${esc(m.fn)}</td>
+            <td style="color:var(--ink-soft)">${esc(m.where)}</td>
+            <td style="color:var(--ink-faint)">${esc(m.eg)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="majors">
+    <h2>The ${MAJORS.length} major processes</h2>
+    <p class="lede">
+      A major process is a workflow somebody sits down to do. The level-1
+      column is what makes the set checkable: every one of the fifteen level-1
+      processes is owned by exactly one major process, so nothing on the data
+      flow diagrams is left without a diagram here.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>#</th><th>Major process</th><th>Level-1</th><th>What it is</th></tr></thead>
+        <tbody>
+          ${MAJORS.map((m) => `
+          <tr>
+            <td class="num">${esc(m.num)}</td>
+            <td style="font-weight:600">${esc(m.name)}</td>
+            <td class="mono" style="white-space:nowrap">${esc(m.covers.join(", "))}</td>
+            <td style="color:var(--ink-faint)">${esc(m.what)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Combined, and kept apart</h3>
+    ${MAJORS.filter((m) => m.why).map((m) => `
+    <p class="note"><b>${esc(m.num)} ${esc(m.name)}.</b> ${esc(m.why!)}</p>`).join("")}
+  </section>
+
+  <section id="swimlane">
+    <h2>The overall Swimlane Diagram</h2>
+    <p class="lede">
+      One sheet for the whole system, three partitions, one box per major
+      process. It answers who is responsible and where the work crosses
+      between them — not how each process runs, which is what the
+      ${MAJORS.length} activity diagrams below are for.
+    </p>
+    <figure>
+      <div class="plate">${inline(read("activity-system.svg"))}</div>
+      <figcaption>
+        <b>Figure &middot; Overall Swimlane Diagram</b>
+        <span>${SYSTEM_ACTIVITY.nodes.length} nodes, 3 partitions</span>
+      </figcaption>
+    </figure>
+    <h3>The fork and the join, in plain words</h3>
+    <p class="lede">
+      The heavy black bar after Log In is a <b>fork</b>. It says: from here,
+      all of these are available at once, and none of them waits for another.
+      A customer who has signed in can browse content, enrol in a course or
+      book an appointment in any order, or do only one and never touch the
+      rest. That is the whole meaning of it — it is not a step, and nothing
+      happens there.
+    </p>
+    <p class="lede">
+      The bar before the end node is a <b>join</b>. It is the fork read
+      backwards: the session is over once the work is done. It is drawn only
+      so every branch has somewhere to finish; without it, eight arrows would
+      run into one end node and the sheet would be unreadable.
+    </p>
+    <p class="note">
+      This is why Book an Appointment is not drawn below Register Event any
+      more. Both hang off the fork directly, side by side, because one does
+      not follow the other. Chained, the diagram claimed you had to register
+      for an event before you could book a consultation.
+    </p>
+  </section>
+
+  ${sections}
+
+  <section id="deployment">
+    <h2>The Deployment Diagram</h2>
+    <p class="lede">
+      One, for the entire system. The centre row is the spine the requirement
+      names — Client Device, then the network, then the application server,
+      then the database server. Everything else is an external service, drawn
+      outside because that is what it is.
+    </p>
+    <figure>
+      <div class="plate">${inline(read("deployment.svg"))}</div>
+      <figcaption>
+        <b>Figure &middot; Deployment Diagram</b>
+        <span>${DEPLOYMENT.nodes.length} nodes, ${DEPLOYMENT.links.length} communication paths</span>
+      </figcaption>
+    </figure>
+
+    <h3>What a deployment diagram needs</h3>
+    <p class="lede">
+      This is the part that is easiest to get wrong, because a deployment
+      diagram looks like the other diagrams and answers a different question.
+      The activity and sequence diagrams say what the system does and in what
+      order. This one says nothing about behaviour at all: it says where the
+      software sits and what can reach what.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>It needs</th><th>Why</th><th>On our sheet</th></tr></thead>
+        <tbody>
+          ${DEPLOY_NEEDS.map((d) => `
+          <tr>
+            <td style="font-weight:600">${esc(d.need)}</td>
+            <td style="color:var(--ink-soft)">${esc(d.why)}</td>
+            <td style="color:var(--ink-faint)">${esc(d.here)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The nodes, and what is deployed on each</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Node</th><th>Stereotype</th><th>Artifacts</th></tr></thead>
+        <tbody>
+          ${DEPLOYMENT.nodes.map((n) => `
+          <tr>
+            <td style="font-weight:600;white-space:nowrap">${esc(n.name)}</td>
+            <td class="mono">&laquo;${esc(n.stereotype)}&raquo;</td>
+            <td style="color:var(--ink-faint)">${esc(n.artifacts.join(" &middot; ").replace(/&amp;middot;/g, "·"))}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The communication paths</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>From</th><th>To</th><th>Carries</th><th>Protocol</th></tr></thead>
+        <tbody>
+          ${DEPLOYMENT.links.map((l) => {
+            const f = DEPLOYMENT.nodes.find((n) => n.id === l.from)!;
+            const t = DEPLOYMENT.nodes.find((n) => n.id === l.to)!;
+            return `
+          <tr>
+            <td style="white-space:nowrap">${esc(f.name)}</td>
+            <td style="white-space:nowrap">${esc(t.name)}</td>
+            <td style="color:var(--ink-soft)">${esc(l.label)}</td>
+            <td class="mono">&laquo;${esc(l.protocol)}&raquo;</td>
+          </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <p class="note">
+      One thing to be ready for at the defence: the application server is the
+      only node that talks to anything but the client. Nothing reaches the
+      database, the AI service, the payment gateway or the email service
+      except through it. That is deliberate, and it is the answer to
+      &ldquo;how is the data protected&rdquo; — there is one door.
+    </p>
+  </section>
+
+  <footer>
+    Generated from <span class="mono">scripts/diagrams/major.ts</span> and
+    <span class="mono">scripts/diagrams/system.ts</span>. The activity nodes,
+    the sequence messages and every table on this page come from the same
+    model, and the build fails if an activity names a step the data flow
+    diagrams do not have.
+  </footer>
+</div>`;
+
+const out = path.join(dir, "major-diagrams.html");
+fs.writeFileSync(out, html);
+console.log(
+  `${out}  ${Math.round(html.length / 1024)} KB   ${MAJORS.length} major processes, ` +
+    `${MAJORS.length * 2 + 2} figures`,
+);

@@ -157,6 +157,31 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
   const laneIndex = new Map(lanes.map((l, i) => [l.id, i]));
   const laneOfNode = new Map(nodes.map((nd) => [nd.id, nd.lane]));
   const kindOf = new Map(nodes.map((nd) => [nd.id, nd.kind]));
+  const rowOf = new Map(nodes.map((nd) => [nd.id, nd.row]));
+
+  /* A handoff runs along the band above the row it lands on. Two that
+     land on the same row would therefore be drawn along the same line,
+     and where their spans overlap the reader sees one line and cannot
+     tell which end belongs to which. Each gets its own height in the
+     band instead. */
+  const lane = new Map<string, number>();
+  const within = new Map<string, number>();
+  const perRow = new Map<number, number>();
+  const perTarget = new Map<string, number>();
+  for (const ed of edges) {
+    const sameLane = laneIndex.get(laneOfNode.get(ed.from)!) === laneIndex.get(laneOfNode.get(ed.to)!);
+    if (sameLane) {
+      if (kindOf.get(ed.from) === "fork" || kindOf.get(ed.to) === "join") continue;
+      const k = perTarget.get(ed.to) ?? 0;
+      perTarget.set(ed.to, k + 1);
+      within.set(`${ed.from}|${ed.to}`, k);
+      continue;
+    }
+    const r = rowOf.get(ed.to)!;
+    const k = perRow.get(r) ?? 0;
+    perRow.set(r, k + 1);
+    lane.set(`${ed.from}|${ed.to}`, k);
+  }
 
   for (const ed of edges) {
     const f = pos.get(ed.from);
@@ -261,7 +286,16 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
       const dir = t.x > f.x ? 1 : -1;
       const from: Pt = [f.x + dir * (f.w / 2), f.y];
       const margin = f.x + dir * (A.colW / 2 - 8);
-      const band = t.y - t.h / 2 - A.rowGap / 2;
+      /* Stacked upwards from just above the target, so an extra handoff
+         never pushes a line down into the box it is aiming at. The band
+         is one rowGap tall, and the last 8px of it belong to the row
+         above. */
+      const step = 13;
+      const k = lane.get(`${ed.from}|${ed.to}`) ?? 0;
+      if (12 + k * step > A.rowGap - 8) {
+        problems.push(`activity: too many handoffs land on row ${rowOf.get(ed.to)} to fit above it`);
+      }
+      const band = t.y - t.h / 2 - 12 - k * step;
       const enter = t.x - 30;
       pts = [from, [margin, from[1]], [margin, band], [enter, band], [enter, t.y - t.h / 2]];
       guardAt = [(margin + enter) / 2, band - 5];
@@ -271,7 +305,10 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
       const from: Pt = [f.x, f.y + (down ? f.h / 2 : -f.h / 2)];
       const to: Pt = [t.x, t.y - (down ? t.h / 2 : -t.h / 2)];
       const same = Math.abs(f.x - t.x) < 0.5;
-      const my = (from[1] + to[1]) / 2;
+      /* Two edges that step across into the same box from the same row
+         would take the same line across and be drawn on top of each
+         other, so they cross at different heights. */
+      const my = (from[1] + to[1]) / 2 - (within.get(`${ed.from}|${ed.to}`) ?? 0) * 10;
       pts = same ? [from, to] : [from, [f.x, my], [t.x, my], to];
       guardAt = same ? [f.x - 6, from[1] + 15] : [(f.x + t.x) / 2, my - 4];
       anchor = same ? "end" : "middle";

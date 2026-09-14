@@ -1,0 +1,682 @@
+/**
+ * Draw the major-process diagrams.
+ *
+ *   npx tsx scripts/diagrams/major-render.ts
+ *
+ * Three families, all from scripts/diagrams/major.ts:
+ *
+ *   activity-mp-XX.svg   one plain activity diagram per major process
+ *   sequence-mp-XX.svg   one sequence diagram per major process
+ *   deployment.svg       one, for the whole system
+ *
+ * Black on white, Arial, same as every other diagram in the chapter, so
+ * the whole paper prints as one document.
+ *
+ * These are plain activity diagrams, not swimlanes. The swimlane is a
+ * separate, single diagram (system-render.ts) that summarises who is
+ * responsible; splitting one lane per role into every process sheet as
+ * well would say the same thing eleven more times.
+ *
+ * Everything here is checked before it is written: an edge whose line
+ * would pass through a box it does not connect to is a build failure,
+ * not something to find later in the PDF.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { MAJORS, DEPLOYMENT, type Major, type ANode } from "./major";
+import { roundedPath, arrowHead, type Pt } from "./route";
+
+/* ─── Shared primitives ──────────────────────────────────────────────── */
+
+const FONT = "Arial, Helvetica, sans-serif";
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const textW = (s: string, size: number) => s.length * size * 0.56;
+
+function text(
+  x: number,
+  y: number,
+  s: string,
+  o: { size?: number; anchor?: string; weight?: string; style?: string } = {},
+) {
+  const { size = 9, anchor = "start", weight = "normal", style = "normal" } = o;
+  return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" font-style="${style}" text-anchor="${anchor}" fill="#000">${esc(s)}</text>`;
+}
+
+function wrap(s: string, width: number, size: number): string[] {
+  const max = Math.max(4, Math.floor(width / (size * 0.56)));
+  const out: string[] = [];
+  let line = "";
+  for (const w of s.split(/\s+/)) {
+    const next = line ? `${line} ${w}` : w;
+    if (next.length > max && line) {
+      out.push(line);
+      line = w;
+    } else line = next;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+function centred(cx: number, cy: number, s: string, w: number, size: number, weight = "normal") {
+  const lines = wrap(s, w, size);
+  const lead = size + 2.5;
+  const top = cy - ((lines.length - 1) * lead) / 2;
+  return lines
+    .map((l, i) => text(cx, top + i * lead + size / 3, l, { size, anchor: "middle", weight }))
+    .join("");
+}
+
+const line = (x1: number, y1: number, x2: number, y2: number, dash = "") =>
+  `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="1"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+
+const box = (x: number, y: number, w: number, h: number, rx = 0) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="#fff" stroke="#000" stroke-width="1"/>`;
+
+function edge(pts: Pt[], dash = "") {
+  const head = arrowHead(pts[pts.length - 2], pts[pts.length - 1], 6);
+  return `<path d="${roundedPath(pts, 5)}" fill="none" stroke="#000" stroke-width="1"${dash ? ` stroke-dasharray="${dash}"` : ""}/>${head}`;
+}
+
+/* ─── Activity ───────────────────────────────────────────────────────── */
+
+const A = {
+  pad: 24,
+  colW: 210,
+  rowGap: 34,
+  actionW: 172,
+  actionH: 42,
+  decision: 18,
+  node: 15,
+  /** Clear lane down the right, for an edge that has to run backwards. */
+  gutter: 54,
+  size: 9,
+  titleH: 26,
+};
+
+type Placed = { node: ANode; x: number; y: number; w: number; h: number };
+
+function drawActivity(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
+  const problems: string[] = [];
+  const nodes = mp.activity.nodes;
+
+  const cols = nodes.map((n) => n.col);
+  const minCol = Math.min(...cols);
+  const maxCol = Math.max(...cols);
+  const spineX = A.pad + (0 - minCol) * A.colW + A.colW / 2;
+  const colX = (c: number) => spineX + c * A.colW;
+
+  const nodeH = (n: ANode) =>
+    n.kind === "action"
+      ? Math.max(A.actionH, wrap(n.text!, A.actionW - 16, A.size).length * (A.size + 2.5) + 18)
+      : n.kind === "decision"
+        ? A.decision * 2
+        : A.node;
+  const nodeW = (n: ANode) =>
+    n.kind === "action" ? A.actionW : n.kind === "decision" ? A.decision * 2 : A.node;
+
+  /* Rows are laid out one after another, each as tall as its tallest
+     node, so two nodes that share a row line up on their centres. */
+  const rows = [...new Set(nodes.map((n) => n.row))].sort((p, q) => p - q);
+  const rowY = new Map<number, number>();
+  let y = A.pad + A.titleH + 14;
+  for (const r of rows) {
+    const h = Math.max(...nodes.filter((n) => n.row === r).map(nodeH));
+    rowY.set(r, y + h / 2);
+    y += h + A.rowGap;
+  }
+
+  const pos = new Map<string, Placed>();
+  for (const n of nodes) {
+    pos.set(n.id, {
+      node: n,
+      x: colX(n.col),
+      y: rowY.get(n.row)!,
+      w: nodeW(n),
+      h: nodeH(n),
+    });
+  }
+
+  const height = y - A.rowGap + A.pad;
+  const width = A.pad * 2 + (maxCol - minCol + 1) * A.colW + A.gutter;
+  const gutterX = A.pad + (maxCol - minCol + 1) * A.colW + A.gutter / 2;
+
+  const parts: string[] = [];
+  const labels: string[] = [];
+
+  /** Is there a node sitting in column `col` strictly between two rows? */
+  const blocked = (col: number, r1: number, r2: number) =>
+    nodes.some((n) => n.col === col && n.row > Math.min(r1, r2) && n.row < Math.max(r1, r2));
+
+  /* A decision with one branch going sideways wants its other guard on
+     the opposite side, or the two labels land on the same spot. */
+  const sideOf = new Map<string, number>();
+  for (const ed of mp.activity.edges) {
+    const f = pos.get(ed.from);
+    const t = pos.get(ed.to);
+    if (!f || !t || f.node.kind !== "decision") continue;
+    if (t.node.col !== f.node.col) sideOf.set(ed.from, Math.sign(t.node.col - f.node.col));
+  }
+
+  let channel = 0;
+  for (const ed of mp.activity.edges) {
+    const f = pos.get(ed.from);
+    const t = pos.get(ed.to);
+    if (!f || !t) {
+      problems.push(`${mp.num}: edge ${ed.from} -> ${ed.to} has no position`);
+      continue;
+    }
+
+    const sameCol = f.node.col === t.node.col;
+    const dir = Math.sign(t.node.col - f.node.col);
+    const backward = t.node.row <= f.node.row;
+
+    /* Where the line leaves. A decision lets a branch out of its left or
+       right point; everything else lets it out of the bottom. */
+    const exitSide = f.node.kind === "decision" && !sameCol && !backward;
+    const from: Pt = exitSide
+      ? [f.x + dir * (f.w / 2), f.y]
+      : [f.x, f.y + f.h / 2];
+
+    /* Where it arrives. A merge takes a branch in at its left or right
+       point, which is what stops two branches meeting on the same
+       stretch of line above it. */
+    const entrySide = t.node.kind === "merge" && !sameCol;
+    const entryDir = entrySide ? (backward ? 1 : -dir) : 0;
+    const to: Pt = entrySide
+      ? [t.x + entryDir * (t.w / 2), t.y]
+      : [t.x, t.y - t.h / 2];
+
+    let pts: Pt[];
+    let guardAt: Pt = [0, 0];
+    let guardAnchor: "start" | "end" = "start";
+
+    if (backward) {
+      /* Out, round the right-hand gutter, and back in. */
+      const gx = gutterX + (channel++ % 3) * 10;
+      const outY = from[1] + 16;
+      pts = [from, [from[0], outY], [gx, outY], [gx, to[1]], to];
+      guardAt = [from[0] + 8, outY - 5];
+      guardAnchor = "start";
+    } else if (sameCol) {
+      if (blocked(f.node.col, f.node.row, t.node.row)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} would run through a box in its own column`);
+      }
+      pts = [from, to];
+      const away = -(sideOf.get(ed.from) ?? 1);
+      guardAt = [f.x + away * 8, from[1] + 15];
+      guardAnchor = away > 0 ? "start" : "end";
+    } else if (exitSide) {
+      if (blocked(t.node.col, f.node.row, t.node.row)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} would run through a box in column ${t.node.col}`);
+      }
+      pts = [from, [t.x, from[1]], to];
+      guardAt = [from[0] + dir * 10, from[1] - 6];
+      guardAnchor = dir > 0 ? "start" : "end";
+    } else {
+      if (blocked(f.node.col, f.node.row, t.node.row)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} would run through a box in column ${f.node.col}`);
+      }
+      /* Down its own column first, then across into the target. When the
+         target is a merge the across-run ends at its side point; when it
+         is an ordinary node the run sits in the gap above it. */
+      const acrossY = entrySide ? t.y : to[1] - 18;
+      pts = entrySide
+        ? [from, [f.x, acrossY], to]
+        : [from, [f.x, acrossY], [t.x, acrossY], to];
+      guardAt = [f.x + 8, from[1] + 14];
+      guardAnchor = "start";
+    }
+
+    parts.push(edge(pts));
+
+    if (ed.guard) {
+      const label = `[${ed.guard}]`;
+      const w = textW(label, 8.5);
+      const x0 = guardAnchor === "end" ? guardAt[0] - w : guardAt[0];
+      labels.push(`<rect x="${x0 - 3}" y="${guardAt[1] - 8.5}" width="${w + 6}" height="11" fill="#fff"/>`);
+      labels.push(text(guardAt[0], guardAt[1], label, { size: 8.5, anchor: guardAnchor }));
+    }
+  }
+
+  for (const p of pos.values()) {
+    const n = p.node;
+    if (n.kind === "start") {
+      parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${A.node / 2}" fill="#000"/>`);
+    } else if (n.kind === "end") {
+      parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${A.node / 2}" fill="#fff" stroke="#000" stroke-width="1"/>`);
+      parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${A.node / 2 - 3.5}" fill="#000"/>`);
+    } else if (n.kind === "decision" || n.kind === "merge") {
+      const r = n.kind === "decision" ? A.decision : A.node / 2;
+      parts.push(
+        `<path d="M ${p.x} ${p.y - r} L ${p.x + r} ${p.y} L ${p.x} ${p.y + r} L ${p.x - r} ${p.y} Z" fill="#fff" stroke="#000" stroke-width="1"/>`,
+      );
+    } else {
+      parts.push(box(p.x - A.actionW / 2, p.y - p.h / 2, A.actionW, p.h, 10));
+      parts.push(centred(p.x, p.y, n.text!, A.actionW - 16, A.size, "bold"));
+    }
+  }
+
+  const title = `${mp.num}  ${mp.name.toUpperCase()}`;
+  parts.unshift(text(A.pad, A.pad + 12, title, { size: 11, weight: "bold" }));
+
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect width="${width}" height="${height}" fill="#fff"/>` +
+    parts.join("") +
+    labels.join("") +
+    `</svg>`;
+  return { svg, width, height, problems };
+}
+
+/* ─── Sequence ───────────────────────────────────────────────────────── */
+
+const S = {
+  pad: 24,
+  headH: 34,
+  actorH: 46,
+  colW: 200,
+  rowH: 34,
+  top: 32,
+  bar: 9,
+  size: 9,
+  titleH: 26,
+};
+
+function drawSequence(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
+  const problems: string[] = [];
+  const { lifelines, messages } = mp.sequence;
+  const idx = (id: string) => lifelines.findIndex((l) => l.id === id);
+
+  for (const m of messages) {
+    if (idx(m.from) < 0) problems.push(`${mp.num}: message from unknown lifeline ${m.from}`);
+    if (idx(m.to) < 0) problems.push(`${mp.num}: message to unknown lifeline ${m.to}`);
+  }
+
+  /* Columns are sized from the longest message rather than fixed: a
+     label that does not fit between two lifelines has nowhere else to go
+     — it either overlaps the next label or overlaps a lifeline. */
+  const widest = Math.max(
+    0,
+    ...messages
+      .filter((m) => m.kind !== "self")
+      .map((m, i) => textW(`${i + 1}: ${m.text}`, S.size) / Math.max(1, Math.abs(idx(m.to) - idx(m.from)))),
+  );
+  const colW = Math.max(S.colW, Math.ceil(widest) + 36);
+  const x = new Map(lifelines.map((l, i) => [l.id, S.pad + colW / 2 + i * colW]));
+
+  const headTop = S.pad + S.titleH;
+  const headBottom = headTop + S.actorH;
+  const y = (n: number) => headBottom + S.top + (n - 1) * S.rowH;
+  const height = y(messages.length) + 56;
+  const width = S.pad * 2 + lifelines.length * colW;
+
+  const parts: string[] = [];
+  const labels: string[] = [];
+
+  /* Activation bars: first message a lifeline touches, to the last. */
+  const span = new Map<string, { a: number; b: number }>();
+  messages.forEach((m, i) => {
+    for (const id of [m.from, m.to]) {
+      const prev = span.get(id) ?? { a: i + 1, b: i + 1 };
+      span.set(id, { a: Math.min(prev.a, i + 1), b: Math.max(prev.b, i + 1) });
+    }
+  });
+
+  for (const l of lifelines) {
+    const lx = x.get(l.id)!;
+    if (l.actor) {
+      const cy = headTop + 14;
+      parts.push(`<circle cx="${lx}" cy="${cy}" r="5.5" fill="#fff" stroke="#000" stroke-width="1"/>`);
+      parts.push(line(lx, cy + 5.5, lx, cy + 19));
+      parts.push(line(lx - 8, cy + 11, lx + 8, cy + 11));
+      parts.push(line(lx, cy + 19, lx - 7, cy + 29));
+      parts.push(line(lx, cy + 19, lx + 7, cy + 29));
+      parts.push(text(lx, headBottom + 11, l.name, { size: 9.5, anchor: "middle", weight: "bold" }));
+    } else {
+      const w = Math.min(colW - 26, Math.max(100, textW(l.name, 9.5) + 22));
+      parts.push(box(lx - w / 2, headTop, w, S.headH));
+      parts.push(centred(lx, headTop + S.headH / 2, l.name, w - 10, 9.5, "bold"));
+    }
+    const top = l.actor ? headBottom + 15 : headTop + S.headH;
+    parts.push(line(lx, top, lx, height - S.pad, "4 3"));
+
+    const sp = span.get(l.id);
+    if (sp) parts.push(box(lx - S.bar / 2, y(sp.a) - 9, S.bar, y(sp.b) - y(sp.a) + 18));
+  }
+
+  messages.forEach((m, i) => {
+    const n = i + 1;
+    const my = y(n);
+    const fx = x.get(m.from)!;
+    const tx = x.get(m.to)!;
+    const dash = m.kind === "return" ? "5 3" : "";
+    const label = `${n}: ${m.text}`;
+
+    if (m.kind === "self") {
+      const r = 24;
+      const pts: Pt[] = [
+        [fx + S.bar / 2, my - 7],
+        [fx + S.bar / 2 + r, my - 7],
+        [fx + S.bar / 2 + r, my + 8],
+        [fx + S.bar / 2 + 1, my + 8],
+      ];
+      parts.push(edge(pts, dash));
+      labels.push(text(fx + S.bar / 2 + r + 8, my + 1, label, { size: S.size }));
+      return;
+    }
+
+    const dir = tx > fx ? 1 : -1;
+    const from: Pt = [fx + dir * (S.bar / 2), my];
+    const to: Pt = [tx - dir * (S.bar / 2), my];
+    parts.push(edge([from, to], dash));
+
+    const mid = (from[0] + to[0]) / 2;
+    const w = textW(label, S.size);
+    if (w > Math.abs(to[0] - from[0]) - 8) {
+      problems.push(`${mp.num}: message ${n} "${m.text}" is wider than its arrow`);
+    }
+    labels.push(`<rect x="${mid - w / 2 - 4}" y="${my - 14}" width="${w + 8}" height="12" fill="#fff"/>`);
+    labels.push(text(mid, my - 5, label, { size: S.size, anchor: "middle" }));
+  });
+
+  parts.unshift(text(S.pad, S.pad + 12, `${mp.num}  ${mp.name.toUpperCase()}`, { size: 11, weight: "bold" }));
+
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect width="${width}" height="${height}" fill="#fff"/>` +
+    parts.join("") +
+    labels.join("") +
+    `</svg>`;
+  return { svg, width, height, problems };
+}
+
+/* ─── Deployment ─────────────────────────────────────────────────────── */
+
+const D = {
+  pad: 28,
+  /** Wide enough that a link label fits in the gap between two boxes. */
+  colW: 350,
+  rowH: 200,
+  boxW: 196,
+  depth: 9,
+  size: 8.5,
+  titleH: 26,
+};
+
+function drawDeployment(): { svg: string; width: number; height: number; problems: string[] } {
+  const problems: string[] = [];
+  const { nodes, links } = DEPLOYMENT;
+
+  const boxH = (n: (typeof nodes)[number]) => 34 + n.artifacts.length * 13 + 8;
+
+  const maxCol = Math.max(...nodes.map((n) => n.col));
+  const maxRow = Math.max(...nodes.map((n) => n.row));
+  const rowH = Math.max(D.rowH, Math.max(...nodes.map(boxH)) + 74);
+
+  const cx = (c: number) => D.pad + D.depth + c * D.colW + D.boxW / 2;
+  const cy = (r: number) => D.pad + D.titleH + D.depth + r * rowH + rowH / 2;
+
+  const at = new Map(nodes.map((n) => [n.id, n]));
+  const width = D.pad * 2 + D.depth + maxCol * D.colW + D.boxW;
+  const height = D.pad * 2 + D.titleH + D.depth + (maxRow + 1) * rowH;
+
+  const parts: string[] = [];
+  const labels: string[] = [];
+
+  /* Links first, so the node boxes cover their ends.
+   *
+   * A link either runs straight along a shared row, or leaves the source
+   * vertically, crosses the empty band between two rows, and comes back
+   * in — which is what keeps it off every box it passes.
+   *
+   * Two links leaving the same face of the same node would otherwise be
+   * drawn on top of each other until they separated, so they are spread
+   * along that face first. The server has four of them. */
+  const offset = new Map<string, number>();
+  for (const dirKey of ["up", "down"]) {
+    for (const n of nodes) {
+      const mine = links.filter((l) => {
+        const f = at.get(l.from)!;
+        const t = at.get(l.to)!;
+        return l.from === n.id && (dirKey === "down" ? t.row > f.row : t.row < f.row);
+      });
+      mine.forEach((l, i) => {
+        const step = D.boxW / (mine.length + 1);
+        offset.set(`${l.from}|${l.to}`, -D.boxW / 2 + step * (i + 1));
+      });
+    }
+  }
+
+  let band = 0;
+  for (const l of links) {
+    const f = at.get(l.from)!;
+    const t = at.get(l.to)!;
+    const fh = boxH(f);
+    const th = boxH(t);
+    const fy = cy(f.row);
+    const ty = cy(t.row);
+    const fx = cx(f.col) + (f.row === t.row ? 0 : (offset.get(`${l.from}|${l.to}`) ?? 0));
+    const tx = cx(t.col);
+
+    let pts: Pt[];
+    let lx: number;
+    /* The label's lower line; both lines sit above it. Never on top of
+       the line itself, and never inside a plate that would rub out
+       whatever it crosses. */
+    let ly: number;
+    if (f.row === t.row) {
+      const dir = Math.sign(t.col - f.col);
+      pts = [
+        [cx(f.col) + dir * (D.boxW / 2), fy],
+        [tx - dir * (D.boxW / 2), fy],
+      ];
+      lx = (pts[0][0] + pts[1][0]) / 2;
+      ly = fy - 7;
+    } else {
+      const down = t.row > f.row;
+      const outY = fy + (down ? fh / 2 : -fh / 2);
+      const inY = ty + (down ? -th / 2 : th / 2);
+      const mid = (outY + inY) / 2 + ((band++ % 2) * 16 - 8);
+      pts = [
+        [fx, outY],
+        [fx, mid],
+        [tx, mid],
+        [tx, inY],
+      ];
+      lx = (fx + tx) / 2;
+      ly = mid - 7;
+    }
+    parts.push(edge(pts));
+
+    const first = l.label;
+    const second = `«${l.protocol}»`;
+    const w = Math.max(textW(first, D.size), textW(second, D.size));
+    if (f.row === t.row && w > Math.abs(pts[1][0] - pts[0][0]) - 10) {
+      problems.push(`deployment: label "${first}" does not fit between ${f.name} and ${t.name}`);
+    }
+    labels.push(text(lx, ly - 11, first, { size: D.size, anchor: "middle" }));
+    labels.push(text(lx, ly, second, { size: D.size, anchor: "middle", style: "italic" }));
+  }
+
+  /* UML node: a box drawn with depth, so it reads as a machine rather
+     than as another activity. */
+  for (const n of nodes) {
+    const h = boxH(n);
+    const x0 = cx(n.col) - D.boxW / 2;
+    const y0 = cy(n.row) - h / 2;
+    const d = D.depth;
+    parts.push(
+      `<path d="M ${x0} ${y0} L ${x0 + d} ${y0 - d} L ${x0 + D.boxW + d} ${y0 - d} L ${x0 + D.boxW + d} ${y0 + h - d} L ${x0 + D.boxW} ${y0 + h} L ${x0 + D.boxW} ${y0} Z" fill="#fff" stroke="#000" stroke-width="1"/>`,
+    );
+    parts.push(box(x0, y0, D.boxW, h));
+    parts.push(
+      text(x0 + D.boxW / 2, y0 + 14, `«${n.stereotype}»`, {
+        size: 8,
+        anchor: "middle",
+        style: "italic",
+      }),
+    );
+    parts.push(text(x0 + D.boxW / 2, y0 + 27, n.name, { size: 10, anchor: "middle", weight: "bold" }));
+    parts.push(line(x0, y0 + 33, x0 + D.boxW, y0 + 33));
+    n.artifacts.forEach((art, i) => {
+      if (textW(art, D.size) > D.boxW - 18) {
+        problems.push(`deployment: artifact "${art}" is wider than the ${n.name} box`);
+      }
+      parts.push(text(x0 + 9, y0 + 46 + i * 13, art, { size: D.size }));
+    });
+  }
+
+  parts.unshift(
+    text(D.pad, D.pad + 12, "DEPLOYMENT DIAGRAM — MCPS CONSULTING WEB SYSTEM", {
+      size: 11,
+      weight: "bold",
+    }),
+  );
+
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+    `<rect width="${width}" height="${height}" fill="#fff"/>` +
+    parts.join("") +
+    labels.join("") +
+    `</svg>`;
+  return { svg, width, height, problems };
+}
+
+/* ─── Checks ─────────────────────────────────────────────────────────── */
+
+/**
+ * Every level-1 process has to turn up in exactly one major process, or
+ * the set is not a decomposition of the system — it is a selection from
+ * it, and something the panel asks about would have no diagram.
+ */
+function checkCoverage(): string[] {
+  const problems: string[] = [];
+  const seen = new Map<string, string[]>();
+  for (const mp of MAJORS) {
+    for (const p of mp.covers) {
+      seen.set(p, [...(seen.get(p) ?? []), mp.num]);
+    }
+  }
+  for (let i = 1; i <= 15; i++) {
+    const p = `${i}.0`;
+    const owners = seen.get(p);
+    if (!owners) problems.push(`level-1 process ${p} is in no major process`);
+    else if (owners.length > 1) problems.push(`level-1 process ${p} is claimed by ${owners.join(" and ")}`);
+  }
+  /* A shared process has to be owned somewhere too, or "shared" is
+     hiding the fact that nothing draws it in full. */
+  for (const mp of MAJORS) {
+    for (const p of mp.shares ?? []) {
+      const owners = seen.get(p) ?? [];
+      if (owners.length === 0) problems.push(`${mp.num} shares ${p}, which no major process owns`);
+    }
+  }
+  return problems;
+}
+
+/** An activity diagram has to start once, end somewhere, and connect up. */
+function checkActivity(mp: Major): string[] {
+  const problems: string[] = [];
+  const { nodes, edges } = mp.activity;
+  const ids = new Set(nodes.map((n) => n.id));
+
+  for (const ed of edges) {
+    if (!ids.has(ed.from)) problems.push(`${mp.num}: edge from unknown node ${ed.from}`);
+    if (!ids.has(ed.to)) problems.push(`${mp.num}: edge to unknown node ${ed.to}`);
+  }
+
+  const seat = new Map<string, string>();
+  for (const n of nodes) {
+    const key = `${n.row}|${n.col}`;
+    if (seat.has(key)) problems.push(`${mp.num}: ${n.id} and ${seat.get(key)} share row ${n.row} column ${n.col}`);
+    seat.set(key, n.id);
+  }
+
+  const out = new Map<string, number>();
+  const into = new Map<string, number>();
+  for (const ed of edges) {
+    out.set(ed.from, (out.get(ed.from) ?? 0) + 1);
+    into.set(ed.to, (into.get(ed.to) ?? 0) + 1);
+  }
+  for (const n of nodes) {
+    const o = out.get(n.id) ?? 0;
+    const i = into.get(n.id) ?? 0;
+    if (n.kind === "start" && (o !== 1 || i !== 0)) problems.push(`${mp.num}: start node has ${i} in, ${o} out`);
+    if (n.kind === "end" && (o !== 0 || i < 1)) problems.push(`${mp.num}: end node has ${i} in, ${o} out`);
+    if (n.kind === "action" && (o !== 1 || i < 1)) problems.push(`${mp.num}: action ${n.id} has ${i} in, ${o} out`);
+    if (n.kind === "decision" && o < 2) problems.push(`${mp.num}: decision ${n.id} has only ${o} branch(es)`);
+    if (n.kind === "merge" && (i < 2 || o !== 1)) problems.push(`${mp.num}: merge ${n.id} has ${i} in, ${o} out`);
+  }
+
+  /* Every branch out of a decision needs a guard, or the reader cannot
+     tell which way the flow went. */
+  for (const n of nodes.filter((q) => q.kind === "decision")) {
+    for (const ed of edges.filter((q) => q.from === n.id)) {
+      if (!ed.guard) problems.push(`${mp.num}: branch ${ed.from} -> ${ed.to} has no guard`);
+    }
+  }
+
+  /* Nothing may be stranded: walk forward from start and see it all. */
+  const next = new Map<string, string[]>();
+  for (const ed of edges) next.set(ed.from, [...(next.get(ed.from) ?? []), ed.to]);
+  const start = nodes.find((n) => n.kind === "start");
+  if (!start) problems.push(`${mp.num}: no start node`);
+  else {
+    const reached = new Set([start.id]);
+    const queue = [start.id];
+    while (queue.length) {
+      for (const id of next.get(queue.shift()!) ?? []) {
+        if (!reached.has(id)) {
+          reached.add(id);
+          queue.push(id);
+        }
+      }
+    }
+    for (const n of nodes) {
+      if (!reached.has(n.id)) problems.push(`${mp.num}: ${n.id} cannot be reached from the start`);
+    }
+  }
+  return problems;
+}
+
+/* ─── Main ───────────────────────────────────────────────────────────── */
+
+const outDir = path.join(process.cwd(), "public", "diagrams");
+fs.mkdirSync(outDir, { recursive: true });
+
+let problems = 0;
+const report = (list: string[]) => {
+  for (const p of list) console.log(`  x ${p}`);
+  problems += list.length;
+};
+
+report(checkCoverage());
+
+for (const mp of MAJORS) {
+  report(checkActivity(mp));
+
+  const slug = mp.num.toLowerCase().replace("mp-", "mp-");
+  const act = drawActivity(mp);
+  report(act.problems);
+  fs.writeFileSync(path.join(outDir, `activity-${slug}.svg`), act.svg);
+
+  const seq = drawSequence(mp);
+  report(seq.problems);
+  fs.writeFileSync(path.join(outDir, `sequence-${slug}.svg`), seq.svg);
+
+  console.log(
+    `${mp.num}  ${mp.name.padEnd(38)} activity ${String(Math.round(act.width)).padStart(4)} x ${String(Math.round(act.height)).padStart(4)}   sequence ${String(Math.round(seq.width)).padStart(4)} x ${String(Math.round(seq.height)).padStart(4)}`,
+  );
+}
+
+const dep = drawDeployment();
+report(dep.problems);
+fs.writeFileSync(path.join(outDir, "deployment.svg"), dep.svg);
+console.log(`      ${"Deployment".padEnd(38)}          ${String(Math.round(dep.width)).padStart(4)} x ${String(Math.round(dep.height)).padStart(4)}`);
+
+console.log(problems === 0 ? "\ngeometry OK" : `\n${problems} problem(s)`);
+process.exit(problems === 0 ? 0 : 1);
