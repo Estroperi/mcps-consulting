@@ -21,6 +21,7 @@ import {
   SEQ_LIFELINES,
   checkVocabulary,
 } from "./system";
+import { DETAILED_ACTIVITY, checkDetailed } from "./system2";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
 const FONT = "Arial, Helvetica, sans-serif";
@@ -106,9 +107,11 @@ const A = {
   stateSize: 11.5,
 };
 
-function drawActivity(): { svg: string; width: number; height: number; problems: string[] } {
+type Model = typeof SYSTEM_ACTIVITY;
+
+function drawActivity(model: Model): { svg: string; width: number; height: number; problems: string[] } {
   const problems: string[] = [];
-  const { lanes, nodes, edges } = SYSTEM_ACTIVITY;
+  const { lanes, nodes, edges } = model;
 
   const laneX = new Map<string, number>();
   let x = A.pad;
@@ -356,8 +359,12 @@ function drawActivity(): { svg: string; width: number; height: number; problems:
          split rather than as a line that happens to be near them. */
       const l = laneOf(nd.lane);
       const lx = laneX.get(nd.lane)!;
-      const x0 = lx + 24;
-      const x1 = lx + l.cols * A.colW - 24;
+      /* A partition-wide bar runs the width of the lane. A nested one
+         covers only the columns it splits into, starting at its own. */
+      const x0 = nd.span ? lx + nd.col * A.colW + 10 : lx + 24;
+      const x1 = nd.span
+        ? lx + (nd.col + nd.span) * A.colW - 10
+        : lx + l.cols * A.colW - 24;
       parts.push(`<rect x="${x0}" y="${p.y - A.bar / 2}" width="${x1 - x0}" height="${A.bar}" fill="#000"/>`);
     } else if (nd.kind === "decision") {
       const r = A.decision;
@@ -508,16 +515,25 @@ fs.mkdirSync(outDir, { recursive: true });
 const vocab = checkVocabulary();
 for (const p of vocab) console.log(`  x ${p}`);
 
-const act = drawActivity();
+const act = drawActivity(SYSTEM_ACTIVITY);
 for (const p of act.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "activity-system.svg"), act.svg);
-console.log(`activity  ${SYSTEM_ACTIVITY.nodes.length} nodes  ${Math.round(act.width)} x ${Math.round(act.height)}`);
+console.log(`activity  summary   ${SYSTEM_ACTIVITY.nodes.length} nodes  ${Math.round(act.width)} x ${Math.round(act.height)}`);
+
+/* The same sheet with the work showing. Both are kept: one answers who
+   is responsible, the other answers what they actually do. */
+const det = drawActivity(DETAILED_ACTIVITY);
+const detVocab = checkDetailed();
+for (const p of [...detVocab, ...det.problems]) console.log(`  x ${p}`);
+fs.writeFileSync(path.join(outDir, "activity-system-detailed.svg"), det.svg);
+console.log(`activity  detailed  ${DETAILED_ACTIVITY.nodes.length} nodes  ${Math.round(det.width)} x ${Math.round(det.height)}`);
 
 const seq = drawSequence();
 for (const p of seq.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "sequence-system.svg"), seq.svg);
 console.log(`sequence  ${SYSTEM_SEQUENCE.length} messages  ${Math.round(seq.width)} x ${Math.round(seq.height)}`);
 
-const total = vocab.length + act.problems.length + seq.problems.length;
+const total =
+  vocab.length + act.problems.length + seq.problems.length + detVocab.length + det.problems.length;
 console.log(total === 0 ? "\nvocabulary and geometry OK" : `\n${total} problem(s)`);
 process.exit(total === 0 ? 0 : 1);

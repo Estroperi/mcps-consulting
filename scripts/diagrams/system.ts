@@ -58,6 +58,11 @@ export type SysNode = {
   kind: NodeKind;
   text?: string;
   state?: string;
+  /** Fork and join bars only: how many columns the bar spans.
+   *  Left out, it spans the whole lane, which is what a partition-wide
+   *  fork wants. A fork nested inside one branch sets it, so the bar
+   *  covers its own branches and nothing else. */
+  span?: number;
 };
 
 export type SysEdge = { from: string; to: string; guard?: string };
