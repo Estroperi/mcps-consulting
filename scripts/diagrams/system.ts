@@ -65,7 +65,7 @@ export type SysEdge = { from: string; to: string; guard?: string };
 export type SysLane = { id: string; name: string; cols: number };
 
 export const LANES: SysLane[] = [
-  { id: "customer", name: "CUSTOMER", cols: 8 },
+  { id: "customer", name: "CUSTOMER", cols: 7 },
   { id: "admin", name: "ADMIN", cols: 5 },
   { id: "accountant", name: "ACCOUNTANT", cols: 4 },
 ];
@@ -143,14 +143,17 @@ n("c-dec", "customer", 5, 7, "object", "Booking Decision", "issued");
 n("c-alink", "customer", 5, 8, "object", "Meeting Link", "issued");
 n("c-status", "customer", 5, 9, "action", "View Appointment Status");
 
-/* The customer's half of the engagement and of the billing. They are
-   two branches because they are two things: a progress figure is not
-   the step before an invoice. */
+/* The customer's half of the engagement, and it is one branch, not two.
+   View Project List, View Project Document and View Invoice are 9.8,
+   9.9 and 9.10 — sub-processes of Manage Project Lead, because View
+   Project Lead was merged into it. Giving the invoice a branch of its
+   own would say the customer reads it somewhere other than inside their
+   own project, which is not where the level-2 sheet puts it. */
 n("c-vlist", "customer", 6, 3, "action", "View Project List");
 n("c-prog", "customer", 6, 5, "object", "Project Progress", "issued");
-
-n("c-vinv", "customer", 7, 3, "action", "View Invoice");
-n("c-inv", "customer", 7, 8, "object", "Issued Invoice", "issued");
+n("c-vdoc", "customer", 6, 6, "action", "View Project Document");
+n("c-inv", "customer", 6, 8, "object", "Issued Invoice", "issued");
+n("c-vinv", "customer", 6, 9, "action", "View Invoice");
 
 n("c-join", "customer", 0, JOIN, "join");
 n("c-end", "customer", 3, END, "end");
@@ -159,7 +162,7 @@ e("c-start", "c-login");
 e("c-login", "c-fork");
 for (const t of [
   "c-content", "c-feedback", "c-course", "c-event",
-  "c-ai", "c-book", "c-vlist", "c-vinv",
+  "c-ai", "c-book", "c-vlist",
 ]) {
   e("c-fork", t);
 }
@@ -173,9 +176,10 @@ e("c-dec", "c-alink");
 e("c-alink", "c-status");
 e("c-status", "c-join");
 e("c-vlist", "c-prog");
-e("c-prog", "c-join");
-e("c-vinv", "c-inv");
-e("c-inv", "c-join");
+e("c-prog", "c-vdoc");
+e("c-vdoc", "c-inv");
+e("c-inv", "c-vinv");
+e("c-vinv", "c-join");
 e("c-join", "c-end");
 
 /* ── Admin ──────────────────────────────────────────────────────────── */

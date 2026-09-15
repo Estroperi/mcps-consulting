@@ -15,11 +15,22 @@
  * financial, and they are still separate — a report is not the next step
  * after an invoice, it is a different job done at a different time.
  *
+ * ── Who performs each activity ──────────────────────────────────────
+ *
+ * Every action carries a `by`, drawn under its name. These are plain
+ * activity diagrams rather than eleven more swimlanes, so without it a
+ * process that several roles share reads as though one role did all of
+ * it — which is exactly what Project Lead Management looked like, when
+ * in truth the admin runs the engagement, the accountant receives the
+ * contract, and the customer reads the progress and the invoice. All
+ * three are in 9.0 because View Project Lead was merged into Manage
+ * Project Lead, and the diagram has to show that.
+ *
  * ── Laying out an activity diagram ──────────────────────────────────
  *
  * Every node has a row (down the page) and a column: 0 is the spine,
- * -1 and +1 are branches either side of it. Two nodes may share a row
- * only if they are in different columns.
+ * negative and positive are branches either side of it. Two nodes may
+ * share a row only if they are in different columns.
  *
  * That is what keeps the lines apart. A spine edge is a straight drop.
  * A branch leaves a decision sideways from its left or right point and
@@ -37,9 +48,11 @@ export type ANode = {
   id: string;
   kind: ANodeKind;
   text?: string;
+  /** Who performs it. Drawn under the name, so a shared process reads as one. */
+  by?: string;
   /** Down the page. */
   row: number;
-  /** 0 is the spine; a branch steps out to -1 or +1. */
+  /** 0 is the spine; a branch steps out to either side. */
   col: number;
 };
 
@@ -82,7 +95,14 @@ const AI: SLifeline = { id: "ai", name: ": AI Service", actor: false };
 const PAY: SLifeline = { id: "pay", name: ": Payment Gateway", actor: false };
 
 /** Shorthand, so the node lists below stay readable. */
-const a = (id: string, row: number, col: number, text: string): ANode => ({ id, kind: "action", row, col, text });
+const a = (id: string, row: number, col: number, text: string, by: string): ANode => ({
+  id,
+  kind: "action",
+  row,
+  col,
+  text,
+  by,
+});
 const d = (id: string, row: number, col: number): ANode => ({ id, kind: "decision", row, col });
 const mg = (id: string, row: number, col: number): ANode => ({ id, kind: "merge", row, col });
 const st = (id: string, row: number, col: number): ANode => ({ id, kind: "start", row, col });
@@ -99,20 +119,25 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("open", 1, 0, "Open the Web System"),
+        a("open", 1, 0, "Open the Web System", "Customer"),
         d("has", 2, 0),
-        a("reg", 3, -1, "Enter Registration Details"),
-        a("creds", 3, 0, "Enter Login Credentials"),
-        a("create", 4, -1, "Create Customer Account"),
-        a("conf", 5, -1, "Send Account Confirmation"),
+        a("reg", 3, -1, "Enter Registration Details", "Customer"),
+        a("creds", 3, 0, "Enter Login Credentials", "Customer"),
+        a("create", 4, -1, "Create Customer Account", "System"),
+        a("conf", 5, -1, "Send Account Confirmation", "System"),
         mg("m1", 6, 0),
-        a("check", 7, 0, "Validate Credentials"),
+        a("check", 7, 0, "Validate Credentials", "System"),
         d("valid", 8, 0),
-        a("auth", 9, 0, "Authenticate User Role"),
-        a("err", 9, 1, "Show Login Error"),
-        a("dash", 10, 0, "Open Role Dashboard"),
-        a("rp", 10, 1, "Reset Password"),
-        en("e", 11, 0),
+        a("auth", 9, 0, "Authenticate User Role", "System"),
+        a("err", 9, 1, "Show Login Error", "System"),
+        a("dash", 10, 0, "Open Role Dashboard", "System"),
+        /* A login error is not an instruction to reset the password. Most
+           of the time it is a typo, and the diagram has to allow for the
+           person who simply types it again. */
+        d("retry", 10, 1),
+        a("rp", 11, 2, "Reset Password", "Customer"),
+        mg("m2", 12, 1),
+        en("e", 13, 0),
       ],
       edges: [
         e("s", "open"), e("open", "has"),
@@ -124,7 +149,11 @@ export const MAJORS: Major[] = [
         e("valid", "auth", "credentials match"),
         e("valid", "err", "credentials wrong"),
         e("auth", "dash"), e("dash", "e"),
-        e("err", "rp"), e("rp", "m1", "password reset"),
+        e("err", "retry"),
+        e("retry", "rp", "forgot the password"),
+        e("retry", "m2", "types them again"),
+        e("rp", "m2"),
+        e("m2", "creds"),
       ],
     },
     sequence: {
@@ -139,7 +168,10 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "readStoredUserRecords(email)" },
         { from: "db", to: "web", kind: "return", text: "Stored User Records" },
         { from: "web", to: "web", kind: "self", text: "validateCredentials()" },
-        { from: "web", to: "cust", kind: "return", text: "Role Dashboard / Login Error Message" },
+        { from: "web", to: "cust", kind: "return", text: "Login Error Message" },
+        { from: "cust", to: "web", kind: "call", text: "resetPassword(email, newPassword)" },
+        { from: "web", to: "db", kind: "call", text: "writeUpdatedPassword()" },
+        { from: "web", to: "cust", kind: "return", text: "Role Dashboard" },
       ],
     },
   },
@@ -154,13 +186,13 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("browse", 1, 0, "Browse Services Content"),
-        a("view", 2, 0, "View Content Details"),
+        a("browse", 1, 0, "Browse Services Content", "Customer"),
+        a("view", 2, 0, "View Content Details", "Customer"),
         d("dsub", 3, 0),
-        a("sub", 4, 1, "Subscribe to Updates"),
+        a("sub", 4, 1, "Subscribe to Updates", "Customer"),
         mg("m1", 5, 0),
         d("dfb", 6, 0),
-        a("fb", 7, 1, "Submit Feedback"),
+        a("fb", 7, 1, "Submit Feedback", "Customer"),
         mg("m2", 8, 0),
         en("e", 9, 0),
       ],
@@ -203,17 +235,17 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("ask", 1, 0, "Ask AI Assistance"),
-        a("read", 2, 0, "Read Inquiry"),
-        a("search", 3, 0, "Search Published Content"),
+        a("ask", 1, 0, "Ask AI Assistance", "Customer"),
+        a("read", 2, 0, "Read Inquiry", "AI Service"),
+        a("search", 3, 0, "Search Published Content", "AI Service"),
         d("found", 4, 0),
-        a("send", 5, 0, "Send Inquiry to Admin"),
-        a("rec", 5, 1, "Send Chatbot Recommendation"),
-        a("store", 6, 0, "Record Inquiry Details"),
-        a("vi", 7, 0, "View Inquiry"),
-        a("resp", 8, 0, "Save Inquiry Response"),
-        a("email", 9, 0, "Send Email Response"),
-        a("close", 10, 0, "Close Inquiry"),
+        a("send", 5, 0, "Send Inquiry to Admin", "Customer"),
+        a("rec", 5, 1, "Send Chatbot Recommendation", "AI Service"),
+        a("store", 6, 0, "Record Inquiry Details", "System"),
+        a("vi", 7, 0, "View Inquiry", "Admin"),
+        a("resp", 8, 0, "Save Inquiry Response", "Admin"),
+        a("email", 9, 0, "Send Email Response", "System"),
+        a("close", 10, 0, "Close Inquiry", "System"),
         mg("m", 11, 0),
         en("e", 12, 0),
       ],
@@ -259,15 +291,15 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("ve", 1, 0, "View Event"),
+        a("ve", 1, 0, "View Event", "Customer"),
         d("open", 2, 0),
-        a("reg", 3, 0, "Submit Event Registration"),
-        a("full", 3, 1, "Show Event Unavailable"),
-        a("val", 4, 0, "Validate Event Registration"),
-        a("save", 5, 0, "Save Event Registrant Details"),
-        a("conf", 6, 0, "Send Registration Confirmation"),
-        a("list", 7, 0, "View Event Registrant"),
-        a("link", 8, 0, "Send Meeting Link by Email"),
+        a("reg", 3, 0, "Submit Event Registration", "Customer"),
+        a("full", 3, 1, "Show Event Unavailable", "System"),
+        a("val", 4, 0, "Validate Event Registration", "System"),
+        a("save", 5, 0, "Save Event Registrant Details", "System"),
+        a("conf", 6, 0, "Send Registration Confirmation", "System"),
+        a("list", 7, 0, "View Event Registrant", "Admin"),
+        a("link", 8, 0, "Send Meeting Link by Email", "Admin"),
         mg("m", 9, 0),
         en("e", 10, 0),
       ],
@@ -310,19 +342,19 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("vc", 1, 0, "View Course"),
-        a("sel", 2, 0, "Select Course"),
+        a("vc", 1, 0, "View Course", "Customer"),
+        a("sel", 2, 0, "Select Course", "Customer"),
         d("tier", 3, 0),
-        a("free", 4, -1, "Enroll Free Course"),
-        a("prem", 4, 0, "Enroll Premium Course"),
-        a("amt", 5, 0, "Check Payment Amount"),
-        a("meth", 6, 0, "Select Payment Method"),
-        a("pay", 7, 0, "Confirm Payment"),
+        a("free", 4, -1, "Enroll Free Course", "Customer"),
+        a("prem", 4, 0, "Enroll Premium Course", "Customer"),
+        a("amt", 5, 0, "Check Payment Amount", "System"),
+        a("meth", 6, 0, "Select Payment Method", "Customer"),
+        a("pay", 7, 0, "Confirm Payment", "Customer"),
         d("ok", 8, 0),
-        a("fail", 9, 1, "Show Payment Not Completed"),
+        a("fail", 9, 1, "Show Payment Not Completed", "System"),
         mg("m", 10, 0),
-        a("grant", 11, 0, "Grant Course Access"),
-        a("saveEnr", 12, 0, "Save Enrollee Details"),
+        a("grant", 11, 0, "Grant Course Access", "System"),
+        a("saveEnr", 12, 0, "Save Enrollee Details", "System"),
         mg("m2", 13, 0),
         en("e", 14, 0),
       ],
@@ -366,18 +398,18 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("avail", 1, 0, "Check Availability"),
+        a("avail", 1, 0, "Check Availability", "Customer"),
         d("free", 2, 0),
-        a("slot", 3, 0, "Select Appointment Slot"),
-        a("none", 3, 1, "Show No Available Slot"),
-        a("req", 4, 0, "Request Booking"),
-        a("vb", 5, 0, "View Booking Request"),
+        a("slot", 3, 0, "Select Appointment Slot", "Customer"),
+        a("none", 3, 1, "Show No Available Slot", "System"),
+        a("req", 4, 0, "Request Booking", "Customer"),
+        a("vb", 5, 0, "View Booking Request", "Admin"),
         d("appr", 6, 0),
-        a("rejd", 7, -1, "Send Booking Decision with Reason"),
-        a("acc", 7, 0, "Send Booking Decision"),
-        a("link", 8, 0, "Send Meeting Link by Email"),
+        a("rejd", 7, -1, "Send Booking Decision with Reason", "Admin"),
+        a("acc", 7, 0, "Send Booking Decision", "Admin"),
+        a("link", 8, 0, "Send Meeting Link by Email", "Admin"),
         mg("m", 9, 0),
-        a("status", 10, 0, "View Appointment Status"),
+        a("status", 10, 0, "View Appointment Status", "Customer"),
         mg("m2", 11, 0),
         en("e", 12, 0),
       ],
@@ -422,23 +454,25 @@ export const MAJORS: Major[] = [
     num: "MP-07",
     name: "Project Lead Management",
     covers: ["9.0"],
-    what: "Running an engagement: contract, meeting plan, attendance, minutes, and the progress the customer sees.",
+    what: "Running an engagement end to end: the admin opens and runs it, the accountant receives the contract, and the customer reads the progress, the documents and the invoice.",
+    why: "All three roles are in this one diagram because View Project Lead was merged into Manage Project Lead. 9.8, 9.9 and 9.10 are the customer's own sub-processes and 9.2 hands the contract to the accountant, so drawing this as the admin's alone would contradict the level-2 sheet.",
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("lead", 1, 0, "Add New Project Lead"),
-        a("contract", 2, 0, "Attach Project Contract"),
-        a("share", 3, 0, "Share Project Document"),
-        a("plan", 4, 0, "Set Meeting Plan"),
-        a("attend", 5, 0, "Record Meeting Attendance"),
-        a("minutes", 6, 0, "Record Session Minutes"),
+        a("lead", 1, 0, "Add New Project Lead", "Admin"),
+        a("contract", 2, 0, "Attach Project Contract", "Admin"),
+        a("share", 3, 0, "Share Project Document", "Admin to Accountant"),
+        a("plan", 4, 0, "Set Meeting Plan", "Admin"),
+        a("attend", 5, 0, "Record Meeting Attendance", "Admin"),
+        a("minutes", 6, 0, "Record Session Minutes", "Admin"),
         d("useai", 7, 0),
-        a("sum", 8, 1, "Summarize Session Minutes"),
+        a("sum", 8, 1, "Summarize Session Minutes", "AI Service"),
         mg("m", 9, 0),
-        a("prog", 10, 0, "Update Project Progress"),
-        a("vlist", 11, 0, "View Project List"),
-        a("vdoc", 12, 0, "View Project Document"),
-        en("e", 13, 0),
+        a("prog", 10, 0, "Update Project Progress", "Admin"),
+        a("vlist", 11, 0, "View Project List", "Customer"),
+        a("vdoc", 12, 0, "View Project Document", "Customer"),
+        a("vinv", 13, 0, "View Invoice", "Customer"),
+        en("e", 14, 0),
       ],
       edges: [
         e("s", "lead"), e("lead", "contract"), e("contract", "share"),
@@ -447,7 +481,8 @@ export const MAJORS: Major[] = [
         e("useai", "sum", "use AI summarizer"),
         e("useai", "m", "keep minutes as written"),
         e("sum", "m"),
-        e("m", "prog"), e("prog", "vlist"), e("vlist", "vdoc"), e("vdoc", "e"),
+        e("m", "prog"), e("prog", "vlist"), e("vlist", "vdoc"),
+        e("vdoc", "vinv"), e("vinv", "e"),
       ],
     },
     sequence: {
@@ -467,7 +502,9 @@ export const MAJORS: Major[] = [
         { from: "admin", to: "web", kind: "call", text: "updateProjectProgress(status)" },
         { from: "cust", to: "web", kind: "call", text: "viewProjectList()" },
         { from: "db", to: "web", kind: "return", text: "Stored Project Records" },
-        { from: "web", to: "cust", kind: "return", text: "Project Progress and Document List" },
+        { from: "cust", to: "web", kind: "call", text: "viewProjectDocument(projectId)" },
+        { from: "cust", to: "web", kind: "call", text: "viewInvoice(projectId)" },
+        { from: "web", to: "cust", kind: "return", text: "Project Progress, Document List, Issued Invoice" },
       ],
     },
   },
@@ -482,11 +519,11 @@ export const MAJORS: Major[] = [
       nodes: [
         st("s", 0, 0),
         d("what", 1, 0),
-        a("subs", 2, 0, "View Subscriber and Feedback"),
-        a("pub", 2, 1, "Publish Services Content"),
-        a("regs", 3, 0, "View Event Registrant"),
-        a("edit", 3, 1, "Edit or Delete Content"),
-        a("enr", 4, 0, "View Enrollee"),
+        a("subs", 2, 0, "View Subscriber and Feedback", "Admin"),
+        a("pub", 2, 1, "Publish Services Content", "Admin"),
+        a("regs", 3, 0, "View Event Registrant", "Admin"),
+        a("edit", 3, 1, "Edit or Delete Content", "Admin"),
+        a("enr", 4, 0, "View Enrollee", "Admin"),
         mg("m", 5, 0),
         en("e", 6, 0),
       ],
@@ -524,14 +561,14 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("view", 1, 0, "View User Account"),
+        a("view", 1, 0, "View User Account", "Admin"),
         d("what", 2, 0),
-        a("add", 3, -1, "Add User Account"),
+        a("add", 3, -1, "Add User Account", "Admin"),
         d("d2", 3, 0),
-        a("edit", 4, 0, "Edit User Account"),
-        a("deact", 4, 1, "Deactivate User Account"),
+        a("edit", 4, 0, "Edit User Account", "Admin"),
+        a("deact", 4, 1, "Deactivate User Account", "Admin"),
         mg("m", 5, 0),
-        a("save", 6, 0, "Save to User Records"),
+        a("save", 6, 0, "Save to User Records", "System"),
         en("e", 7, 0),
       ],
       edges: [
@@ -570,17 +607,17 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("contract", 1, 0, "View Project Document"),
-        a("enc", 2, 0, "Encode Invoice"),
+        a("contract", 1, 0, "View Project Document", "Accountant"),
+        a("enc", 2, 0, "Encode Invoice", "Accountant"),
         d("inst", 3, 0),
-        a("plan", 4, 1, "Set Payment Plan"),
+        a("plan", 4, 1, "Set Payment Plan", "Accountant"),
         mg("m", 5, 0),
-        a("issue", 6, 0, "Issue Invoice"),
-        a("cust", 7, 0, "View Issued Invoice"),
-        a("list", 8, 0, "View Payment List"),
+        a("issue", 6, 0, "Issue Invoice", "Accountant"),
+        a("cust", 7, 0, "View Issued Invoice", "Customer"),
+        a("list", 8, 0, "View Payment List", "Accountant"),
         d("paid", 9, 0),
-        a("bal", 10, 0, "Update Invoice Balance"),
-        a("wait", 10, 1, "Leave Invoice Outstanding"),
+        a("bal", 10, 0, "Update Invoice Balance", "System"),
+        a("wait", 10, 1, "Leave Invoice Outstanding", "System"),
         mg("m2", 11, 0),
         en("e", 12, 0),
       ],
@@ -625,12 +662,12 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("period", 1, 0, "Select Report Period"),
-        a("compile", 2, 0, "Compile Sales Data"),
+        a("period", 1, 0, "Select Report Period", "Accountant"),
+        a("compile", 2, 0, "Compile Sales Data", "System"),
         d("any", 3, 0),
-        a("gen", 4, 0, "Generate Sales Report"),
-        a("none", 4, 1, "Show No Records for Period"),
-        a("exp", 5, 0, "Export Sales Report"),
+        a("gen", 4, 0, "Generate Sales Report", "System"),
+        a("none", 4, 1, "Show No Records for Period", "System"),
+        a("exp", 5, 0, "Export Sales Report", "Accountant"),
         mg("m", 6, 0),
         en("e", 7, 0),
       ],

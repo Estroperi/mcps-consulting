@@ -94,6 +94,8 @@ const A = {
   /** Clear lane down the right, for an edge that has to run backwards. */
   gutter: 54,
   size: 10,
+  /** The performer line under an activity's name. */
+  bySize: 8.5,
   titleH: 26,
 };
 
@@ -111,7 +113,12 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
 
   const nodeH = (n: ANode) =>
     n.kind === "action"
-      ? Math.max(A.actionH, wrap(n.text!, A.actionW - 16, A.size).length * (A.size + 2.5) + 18)
+      ? Math.max(
+          A.actionH,
+          wrap(n.text!, A.actionW - 16, A.size).length * (A.size + 2.5) +
+            (n.by ? A.bySize + 5 : 0) +
+            18,
+        )
       : n.kind === "decision"
         ? A.decision * 2
         : A.node;
@@ -183,8 +190,13 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
 
     /* Where it arrives. A merge takes a branch in at its left or right
        point, which is what stops two branches meeting on the same
-       stretch of line above it. */
-    const entrySide = t.node.kind === "merge" && !sameCol;
+       stretch of line above it.
+
+       A loop back up the page arrives at the side too, whatever it is
+       arriving at: it comes along the gutter horizontally, and an
+       arrowhead pointing sideways into the top edge of a box reads as a
+       mistake. */
+    const entrySide = (t.node.kind === "merge" && !sameCol) || backward;
     const entryDir = entrySide ? (backward ? 1 : -dir) : 0;
     const to: Pt = entrySide
       ? [t.x + entryDir * (t.w / 2), t.y]
@@ -256,7 +268,23 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
       );
     } else {
       parts.push(box(p.x - A.actionW / 2, p.y - p.h / 2, A.actionW, p.h, 10));
-      parts.push(centred(p.x, p.y, n.text!, A.actionW - 16, A.size, "bold"));
+      /* Name in bold, performer in italics under it. Without the
+         performer a process several roles share reads as one role's
+         work, and these are plain activity diagrams — there are no lanes
+         to say otherwise. */
+      const names = wrap(n.text!, A.actionW - 16, A.size);
+      const lead = A.size + 2.5;
+      const block = names.length * lead + (n.by ? A.bySize + 5 : 0);
+      let ty = p.y - block / 2 + A.size / 1.6;
+      for (const ln of names) {
+        parts.push(text(p.x, ty, ln, { size: A.size, anchor: "middle", weight: "bold" }));
+        ty += lead;
+      }
+      if (n.by) {
+        parts.push(
+          text(p.x, ty + 2, n.by, { size: A.bySize, anchor: "middle", style: "italic" }),
+        );
+      }
     }
   }
 
