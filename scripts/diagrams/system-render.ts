@@ -22,6 +22,7 @@ import {
   checkVocabulary,
 } from "./system";
 import { DETAILED_ACTIVITY, checkDetailed } from "./system2";
+import { FIVE_LANE_ACTIVITY, checkFiveLane } from "./system3";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
 const FONT = "Arial, Helvetica, sans-serif";
@@ -89,7 +90,7 @@ function edgePath(pts: Pt[], dash = "") {
  * nearly twice the size, and the long names take an extra line inside
  * their box rather than a wider box.
  */
-const A = {
+const BASE = {
   pad: 24,
   colW: 148,
   headH: 40,
@@ -106,10 +107,16 @@ const A = {
   headSize: 19,
   stateSize: 11.5,
 };
+const A = BASE;
 
 type Model = typeof SYSTEM_ACTIVITY;
+type Metrics = typeof A;
 
-function drawActivity(model: Model): { svg: string; width: number; height: number; problems: string[] } {
+function drawActivity(
+  model: Model,
+  over: Partial<Metrics> = {},
+): { svg: string; width: number; height: number; problems: string[] } {
+  const A = { ...BASE, ...over };
   const problems: string[] = [];
   const { lanes, nodes, edges } = model;
 
@@ -189,6 +196,15 @@ function drawActivity(model: Model): { svg: string; width: number; height: numbe
      tell which end belongs to which. Each gets its own height in the
      band instead. */
   const lane = new Map<string, number>();
+  const joinLane = new Map<string, number>();
+  const perJoin = new Map<string, number>();
+  for (const ed of edges) {
+    if (kindOf.get(ed.to) !== "join") continue;
+    if (laneIndex.get(laneOfNode.get(ed.from)!) === laneIndex.get(laneOfNode.get(ed.to)!)) continue;
+    const k = perJoin.get(ed.to) ?? 0;
+    perJoin.set(ed.to, k + 1);
+    joinLane.set(`${ed.from}|${ed.to}`, k);
+  }
   const within = new Map<string, number>();
   const perRow = new Map<number, number>();
   const perTarget = new Map<string, number>();
@@ -238,6 +254,27 @@ function drawActivity(model: Model): { svg: string; width: number; height: numbe
     if (kindOf.get(ed.from) === "fork") {
       parts.push(edgePath([[t.x, f.y + f.h / 2], [t.x, t.y - t.h / 2]]));
       guard([t.x - 6, f.y + 20], "end");
+      continue;
+    }
+    if (kindOf.get(ed.to) === "join" && crossing) {
+      /* A branch that finished in the System or Database lane still has
+         to reach the join of the lane it belongs to. Down its own
+         column first, then along a band above the join bar, then into
+         the bar — each on its own height and its own entry point, or
+         several of them arrive on one line and the reader cannot tell
+         which branch finished. */
+      const k = joinLane.get(`${ed.from}|${ed.to}`) ?? 0;
+      const band = t.y - t.h / 2 - 22 - k * 13;
+      const enter = (laneX.get(laneOfNode.get(ed.to)!) ?? A.pad) + 30 + k * 46;
+      parts.push(
+        edgePath([
+          [f.x, f.y + f.h / 2],
+          [f.x, band],
+          [enter, band],
+          [enter, t.y - t.h / 2],
+        ]),
+      );
+      guard([f.x + 9, f.y + f.h / 2 + 15], "start");
       continue;
     }
     if (kindOf.get(ed.to) === "join") {
@@ -528,12 +565,27 @@ for (const p of [...detVocab, ...det.problems]) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "activity-system-detailed.svg"), det.svg);
 console.log(`activity  detailed  ${DETAILED_ACTIVITY.nodes.length} nodes  ${Math.round(det.width)} x ${Math.round(det.height)}`);
 
+/* Five partitions: the three actors, plus the tiers that do the work.
+   Far more handoffs cross lanes here, so the bands between rows have to
+   be deep enough to stack them. */
+const five = drawActivity(FIVE_LANE_ACTIVITY, { rowGap: 104, colW: 140, actionW: 124, objectW: 124 });
+const fiveVocab = checkFiveLane();
+for (const p of [...fiveVocab, ...five.problems]) console.log(`  x ${p}`);
+fs.writeFileSync(path.join(outDir, "activity-system-five.svg"), five.svg);
+console.log(`activity  five-lane ${FIVE_LANE_ACTIVITY.nodes.length} nodes  ${Math.round(five.width)} x ${Math.round(five.height)}`);
+
 const seq = drawSequence();
 for (const p of seq.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "sequence-system.svg"), seq.svg);
 console.log(`sequence  ${SYSTEM_SEQUENCE.length} messages  ${Math.round(seq.width)} x ${Math.round(seq.height)}`);
 
 const total =
-  vocab.length + act.problems.length + seq.problems.length + detVocab.length + det.problems.length;
+  vocab.length +
+  act.problems.length +
+  seq.problems.length +
+  detVocab.length +
+  det.problems.length +
+  fiveVocab.length +
+  five.problems.length;
 console.log(total === 0 ? "\nvocabulary and geometry OK" : `\n${total} problem(s)`);
 process.exit(total === 0 ? 0 : 1);
