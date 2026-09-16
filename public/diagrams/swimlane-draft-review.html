@@ -1,0 +1,404 @@
+<title>Swimlane Draft Review</title>
+<style>
+  :root {
+    --paper:#faf8f6; --card:#ffffff; --ink:#1c1614; --ink-soft:#4d4440;
+    --ink-faint:#7d716c; --rule:#e6dfda; --accent:#6d1f2c; --accent-soft:#f4eaeb;
+    --ok:#2f5e45; --ok-soft:#e8f1ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#15110f; --card:#1d1816; --ink:#f1ebe6; --ink-soft:#c5b9b2;
+      --ink-faint:#8f837d; --rule:#342b27; --accent:#e2a0ab; --accent-soft:#2c1c1f;
+      --ok:#8fc9a8; --ok-soft:#18251e;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#15110f; --card:#1d1816; --ink:#f1ebe6; --ink-soft:#c5b9b2;
+    --ink-faint:#8f837d; --rule:#342b27; --accent:#e2a0ab; --accent-soft:#2c1c1f;
+    --ok:#8fc9a8; --ok-soft:#18251e;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; background:var(--paper); color:var(--ink);
+    font:15px/1.62 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding-inline:20px; padding-block:0;
+  }
+  .wrap { max-width:1080px; margin:0 auto; }
+  header { padding-block:52px 30px; border-bottom:2px solid var(--ink); }
+  .kicker { font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-weight:700; }
+  h1 { font-size:clamp(1.7rem,4.2vw,2.4rem); line-height:1.14; margin:.3em 0 .3em; letter-spacing:-.018em; text-wrap:balance; }
+  header p { color:var(--ink-soft); margin:0; max-width:64ch; }
+  .tally { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .tally span { font-size:.8rem; border:1px solid var(--rule); background:var(--card); border-radius:999px; padding:4px 12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
+  .tally b { color:var(--ink); }
+  section { padding-block:38px; border-bottom:1px solid var(--rule); }
+  h2 { font-size:1.3rem; margin:0 0 .35em; letter-spacing:-.01em; text-wrap:balance; }
+  h3 { font-size:.76rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); margin:28px 0 8px; }
+  .lede { color:var(--ink-soft); margin:0 0 16px; max-width:68ch; }
+  .plate { background:#fff; border:1px solid var(--rule); border-radius:8px; padding:10px; overflow-x:auto; }
+  .hint { font-size:.78rem; color:var(--ink-faint); margin:8px 0 0; }
+  .kept { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .kept li { position:relative; padding-left:24px; color:var(--ink-soft); max-width:70ch; }
+  .kept li::before { content:"✓"; position:absolute; left:0; top:0; color:var(--ok); font-weight:700; }
+  .plain { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+  .plain li { border:1px solid var(--rule); background:var(--card); border-radius:6px; padding:4px 10px; color:var(--ink-soft); }
+  .scroller { overflow-x:auto; border:1px solid var(--rule); border-radius:8px; background:var(--card); }
+  table { border-collapse:collapse; width:100%; font-size:.84rem; }
+  table.wide { min-width:680px; }
+  th { text-align:left; font-size:.66rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); padding:10px 13px; border-bottom:1px solid var(--rule); font-weight:700; }
+  td { padding:10px 13px; border-bottom:1px solid var(--rule); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  td.where { font-weight:600; width:22%; }
+  td.was { color:var(--ink-faint); width:33%; }
+  td.now { color:var(--ink-soft); }
+  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.78rem; }
+  .key { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; }
+  .key div { display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--rule); border-radius:8px; padding:12px; }
+  .key svg { flex:none; }
+  .key b { display:block; font-size:.86rem; }
+  .key span { font-size:.8rem; color:var(--ink-faint); }
+  .note { background:var(--accent-soft); border-left:3px solid var(--accent); padding:12px 15px; margin:16px 0 0; font-size:.9rem; color:var(--ink-soft); border-radius:0 6px 6px 0; max-width:74ch; }
+  footer { padding-block:30px 56px; color:var(--ink-faint); font-size:.8rem; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">MCPS Consulting &middot; Chapter 3 &middot; your draft, checked</div>
+    <h1>Swimlane draft review</h1>
+    <p>
+      Your team's simplified swimlane, checked against the level-2 data flow
+      sheets and redrawn in the same format. Every line has its own path: the
+      build fails if a line crosses a box, runs along another line, or sits on
+      a lane border.
+    </p>
+    <div class="tally">
+      <span><b>9</b> missing</span>
+      <span><b>4</b> connected wrongly</span>
+      <span><b>3</b> notation</span>
+      <span><b>7</b> names</span>
+      <span><b>8</b> kept as drawn</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>The corrected swimlane</h2>
+    <p class="lede">
+      Same three partitions, same structure: sign in and fork per lane, the
+      services page opening onto courses, feedback, booking and events, a short
+      spine per process with its decisions inline, and every branch ending on
+      its own.
+    </p>
+    <div class="plate"><svg style="width:3766px;height:auto;max-width:none;display:block" xmlns="http://www.w3.org/2000/svg" width="3766" height="1915" viewBox="0 0 3766 1915"><rect width="3766" height="1915" fill="#fff"/><rect x="20" y="20" width="1296" height="1875" fill="#fff" stroke="#000" stroke-width="1.2"/><line x1="20" y1="70" x2="1316" y2="70" stroke="#000" stroke-width="1.2"/><text x="668" y="53" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#000">Customer</text><rect x="1316" y="20" width="1620" height="1875" fill="#fff" stroke="#000" stroke-width="1.2"/><line x1="1316" y1="70" x2="2936" y2="70" stroke="#000" stroke-width="1.2"/><text x="2126" y="53" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#000">Admin</text><rect x="2936" y="20" width="810" height="1875" fill="#fff" stroke="#000" stroke-width="1.2"/><line x1="2936" y1="70" x2="3746" y2="70" stroke="#000" stroke-width="1.2"/><text x="3341" y="53" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#000">Accountant</text><path d="M 587 112 L 587 170" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 170 L 584 164 L 590 164 Z" fill="#000"/><path d="M 587 214 L 587 272" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 272 L 584 266 L 590 266 Z" fill="#000"/><path d="M 425 278 L 425 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 425 343.5 L 422 337.5 L 428 337.5 Z" fill="#000"/><path d="M 425 387.5 L 425 472" fill="none" stroke="#000" stroke-width="1"/><path d="M 425 472 L 422 466 L 428 466 Z" fill="#000"/><path d="M 263 478 L 263 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 263 564 L 260 558 L 266 558 Z" fill="#000"/><path d="M 263 604 L 263 688" fill="none" stroke="#000" stroke-width="1"/><path d="M 263 688 L 260 682 L 266 682 Z" fill="#000"/><path d="M 251 700 L 106 700 Q 101 700 101 705 L 101 789" fill="none" stroke="#000" stroke-width="1"/><path d="M 101 789 L 98 783 L 104 783 Z" fill="#000"/><path d="M 263 712 L 263 899" fill="none" stroke="#000" stroke-width="1"/><path d="M 263 899 L 260 893 L 266 893 Z" fill="#000"/><path d="M 101 829 L 101 906 Q 101 911 106 911 L 251 911" fill="none" stroke="#000" stroke-width="1"/><path d="M 251 911 L 245 914 L 245 908 Z" fill="#000"/><path d="M 263 923 L 263 1000.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 263 1000.5 L 260 994.5 L 266 994.5 Z" fill="#000"/><path d="M 263 1040.5 L 263 1129" fill="none" stroke="#000" stroke-width="1"/><path d="M 263 1129 L 260 1123 L 266 1123 Z" fill="#000"/><path d="M 425 478 L 425 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 425 564 L 422 558 L 428 558 Z" fill="#000"/><path d="M 425 604 L 425 692" fill="none" stroke="#000" stroke-width="1"/><path d="M 425 692 L 422 686 L 428 686 Z" fill="#000"/><path d="M 587 478 L 587 562" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 562 L 584 556 L 590 556 Z" fill="#000"/><path d="M 587 606 L 587 680" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 680 L 584 674 L 590 674 Z" fill="#000"/><path d="M 587 720 L 587 789" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 789 L 584 783 L 590 783 Z" fill="#000"/><path d="M 587 1166 L 587 1333.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 1333.5 L 584 1327.5 L 590 1327.5 Z" fill="#000"/><path d="M 587 1376.5 L 587 1449" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 1449 L 584 1443 L 590 1443 Z" fill="#000"/><path d="M 587 1493 L 587 1572" fill="none" stroke="#000" stroke-width="1"/><path d="M 587 1572 L 584 1566 L 590 1566 Z" fill="#000"/><path d="M 749 478 L 749 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 749 564 L 746 558 L 752 558 Z" fill="#000"/><path d="M 749 604 L 749 999" fill="none" stroke="#000" stroke-width="1"/><path d="M 749 999 L 746 993 L 752 993 Z" fill="#000"/><path d="M 749 1042 L 749 1129" fill="none" stroke="#000" stroke-width="1"/><path d="M 749 1129 L 746 1123 L 752 1123 Z" fill="#000"/><path d="M 911 278 L 911 336" fill="none" stroke="#000" stroke-width="1"/><path d="M 911 336 L 908 330 L 914 330 Z" fill="#000"/><path d="M 911 395 L 911 463" fill="none" stroke="#000" stroke-width="1"/><path d="M 911 463 L 908 457 L 914 457 Z" fill="#000"/><path d="M 911 487 L 911 555" fill="none" stroke="#000" stroke-width="1"/><path d="M 911 555 L 908 549 L 914 549 Z" fill="#000"/><path d="M 923 475 L 1068 475 Q 1073 475 1073 480 L 1073 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 1073 564 L 1070 558 L 1076 558 Z" fill="#000"/><path d="M 911 613 L 911 692" fill="none" stroke="#000" stroke-width="1"/><path d="M 911 692 L 908 686 L 914 686 Z" fill="#000"/><path d="M 1073 1049.5 L 1073 1129" fill="none" stroke="#000" stroke-width="1"/><path d="M 1073 1129 L 1070 1123 L 1076 1123 Z" fill="#000"/><path d="M 1235 278 L 1235 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 343.5 L 1232 337.5 L 1238 337.5 Z" fill="#000"/><path d="M 1235 387.5 L 1235 1442" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 1442 L 1232 1436 L 1238 1436 Z" fill="#000"/><path d="M 1235 1500 L 1235 1558" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 1558 L 1232 1552 L 1238 1552 Z" fill="#000"/><path d="M 1235 1602 L 1235 1660" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 1660 L 1232 1654 L 1238 1654 Z" fill="#000"/><path d="M 1235 1703 L 1235 1761" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 1761 L 1232 1755 L 1238 1755 Z" fill="#000"/><path d="M 1235 1801 L 1235 1859" fill="none" stroke="#000" stroke-width="1"/><path d="M 1235 1859 L 1232 1853 L 1238 1853 Z" fill="#000"/><path d="M 2207 112 L 2207 170" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 170 L 2204 164 L 2210 164 Z" fill="#000"/><path d="M 2207 214 L 2207 272" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 272 L 2204 266 L 2210 266 Z" fill="#000"/><path d="M 1397 278 L 1397 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 343.5 L 1394 337.5 L 1400 337.5 Z" fill="#000"/><path d="M 1397 387.5 L 1397 463" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 463 L 1394 457 L 1400 457 Z" fill="#000"/><path d="M 1397 487 L 1397 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 564 L 1394 558 L 1400 558 Z" fill="#000"/><path d="M 1409 475 L 1554 475 Q 1559 475 1559 480 L 1559 562" fill="none" stroke="#000" stroke-width="1"/><path d="M 1559 562 L 1556 556 L 1562 556 Z" fill="#000"/><path d="M 1397 604 L 1397 688" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 688 L 1394 682 L 1400 682 Z" fill="#000"/><path d="M 1559 606 L 1559 695 Q 1559 700 1554 700 L 1409 700" fill="none" stroke="#000" stroke-width="1"/><path d="M 1409 700 L 1415 697 L 1415 703 Z" fill="#000"/><path d="M 1397 712 L 1397 787" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 787 L 1394 781 L 1400 781 Z" fill="#000"/><path d="M 1397 831 L 1397 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 889 L 1394 883 L 1400 883 Z" fill="#000"/><path d="M 1397 933 L 1397 1012.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1397 1012.5 L 1394 1006.5 L 1400 1006.5 Z" fill="#000"/><path d="M 1721 278 L 1721 345.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1721 345.5 L 1718 339.5 L 1724 339.5 Z" fill="#000"/><path d="M 1721 385.5 L 1721 680" fill="none" stroke="#000" stroke-width="1"/><path d="M 1721 680 L 1718 674 L 1724 674 Z" fill="#000"/><path d="M 1721 720 L 1721 789" fill="none" stroke="#000" stroke-width="1"/><path d="M 1721 789 L 1718 783 L 1724 783 Z" fill="#000"/><path d="M 1721 829 L 1721 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 1721 889 L 1718 883 L 1724 883 Z" fill="#000"/><path d="M 1721 933 L 1721 1012.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1721 1012.5 L 1718 1006.5 L 1724 1006.5 Z" fill="#000"/><path d="M 1883 278 L 1883 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 343.5 L 1880 337.5 L 1886 337.5 Z" fill="#000"/><path d="M 1883 387.5 L 1883 463" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 463 L 1880 457 L 1886 457 Z" fill="#000"/><path d="M 1883 487 L 1883 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 889 L 1880 883 L 1886 883 Z" fill="#000"/><path d="M 1895 475 L 2040 475 Q 2045 475 2045 480 L 2045 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 2045 564 L 2042 558 L 2048 558 Z" fill="#000"/><path d="M 2045 604 L 2045 692" fill="none" stroke="#000" stroke-width="1"/><path d="M 2045 692 L 2042 686 L 2048 686 Z" fill="#000"/><path d="M 1883 933 L 1883 991" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 991 L 1880 985 L 1886 985 Z" fill="#000"/><path d="M 1883 1050 L 1883 1125" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 1125 L 1880 1119 L 1886 1119 Z" fill="#000"/><path d="M 1883 1149 L 1883 1224" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 1224 L 1880 1218 L 1886 1218 Z" fill="#000"/><path d="M 1895 1137 L 2040 1137 Q 2045 1137 2045 1142 L 2045 1350 Q 2045 1355 2040 1355 L 1895 1355" fill="none" stroke="#000" stroke-width="1"/><path d="M 1895 1355 L 1901 1352 L 1901 1358 Z" fill="#000"/><path d="M 1883 1268 L 1883 1343" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 1343 L 1880 1337 L 1886 1337 Z" fill="#000"/><path d="M 1883 1367 L 1883 1463" fill="none" stroke="#000" stroke-width="1"/><path d="M 1883 1463 L 1880 1457 L 1886 1457 Z" fill="#000"/><path d="M 2207 278 L 2207 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 343.5 L 2204 337.5 L 2210 337.5 Z" fill="#000"/><path d="M 2207 387.5 L 2207 453" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 453 L 2204 447 L 2210 447 Z" fill="#000"/><path d="M 2207 497 L 2207 562" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 562 L 2204 556 L 2210 556 Z" fill="#000"/><path d="M 2207 606 L 2207 680" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 680 L 2204 674 L 2210 674 Z" fill="#000"/><path d="M 2207 720 L 2207 787" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 787 L 2204 781 L 2210 781 Z" fill="#000"/><path d="M 2207 831 L 2207 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 889 L 2204 883 L 2210 883 Z" fill="#000"/><path d="M 2207 933 L 2207 1008.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 1008.5 L 2204 1002.5 L 2210 1002.5 Z" fill="#000"/><path d="M 2219 1020.5 L 2364 1020.5 Q 2369 1020.5 2369 1025.5 L 2369 1115" fill="none" stroke="#000" stroke-width="1"/><path d="M 2369 1115 L 2366 1109 L 2372 1109 Z" fill="#000"/><path d="M 2207 1032.5 L 2207 1234" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 1234 L 2204 1228 L 2210 1228 Z" fill="#000"/><path d="M 2369 1159 L 2369 1241 Q 2369 1246 2364 1246 L 2219 1246" fill="none" stroke="#000" stroke-width="1"/><path d="M 2219 1246 L 2225 1243 L 2225 1249 Z" fill="#000"/><path d="M 2207 1258 L 2207 1333" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 1333 L 2204 1327 L 2210 1327 Z" fill="#000"/><path d="M 2207 1377 L 2207 1463" fill="none" stroke="#000" stroke-width="1"/><path d="M 2207 1463 L 2204 1457 L 2210 1457 Z" fill="#000"/><path d="M 2693 278 L 2693 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 343.5 L 2690 337.5 L 2696 337.5 Z" fill="#000"/><path d="M 2693 387.5 L 2693 463" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 463 L 2690 457 L 2696 457 Z" fill="#000"/><path d="M 2681 475 L 2536 475 Q 2531 475 2531 480 L 2531 564" fill="none" stroke="#000" stroke-width="1"/><path d="M 2531 564 L 2528 558 L 2534 558 Z" fill="#000"/><path d="M 2693 487 L 2693 572" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 572 L 2690 566 L 2696 566 Z" fill="#000"/><path d="M 2705 584 L 2850 584 Q 2855 584 2855 589 L 2855 678" fill="none" stroke="#000" stroke-width="1"/><path d="M 2855 678 L 2852 672 L 2858 672 Z" fill="#000"/><path d="M 2693 596 L 2693 678" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 678 L 2690 672 L 2696 672 Z" fill="#000"/><path d="M 2531 604 L 2531 804 Q 2531 809 2536 809 L 2681 809" fill="none" stroke="#000" stroke-width="1"/><path d="M 2681 809 L 2675 812 L 2675 806 Z" fill="#000"/><path d="M 2693 722 L 2693 797" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 797 L 2690 791 L 2696 791 Z" fill="#000"/><path d="M 2855 722 L 2855 804 Q 2855 809 2850 809 L 2705 809" fill="none" stroke="#000" stroke-width="1"/><path d="M 2705 809 L 2711 806 L 2711 812 Z" fill="#000"/><path d="M 2693 821 L 2693 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 889 L 2690 883 L 2696 883 Z" fill="#000"/><path d="M 2693 933 L 2693 1012.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2693 1012.5 L 2690 1006.5 L 2696 1006.5 Z" fill="#000"/><path d="M 3341 112 L 3341 170" fill="none" stroke="#000" stroke-width="1"/><path d="M 3341 170 L 3338 164 L 3344 164 Z" fill="#000"/><path d="M 3341 214 L 3341 272" fill="none" stroke="#000" stroke-width="1"/><path d="M 3341 272 L 3338 266 L 3344 266 Z" fill="#000"/><path d="M 3179 278 L 3179 787" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 787 L 3176 781 L 3182 781 Z" fill="#000"/><path d="M 3017 729 L 3017 804 Q 3017 809 3022 809 L 3117 809" fill="none" stroke="#000" stroke-width="1"/><path d="M 3117 809 L 3111 812 L 3111 806 Z" fill="#000"/><path d="M 3179 831 L 3179 891" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 891 L 3176 885 L 3182 885 Z" fill="#000"/><path d="M 3179 931 L 3179 1008.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 1008.5 L 3176 1002.5 L 3182 1002.5 Z" fill="#000"/><path d="M 3191 1020.5 L 3336 1020.5 Q 3341 1020.5 3341 1025.5 L 3341 1117" fill="none" stroke="#000" stroke-width="1"/><path d="M 3341 1117 L 3338 1111 L 3344 1111 Z" fill="#000"/><path d="M 3179 1032.5 L 3179 1234" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 1234 L 3176 1228 L 3182 1228 Z" fill="#000"/><path d="M 3341 1157 L 3341 1241 Q 3341 1246 3336 1246 L 3191 1246" fill="none" stroke="#000" stroke-width="1"/><path d="M 3191 1246 L 3197 1243 L 3197 1249 Z" fill="#000"/><path d="M 3179 1258 L 3179 1335" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 1335 L 3176 1329 L 3182 1329 Z" fill="#000"/><path d="M 3179 1375 L 3179 1449" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 1449 L 3176 1443 L 3182 1443 Z" fill="#000"/><path d="M 3179 1493 L 3179 1572" fill="none" stroke="#000" stroke-width="1"/><path d="M 3179 1572 L 3176 1566 L 3182 1566 Z" fill="#000"/><path d="M 3017 1384 L 3017 1466 Q 3017 1471 3022 1471 L 3117 1471" fill="none" stroke="#000" stroke-width="1"/><path d="M 3117 1471 L 3111 1474 L 3111 1468 Z" fill="#000"/><path d="M 3503 278 L 3503 343.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 343.5 L 3500 337.5 L 3506 337.5 Z" fill="#000"/><path d="M 3503 387.5 L 3503 453" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 453 L 3500 447 L 3506 447 Z" fill="#000"/><path d="M 3503 497 L 3503 562" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 562 L 3500 556 L 3506 556 Z" fill="#000"/><path d="M 3503 606 L 3503 688" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 688 L 3500 682 L 3506 682 Z" fill="#000"/><path d="M 3503 712 L 3503 787" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 787 L 3500 781 L 3506 781 Z" fill="#000"/><path d="M 3515 700 L 3660 700 Q 3665 700 3665 705 L 3665 787" fill="none" stroke="#000" stroke-width="1"/><path d="M 3665 787 L 3662 781 L 3668 781 Z" fill="#000"/><path d="M 3503 831 L 3503 899" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 899 L 3500 893 L 3506 893 Z" fill="#000"/><path d="M 3665 831 L 3665 906 Q 3665 911 3660 911 L 3515 911" fill="none" stroke="#000" stroke-width="1"/><path d="M 3515 911 L 3521 908 L 3521 914 Z" fill="#000"/><path d="M 3503 923 L 3503 1012.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 3503 1012.5 L 3500 1006.5 L 3506 1006.5 Z" fill="#000"/><path d="M 649 809 L 656 809 Q 661 809 661 814 L 661 868 Q 661 873 666 873 L 1844 873 Q 1849 873 1849 878 L 1849 889" fill="none" stroke="#000" stroke-width="1"/><path d="M 1849 889 L 1846 883 L 1852 883 Z" fill="#000"/><path d="M 1821 1020.5 L 1814 1020.5 Q 1809 1020.5 1809 1025.5 L 1809 1087 Q 1809 1092 1804 1092 L 626 1092 Q 621 1092 621 1097 L 621 1108" fill="none" stroke="#000" stroke-width="1"/><path d="M 621 1108 L 618 1102 L 624 1102 Z" fill="#000"/><path d="M 1821 1246 L 1818.5 1246 Q 1816 1246 1816 1248.5 L 1816 1312.5 Q 1816 1317.5 1811 1317.5 L 626 1317.5 Q 621 1317.5 621 1322.5 L 621 1333.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 621 1333.5 L 618 1327.5 L 624 1327.5 Z" fill="#000"/><path d="M 1335 911 L 1328 911 Q 1323 911 1323 916 L 1323 978 Q 1323 983 1318 983 L 788 983 Q 783 983 783 988 L 783 999" fill="none" stroke="#000" stroke-width="1"/><path d="M 783 999 L 780 993 L 786 993 Z" fill="#000"/><path d="M 1135 584 L 1142 584 Q 1147 584 1147 589 L 1147 659 Q 1147 664 1152 664 L 1682 664 Q 1687 664 1687 669 L 1687 680" fill="none" stroke="#000" stroke-width="1"/><path d="M 1687 680 L 1684 674 L 1690 674 Z" fill="#000"/><path d="M 1659 911 L 1652 911 Q 1647 911 1647 916 L 1647 958.5 Q 1647 963.5 1642 963.5 L 1112 963.5 Q 1107 963.5 1107 968.5 L 1107 991.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1107 991.5 L 1104 985.5 L 1110 985.5 Z" fill="#000"/><path d="M 2145 1355 L 2138 1355 Q 2133 1355 2133 1360 L 2133 1421 Q 2133 1426 2128 1426 L 1274 1426 Q 1269 1426 1269 1431 L 1269 1442" fill="none" stroke="#000" stroke-width="1"/><path d="M 1269 1442 L 1266 1436 L 1272 1436 Z" fill="#000"/><path d="M 2269 584 L 2276 584 Q 2281 584 2281 589 L 2281 638 Q 2281 643 2286 643 L 2978 643 Q 2983 643 2983 648 L 2983 671" fill="none" stroke="#000" stroke-width="1"/><path d="M 2983 671 L 2980 665 L 2986 665 Z" fill="#000"/><path d="M 3117 1355 L 3110 1355 Q 3105 1355 3105 1360 L 3105 1639 Q 3105 1644 3100 1644 L 1274 1644 Q 1269 1644 1269 1649 L 1269 1660" fill="none" stroke="#000" stroke-width="1"/><path d="M 1269 1660 L 1266 1654 L 1272 1654 Z" fill="#000"/><path d="M 163 809 L 170 809 Q 175 809 175 814 L 175 1293 Q 175 1298 180 1298 L 2978 1298 Q 2983 1298 2983 1303 L 2983 1326" fill="none" stroke="#000" stroke-width="1"/><path d="M 2983 1326 L 2980 1320 L 2986 1320 Z" fill="#000"/><text x="245" y="694" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="end" fill="#000">[premium course]</text><text x="270" y="726" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[free course]</text><text x="918" y="501" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[answer found]</text><text x="929" y="469" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[cannot answer]</text><text x="1404" y="501" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[publish]</text><text x="1415" y="469" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[edit or delete]</text><text x="1890" y="501" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[review a request]</text><text x="1901" y="469" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[block a date]</text><text x="1890" y="1163" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[approved]</text><text x="1901" y="1131" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[rejected]</text><text x="2225" y="1014.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[use AI summarizer]</text><text x="2214" y="1046.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[keep as written]</text><text x="2675" y="469" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="end" fill="#000">[new staff member]</text><text x="2700" y="501" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[existing account]</text><text x="2711" y="578" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[staff member has left]</text><text x="2700" y="610" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[details changed]</text><text x="3197" y="1014.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[paid by instalments]</text><text x="3186" y="1046.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[settled in full]</text><text x="3510" y="726" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[records found]</text><text x="3521" y="694" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="start" fill="#000">[no records in period]</text><circle cx="587" cy="104" r="8" fill="#000"/><rect x="525" y="170" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="188.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Log In to the</text><text x="587" y="203.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Web System</text><rect x="34" y="272" width="1268" height="6" fill="#000"/><rect x="363" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="425" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Browse Services</text><text x="425" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Content</text><rect x="196" y="472" width="620" height="6" fill="#000"/><rect x="201" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="263" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Enroll Course</text><path d="M 263 688 L 275 700 L 263 712 L 251 700 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="39" y="789" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="101" y="813" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Payment</text><path d="M 263 899 L 275 911 L 263 923 L 251 911 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="201" y="1000.5" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="263" y="1024.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Grant Access</text><circle cx="263" cy="1137" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 256.88 1130.88 L 269.12 1143.12 M 269.12 1130.88 L 256.88 1143.12" stroke="#000" stroke-width="1.2"/><rect x="363" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="425" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Submit Feedback</text><circle cx="425" cy="700" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 418.88 693.88 L 431.12 706.12 M 431.12 693.88 L 418.88 706.12" stroke="#000" stroke-width="1.2"/><rect x="525" y="562" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="580.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Book an</text><text x="587" y="595.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><rect x="525" y="680" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="704" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Select Slot</text><rect x="525" y="789" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="813" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Request Booking</text><rect x="525" y="1108" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="1126.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Booking</text><text x="587" y="1141.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Decision</text><text x="587" y="1157.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="525" y="1333.5" width="124" height="43" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="1352.1" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Meeting Link</text><text x="587" y="1368.1" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="525" y="1449" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="587" y="1467.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Appointment</text><text x="587" y="1482.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Status</text><circle cx="587" cy="1580" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 580.88 1573.88 L 593.12 1586.12 M 593.12 1573.88 L 580.88 1586.12" stroke="#000" stroke-width="1.2"/><rect x="687" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="749" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Register Event</text><rect x="687" y="999" width="124" height="43" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="749" y="1017.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Meeting Link</text><text x="749" y="1033.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><circle cx="749" cy="1137" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 742.88 1130.88 L 755.12 1143.12 M 755.12 1130.88 L 742.88 1143.12" stroke="#000" stroke-width="1.2"/><rect x="849" y="336" width="124" height="59" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="911" y="354.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Utilize AI</text><text x="911" y="369.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Assistance and</text><text x="911" y="384.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Inquiry</text><path d="M 911 463 L 923 475 L 911 487 L 899 475 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="849" y="555" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="911" y="573.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Chatbot</text><text x="911" y="588.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Recommendation</text><text x="911" y="604.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><circle cx="911" cy="700" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 904.88 693.88 L 917.12 706.12 M 917.12 693.88 L 904.88 706.12" stroke="#000" stroke-width="1.2"/><rect x="1011" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1073" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Inquiry</text><rect x="1011" y="991.5" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1073" y="1010.1" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Inquiry</text><text x="1073" y="1025.1" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Response</text><text x="1073" y="1041.1" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><circle cx="1073" cy="1137" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 1066.88 1130.88 L 1079.12 1143.12 M 1079.12 1130.88 L 1066.88 1143.12" stroke="#000" stroke-width="1.2"/><rect x="1173" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1235" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Project</text><text x="1235" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">List</text><rect x="1173" y="1442" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1235" y="1460.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Project</text><text x="1235" y="1475.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Progress</text><text x="1235" y="1491.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="1173" y="1558" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1235" y="1576.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Project</text><text x="1235" y="1591.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Document</text><rect x="1173" y="1660" width="124" height="43" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1235" y="1678.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Issued Invoice</text><text x="1235" y="1694.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="1173" y="1761" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1235" y="1785" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Invoice</text><circle cx="1235" cy="1867" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 1228.88 1860.88 L 1241.12 1873.12 M 1241.12 1860.88 L 1228.88 1873.12" stroke="#000" stroke-width="1.2"/><circle cx="2207" cy="104" r="8" fill="#000"/><rect x="2145" y="170" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="188.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Log In to the</text><text x="2207" y="203.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Web System</text><rect x="1330" y="272" width="1592" height="6" fill="#000"/><rect x="1335" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1397" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage Services</text><text x="1397" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Content</text><path d="M 1397 463 L 1409 475 L 1397 487 L 1385 475 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="1335" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1397" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Publish Content</text><rect x="1497" y="562" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1559" y="580.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Edit or Delete</text><text x="1559" y="595.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Content</text><path d="M 1397 688 L 1409 700 L 1397 712 L 1385 700 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="1335" y="787" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1397" y="805.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Event</text><text x="1397" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Registrant</text><rect x="1335" y="889" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1397" y="907.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Meeting</text><text x="1397" y="922.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Link by Email</text><circle cx="1397" cy="1020.5" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 1390.88 1014.38 L 1403.12 1026.62 M 1403.12 1014.38 L 1390.88 1026.62" stroke="#000" stroke-width="1.2"/><rect x="1659" y="345.5" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1721" y="369.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage Inquiry</text><rect x="1659" y="680" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1721" y="704" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Inquiry</text><rect x="1659" y="789" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1721" y="813" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Save Response</text><rect x="1659" y="889" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1721" y="907.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Email</text><text x="1721" y="922.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Response</text><circle cx="1721" cy="1020.5" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 1714.88 1014.38 L 1727.12 1026.62 M 1727.12 1014.38 L 1714.88 1026.62" stroke="#000" stroke-width="1.2"/><rect x="1821" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1883" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage</text><text x="1883" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><path d="M 1883 463 L 1895 475 L 1883 487 L 1871 475 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="1983" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2045" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Block Schedule</text><circle cx="2045" cy="700" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 2038.88 693.88 L 2051.12 706.12 M 2051.12 693.88 L 2038.88 706.12" stroke="#000" stroke-width="1.2"/><rect x="1821" y="889" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1883" y="907.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Booking</text><text x="1883" y="922.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Requests</text><rect x="1821" y="991" width="124" height="59" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1883" y="1009.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Reject or</text><text x="1883" y="1024.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Approve</text><text x="1883" y="1039.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><path d="M 1883 1125 L 1895 1137 L 1883 1149 L 1871 1137 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="1821" y="1224" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="1883" y="1242.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Send Meeting</text><text x="1883" y="1257.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Link by Email</text><path d="M 1883 1343 L 1895 1355 L 1883 1367 L 1871 1355 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><circle cx="1883" cy="1471" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 1876.88 1464.88 L 1889.12 1477.12 M 1889.12 1464.88 L 1876.88 1477.12" stroke="#000" stroke-width="1.2"/><rect x="2145" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage Project</text><text x="2207" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Lead</text><rect x="2145" y="453" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="471.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Add New Project</text><text x="2207" y="486.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Lead</text><rect x="2145" y="562" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="580.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Attach Project</text><text x="2207" y="595.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Contract</text><rect x="2145" y="680" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="704" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Set Meeting Plan</text><rect x="2145" y="787" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="805.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Record Meeting</text><text x="2207" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Attendance</text><rect x="2145" y="889" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="907.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Record Session</text><text x="2207" y="922.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Minutes</text><path d="M 2207 1008.5 L 2219 1020.5 L 2207 1032.5 L 2195 1020.5 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="2307" y="1115" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2369" y="1133.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Summarize</text><text x="2369" y="1148.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Session Minutes</text><path d="M 2207 1234 L 2219 1246 L 2207 1258 L 2195 1246 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="2145" y="1333" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2207" y="1351.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Update Project</text><text x="2207" y="1366.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Progress</text><circle cx="2207" cy="1471" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 2200.88 1464.88 L 2213.12 1477.12 M 2213.12 1464.88 L 2200.88 1477.12" stroke="#000" stroke-width="1.2"/><rect x="2631" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2693" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage User</text><text x="2693" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Account</text><path d="M 2693 463 L 2705 475 L 2693 487 L 2681 475 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="2469" y="564" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2531" y="588" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Add User Account</text><path d="M 2693 572 L 2705 584 L 2693 596 L 2681 584 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="2631" y="678" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2693" y="696.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Edit User</text><text x="2693" y="711.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Account</text><rect x="2793" y="678" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2855" y="696.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Deactivate User</text><text x="2855" y="711.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Account</text><path d="M 2693 797 L 2705 809 L 2693 821 L 2681 809 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="2631" y="889" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="2693" y="907.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Save to User</text><text x="2693" y="922.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Records</text><circle cx="2693" cy="1020.5" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 2686.88 1014.38 L 2699.12 1026.62 M 2699.12 1014.38 L 2686.88 1026.62" stroke="#000" stroke-width="1.2"/><circle cx="3341" cy="104" r="8" fill="#000"/><rect x="3279" y="170" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3341" y="188.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Log In to the</text><text x="3341" y="203.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Web System</text><rect x="2950" y="272" width="782" height="6" fill="#000"/><rect x="2955" y="671" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3017" y="689.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Shared Project</text><text x="3017" y="704.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Document</text><text x="3017" y="720.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="3117" y="787" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3179" y="805.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Manage Invoice</text><text x="3179" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">and Payment</text><rect x="3117" y="891" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3179" y="915" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Encode Invoice</text><path d="M 3179 1008.5 L 3191 1020.5 L 3179 1032.5 L 3167 1020.5 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="3279" y="1117" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3341" y="1141" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Set Payment Plan</text><path d="M 3179 1234 L 3191 1246 L 3179 1258 L 3167 1246 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="3117" y="1335" width="124" height="40" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3179" y="1359" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Issue Invoice</text><rect x="2955" y="1326" width="124" height="58" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3017" y="1344.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">: Customer</text><text x="3017" y="1359.6" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Payment</text><text x="3017" y="1375.6" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="normal" text-anchor="middle" fill="#000">[recorded]</text><rect x="3117" y="1449" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3179" y="1467.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">View Payment</text><text x="3179" y="1482.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">List</text><circle cx="3179" cy="1580" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 3172.88 1573.88 L 3185.12 1586.12 M 3185.12 1573.88 L 3172.88 1586.12" stroke="#000" stroke-width="1.2"/><rect x="3441" y="343.5" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3503" y="362" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Generate Sales</text><text x="3503" y="377" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Report</text><rect x="3441" y="453" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3503" y="471.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Select Report</text><text x="3503" y="486.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Period</text><rect x="3441" y="562" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3503" y="580.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Compile Sales</text><text x="3503" y="595.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Data</text><path d="M 3503 688 L 3515 700 L 3503 712 L 3491 700 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><rect x="3441" y="787" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3503" y="805.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Export Sales</text><text x="3503" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Report</text><rect x="3603" y="787" width="124" height="44" rx="12" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="3665" y="805.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">Show No Records</text><text x="3665" y="820.5" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="#000">for Period</text><path d="M 3503 899 L 3515 911 L 3503 923 L 3491 911 Z" fill="#fff" stroke="#000" stroke-width="1.2"/><circle cx="3503" cy="1020.5" r="9" fill="#fff" stroke="#000" stroke-width="1.2"/><path d="M 3496.88 1014.38 L 3509.12 1026.62 M 3509.12 1014.38 L 3496.88 1026.62" stroke="#000" stroke-width="1.2"/></svg></div>
+    <p class="hint">Scroll sideways inside the frame. It is drawn at full size so the text stays readable.</p>
+  </section>
+
+  <section>
+    <h2>What was already right</h2>
+    <p class="lede">Kept exactly as your draft had it.</p>
+    <ul class="kept">
+      <li>Three partitions, and each lane signs in and forks on its own.</li><li>Enrolling, booking and registering hanging off Browse Services Content.</li><li>The premium/free decision on Enroll Course, with Send Payment on the premium side.</li><li>Booking Decision and Meeting Link as object nodes coming back from the admin.</li><li>Shared Project Document as an object node feeding Manage Invoice and Payment.</li><li>The two decisions on Manage User Account and the merge that closes them.</li><li>The instalments decision on invoicing and the records-found decision on reporting.</li><li>Every branch ending on its own rather than all running to one join.</li>
+    </ul>
+  </section>
+
+  
+  <section>
+    <h2>Missing <span style="color:var(--ink-faint);font-weight:400">(9)</span></h2>
+    <p class="lede">Steps and connections the level-2 sheets have and the draft does not. These are the ones a panel will find first, because each leaves something happening for no reason.</p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Where</th><th>In the draft</th><th>Now</th></tr></thead>
+        <tbody>
+          
+          <tr>
+            <td class="where">Utilize AI Assistance and Send Inquiry</td>
+            <td class="was">Goes straight to Inquiry Response, as if every question becomes an admin inquiry.</td>
+            <td class="now">A decision after it. [answer found] → Chatbot Recommendation, and the branch ends. [cannot answer] → Send Inquiry, which goes to the admin.</td>
+          </tr>
+          <tr>
+            <td class="where">Customer → Manage Inquiry</td>
+            <td class="was">Nothing connects the customer's inquiry to the admin. The admin replies to an inquiry nobody sent.</td>
+            <td class="now">Send Inquiry hands off to View Inquiry in the admin lane.</td>
+          </tr>
+          <tr>
+            <td class="where">Submit Feedback</td>
+            <td class="was">Not on the sheet. It is level-1 process 3.0.</td>
+            <td class="now">Added under Browse Services Content, next to Enroll, Book and Register.</td>
+          </tr>
+          <tr>
+            <td class="where">Manage Project Lead</td>
+            <td class="was">No Add New Project Lead, no Set Meeting Plan, no Summarize Session Minutes, no Update Project Progress.</td>
+            <td class="now">All four added, in the level-2 order 9.1 to 9.7. The AI summarizer is a decision: use it, or keep the minutes as written.</td>
+          </tr>
+          <tr>
+            <td class="where">Manage Appointment</td>
+            <td class="was">No View Booking Requests, and no approved/rejected split — so a meeting link goes out even when the booking is rejected.</td>
+            <td class="now">View Booking Requests before Reject or Approve, then a decision: [approved] → Send Meeting Link by Email; [rejected] → straight to the merge.</td>
+          </tr>
+          <tr>
+            <td class="where">Manage Inquiry</td>
+            <td class="was">Manage Inquiry goes straight to sending the reply.</td>
+            <td class="now">View Inquiry and Save Response added before Send Email Response.</td>
+          </tr>
+          <tr>
+            <td class="where">Issue Invoice → Customer</td>
+            <td class="was">The invoice the customer views is never sent by anyone.</td>
+            <td class="now">Issue Invoice in the accountant lane hands off to Issued Invoice in the customer lane.</td>
+          </tr>
+          <tr>
+            <td class="where">Send Payment → Accountant</td>
+            <td class="was">The customer's payment never reaches the accountant.</td>
+            <td class="now">Send Payment hands off to Customer Payment, which feeds View Payment List.</td>
+          </tr>
+          <tr>
+            <td class="where">Generate Sales Report</td>
+            <td class="was">Skips Compile Sales Data (15.2).</td>
+            <td class="now">Added between Select Report Period and the records-found decision.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>Connected wrongly <span style="color:var(--ink-faint);font-weight:400">(4)</span></h2>
+    <p class="lede">Things that are on the draft but joined to the wrong place, in the wrong order, or in two lanes at once.</p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Where</th><th>In the draft</th><th>Now</th></tr></thead>
+        <tbody>
+          
+          <tr>
+            <td class="where">Manage Project Lead</td>
+            <td class="was">Sits on the line between the Customer and Admin lanes, so it belongs to both.</td>
+            <td class="now">A node belongs to exactly one partition. It is the admin's. The customer's side starts with its own action, View Project List.</td>
+          </tr>
+          <tr>
+            <td class="where">Project Progress</td>
+            <td class="was">Fed by Record Meeting Attendance.</td>
+            <td class="now">Fed by Update Project Progress, which is the step that produces it.</td>
+          </tr>
+          <tr>
+            <td class="where">Attach Project Document</td>
+            <td class="was">Comes after Record Session Minutes.</td>
+            <td class="now">Second, right after the lead is added (9.2). The accountant cannot bill until the contract is shared.</td>
+          </tr>
+          <tr>
+            <td class="where">Manage Services Content → Browse Services Content</td>
+            <td class="was">A control arrow from the admin into the customer's box. It says the customer cannot browse until the admin does something, and leaves Browse Services Content with two incoming flows and no merge.</td>
+            <td class="now">Removed. Publishing and browsing are connected through the data, not by one person waiting on the other.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>UML notation <span style="color:var(--ink-faint);font-weight:400">(3)</span></h2>
+    <p class="lede">The symbols themselves. Small to fix and easy to be asked about.</p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Where</th><th>In the draft</th><th>Now</th></tr></thead>
+        <tbody>
+          
+          <tr>
+            <td class="where">Manage Services Content, Manage Appointment</td>
+            <td class="was">Alternatives opened with a fork bar and closed with a diamond.</td>
+            <td class="now">A fork bar means both happen at once; a diamond means one or the other. These are choices, so both ends are diamonds.</td>
+          </tr>
+          <tr>
+            <td class="where">Every branch ending</td>
+            <td class="was">Activity finals (a filled dot in a ring) at the foot of every branch.</td>
+            <td class="now">Flow finals (a circle with a cross). An activity final ends the whole activity, so finishing your feedback would stop your booking too. A flow final ends only its own branch — which is what the draft meant.</td>
+          </tr>
+          <tr>
+            <td class="where">Every decision and merge</td>
+            <td class="was">Filled diamonds.</td>
+            <td class="now">Hollow diamonds. That is the UML symbol for a decision or a merge.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>Names <span style="color:var(--ink-faint);font-weight:400">(7)</span></h2>
+    <p class="lede">Boxes whose wording drifted from the data flow diagrams. A panel checks a swimlane against the DFD by reading the names across.</p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Where</th><th>In the draft</th><th>Now</th></tr></thead>
+        <tbody>
+          
+          <tr>
+            <td class="where">View Project Lead</td>
+            <td class="was">View Project Lead.</td>
+            <td class="now">View Project List (9.8). View Project Lead was merged into Manage Project Lead.</td>
+          </tr>
+          <tr>
+            <td class="where">Attach Project Document</td>
+            <td class="was">Attach Project Document.</td>
+            <td class="now">Attach Project Contract (9.2).</td>
+          </tr>
+          <tr>
+            <td class="where">: Issue Invoice [issued]</td>
+            <td class="was">: Issue Invoice [issued].</td>
+            <td class="now">: Issued Invoice [issued]. Issue Invoice is the accountant's action; the customer receives the issued invoice.</td>
+          </tr>
+          <tr>
+            <td class="where">Send Inquiry Response</td>
+            <td class="was">Send Inquiry Response.</td>
+            <td class="now">Send Email Response (12.3).</td>
+          </tr>
+          <tr>
+            <td class="where">Grant Course Access</td>
+            <td class="was">Grant Course Access.</td>
+            <td class="now">Grant Access (6.5).</td>
+          </tr>
+          <tr>
+            <td class="where">Select Appointment Slot</td>
+            <td class="was">Select Appointment Slot.</td>
+            <td class="now">Select Slot (8.2).</td>
+          </tr>
+          <tr>
+            <td class="where">Generate Sales Report</td>
+            <td class="was">Used for the branch and again for a step inside it.</td>
+            <td class="now">Kept for the branch. The step after the decision is Export Sales Report.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>The symbols</h2>
+    <p class="lede">
+      Two of these changed from the draft. The shapes still sit where your
+      draft put them; only the symbol is different.
+    </p>
+    <div class="key">
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="9" fill="#fff" stroke="#000" stroke-width="1.4"/><path d="M 9 9 L 21 21 M 21 9 L 9 21" stroke="#000" stroke-width="1.4"/></svg>
+        <p style="margin:0"><b>Flow final</b><span>Ends this branch only. Used at the foot of every branch now.</span></p>
+      </div>
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="10" fill="#fff" stroke="#000" stroke-width="1.4"/><circle cx="15" cy="15" r="6" fill="#000"/></svg>
+        <p style="margin:0"><b>Activity final</b><span>Ends everything in the activity. Why it was replaced.</span></p>
+      </div>
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M 15 4 L 26 15 L 15 26 L 4 15 Z" fill="#fff" stroke="#000" stroke-width="1.4"/></svg>
+        <p style="margin:0"><b>Decision / merge</b><span>Hollow. Opens a choice, and closes it again.</span></p>
+      </div>
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="12" width="26" height="6" fill="#000"/></svg>
+        <p style="margin:0"><b>Fork</b><span>Everything below it can happen independently.</span></p>
+      </div>
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="8" width="24" height="14" fill="#fff" stroke="#000" stroke-width="1.4"/></svg>
+        <p style="margin:0"><b>Object node</b><span>Something handed over from another lane, with its state.</span></p>
+      </div>
+      <div>
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="7" width="24" height="16" rx="6" fill="#fff" stroke="#000" stroke-width="1.4"/></svg>
+        <p style="margin:0"><b>Action</b><span>A step someone in that lane does.</span></p>
+      </div>
+    </div>
+    <p class="note">
+      <b>Why the finals changed.</b> In UML an activity final stops the whole
+      activity the moment any branch reaches it. With one at the foot of every
+      branch, the draft said a customer who finishes submitting feedback also
+      stops their booking and their enrolment. A flow final ends only the
+      branch it sits on — which is what the draft meant.
+    </p>
+  </section>
+
+  <section>
+    <h2>Where the work crosses lanes</h2>
+    <p class="lede">
+      10 handoffs, read straight off the diagram. Each one runs
+      down the page: the step that sends always sits above the step that
+      receives.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>From</th><th>Lane</th><th>To</th><th>Lane</th></tr></thead>
+        <tbody>
+          
+          <tr>
+            <td>Request Booking</td>
+            <td class="mono">Customer</td>
+            <td style="font-weight:600">View Booking Requests</td>
+            <td class="mono">Admin</td>
+          </tr>
+          <tr>
+            <td>Reject or Approve Appointment</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Booking Decision [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Send Meeting Link by Email</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Meeting Link [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Send Meeting Link by Email</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Meeting Link [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Send Inquiry</td>
+            <td class="mono">Customer</td>
+            <td style="font-weight:600">View Inquiry</td>
+            <td class="mono">Admin</td>
+          </tr>
+          <tr>
+            <td>Send Email Response</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Inquiry Response [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Update Project Progress</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Project Progress [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Attach Project Contract</td>
+            <td class="mono">Admin</td>
+            <td style="font-weight:600">: Shared Project Document [issued]</td>
+            <td class="mono">Accountant</td>
+          </tr>
+          <tr>
+            <td>Issue Invoice</td>
+            <td class="mono">Accountant</td>
+            <td style="font-weight:600">: Issued Invoice [issued]</td>
+            <td class="mono">Customer</td>
+          </tr>
+          <tr>
+            <td>Send Payment</td>
+            <td class="mono">Customer</td>
+            <td style="font-weight:600">: Customer Payment [recorded]</td>
+            <td class="mono">Accountant</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Names that are not on a DFD sheet</h2>
+    <p class="lede">
+      Fine on a summary swimlane, and consistent with the activity diagrams —
+      but none of these appears word for word on a level-2 sheet, so know
+      they are there before the panel reads across.
+    </p>
+    <ul class="plain">
+      <li class="mono">Edit or Delete Content</li><li class="mono">Save to User Records</li><li class="mono">Export Sales Report</li><li class="mono">Show No Records for Period</li>
+    </ul>
+  </section>
+
+  <footer>
+    Generated from <span class="mono">scripts/diagrams/draft.ts</span>. The
+    diagram is 103 nodes and 116 lines, and the build
+    fails if a line crosses a box, runs along another line, sits on a lane
+    border, or carries a handoff back up the page.
+  </footer>
+</div>

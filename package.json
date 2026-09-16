@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "diagrams": "npx tsx scripts/diagrams/render.ts && npx tsx scripts/diagrams/render2.ts && npx tsx scripts/diagrams/artifact.ts && npx tsx scripts/diagrams/level2-page.ts && npx tsx scripts/diagrams/uml-render.ts && npx tsx scripts/diagrams/major-render.ts && npx tsx scripts/diagrams/system-render.ts && npx tsx scripts/diagrams/uml-page.ts && npx tsx scripts/diagrams/major-page.ts && npx tsx scripts/diagrams/swimlane-page.ts && npx tsx scripts/diagrams/fivelane-page.ts && npx tsx scripts/diagrams/paper-review.ts && npx tsx scripts/diagrams/schema-page.ts"
+    "diagrams": "npx tsx scripts/diagrams/render.ts && npx tsx scripts/diagrams/render2.ts && npx tsx scripts/diagrams/artifact.ts && npx tsx scripts/diagrams/level2-page.ts && npx tsx scripts/diagrams/uml-render.ts && npx tsx scripts/diagrams/major-render.ts && npx tsx scripts/diagrams/system-render.ts && npx tsx scripts/diagrams/uml-page.ts && npx tsx scripts/diagrams/major-page.ts && npx tsx scripts/diagrams/swimlane-page.ts && npx tsx scripts/diagrams/fivelane-page.ts && npx tsx scripts/diagrams/draft-render.ts && npx tsx scripts/diagrams/draft-page.ts && npx tsx scripts/diagrams/paper-review.ts && npx tsx scripts/diagrams/schema-page.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",
