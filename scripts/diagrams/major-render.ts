@@ -93,6 +93,8 @@ const A = {
   node: 15,
   /** Clear lane down the right, for an edge that has to run backwards. */
   gutter: 54,
+  /** Fork and join bars. */
+  bar: 6,
   size: 10,
   /** The performer line under an activity's name. */
   bySize: 8.5,
@@ -121,7 +123,9 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
         )
       : n.kind === "decision"
         ? A.decision * 2
-        : A.node;
+        : n.kind === "fork" || n.kind === "join"
+          ? A.bar
+          : A.node;
   const nodeW = (n: ANode) =>
     n.kind === "action" ? A.actionW : n.kind === "decision" ? A.decision * 2 : A.node;
 
@@ -154,6 +158,19 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
   const parts: string[] = [];
   const labels: string[] = [];
 
+  /* A fork or join bar is as wide as the branches it splits into or
+     gathers, so every branch drops from, or lands on, the bar directly
+     above or below its own column. */
+  const barSpan = new Map<string, [number, number]>();
+  for (const n of nodes) {
+    if (n.kind !== "fork" && n.kind !== "join") continue;
+    const ends = mp.activity.edges
+      .filter((ed) => (n.kind === "fork" ? ed.from === n.id : ed.to === n.id))
+      .map((ed) => pos.get(n.kind === "fork" ? ed.to : ed.from)!.x);
+    const xs = [colX(n.col), ...ends];
+    barSpan.set(n.id, [Math.min(...xs) - 36, Math.max(...xs) + 36]);
+  }
+
   /** Is there a node sitting in column `col` strictly between two rows? */
   const blocked = (col: number, r1: number, r2: number) =>
     nodes.some((n) => n.col === col && n.row > Math.min(r1, r2) && n.row < Math.max(r1, r2));
@@ -174,6 +191,35 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
     const t = pos.get(ed.to);
     if (!f || !t) {
       problems.push(`${mp.num}: edge ${ed.from} -> ${ed.to} has no position`);
+      continue;
+    }
+
+    /* Bars first. A branch leaves a fork, and arrives at a join, straight
+       down its own column — never from the middle of the bar, or all the
+       branches would fan out of one point. */
+    const isBar = (k: string) => k === "fork" || k === "join";
+    if (isBar(f.node.kind) || isBar(t.node.kind)) {
+      const leavingBar = isBar(f.node.kind);
+      const x = leavingBar ? t.x : f.x;
+      const col = leavingBar ? t.node.col : f.node.col;
+      if (blocked(col, f.node.row, t.node.row)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} would run through a box in column ${col}`);
+      }
+      const y0 = leavingBar ? f.y + A.bar / 2 : f.y + f.h / 2;
+      const y1 = isBar(t.node.kind) ? t.y - A.bar / 2 : t.y - t.h / 2;
+      parts.push(edge([[x, y0], [x, y1]]));
+      /* A decision can lead straight into a fork — present, so both the
+         minutes and the documents start — and that branch still needs its
+         guard, on the side away from the decision's other branch. */
+      if (ed.guard) {
+        const away = -(sideOf.get(ed.from) ?? 1);
+        labels.push(
+          text(x + away * 8, y0 + 15, `[${ed.guard}]`, {
+            size: 9.5,
+            anchor: away > 0 ? "start" : "end",
+          }),
+        );
+      }
       continue;
     }
 
@@ -261,6 +307,9 @@ function drawActivity(mp: Major): { svg: string; width: number; height: number; 
     } else if (n.kind === "end") {
       parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${A.node / 2}" fill="#fff" stroke="#000" stroke-width="1"/>`);
       parts.push(`<circle cx="${p.x}" cy="${p.y}" r="${A.node / 2 - 3.5}" fill="#000"/>`);
+    } else if (n.kind === "fork" || n.kind === "join") {
+      const [x0, x1] = barSpan.get(n.id)!;
+      parts.push(`<rect x="${x0}" y="${p.y - A.bar / 2}" width="${x1 - x0}" height="${A.bar}" fill="#000"/>`);
     } else if (n.kind === "decision" || n.kind === "merge") {
       const r = n.kind === "decision" ? A.decision : A.node / 2;
       parts.push(
@@ -638,6 +687,8 @@ function checkActivity(mp: Major): string[] {
     if (n.kind === "action" && (o !== 1 || i < 1)) problems.push(`${mp.num}: action ${n.id} has ${i} in, ${o} out`);
     if (n.kind === "decision" && o < 2) problems.push(`${mp.num}: decision ${n.id} has only ${o} branch(es)`);
     if (n.kind === "merge" && (i < 2 || o !== 1)) problems.push(`${mp.num}: merge ${n.id} has ${i} in, ${o} out`);
+    if (n.kind === "fork" && (i !== 1 || o < 2)) problems.push(`${mp.num}: fork ${n.id} has ${i} in, ${o} out`);
+    if (n.kind === "join" && (i < 2 || o !== 1)) problems.push(`${mp.num}: join ${n.id} has ${i} in, ${o} out`);
   }
 
   /* Every branch out of a decision needs a guard, or the reader cannot
