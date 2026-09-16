@@ -456,32 +456,49 @@ export const MAJORS: Major[] = [
     covers: ["9.0"],
     what: "Running an engagement end to end: the admin opens and runs it, the accountant receives the contract, and the customer reads the progress, the documents and the invoice.",
     why: "All three roles are in this one diagram because View Project Lead was merged into Manage Project Lead. 9.8, 9.9 and 9.10 are the customer's own sub-processes and 9.2 hands the contract to the accountant, so drawing this as the admin's alone would contradict the level-2 sheet.",
+    /* The order follows the team's review, and the level-2 sheet already
+       agrees with it: 9.4 Record Meeting Attendance hands Recorded
+       Attendance straight to 9.7 Update Project Progress, because
+       progress is counted in sessions attended. So progress is updated
+       the moment attendance is recorded — for a no-show as well, which
+       is exactly the kind of thing progress has to reflect — and only a
+       session that was held has minutes to record.
+
+       There is no separate Share Project Document step. On level 2 the
+       Shared Project Document is the contract, and it leaves 9.2 Attach
+       Project Contract for the accountant, who cannot bill without it.
+       Documents produced after a meeting reach the customer through
+       View Project Document; nothing needs sharing by hand. */
     activity: {
       nodes: [
         st("s", 0, 0),
         a("lead", 1, 0, "Add New Project Lead", "Admin"),
-        a("contract", 2, 0, "Attach Project Contract", "Admin"),
-        a("share", 3, 0, "Share Project Document", "Admin to Accountant"),
-        a("plan", 4, 0, "Set Meeting Plan", "Admin"),
-        a("attend", 5, 0, "Record Meeting Attendance", "Admin"),
-        a("minutes", 6, 0, "Record Session Minutes", "Admin"),
-        d("useai", 7, 0),
-        a("sum", 8, 1, "Summarize Session Minutes", "AI Service"),
-        mg("m", 9, 0),
-        a("prog", 10, 0, "Update Project Progress", "Admin"),
-        a("vlist", 11, 0, "View Project List", "Customer"),
-        a("vdoc", 12, 0, "View Project Document", "Customer"),
-        a("vinv", 13, 0, "View Invoice", "Customer"),
-        en("e", 14, 0),
+        a("contract", 2, 0, "Attach Project Contract", "Admin to Accountant"),
+        a("plan", 3, 0, "Set Meeting Plan", "Admin"),
+        a("attend", 4, 0, "Record Meeting Attendance", "Admin"),
+        a("prog", 5, 0, "Update Project Progress", "Admin"),
+        d("held", 6, 0),
+        a("minutes", 7, 1, "Record Session Minutes", "Admin"),
+        d("useai", 8, 1),
+        a("sum", 9, 2, "Summarize Session Minutes", "AI Service"),
+        mg("m1", 10, 1),
+        mg("m2", 11, 0),
+        a("vlist", 12, 0, "View Project List", "Customer"),
+        a("vdoc", 13, 0, "View Project Document", "Customer"),
+        a("vinv", 14, 0, "View Invoice", "Customer"),
+        en("e", 15, 0),
       ],
       edges: [
-        e("s", "lead"), e("lead", "contract"), e("contract", "share"),
-        e("share", "plan"), e("plan", "attend"), e("attend", "minutes"),
+        e("s", "lead"), e("lead", "contract"), e("contract", "plan"),
+        e("plan", "attend"), e("attend", "prog"), e("prog", "held"),
+        e("held", "minutes", "client attended"),
+        e("held", "m2", "no show"),
         e("minutes", "useai"),
         e("useai", "sum", "use AI summarizer"),
-        e("useai", "m", "keep minutes as written"),
-        e("sum", "m"),
-        e("m", "prog"), e("prog", "vlist"), e("vlist", "vdoc"),
+        e("useai", "m1", "keep as written"),
+        e("sum", "m1"),
+        e("m1", "m2"),
+        e("m2", "vlist"), e("vlist", "vdoc"),
         e("vdoc", "vinv"), e("vinv", "e"),
       ],
     },
@@ -494,12 +511,14 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "writeProjectDocumentDetails()" },
         { from: "web", to: "acct", kind: "return", text: "Shared Project Document" },
         { from: "admin", to: "web", kind: "call", text: "setMeetingPlan(sessions, dates)" },
-        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(present)" },
+        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(present | noShow)" },
+        { from: "web", to: "db", kind: "call", text: "writeAttendanceDetails()" },
+        { from: "admin", to: "web", kind: "call", text: "updateProjectProgress(status)" },
+        { from: "web", to: "db", kind: "call", text: "writeUpdatedProjectStatus()" },
         { from: "admin", to: "web", kind: "call", text: "recordSessionMinutes(notes)" },
         { from: "web", to: "ai", kind: "call", text: "summarizeSessionMinutes(notes)" },
         { from: "ai", to: "web", kind: "return", text: "Summary and Next Session Recommendation" },
         { from: "web", to: "db", kind: "call", text: "writeSessionMinutesRecords()" },
-        { from: "admin", to: "web", kind: "call", text: "updateProjectProgress(status)" },
         { from: "cust", to: "web", kind: "call", text: "viewProjectList()" },
         { from: "db", to: "web", kind: "return", text: "Stored Project Records" },
         { from: "cust", to: "web", kind: "call", text: "viewProjectDocument(projectId)" },
