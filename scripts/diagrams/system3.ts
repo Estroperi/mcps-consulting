@@ -1,49 +1,52 @@
 /**
  * The swimlane with five partitions.
  *
- * Customer, Admin, Accountant, System, Database. The brief allows all
- * five, and they answer a question the three-lane sheets cannot: not
- * only who is responsible, but which tier does the work. A customer
- * submits; the system validates; the database keeps it.
+ * Customer, System, Database, Admin, Accountant. The brief allows all
+ * five, and they answer something three lanes cannot: with three, every
+ * automatic step has to be attributed to whichever person triggered it,
+ * and then the sheet says the customer validates their own registration
+ * — which is the one thing a validation step must not say.
  *
  * This is a third sheet, not a replacement. The summary sheet and the
- * detailed three-lane sheet both stay — they are all generated from the
- * same model, so none of them can drift from the data flow diagrams,
- * and a panel may ask for any of the three.
+ * detailed three-lane sheet both stay.
+ *
+ * ── One story per branch ────────────────────────────────────────────
+ *
+ * The first version of this sheet put every sub-step on it and became
+ * unreadable. It summarises now, the way the brief asks: one box for
+ * what the person does, one for what the system does with it, one for
+ * the records that change, and one for what comes back. Anything finer
+ * lives in that process's own activity diagram.
  *
  * ── What goes in which lane ─────────────────────────────────────────
  *
- * Customer, Admin and Accountant hold what a person does: the steps a
- * user would describe if you asked them what they did.
+ * Customer, Admin and Accountant hold what a person does.
  *
  * System holds what runs without anybody watching — validating a
- * registration, checking a course tier, summarising minutes, compiling a
- * report. Every one is a level-2 sub-process, not an invented step.
+ * registration, checking a course tier, searching for an answer,
+ * summarising minutes, generating a report. Every one is a level-2
+ * sub-process, not an invented step.
  *
  * Database holds object nodes named for the records that move, taken off
  * the level-1 store flows. It is not a lane of activities: a database
- * does not do anything, it is where things land. That is why the boxes
- * there are square-cornered objects with a state, and why the lane has
- * no start, fork or join of its own.
+ * does not do anything, it is where things land.
  *
- * System has no start or join either. Neither tier begins a session —
- * they are entered from an actor's branch and left back into it, and
- * giving them an initial node would claim the database wakes up and
+ * Neither machine lane has a start, fork or join. Neither begins a
+ * session — they are entered from an actor's branch and left back into
+ * it, and an initial node there would claim the database wakes up and
  * starts doing things.
  *
- * ── Rows, and why they are where they are ───────────────────────────
+ * ── The assistant, which is the part that was wrong ─────────────────
  *
- * The same rule as the three-lane sheet: a handoff is drawn along the
- * band above the row it lands on, so it can only be read running down
- * the page. With five lanes there are far more of them, so the bands
- * have to be deeper — the metrics for this sheet widen the row gap, and
- * the build fails if more handoffs land on a row than fit above it.
- *
- *   0–1    everybody signs in
- *   2–4    the system checks the credentials against the database
- *   5      fork
- *   6–17   the work, each branch dipping into System and Database
- *   19     join, 20 end
+ * Utilize AI Assistance and Send Inquiry read as though every question
+ * became an admin inquiry. It does not. The system reads the question,
+ * searches the published content, and then there is a decision: if it
+ * found an answer the system sends the recommendation back and the
+ * branch is over; only when it cannot does the customer send a formal
+ * inquiry for the admin to answer. Both outcomes are drawn, and the
+ * recommendation comes out of the System lane, because 4.3 SEND
+ * RECOMMENDATION is a process step — the database only supplies the
+ * content it searched.
  */
 
 import { PROCESSES } from "./model";
@@ -55,14 +58,13 @@ import type { SysNode, SysEdge, SysLane } from "./system";
  *
  * Actors first and machines last is the usual arrangement, and on this
  * diagram it was unreadable: the customer's branches dip into System and
- * Database on every step, so every one of those lines had to cross the
- * Admin and Accountant lanes and back. Putting the two machine lanes
- * between the customer and the office instead puts them next to
- * everything that talks to them — Database is the busiest lane on the
- * sheet, and now nothing is more than one lane away from it.
+ * Database on nearly every step, so each of those lines had to cross the
+ * Admin and Accountant lanes and come back. The machine lanes sit
+ * between the customer and the office instead, next to everything that
+ * talks to them.
  */
 export const LANES3: SysLane[] = [
-  { id: "customer", name: "CUSTOMER", cols: 7 },
+  { id: "customer", name: "CUSTOMER", cols: 8 },
   { id: "system", name: "SYSTEM", cols: 4 },
   { id: "database", name: "DATABASE", cols: 5 },
   { id: "admin", name: "ADMIN", cols: 5 },
@@ -88,8 +90,8 @@ const n = (
 const e = (from: string, to: string, guard?: string) => E.push({ from, to, guard });
 
 const FORK = 5;
-const JOIN = 19;
-const END = 20;
+const JOIN = 17;
+const END = 18;
 
 /* ── Signing in, which all three actors share ───────────────────────── */
 
@@ -122,35 +124,31 @@ e("s-auth", "x-fork");
 
 /* ── Customer ───────────────────────────────────────────────────────── */
 
-/* 0 — the public site */
 n("c-content", "customer", 0, 6, "action", "View Services Content");
-n("c-sub", "customer", 0, 10, "action", "Subscribe to Updates");
-
-/* 1 — feedback */
 n("c-feedback", "customer", 1, 6, "action", "Submit Feedback");
 
-/* 2 — courses and the payment a premium one needs */
 n("c-course", "customer", 2, 6, "action", "Enroll Course");
-n("c-pay", "customer", 2, 10, "action", "Send Payment");
-n("c-confirm", "customer", 2, 11, "action", "Confirm Payment");
+n("c-pay", "customer", 2, 9, "action", "Send Payment");
 
-/* 3 — events */
 n("c-event", "customer", 3, 6, "action", "Register Event");
-n("c-elink", "customer", 3, 15, "object", "Meeting Link", "issued");
+n("c-elink", "customer", 3, 14, "object", "Meeting Link", "issued");
 
-/* 4 — the assistant, and the inquiry it becomes */
+/* The assistant gets two columns because it has two endings, and they
+   cannot share one: a recommendation finishes the branch where it is,
+   and an inquiry carries on through the admin. Stacked in one column,
+   the line from the recommendation to the join would run through the
+   inquiry and read as feeding it. */
 n("c-ai", "customer", 4, 6, "action", "Utilize AI Assistance and Send Inquiry");
-n("c-resp", "customer", 4, 16, "object", "Inquiry Response", "issued");
+n("c-rec", "customer", 4, 11, "object", "Chatbot Recommendation", "issued");
+n("c-send", "customer", 5, 10, "action", "Send Inquiry");
+n("c-resp", "customer", 5, 14, "object", "Inquiry Response", "issued");
 
-/* 5 — appointments */
-n("c-book", "customer", 5, 6, "action", "Book an Appointment");
-n("c-dec", "customer", 5, 15, "object", "Booking Decision", "issued");
-n("c-status", "customer", 5, 16, "action", "View Appointment Status");
+n("c-book", "customer", 6, 6, "action", "Book an Appointment");
+n("c-dec", "customer", 6, 14, "object", "Booking Decision", "issued");
 
-/* 6 — the engagement */
-n("c-vlist", "customer", 6, 6, "action", "View Project List");
-n("c-prog", "customer", 6, 15, "object", "Project Progress", "issued");
-n("c-vinv", "customer", 6, 18, "action", "View Invoice");
+n("c-vlist", "customer", 7, 6, "action", "View Project List");
+n("c-prog", "customer", 7, 14, "object", "Project Progress", "issued");
+n("c-vinv", "customer", 7, 15, "action", "View Invoice");
 
 n("c-join", "customer", 0, JOIN, "join");
 n("c-end", "customer", 3, END, "end");
@@ -162,174 +160,155 @@ for (const t of [
   e("c-fork", t);
 }
 
+/* ── System ─────────────────────────────────────────────────────────── */
+
+n("s-tier", "system", 1, 7, "action", "Check Course Tier");
+n("s-gen", "system", 1, 9, "action", "Generate Sales Report");
+
+n("s-valid", "system", 2, 7, "action", "Validate Event Registration");
+n("s-sum", "system", 2, 8, "action", "Summarize Session Minutes");
+
+n("s-read", "system", 3, 7, "action", "Read Inquiry");
+n("s-search", "system", 3, 8, "action", "Search Answer");
+n("s-found", "system", 3, 9, "decision");
+n("s-rec", "system", 3, 10, "action", "Send Recommendation");
+
+n("s-sendresp", "system", 0, 13, "action", "Send Email Response");
+
+/* ── Database ───────────────────────────────────────────────────────── */
+
+n("db-content", "database", 1, 7, "object", "Published Content", "read");
+n("db-feedback", "database", 1, 8, "object", "Feedback Details", "saved");
+n("db-pay", "database", 1, 10, "object", "Customer Payment", "recorded");
+
+n("db-event", "database", 2, 8, "object", "Event Registrant Details", "saved");
+n("db-appt", "database", 2, 9, "object", "Appointment Details", "saved");
+n("db-updappt", "database", 2, 12, "object", "Updated Appointment Details", "saved");
+
+n("db-cont", "database", 3, 7, "object", "Content Details", "saved");
+n("db-minutes", "database", 3, 9, "object", "Session Minutes Records", "saved");
+n("db-inq", "database", 3, 11, "object", "Inquiry Details", "saved");
+n("db-status", "database", 3, 12, "object", "Updated Project Status", "saved");
+
+n("db-newuser", "database", 4, 7, "object", "New User Account", "saved");
+n("db-payrec", "database", 4, 8, "object", "Payment Records", "read");
+n("db-invoice", "database", 4, 10, "object", "Invoice Details", "saved");
+
 /* ── Admin ──────────────────────────────────────────────────────────── */
 
 n("a-content", "admin", 0, 6, "action", "Manage Services Content");
-n("a-regs", "admin", 0, 12, "action", "View Event Registrant");
-n("a-elink", "admin", 0, 13, "action", "Send Meeting Link by Email");
+n("a-regs", "admin", 0, 11, "action", "View Event Registrant");
+n("a-elink", "admin", 0, 12, "action", "Send Meeting Link by Email");
 
-n("a-inquiry", "admin", 1, 11, "action", "Manage Inquiry");
-n("a-save", "admin", 1, 12, "action", "Save Response");
-
-n("a-appt", "admin", 2, 11, "action", "Manage Appointment");
-n("a-approve", "admin", 2, 12, "action", "Reject or Approve Appointment");
+n("a-appt", "admin", 1, 11, "action", "Manage Appointment");
+n("a-inquiry", "admin", 2, 12, "action", "Manage Inquiry");
 
 n("a-lead", "admin", 3, 6, "action", "Manage Project Lead");
-n("a-minutes", "admin", 3, 7, "action", "Record Session Minutes");
-n("a-progress", "admin", 3, 12, "action", "Update Project Progress");
+n("a-progress", "admin", 3, 11, "action", "Update Project Progress");
 
 n("a-user", "admin", 4, 6, "action", "Manage User Account");
-n("a-adduser", "admin", 4, 7, "action", "Add User Account");
 
 n("a-join", "admin", 0, JOIN, "join");
 n("a-end", "admin", 2, END, "end");
 
-for (const t of ["a-content", "a-lead", "a-user"]) e("a-fork", t);
-/* Inquiries and appointments are not started by the admin — they are
-   started by a customer, and the fork only says the admin is free to
-   pick them up. */
-e("a-fork", "a-inquiry");
-e("a-fork", "a-appt");
+/* Inquiries and appointments are not started by the admin — a customer
+   starts them. The fork only says the admin is free to pick them up. */
+for (const t of ["a-content", "a-lead", "a-user", "a-appt", "a-inquiry"]) {
+  e("a-fork", t);
+}
 
 /* ── Accountant ─────────────────────────────────────────────────────── */
 
-n("x-invoice", "accountant", 0, 13, "action", "Manage Invoice and Payment");
-n("x-issue", "accountant", 0, 14, "action", "Issue Invoice");
-
 n("x-period", "accountant", 1, 6, "action", "Select Report Period");
+n("x-doc", "accountant", 1, 8, "object", "Shared Project Document", "issued");
+n("x-invoice", "accountant", 0, 9, "action", "Manage Invoice and Payment");
 
 n("x-join", "accountant", 0, JOIN, "join");
 n("x-end", "accountant", 0, END, "end");
 
-e("x-fork", "x-invoice");
 e("x-fork", "x-period");
+e("x-fork", "x-invoice");
 
-/* ── System ─────────────────────────────────────────────────────────── */
+/* ── Reading the public site ────────────────────────────────────────── */
 
-n("s-tier", "system", 1, 7, "action", "Check Course Tier");
-n("s-amount", "system", 1, 12, "action", "Check Amount");
-n("s-grant", "system", 1, 14, "action", "Grant Access");
-n("s-sendresp", "system", 1, 15, "action", "Send Email Response");
-
-n("s-valid", "system", 2, 7, "action", "Validate Event Registration");
-n("s-savereg", "system", 2, 8, "action", "Save Registrant");
-n("s-balance", "system", 2, 16, "action", "Update Invoice Balance");
-
-n("s-read", "system", 3, 7, "action", "Read Inquiry");
-n("s-search", "system", 3, 8, "action", "Search Answer");
-n("s-sum", "system", 3, 9, "action", "Summarize Session Minutes");
-n("s-compile", "system", 3, 12, "action", "Compile Sales Data");
-n("s-gen", "system", 3, 13, "action", "Generate Sales Report");
-
-
-/* ── Database ───────────────────────────────────────────────────────── */
-
-n("db-content", "database", 0, 7, "object", "Published Content", "read");
-n("db-newuser", "database", 0, 9, "object", "New User Account", "saved");
-n("db-minutes", "database", 0, 10, "object", "Session Minutes Records", "saved");
-
-n("db-feedback", "database", 1, 7, "object", "Feedback Details", "saved");
-n("db-sub", "database", 1, 11, "object", "Subscriber Details", "saved");
-n("db-status", "database", 1, 13, "object", "Updated Project Status", "saved");
-
-n("db-course", "database", 2, 8, "object", "Course Details", "read");
-n("db-payment", "database", 2, 13, "object", "Customer Payment", "recorded");
-n("db-enrollee", "database", 2, 15, "object", "Enrollee Details", "saved");
-
-n("db-event", "database", 3, 9, "object", "Event Registrant Details", "saved");
-n("db-appt", "database", 3, 10, "object", "Appointment Details", "saved");
-n("db-updappt", "database", 3, 13, "object", "Updated Appointment Details", "saved");
-
-n("db-inquiry", "database", 4, 9, "object", "Inquiry Details", "saved");
-n("db-invoice", "database", 4, 15, "object", "Invoice Details", "saved");
-n("db-payrec", "database", 4, 11, "object", "Payment Records", "read");
-
-/* ── How the work moves ─────────────────────────────────────────────── */
-
-/* Content: read the site, then follow it. */
 e("c-content", "db-content");
-e("db-content", "c-sub");
-e("c-sub", "db-sub");
-e("db-sub", "c-join");
+e("db-content", "c-join");
 
-/* Feedback: one step, straight to the store. */
 e("c-feedback", "db-feedback");
 e("db-feedback", "c-join");
 
-/* Courses: tier decides whether a payment is needed; access follows. */
-e("c-course", "s-tier");
-e("s-tier", "db-course");
-e("db-course", "c-pay");
-e("c-pay", "c-confirm");
-e("c-confirm", "s-amount");
-e("s-amount", "db-payment");
-e("db-payment", "s-grant");
-e("s-grant", "db-enrollee");
-e("db-enrollee", "c-join");
+/* ── Enrolling, and paying for a premium course ─────────────────────── */
 
-/* Events: the system validates and saves, the admin reads the list and
-   sends the link. */
+e("c-course", "s-tier");
+e("s-tier", "c-pay");
+e("c-pay", "db-pay");
+e("db-pay", "c-join");
+
+/* ── Registering for an event, and getting the link ─────────────────── */
+
 e("c-event", "s-valid");
-e("s-valid", "s-savereg");
-e("s-savereg", "db-event");
+e("s-valid", "db-event");
 e("db-event", "a-regs");
 e("a-regs", "a-elink");
 e("a-elink", "c-elink");
+e("a-elink", "a-join");
 e("c-elink", "c-join");
 
-/* The assistant, and the inquiry it becomes when it cannot answer. */
+/* ── The assistant, and the inquiry it becomes when it cannot answer ── */
+
 e("c-ai", "s-read");
 e("s-read", "s-search");
-e("s-search", "db-inquiry");
-e("db-inquiry", "a-inquiry");
-e("a-inquiry", "a-save");
-e("a-save", "s-sendresp");
+e("s-search", "s-found");
+e("s-found", "s-rec", "answer found in the content");
+e("s-rec", "c-rec");
+e("c-rec", "c-join");
+e("s-found", "c-send", "no answer in the content");
+e("c-send", "db-inq");
+e("db-inq", "a-inquiry");
+e("a-inquiry", "s-sendresp");
+e("a-inquiry", "a-join");
 e("s-sendresp", "c-resp");
 e("c-resp", "c-join");
 
-/* Appointments. */
+/* ── Booking a consultation ─────────────────────────────────────────── */
+
 e("c-book", "db-appt");
 e("db-appt", "a-appt");
-e("a-appt", "a-approve");
-e("a-approve", "db-updappt");
+e("a-appt", "db-updappt");
+e("a-appt", "a-join");
 e("db-updappt", "c-dec");
-e("c-dec", "c-status");
-e("c-status", "c-join");
+e("c-dec", "c-join");
 
-/* The engagement: the admin runs it, the customer reads it. */
-e("a-lead", "a-minutes");
-e("a-minutes", "s-sum");
+/* ── Running an engagement, and what the customer sees of it ────────── */
+
+e("a-content", "db-cont");
+e("db-cont", "a-join");
+
+e("a-lead", "s-sum");
+e("a-lead", "x-doc");
 e("s-sum", "db-minutes");
 e("db-minutes", "a-progress");
 e("a-progress", "db-status");
 e("db-status", "c-prog");
-e("c-prog", "c-join");
+e("db-status", "a-join");
+
 e("c-vlist", "c-prog");
-
-/* Accounts. */
-e("a-user", "a-adduser");
-e("a-adduser", "db-newuser");
-e("db-newuser", "a-join");
-
-/* Invoicing, billed against what the admin shared, read by the customer. */
-e("x-invoice", "x-issue");
-e("x-issue", "db-invoice");
-e("db-invoice", "s-balance");
-e("s-balance", "x-join");
-e("db-invoice", "c-vinv");
+e("c-prog", "c-vinv");
 e("c-vinv", "c-join");
 
-/* Reporting. */
-e("x-period", "db-payrec");
-e("db-payrec", "s-compile");
-e("s-compile", "s-gen");
-e("s-gen", "x-join");
+e("a-user", "db-newuser");
+e("db-newuser", "a-join");
 
-/* The admin's own branches finish in their own lane. */
-e("a-elink", "a-join");
-e("a-save", "a-join");
-e("a-approve", "a-join");
-e("a-progress", "a-join");
+/* ── Billing, and reporting ─────────────────────────────────────────── */
+
+e("x-doc", "x-invoice");
+e("x-invoice", "db-invoice");
+e("x-invoice", "x-join");
+e("db-invoice", "c-vinv");
+
+e("x-period", "db-payrec");
+e("db-payrec", "s-gen");
+e("s-gen", "x-join");
 
 e("c-join", "c-end");
 e("a-join", "a-end");
@@ -404,13 +383,38 @@ export function checkFiveLane(): string[] {
     }
   }
 
+  /* A fork branch drops straight down its target's column, so anything
+     standing in that column between the bar and the branch is in the
+     way. */
+  for (const edge of E) {
+    const f = byId.get(edge.from);
+    const t = byId.get(edge.to);
+    if (!f || !t || f.kind !== "fork") continue;
+    for (const q of N) {
+      if (q.lane === t.lane && q.col === t.col && q.row > f.row && q.row < t.row) {
+        problems.push(`five-lane: fork branch to ${edge.to} drops through ${q.id}`);
+      }
+    }
+  }
+
   /* The two machine lanes must not start or finish anything. */
   for (const node of N) {
-    if ((node.lane === "system" || node.lane === "database") && node.kind !== "action" && node.kind !== "object") {
+    if (
+      (node.lane === "system" || node.lane === "database") &&
+      !["action", "object", "decision"].includes(node.kind)
+    ) {
       problems.push(`five-lane: ${node.lane} lane should not hold a ${node.kind} node`);
     }
-    if (node.lane === "database" && node.kind === "action") {
-      problems.push(`five-lane: ${node.id} is an activity in the Database lane — a store does not act`);
+    if (node.lane === "database" && node.kind !== "object") {
+      problems.push(`five-lane: ${node.id} is not an object node — the Database lane holds records, not steps`);
+    }
+  }
+
+  /* Every branch out of a decision needs a guard, or the reader cannot
+     tell which way the assistant went. */
+  for (const node of N.filter((x) => x.kind === "decision")) {
+    for (const edge of E.filter((x) => x.from === node.id)) {
+      if (!edge.guard) problems.push(`five-lane: branch ${edge.from} -> ${edge.to} has no guard`);
     }
   }
 

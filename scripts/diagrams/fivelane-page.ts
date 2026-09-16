@@ -169,6 +169,13 @@ const html = `<title>Five Partition Swimlane</title>
       see which tier carries it: a step that only a person can take, a step
       that runs on its own, and a set of records that changes as a result.
     </p>
+    <p class="lede">
+      The sheet summarises, the way the brief asks. One box for what the
+      person does, one for what the system does with it, one for the records
+      that change, and one for what comes back &mdash; anything finer lives in
+      that process's own activity diagram. An earlier version put every
+      sub-step on here and was unreadable.
+    </p>
     <p class="note">
       Worth being straight about one thing at the defence: a few customer
       steps are drawn reaching the Database lane without passing through
@@ -204,6 +211,40 @@ const html = `<title>Five Partition Swimlane</title>
       session. They are entered from an actor's branch and left back into it,
       and giving them an initial node would claim the database wakes up and
       starts doing things on its own.
+    </p>
+  </section>
+
+  <section>
+    <h2>Reading the assistant branch</h2>
+    <p class="lede">
+      This is the branch that was wrong, and it is worth following once
+      because it is the only one with two endings.
+    </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>#</th><th>Step</th><th>Lane</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td style="font-weight:600">Utilize AI Assistance and Send Inquiry</td><td class="mono">CUSTOMER</td><td style="color:var(--ink-faint)">The customer types a question.</td></tr>
+          <tr><td class="num">2</td><td style="font-weight:600">Read Inquiry</td><td class="mono">SYSTEM</td><td style="color:var(--ink-faint)">4.1. The assistant takes the question apart.</td></tr>
+          <tr><td class="num">3</td><td style="font-weight:600">Search Answer</td><td class="mono">SYSTEM</td><td style="color:var(--ink-faint)">4.2, searching the published content.</td></tr>
+          <tr><td class="num">4</td><td style="font-weight:600">Decision</td><td class="mono">SYSTEM</td><td style="color:var(--ink-faint)">Did the content answer it?</td></tr>
+          <tr><td class="num">5a</td><td style="font-weight:600">Send Recommendation</td><td class="mono">SYSTEM</td><td style="color:var(--ink-faint)">4.3, on <b>[answer found in the content]</b>. The branch ends here.</td></tr>
+          <tr><td class="num">6a</td><td style="font-weight:600">: Chatbot Recommendation [issued]</td><td class="mono">CUSTOMER</td><td style="color:var(--ink-faint)">What the customer gets back. No admin was involved.</td></tr>
+          <tr><td class="num">5b</td><td style="font-weight:600">Send Inquiry</td><td class="mono">CUSTOMER</td><td style="color:var(--ink-faint)">4.4, on <b>[no answer in the content]</b>. Only now does it become a formal inquiry.</td></tr>
+          <tr><td class="num">6b</td><td style="font-weight:600">: Inquiry Details [saved]</td><td class="mono">DATABASE</td><td style="color:var(--ink-faint)">Written to D3, transcript and all.</td></tr>
+          <tr><td class="num">7b</td><td style="font-weight:600">Manage Inquiry</td><td class="mono">ADMIN</td><td style="color:var(--ink-faint)">The admin opens it and writes a reply.</td></tr>
+          <tr><td class="num">8b</td><td style="font-weight:600">Send Email Response</td><td class="mono">SYSTEM</td><td style="color:var(--ink-faint)">12.3. The admin writes it; the system sends it.</td></tr>
+          <tr><td class="num">9b</td><td style="font-weight:600">: Inquiry Response [issued]</td><td class="mono">CUSTOMER</td><td style="color:var(--ink-faint)">What the customer gets back on this path.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      <b>The recommendation comes out of the System lane, not the Database.</b>
+      4.3 Send Recommendation is a process step — something the assistant
+      does. The database only supplies the Published Content it searched, and
+      a store cannot send anything: it is read from and written to, never
+      asked to act. That distinction is the whole reason the two lanes are
+      separate.
     </p>
   </section>
 
