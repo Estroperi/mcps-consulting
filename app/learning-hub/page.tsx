@@ -90,5 +90,5 @@ export default function LearningHubPage() {
 }
 
 function courses_summary() {
-  return "Eight courses today across leadership, coaching, communication, wellbeing, career, and culture. New lessons added monthly.";
+  return "Eight courses today across leadership, coaching, communication, wellbeing, career, and culture. New lessons added monthly — subscribe to the newsletter to be notified.";
 }

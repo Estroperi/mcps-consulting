@@ -8,10 +8,19 @@ import { sessionOption } from "@/lib/pricing";
  * Request a session. No money changes hands here — see lib/pricing.ts.
  */
 
+const HHMM = /^\d{1,2}:\d{2}$/;
+
 const Body = z.object({
   date: z.string(),                                  // ISO date (any time within target day)
-  time: z.string().regex(/^\d{1,2}:\d{2}$/),         // "HH:MM"
-  type: z.enum(["discovery", "coaching", "consult", "speaking"]),
+  time: z.string().regex(HHMM),                      // "HH:MM" — the slot the request holds
+  /** Every pick, in order; the first must be `time`. */
+  times: z.array(z.string().regex(HHMM)).min(1).max(3).optional(),
+  // The customer no longer chooses a session type — the booking form
+  // stopped asking. Every request comes in as a discovery call, and the
+  // admin scopes it from there. Still accepted so older clients work.
+  type: z
+    .enum(["discovery", "coaching", "consult", "speaking"])
+    .default("discovery"),
   name: z.string().min(1).max(120),
   email: z.string().email(),
   org: z.string().max(160).optional(),
@@ -43,6 +52,12 @@ export async function POST(req: Request) {
 
   const session = sessionOption(parsed.data.type);
 
+  // The slot the booking holds always leads the list, whatever order the
+  // client sent, and a time picked twice counts once.
+  const preferred_times = [
+    ...new Set([parsed.data.time, ...(parsed.data.times ?? [])]),
+  ].slice(0, 3);
+
   const result = await Bookings.create({
     date,
     time: parsed.data.time,
@@ -52,6 +67,7 @@ export async function POST(req: Request) {
     organization: parsed.data.org,
     notes: parsed.data.notes,
     user_id,
+    preferred_times,
   });
 
   if (!result.ok) {

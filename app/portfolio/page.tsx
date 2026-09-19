@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { trustedLogos } from "@/data/portfolio";
 import { engagements } from "@/data/engagements";
 import { Marquee } from "@/components/ui/Marquee";
 import { EngagementGallery } from "@/components/portfolio/EngagementGallery";
-import { IconArrowRight, IconSparkle } from "@/components/icons/Icon";
+import { IconSparkle } from "@/components/icons/Icon";
 
 export const metadata: Metadata = {
   title: "Portfolio",
@@ -95,27 +94,10 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="container-x py-24">
-        <Reveal>
-          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-gradient-brand p-10 text-cream-50 md:flex-row md:items-center md:p-14">
-            <div>
-              <h3 className="font-display text-3xl">
-                Want a deeper write-up of any engagement?
-              </h3>
-              <p className="mt-2 text-cream-100/85">
-                We share full case studies under NDA on request. Tell us what you're solving for.
-              </p>
-            </div>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-6 py-3 text-sm font-medium text-maroon-900 transition hover:-translate-y-0.5"
-            >
-              Request case studies <IconArrowRight />
-            </Link>
-          </div>
-        </Reveal>
-      </section>
+      {/* The "request case studies" banner that used to close this page
+          was removed on the client's instruction; the logos are the end
+          of the page now, with room below them before the footer. */}
+      <div className="pb-24" aria-hidden />
     </>
   );
 }

@@ -17,7 +17,7 @@ export default function PrivacyPage() {
           <h2 className="font-display text-2xl">What we collect</h2>
           <p className="text-ink-400">
             Only what's needed to deliver the service: your name and email when you book a
-            session or send a contact form. If you sign in,
+            session, subscribe to the newsletter, or send a contact form. If you sign in,
             we store an account record (handled by Supabase Auth).
           </p>
 
@@ -32,13 +32,13 @@ export default function PrivacyPage() {
           <p className="text-ink-400">
             Booking and contact records are kept while the engagement is active and for a
             reasonable period afterwards (typically 24 months) for legal and historical
-            reference.
+            reference. Newsletter subscriptions are kept until you unsubscribe.
           </p>
 
           <h2 className="font-display text-2xl">Opting out</h2>
           <p className="text-ink-400">
             Email <a className="text-maroon-800 underline-grow" href="mailto:hello@mcpsconsulting.com">hello@mcpsconsulting.com</a> any time
-            to request deletion.
+            to request deletion. Newsletters have one-click unsubscribe in the footer.
           </p>
 
           <p className="pt-6 text-xs uppercase tracking-[0.22em] text-ink-400">

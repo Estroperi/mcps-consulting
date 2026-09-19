@@ -60,16 +60,12 @@ export function EventCard({ event }: { event: Event }) {
             <span className="rounded-full bg-cocoa-900/55 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] backdrop-blur">
               {KIND_LABEL[event.kind]}
             </span>
-            <span
-              className={cn(
-                "rounded-full px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]",
-                isFree
-                  ? "bg-cream-50 text-maroon-900"
-                  : "bg-gold-500 text-cocoa-900",
-              )}
-            >
-              {isFree ? "Free" : `₱${event.price.toLocaleString()}`}
-            </span>
+            {/* Every event is free; the chip only appears for a priced one. */}
+            {!isFree ? (
+              <span className="rounded-full bg-gold-500 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-cocoa-900">
+                {`₱${event.price.toLocaleString()}`}
+              </span>
+            ) : null}
           </div>
         </div>
 

@@ -208,11 +208,11 @@ export const knowledge: KnowledgeEntry[] = [
   },
   {
     id: "subscribe-newsletter",
-    topic: "Field Notes",
+    topic: "Subscribe",
     triggers: ["how do i subscribe", "sign up newsletter", "subscribe newsletter"],
     answer:
-      "There's no mailing list — Field Notes is published straight to the site, free to read, no email needed. New pieces land every other Friday.",
-    cta: { label: "Read Field Notes", href: "/newsletter" },
+      "Drop your email at the bottom of the home page (or any newsletter section). One-click unsubscribe whenever you like.",
+    cta: { label: "Go subscribe", href: "/#newsletter" },
   },
   {
     id: "pricing",

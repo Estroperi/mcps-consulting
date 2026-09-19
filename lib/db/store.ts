@@ -51,6 +51,12 @@ export type Booking = {
   notes?: string;
   status: "pending" | "confirmed" | "rejected" | "cancelled" | "completed";
   user_id?: string | null;
+  /**
+   * The customer's choices, "HH:MM" in the order picked, up to three. The
+   * first is the slot `scheduled_at` holds when the request comes in; the
+   * admin can confirm any of the others instead. See lib/schedule/preferred.ts.
+   */
+  preferred_times?: string[] | null;
   meeting_link?: string;
   meeting_provider?: "zoom" | "meet" | "other";
   rejection_reason?: string;
@@ -2071,6 +2077,8 @@ export const Bookings = {
     organization?: string;
     notes?: string;
     user_id?: string | null;
+    /** All the customer's picks, first one = `time`. */
+    preferred_times?: string[];
   }): Promise<
     { ok: true; id: string } | { ok: false; reason: "conflict" | "invalid" | "blocked" }
   > {
@@ -2083,27 +2091,51 @@ export const Bookings = {
       return { ok: false, reason: "blocked" };
     }
 
+    const preferred =
+      input.preferred_times && input.preferred_times.length > 0
+        ? input.preferred_times
+        : [input.time];
+
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { data, error } = await sb
+      const row = {
+        type: input.type,
+        scheduled_at: scheduled_at.toISOString(),
+        duration_minutes: 30,
+        name: input.name,
+        email: input.email,
+        organization: input.organization ?? null,
+        notes: input.notes ?? null,
+        // A booking is a *request*. Coach Tina's side approves or
+        // declines it from /admin/bookings; the customer watches the
+        // status move on /dashboard/appointments. Auto-confirming
+        // meant nobody ever had a decision to make.
+        status: "pending",
+        user_id: input.user_id ?? null,
+      };
+
+      let { data, error } = await sb
         .from("bookings")
-        .insert({
-          type: input.type,
-          scheduled_at: scheduled_at.toISOString(),
-          duration_minutes: 30,
-          name: input.name,
-          email: input.email,
-          organization: input.organization ?? null,
-          notes: input.notes ?? null,
-          // A booking is a *request*. Coach Tina's side approves or
-          // declines it from /admin/bookings; the customer watches the
-          // status move on /dashboard/appointments. Auto-confirming
-          // meant nobody ever had a decision to make.
-          status: "pending",
-          user_id: input.user_id ?? null,
-        })
+        .insert({ ...row, preferred_times: preferred })
         .select("id")
         .single();
+
+      // A database that hasn't had migration 017 applied has no
+      // preferred_times column. Rather than fail every booking until it
+      // does, save the request anyway and carry the fallbacks in the notes
+      // the way bookings always used to — lib/schedule/preferred.ts reads
+      // them back from there.
+      if (error && isMissingColumn(error, "preferred_times")) {
+        const alternates = preferred.slice(1);
+        const note = alternates.length
+          ? `Also OK: ${alternates.map(hhmmTo12h).join(", ")}.\n\n${input.notes ?? ""}`.trim()
+          : (input.notes ?? null);
+        ({ data, error } = await sb
+          .from("bookings")
+          .insert({ ...row, notes: note })
+          .select("id")
+          .single());
+      }
 
       if (error) {
         // Postgres unique-violation on scheduled_at = slot taken
@@ -2112,7 +2144,7 @@ export const Bookings = {
         }
         throw error;
       }
-      return { ok: true, id: data.id as string };
+      return { ok: true, id: data!.id as string };
     }
 
     const file = await readFileStore();
@@ -2135,10 +2167,68 @@ export const Bookings = {
       notes: input.notes,
       status: "pending",
       user_id: input.user_id ?? null,
+      preferred_times: preferred,
       created_at: new Date().toISOString(),
     });
     await writeFileStore(file);
     return { ok: true, id };
+  },
+
+  /**
+   * Admin-only: move a booking to another time on the same day — in
+   * practice, one of the customer's other preferred times.
+   *
+   * Same rules as creating one: the new time can't be blocked off, and
+   * it can't already be held by somebody else's live booking. The slot
+   * the booking leaves is freed by the move itself.
+   */
+  async reschedule(
+    id: string,
+    time: string,
+  ): Promise<
+    | { ok: true; scheduled_at: string }
+    | { ok: false; reason: "not_found" | "invalid" | "blocked" | "conflict" }
+  > {
+    const booking = await this.byId(id);
+    if (!booking) return { ok: false, reason: "not_found" };
+
+    const next = combineDateTime(new Date(booking.scheduled_at), time);
+    if (!next) return { ok: false, reason: "invalid" };
+    const iso = next.toISOString();
+    if (iso === booking.scheduled_at) return { ok: true, scheduled_at: iso };
+
+    if (await ScheduleBlocks.isBlocked(ymd(next), time)) {
+      return { ok: false, reason: "blocked" };
+    }
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("bookings")
+        .update({ scheduled_at: iso })
+        .eq("id", id);
+      if (error) {
+        if ((error as { code?: string }).code === "23505") {
+          return { ok: false, reason: "conflict" };
+        }
+        throw error;
+      }
+      return { ok: true, scheduled_at: iso };
+    }
+
+    const file = await readFileStore();
+    const taken = file.bookings.some(
+      (b) =>
+        b.id !== id &&
+        b.scheduled_at === iso &&
+        (b.status === "pending" || b.status === "confirmed"),
+    );
+    if (taken) return { ok: false, reason: "conflict" };
+    const idx = file.bookings.findIndex((b) => b.id === id);
+    if (idx === -1) return { ok: false, reason: "not_found" };
+    file.bookings[idx] = { ...file.bookings[idx], scheduled_at: iso };
+    await writeFileStore(file);
+    return { ok: true, scheduled_at: iso };
   },
 
   async listForUser(user_id: string): Promise<Booking[]> {
@@ -4857,6 +4947,24 @@ function combineDateTime(date: Date, hhmm: string): Date | null {
   const d = new Date(date);
   d.setHours(h, mi, 0, 0);
   return d;
+}
+
+function hhmmTo12h(hhmm: string): string {
+  const [h, m] = hhmm.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+/**
+ * Whether a Supabase error means "that column doesn't exist" — Postgres
+ * reports 42703, PostgREST's schema cache PGRST204.
+ */
+function isMissingColumn(error: unknown, column: string): boolean {
+  const e = error as { code?: string; message?: string };
+  return (
+    (e.code === "42703" || e.code === "PGRST204") &&
+    (e.message ?? "").includes(column)
+  );
 }
 
 function isoToLocalHHMM(iso: string): string {

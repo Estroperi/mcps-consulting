@@ -1673,3 +1673,22 @@ create policy "options enrolled read" on public.section_options for select
       and c.published
       and e.user_id = auth.uid()
   ));
+
+
+-- ─── 017 — a booking's preferred times ─────────────────────────────────
+-- See lib/db/migrations/017_booking_preferred_times.sql.
+alter table public.bookings
+  add column if not exists preferred_times text[];
+
+alter table public.bookings
+  drop constraint if exists bookings_preferred_times_check;
+
+alter table public.bookings
+  add constraint bookings_preferred_times_check
+  check (
+    preferred_times is null
+    or (
+      cardinality(preferred_times) between 1 and 3
+      and array_to_string(preferred_times, ',') ~ '^([0-2]?[0-9]:[0-5][0-9])(,[0-2]?[0-9]:[0-5][0-9]){0,2}$'
+    )
+  );

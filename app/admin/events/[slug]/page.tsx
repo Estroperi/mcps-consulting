@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { events as catalog, getEvent, formatEventDate } from "@/data/events";
 import { EventRegistrations } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { EvalFormBlast } from "@/components/admin/EvalFormBlast";
+import { MeetingLinkBlast } from "@/components/admin/MeetingLinkBlast";
 import {
   IconChevronLeft,
   IconCalendar,
@@ -221,8 +221,19 @@ export default async function AdminEventDetailPage({
       </Reveal>
 
       <Reveal>
-        <EvalFormBlast
+        <MeetingLinkBlast
           eventTitle={event.title}
+          when={
+            new Date(event.starts_at).toLocaleString("en-US", {
+              timeZone: "Asia/Manila",
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            }) + " (PHT)"
+          }
           registrantEmails={Array.from(
             new Set(registrations.map((r) => r.email)),
           )}

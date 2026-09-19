@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Bookings, Notifications } from "@/lib/db/store";
 import { requireAdmin } from "@/lib/auth";
+import { preferredTimesOf, localHHMM, to12h } from "@/lib/schedule/preferred";
 
 const Body = z.object({
   status: z
@@ -11,6 +12,10 @@ const Body = z.object({
   meeting_provider: z.enum(["zoom", "meet", "other"]).optional(),
   rejection_reason: z.string().max(500).optional(),
   notes: z.string().max(2000).optional(),
+  /** Move the booking to this "HH:MM" on the same day — one of the
+   *  customer's preferred times. Applied before any status change, so
+   *  "confirm at this time" is one request. */
+  time: z.string().regex(/^\d{1,2}:\d{2}$/).optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
@@ -37,16 +42,49 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 
-  const result = await Bookings.update(params.id, parsed.data);
-  if (!result.ok) {
-    return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+  const { time, ...patch } = parsed.data;
+
+  // Picking one of the customer's other preferred times. The time has to
+  // be one they actually offered — the console only shows those, but the
+  // endpoint shouldn't take anyone's word for it — and it has to still be
+  // free, since the fallbacks were never held.
+  let scheduledAt = booking.scheduled_at;
+  const moved = Boolean(time) && localHHMM(booking.scheduled_at) !== time;
+  if (time) {
+    if (!preferredTimesOf(booking).includes(time)) {
+      return NextResponse.json(
+        { ok: false, error: "That isn't one of the customer's preferred times." },
+        { status: 400 },
+      );
+    }
+    const r = await Bookings.reschedule(params.id, time);
+    if (!r.ok) {
+      const error =
+        r.reason === "conflict"
+          ? `${to12h(time)} has been taken by another booking since — pick another.`
+          : r.reason === "blocked"
+            ? `${to12h(time)} is blocked off on the calendar.`
+            : r.reason === "not_found"
+              ? "Not found"
+              : "Invalid time";
+      const status = r.reason === "not_found" ? 404 : r.reason === "invalid" ? 400 : 409;
+      return NextResponse.json({ ok: false, error }, { status });
+    }
+    scheduledAt = r.scheduled_at;
+  }
+
+  if (Object.keys(patch).length > 0) {
+    const result = await Bookings.update(params.id, patch);
+    if (!result.ok) {
+      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+    }
   }
 
   const recipient = {
     user_id: booking.user_id ?? null,
     email: booking.email,
   };
-  const when = new Date(booking.scheduled_at).toLocaleString("en-PH", {
+  const when = new Date(scheduledAt).toLocaleString("en-PH", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -88,6 +126,19 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       ref_kind: "booking",
       ref_id: params.id,
       href: "/schedule",
+    });
+  } else if (moved && booking.status === "confirmed") {
+    // An already-confirmed session moved to another of the customer's
+    // times. They agreed to that time, but they still need telling which
+    // one it is now.
+    await Notifications.push({
+      ...recipient,
+      kind: "booking_rescheduled",
+      title: "Your appointment time changed",
+      body: `Your session is now ${when} — one of the times you offered.`,
+      ref_kind: "booking",
+      ref_id: params.id,
+      href: "/dashboard/appointments",
     });
   } else if (parsed.data.meeting_link) {
     await Notifications.push({

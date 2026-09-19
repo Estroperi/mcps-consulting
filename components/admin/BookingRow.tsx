@@ -6,6 +6,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { type Booking } from "@/lib/db/store";
 import { cn } from "@/lib/utils";
 import {
+  preferredTimesOf,
+  localHHMM,
+  notesWithoutPreferred,
+  to12h,
+} from "@/lib/schedule/preferred";
+import {
   IconCheck,
   IconClose,
   IconChevronDown,
@@ -58,6 +64,10 @@ export function BookingRow({ booking }: { booking: Booking & { meeting_link?: st
     }
   }
 
+  const picks = preferredTimesOf(booking);
+  const current = localHHMM(booking.scheduled_at);
+  const notes = notesWithoutPreferred(booking.notes);
+
   const when = new Date(booking.scheduled_at).toLocaleString("en-US", {
     weekday: "short",
     month: "short",
@@ -94,10 +104,65 @@ export function BookingRow({ booking }: { booking: Booking & { meeting_link?: st
         </div>
       </div>
 
-      {booking.notes ? (
+      {notes ? (
         <p className="mt-4 rounded-xl bg-bone-100 px-3 py-2 text-xs italic text-ink-700">
-          “{booking.notes}”
+          “{notes}”
         </p>
+      ) : null}
+
+      {/* The customer's three picks. The booking holds the first; the
+          admin confirms whichever one works, and the request moves to it.
+          Only offered while there is still a decision to make. */}
+      {picks.length > 0 && (booking.status === "pending" || booking.status === "confirmed") ? (
+        <div className="mt-4">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+            Customer&rsquo;s preferred times
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {picks.map((t, i) => {
+              const holding = t === current;
+              const label =
+                booking.status === "pending"
+                  ? holding
+                    ? `Confirm ${to12h(t)}`
+                    : `Confirm ${to12h(t)} instead`
+                  : holding
+                    ? `${to12h(t)} · booked`
+                    : `Move to ${to12h(t)}`;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  disabled={!!busy || (booking.status === "confirmed" && holding)}
+                  onClick={() =>
+                    patch(
+                      booking.status === "pending"
+                        ? { time: t, status: "confirmed" }
+                        : { time: t },
+                      `time-${t}`,
+                    )
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition disabled:opacity-60",
+                    holding
+                      ? "border-maroon-700 bg-maroon-50 text-maroon-800"
+                      : "border-cocoa-700/15 bg-white text-cocoa-700 hover:border-maroon-700/40",
+                  )}
+                >
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.6rem] font-bold text-cocoa-900">
+                    {i + 1}
+                  </span>
+                  {busy === `time-${t}` ? "Saving…" : label}
+                </button>
+              );
+            })}
+          </div>
+          {/* The Manage panel shows errors when it's open; here only when it
+              isn't, so one failure isn't reported twice. */}
+          {error && !open ? (
+            <p className="mt-2 text-xs text-maroon-800">{error}</p>
+          ) : null}
+        </div>
       ) : null}
 
       {/* Quick actions */}

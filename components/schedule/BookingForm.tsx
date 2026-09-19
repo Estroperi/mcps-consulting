@@ -3,9 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconArrowRight, IconCheck, IconCalendar, IconClock } from "@/components/icons/Icon";
+import { IconArrowRight, IconCalendar, IconClock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
-import { SESSION_OPTIONS, type SessionType } from "@/lib/pricing";
 
 interface BookingFormProps {
   date: Date | null;
@@ -31,7 +30,6 @@ export function BookingForm({
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [notes, setNotes] = React.useState("");
-  const [sessionType, setSessionType] = React.useState<SessionType>("discovery");
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [signedIn, setSignedIn] = React.useState(false);
@@ -66,14 +64,10 @@ export function BookingForm({
     setStatus("loading");
     setErrorMsg(null);
 
-    // Primary slot = user's first pick. Alternates are prepended to notes
-    // so the admin can confirm a fallback if the primary doesn't work.
-    const [primary, ...alternates] = times;
-    const altLine =
-      alternates.length > 0
-        ? `Also OK: ${alternates.map(to12h).join(", ")}.\n\n`
-        : "";
-    const composedNotes = `${altLine}${notes}`.trim();
+    // The first pick is the slot the request holds. All of them are sent,
+    // in order, so the admin can confirm whichever one works — they show
+    // up in the console as buttons, not as a line buried in the notes.
+    const [primary] = times;
 
     try {
       const res = await fetch("/api/schedule/book", {
@@ -82,11 +76,11 @@ export function BookingForm({
         body: JSON.stringify({
           date: date.toISOString(),
           time: primary,
-          type: sessionType,
+          times,
           name,
           email,
           org: org || undefined,
-          notes: composedNotes || undefined,
+          notes: notes.trim() || undefined,
         }),
       });
       const j = await res.json().catch(() => ({}));
@@ -164,7 +158,6 @@ export function BookingForm({
             setStatus("idle");
             setOrg("");
             setNotes("");
-            setSessionType("discovery");
             setErrorMsg(null);
             onReset();
           }}
@@ -178,47 +171,14 @@ export function BookingForm({
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
-      {/* Session type. All of them are free to request — the fee, if
-          there is one, is scoped and invoiced separately. */}
-      <fieldset>
-        <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-          Session type
-        </legend>
-        <div className="mt-2 grid gap-2">
-          {SESSION_OPTIONS.map((opt) => {
-            const active = sessionType === opt.type;
-            return (
-              <button
-                key={opt.type}
-                type="button"
-                onClick={() => setSessionType(opt.type)}
-                aria-pressed={active}
-                className={cn(
-                  "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition-colors",
-                  active
-                    ? "border-maroon-700 bg-maroon-50/60 ring-2 ring-maroon-700/15"
-                    : "border-ink-900/10 bg-white hover:border-maroon-700/40",
-                )}
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-ink-900">
-                    {opt.label}
-                  </span>
-                  <span className="block text-xs text-ink-400">{opt.blurb}</span>
-                </span>
-                {active ? (
-                  <IconCheck className="h-4 w-4 shrink-0 text-maroon-800" />
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs text-ink-400">
-          Requesting a slot costs nothing. If the work needs a fee, we&rsquo;ll
-          scope it with you and send an invoice you can settle online or in
-          person.
-        </p>
-      </fieldset>
+      {/* There used to be a session-type picker here. The client asked
+          for it to go: every request is the same conversation to start
+          with, and what it turns into is scoped afterwards. */}
+      <p className="text-xs text-ink-400">
+        Requesting a slot costs nothing. If the work needs a fee, we&rsquo;ll
+        scope it with you and send an invoice you can settle online or in
+        person.
+      </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required />
