@@ -13,18 +13,15 @@ import {
   IconCalendar,
 } from "@/components/icons/Icon";
 
-const kinds = ["webinar", "workshop", "training", "panel"] as const;
-
+// Every event is a free webinar, so there is no format or price to pick.
 export default function NewEventPage() {
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [kind, setKind] = React.useState<(typeof kinds)[number]>("webinar");
   const [startsAt, setStartsAt] = React.useState("");
   const [duration, setDuration] = React.useState(75);
   const [location, setLocation] = React.useState("");
   const [capacity, setCapacity] = React.useState("");
-  const [price, setPrice] = React.useState(0);
   const [host, setHost] = React.useState("Coach Tina Sioson");
   const [pubmat, setPubmat] = React.useState<File | null>(null);
   const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
@@ -52,7 +49,7 @@ export default function NewEventPage() {
               compose a,
             </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
-              New <span className="accent-ital gradient-text">event</span>.
+              New <span className="accent-ital gradient-text">webinar</span>.
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-ink-400">
               Drafts publish to <code>/events</code> and email subscribers
@@ -112,11 +109,11 @@ export default function NewEventPage() {
                 className="space-y-6"
               >
                 <Field
-                  label="Event title"
+                  label="Webinar title"
                   value={title}
                   onChange={setTitle}
                   required
-                  placeholder="Rest as Strategy: a panel on recovery & high performance"
+                  placeholder="Rest as Strategy: recovery & high performance"
                 />
                 <Field
                   label="Tagline"
@@ -125,28 +122,6 @@ export default function NewEventPage() {
                   required
                   placeholder="One sentence on what the event delivers."
                 />
-
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                    Format
-                  </span>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {kinds.map((k) => (
-                      <button
-                        key={k}
-                        type="button"
-                        onClick={() => setKind(k)}
-                        className={`rounded-full border px-4 py-1.5 text-sm capitalize transition ${
-                          kind === k
-                            ? "border-maroon-800 bg-maroon-800 text-cream-50"
-                            : "border-ink-900/10 hover:border-maroon-700/40"
-                        }`}
-                      >
-                        {k}
-                      </button>
-                    ))}
-                  </div>
-                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
@@ -173,21 +148,12 @@ export default function NewEventPage() {
                   placeholder="Online · YouTube Live  —  or a physical venue"
                 />
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Capacity (blank = unlimited)"
-                    value={capacity}
-                    onChange={setCapacity}
-                    type="number"
-                  />
-                  <Field
-                    label="Price (₱, 0 = free)"
-                    value={String(price)}
-                    onChange={(v) => setPrice(Number(v) || 0)}
-                    type="number"
-                    required
-                  />
-                </div>
+                <Field
+                  label="Capacity (blank = unlimited)"
+                  value={capacity}
+                  onChange={setCapacity}
+                  type="number"
+                />
 
                 <Field
                   label="Description"

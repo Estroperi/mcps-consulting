@@ -38,7 +38,6 @@ export default function EventPage({ params }: RouteProps) {
   const event = getEvent(params.slug);
   if (!event) notFound();
 
-  const isFree = event.price === 0;
   const filling = event.capacity != null && event.registered / event.capacity > 0.7;
 
   return (
@@ -69,14 +68,6 @@ export default function EventPage({ params }: RouteProps) {
             <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider backdrop-blur">
               {event.kind}
             </span>
-            {/* Every event is free, so a "Free" chip said nothing and read
-                like a second category next to the event type. Only a
-                priced event would carry one. */}
-            {!isFree ? (
-              <span className="rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cocoa-900">
-                {`₱${event.price.toLocaleString()}`}
-              </span>
-            ) : null}
             {filling ? (
               <span className="rounded-full bg-maroon-900/40 px-3 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur">
                 Filling fast

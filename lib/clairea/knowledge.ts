@@ -190,10 +190,10 @@ export const knowledge: KnowledgeEntry[] = [
       "training", "panel", "register", "rsvp", "session live",
     ],
     answer:
-      "We run live webinars, workshops, training cohorts, and panel discussions. One-click registration, automated email confirmations, and a 24-hour reminder before the session. Some are free, some are paid — and a few have limited seats.",
+      "Our events are live webinars with Coach Tina — all of them free, all online. One-click registration, automated email confirmations, and a 24-hour reminder before the session. A few have limited seats, so register early.",
     followups: [
-      "What's the next free event?",
-      "Show me upcoming workshops",
+      "When's the next webinar?",
+      "Show me upcoming webinars",
       "How does registration work?",
     ],
     cta: { label: "See all events", href: "/events" },

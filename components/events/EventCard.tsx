@@ -13,15 +13,7 @@ import {
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
-const KIND_LABEL: Record<Event["kind"], string> = {
-  webinar: "Webinar",
-  workshop: "Workshop",
-  training: "Training",
-  panel: "Panel",
-};
-
 export function EventCard({ event }: { event: Event }) {
-  const isFree = event.price === 0;
   const fullness =
     event.capacity != null
       ? Math.min(100, Math.round((event.registered / event.capacity) * 100))
@@ -58,14 +50,8 @@ export function EventCard({ event }: { event: Event }) {
           />
           <div className="relative flex w-full items-center justify-between">
             <span className="rounded-full bg-cocoa-900/55 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] backdrop-blur">
-              {KIND_LABEL[event.kind]}
+              Webinar
             </span>
-            {/* Every event is free; the chip only appears for a priced one. */}
-            {!isFree ? (
-              <span className="rounded-full bg-gold-500 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-cocoa-900">
-                {`₱${event.price.toLocaleString()}`}
-              </span>
-            ) : null}
           </div>
         </div>
 

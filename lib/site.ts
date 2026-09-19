@@ -86,7 +86,7 @@ export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
   { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
-  { label: "Events", href: "/events", description: "Webinars & workshops" },
+  { label: "Events", href: "/events", description: "Free webinars" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
   { label: "Schedule", href: "/schedule", description: "Book a session" },
   { label: "Contact", href: "/contact" },

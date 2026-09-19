@@ -39,7 +39,7 @@ export default async function AdminEventsPage() {
         <header className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-              webinars &amp; workshops,
+              free webinars,
             </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
               Events.

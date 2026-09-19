@@ -109,13 +109,10 @@ const matchNextEvent: Matcher = (input) => {
   const list = upcomingEvents();
   if (!list.length) return null;
 
-  const free = list.find((e) => e.price === 0);
-  const headline = free && /free/i.test(input) ? free : list[0];
+  const headline = list[0];
 
   return {
-    text: `The next ${headline.kind} is "${headline.title}" on ${formatEventDate(headline.starts_at)}. ${
-      headline.price === 0 ? "It's free." : `Tickets are ₱${headline.price.toLocaleString()}.`
-    }`,
+    text: `The next webinar is "${headline.title}" on ${formatEventDate(headline.starts_at)}. It's free — every one of them is.`,
     followups: [
       "Show me all events",
       "How does registration work?",
@@ -158,7 +155,7 @@ function eventToRec(e: Event) {
     title: e.title,
     href: `/events/${e.slug}`,
     sub: `${formatEventDate(e.starts_at)} · ${e.location}`,
-    badge: e.price === 0 ? "Free" : `₱${e.price.toLocaleString()}`,
+    badge: "Free webinar",
   };
 }
 

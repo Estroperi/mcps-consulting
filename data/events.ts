@@ -8,7 +8,10 @@
  * All sessions are free, on Zoom, 7:00–8:30 PM PHT.
  */
 
-export type EventKind = "webinar" | "workshop" | "training" | "panel";
+/** Every MCPS event is a webinar. Workshops, trainings and panels were
+ *  once separate kinds; the client merged them, since they all run the
+ *  same way — free, online, one registration. */
+export type EventKind = "webinar";
 export type EventStatus = "upcoming" | "live" | "completed" | "cancelled";
 
 export type Event = {
@@ -27,8 +30,6 @@ export type Event = {
   capacity: number | null;
   /** preset count of pre-existing registrations (demo only) */
   registered: number;
-  /** PHP price; 0 = free */
-  price: number;
   host: string;
   cover_gradient: string;
   /** Optional photo cover (overrides the gradient when present). */
@@ -59,7 +60,6 @@ export const events: Event[] = [
     is_online: true,
     capacity: 500,
     registered: 312,
-    price: 0,
     host: "Coach Tina Sioson",
     cover_gradient: "from-maroon-800 via-ember-600 to-maroon-900",
     cover_image: "/events/individual-contributor-people-manager.jpg",
@@ -86,7 +86,6 @@ export const events: Event[] = [
     is_online: true,
     capacity: 500,
     registered: 184,
-    price: 0,
     host: "Coach Tina Sioson",
     cover_gradient: "from-maroon-900 via-maroon-800 to-cocoa-900",
     cover_image: "/events/personal-leadership.jpg",
@@ -113,7 +112,6 @@ export const events: Event[] = [
     is_online: true,
     capacity: 500,
     registered: 96,
-    price: 0,
     host: "Coach Tina Sioson",
     cover_gradient: "from-maroon-700 via-cocoa-700 to-cocoa-900",
     cover_image: "/events/leading-teams.jpg",

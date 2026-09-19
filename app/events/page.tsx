@@ -15,7 +15,7 @@ import { AskTinaWordmark } from "@/components/ui/AskTinaWordmark";
 export const metadata: Metadata = {
   title: "Events",
   description:
-    "Upcoming webinars, workshops, and training sessions from MCPS Consulting and Coach Tina Sioson.",
+    "Free upcoming webinars from MCPS Consulting and Coach Tina Sioson.",
 };
 
 export default function EventsPage() {
@@ -39,7 +39,7 @@ export default function EventsPage() {
             Live <span className="accent-ital gradient-text">conversations</span> &amp; cohorts.
           </>
         }
-        description="Webinars, workshops, and small-cohort training sessions led by Coach Tina. One-click registration. We'll handle the reminders."
+        description="Free live webinars led by Coach Tina. One-click registration. We'll handle the reminders."
       >
         <Link href="#calendar" className="btn-primary">
           See what's coming up <IconArrowRight />

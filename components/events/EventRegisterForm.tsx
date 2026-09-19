@@ -109,7 +109,7 @@ export function EventRegisterForm({ event }: Props) {
         ) : (
           <>
             <IconSparkle className="h-4 w-4" />
-            {event.price === 0 ? "Reserve my seat — free" : `Reserve · ₱${event.price.toLocaleString()}`}
+            Reserve my seat — free
           </>
         )}
         <IconArrowRight />
