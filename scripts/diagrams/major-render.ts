@@ -103,7 +103,7 @@ const A = {
 
 type Placed = { node: ANode; x: number; y: number; w: number; h: number };
 
-function drawActivity(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
+export function drawActivity(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
   const problems: string[] = [];
   const nodes = mp.activity.nodes;
 
@@ -724,6 +724,10 @@ function checkActivity(mp: Major): string[] {
 
 /* ─── Main ───────────────────────────────────────────────────────────── */
 
+/* Wrapped, so the drawing functions can be imported by the MP-10 review
+   sheet without this run firing — it ends in process.exit, which used to
+   take the importing script down with it before it had written a byte. */
+function main() {
 const outDir = path.join(process.cwd(), "public", "diagrams");
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -759,3 +763,6 @@ console.log(`      ${"Deployment".padEnd(38)}          ${String(Math.round(dep.w
 
 console.log(problems === 0 ? "\ngeometry OK" : `\n${problems} problem(s)`);
 process.exit(problems === 0 ? 0 : 1);
+}
+
+if (/major-render\.ts$/.test(process.argv[1] ?? "")) main();

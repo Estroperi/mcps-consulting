@@ -634,6 +634,21 @@ export const MAJORS: Major[] = [
     name: "Invoicing and Payment Settlement",
     covers: ["14.0"],
     what: "Billing an engagement against its contract, and following the payments in.",
+    /*
+     * How the money came in is asked once the money is there, and not
+     * before. Cash or online is a property of a payment, so the question
+     * only has an answer on the [payment received] side of the first
+     * decision — on the other side there is nothing to classify. Asking
+     * it earlier, next to the instalment question, would be asking the
+     * invoice how it is going to be paid, which nobody can answer while
+     * it is still being encoded.
+     *
+     * The two rails then differ in who does the work: an online payment
+     * arrives with the customer's own reference against it and the
+     * accountant confirms it, while cash reaches the system only when
+     * the accountant keys it in. They meet again at the receipt, because
+     * one receipt series covers both.
+     */
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -646,26 +661,36 @@ export const MAJORS: Major[] = [
         a("cust", 7, 0, "View Issued Invoice", "Customer"),
         a("list", 8, 0, "View Payment List", "Accountant"),
         d("paid", 9, 0),
-        a("bal", 10, 0, "Update Invoice Balance", "System"),
-        a("wait", 10, 1, "Leave Invoice Outstanding", "System"),
-        mg("m2", 11, 0),
-        en("e", 12, 0),
+        d("how", 10, 0),
+        a("wait", 10, 2, "Leave Balance Outstanding", "System"),
+        a("online", 11, -1, "Verify Online Payment", "Accountant"),
+        a("cash", 11, 1, "Encode Cash Payment", "Accountant"),
+        mg("m3", 12, 0),
+        a("rcpt", 13, 0, "Generate Receipt", "System"),
+        a("bal", 14, 0, "Update Remaining Balance", "System"),
+        mg("m2", 15, 0),
+        en("e", 16, 0),
       ],
       edges: [
         e("s", "contract"), e("contract", "enc"), e("enc", "inst"),
-        e("inst", "m", "settled in full"),
+        e("inst", "m", "paid in full"),
         e("inst", "plan", "paid by instalments"),
         e("plan", "m"),
         e("m", "issue"), e("issue", "cust"), e("cust", "list"), e("list", "paid"),
-        e("paid", "bal", "payment received"),
+        e("paid", "how", "payment received"),
         e("paid", "wait", "nothing received yet"),
-        e("wait", "m2"), e("bal", "m2"), e("m2", "e"),
+        e("how", "online", "paid online"),
+        e("how", "cash", "paid in cash"),
+        e("online", "m3"), e("cash", "m3"),
+        e("m3", "rcpt"), e("rcpt", "bal"), e("bal", "m2"),
+        e("wait", "m2"), e("m2", "e"),
       ],
     },
     sequence: {
-      lifelines: [ACCT, CUST, WEB, DB],
+      lifelines: [ACCT, CUST, WEB, DB, PAY],
       messages: [
         { from: "acct", to: "web", kind: "call", text: "viewProjectDocument()" },
+        { from: "web", to: "db", kind: "call", text: "readProjectDocument()" },
         { from: "db", to: "web", kind: "return", text: "Shared Project Document" },
         { from: "acct", to: "web", kind: "call", text: "encodeInvoice(lineItems, amount)" },
         { from: "acct", to: "web", kind: "call", text: "setPaymentPlan(schedule)" },
@@ -673,11 +698,17 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "writeInvoiceDetails()" },
         { from: "cust", to: "web", kind: "call", text: "viewInvoice()" },
         { from: "web", to: "cust", kind: "return", text: "Issued Invoice" },
+        { from: "cust", to: "pay", kind: "call", text: "payOnline(amount, reference)" },
+        { from: "pay", to: "web", kind: "return", text: "Payment Confirmation" },
         { from: "acct", to: "web", kind: "call", text: "viewPaymentList()" },
         { from: "web", to: "db", kind: "call", text: "readSubmittedPayment()" },
         { from: "db", to: "web", kind: "return", text: "Submitted Payment" },
+        { from: "acct", to: "web", kind: "call", text: "verifyOnlinePayment(paymentId)" },
+        { from: "acct", to: "web", kind: "call", text: "encodeCashPayment(amount, orNumber)" },
+        { from: "web", to: "db", kind: "call", text: "writeCustomerPayment()" },
+        { from: "web", to: "web", kind: "self", text: "generateReceipt()" },
         { from: "web", to: "db", kind: "call", text: "writeUpdatedInvoiceBalance()" },
-        { from: "web", to: "acct", kind: "return", text: "Payment List" },
+        { from: "web", to: "acct", kind: "return", text: "Receipt and Remaining Balance" },
       ],
     },
   },
