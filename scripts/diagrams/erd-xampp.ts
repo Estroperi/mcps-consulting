@@ -18,6 +18,13 @@
  * schema) makes Designer open with the tables where the ERD has them, so a
  * screenshot of Designer and the figure in the paper are the same picture.
  * With --apply it is also imported into this machine's XAMPP straight away.
+ *
+ * With --export (Apache running too) it asks phpMyAdmin itself for the
+ * relational schema — the same "Export schema" Designer offers — laid out
+ * at those positions, and saves it as public/diagrams/erd-phpmyadmin.svg,
+ * with a PNG and a PDF rendered from it. That is the ERD as XAMPP draws it,
+ * as files that can be sent. phpMyAdmin's own PDF export is not used: it
+ * shrinks 23 tables onto one sheet until the column names cannot be read.
  */
 
 import fs from "node:fs";
@@ -199,4 +206,87 @@ if (process.argv.includes("--apply")) {
     console.log(`  but the server refused part of it:\n  ${refused}`);
     process.exit(2);
   }
+}
+
+/* ─── phpMyAdmin's own export ────────────────────────────────────────── */
+
+const PMA = process.env.PMA_URL ?? "http://localhost/phpmyadmin";
+const CHROME = process.env.CHROME_BIN ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+
+async function exportFromPhpMyAdmin(): Promise<void> {
+  /* Every POST to phpMyAdmin carries the session's token, so open a
+     session first and read the token off the page. */
+  const first = await fetch(`${PMA}/index.php?route=/database/designer&db=${DB}`);
+  const cookie = first.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const token = /name="token" value="([^"]+)"/.exec(await first.text())?.[1];
+  if (!token) throw new Error("phpMyAdmin gave no token — is Apache running?");
+
+  /* offline_export: take the positions from this request, the way Designer
+     does when it cannot reach its own storage, rather than from a saved
+     page. So the export works on this XAMPP as it is. */
+  const form = new URLSearchParams({
+    token,
+    server: "1",
+    db: DB,
+    export_type: "svg",
+    page_number: "-1",
+    offline_export: "true",
+  });
+  positions.forEach((p, i) => {
+    const k = i + 1;
+    form.append(`t_tbl[${k}]`, p.table);
+    form.append(`t_db[${k}]`, DB);
+    form.append(`t_x[${k}]`, String(p.x));
+    form.append(`t_y[${k}]`, String(p.y));
+    form.append(`t_h[${k}]`, "1");
+    form.append(`t_v[${k}]`, "1");
+  });
+
+  const res = await fetch(`${PMA}/index.php?route=/schema-export`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+    body: form,
+  });
+  const svg = await res.text();
+  if (!res.ok || !svg.includes("<svg")) throw new Error(`phpMyAdmin did not return an SVG (${res.status})`);
+  /* A table's title is written with a leading space: "> tbl_course<". */
+  const drawn = TABLES.filter((t) => new RegExp(`>\\s*${t.name}<`).test(svg)).length;
+  if (drawn !== TABLES.length) throw new Error(`the export shows ${drawn} of ${TABLES.length} tables`);
+
+  const dir = path.join(process.cwd(), "public", "diagrams");
+  const svgPath = path.join(dir, "erd-phpmyadmin.svg");
+  fs.writeFileSync(svgPath, svg);
+
+  const vb = /viewBox="([\d.\s-]+)"/.exec(svg)?.[1].split(/\s+/).map(Number) ?? [0, 0, 2000, 1200];
+  const [w, h] = [Math.ceil(vb[2]), Math.ceil(vb[3])];
+  console.log(`phpMyAdmin export: ${drawn} tables, ${w} x ${h}  ${svgPath}`);
+
+  if (!fs.existsSync(CHROME)) {
+    console.log("  (Chrome not found — PNG and PDF skipped)");
+    return;
+  }
+  /* White behind it, and a page exactly the drawing's size, so the PDF is
+     one sheet with nothing cropped and nothing shrunk. */
+  const wrapper = path.join(dir, "erd-phpmyadmin.print.html");
+  fs.writeFileSync(
+    wrapper,
+    `<!doctype html><style>@page{size:${w}px ${h}px;margin:0}html,body{margin:0;background:#fff}svg{display:block;width:${w}px;height:${h}px}</style>${svg.replace(/^[\s\S]*?(<svg)/, "$1")}`,
+  );
+  const url = `file:///${wrapper.split(path.sep).join("/")}`;
+  const base = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-pdf-header-footer"];
+  execFileSync(CHROME, [...base, `--window-size=${w},${h}`, "--force-device-scale-factor=2",
+    `--screenshot=${path.join(dir, "erd-phpmyadmin.png")}`, url], { stdio: "ignore" });
+  execFileSync(CHROME, [...base, `--print-to-pdf=${path.join(dir, "erd-phpmyadmin.pdf")}`, url], { stdio: "ignore" });
+  fs.unlinkSync(wrapper);
+  console.log(`  + erd-phpmyadmin.png (2x) and erd-phpmyadmin.pdf`);
+}
+
+if (process.argv.includes("--export")) {
+  exportFromPhpMyAdmin().catch((e) => {
+    console.error(`  x ${e instanceof Error ? e.message : e}`);
+    process.exit(1);
+  });
 }
