@@ -3,7 +3,7 @@
  *
  *   npx tsx scripts/diagrams/seq-page.ts
  *
- * Run major-render.ts first — the eleven sheets are spliced in from
+ * Run major-render.ts first — the sequence sheets are spliced in from
  * public/diagrams, so this page cannot drift from the models they were
  * drawn from.
  *
@@ -23,7 +23,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, type Major } from "./major";
+import { MAJORS, SEQUENCE_SHEETS, type SequenceSheet } from "./major";
 import { PROCESSES } from "./model";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
@@ -44,8 +44,11 @@ function plate(file: string) {
   return { svg: raw.replace(/<svg /, `<svg style="${style}" `), wide: w > FIT };
 }
 
-const combined = MAJORS.filter((m) => m.covers.length > 1);
-const single = MAJORS.filter((m) => m.covers.length === 1);
+// Sheets, not major processes: Account Access and User Account
+// Management share one (MP-01 + MP-09), so there is one sheet fewer.
+const SHEETS = SEQUENCE_SHEETS;
+const combined = SHEETS.filter((m) => m.covers.length > 1);
+const single = SHEETS.filter((m) => m.covers.length === 1);
 
 /** Every non-actor lifeline on a sheet, and what each one is there for. */
 const ROLE: Record<string, string> = {
@@ -56,7 +59,7 @@ const ROLE: Record<string, string> = {
   ": Payment Gateway": "money leaving the customer, which the system watches but does not do",
 };
 
-const parts = (m: Major) => ({
+const parts = (m: SequenceSheet) => ({
   actors: m.sequence.lifelines.filter((l) => l.actor).map((l) => l.name),
   objects: m.sequence.lifelines.filter((l) => !l.actor).map((l) => l.name),
 });
@@ -66,11 +69,11 @@ const parts = (m: Major) => ({
 const RULES: { rule: string; answer: string }[] = [
   {
     rule: "Create sequence diagrams based on the identified major processes.",
-    answer: `${MAJORS.length} major processes, ${MAJORS.length} sequence diagrams. Each one is drawn from the same model as its activity diagram, so a step renamed in one is renamed in the other.`,
+    answer: `${MAJORS.length} major processes, ${SHEETS.length} sequence diagrams: one per process, except Account Access and User Account Management, which are one account's life and share a sheet. Each is drawn from the same model as its activity diagram, and follows it step for step — a step renamed in one is renamed in the other.`,
   },
   {
     rule: "Two or more major processes that are closely related and form one continuous workflow may be combined into one sequence diagram.",
-    answer: `${combined.length} of the ${MAJORS.length} sheets combine two level-1 processes. Every one of them is a single workflow with a handover in the middle — the customer acts, and the admin or the system finishes what they started. The reason is recorded against each below.`,
+    answer: `${combined.length} of the ${SHEETS.length} sheets combine two level-1 processes. Every one of them is a single workflow with a handover in the middle — one side acts, and the other finishes or answers what they started. The reason is recorded against each below.`,
   },
   {
     rule: "Processes that are different, independent, or not directly related must be presented in separate sequence diagrams.",
@@ -98,8 +101,8 @@ const DEFENCE: { q: string; a: string }[] = [
     a: "Because reading and writing are the interactions that decide whether a process is finished. An appointment that is not written is not booked. Folding the database into the system would hide the one message on each sheet that makes the workflow permanent.",
   },
   {
-    q: "Why are there eleven diagrams and not fifteen?",
-    a: "Fifteen level-1 processes, eleven workflows somebody actually sits down to do. Four of the sheets each carry two level-1 processes that are one continuous piece of work with a handover in the middle. The other eleven processes are one sheet each.",
+    q: "Why are there ten sequence diagrams for fifteen processes?",
+    a: "Fifteen level-1 processes, eleven workflows somebody actually sits down to do — eleven activity diagrams. Five of the ten sequence sheets carry two level-1 processes that are one continuous piece of work: four with a handover in the middle, and Account Access with User Account Management, which is one account's life from creation to sign-in to deactivation. The rest are one sheet each.",
   },
   {
     q: "Why are invoicing and sales reporting separate when both belong to the accountant?",
@@ -113,11 +116,11 @@ const DEFENCE: { q: string; a: string }[] = [
 
 /* ─── Page ───────────────────────────────────────────────────────────── */
 
-const row = (m: Major) => {
+const row = (m: SequenceSheet) => {
   const p = parts(m);
-  const sheet = plate(`sequence-${m.num.toLowerCase()}.svg`);
+  const sheet = plate(`sequence-${m.key}.svg`);
   return `
-  <article class="mp" id="${m.num.toLowerCase()}">
+  <article class="mp" id="${m.key}">
     <div class="mp-head">
       <h3>${m.num} &middot; ${esc(m.name)}</h3>
       <p class="what">${esc(m.what)}</p>
@@ -215,11 +218,11 @@ const html = `<title>Sequence Diagram Set</title>
       lifeline is doing there is written down, because that is what gets asked.
     </p>
     <div class="tally">
-      <span><b>${MAJORS.length}</b> sequence diagrams</span>
+      <span><b>${SHEETS.length}</b> sequence diagrams</span>
       <span><b>${PROCESSES.length}</b> level-1 processes covered</span>
       <span><b>${combined.length}</b> combined, with a reason</span>
       <span><b>${single.length}</b> standing alone</span>
-      <span><b>${MAJORS.reduce((n, m) => n + m.sequence.messages.length, 0)}</b> messages in total</span>
+      <span><b>${SHEETS.reduce((n, m) => n + m.sequence.messages.length, 0)}</b> messages in total</span>
     </div>
   </header>
 
@@ -297,13 +300,13 @@ const html = `<title>Sequence Diagram Set</title>
         <tbody>
           ${Object.entries(ROLE)
             .map(([name, why]) => {
-              const on = MAJORS.filter((m) =>
+              const on = SHEETS.filter((m) =>
                 m.sequence.lifelines.some((l) => l.name === name),
               ).map((m) => m.num);
               return `<tr>
             <td class="k">${esc(name)}</td>
             <td class="s">${esc(why)}</td>
-            <td class="s">${on.length === MAJORS.length ? "every sheet" : on.join(", ")}</td>
+            <td class="s">${on.length === SHEETS.length ? "every sheet" : on.join(", ")}</td>
           </tr>`;
             })
             .join("")}
@@ -313,12 +316,12 @@ const html = `<title>Sequence Diagram Set</title>
   </section>
 
   <section>
-    <h2>The eleven sheets</h2>
+    <h2>The ${SHEETS.length} sheets</h2>
     <p class="lede">
       In order. Each one lists the level-1 processes it answers for, the actors
       and components on it, and how many messages it takes.
     </p>
-    ${MAJORS.map(row).join("")}
+    ${SHEETS.map(row).join("")}
   </section>
 
   <section>
@@ -339,5 +342,5 @@ const html = `<title>Sequence Diagram Set</title>
 const out = path.join(dir, "sequence-set.html");
 fs.writeFileSync(out, html);
 console.log(
-  `${out}  ${Math.round(html.length / 1024)} KB   ${MAJORS.length} sheets, ${combined.length} combined, ${single.length} separate`,
+  `${out}  ${Math.round(html.length / 1024)} KB   ${SHEETS.length} sheets, ${combined.length} combined, ${single.length} separate`,
 );

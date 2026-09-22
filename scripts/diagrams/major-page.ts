@@ -19,7 +19,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, DEPLOYMENT, type Major } from "./major";
+import { MAJORS, DEPLOYMENT, SEQUENCE_SHEETS, type Major, type SequenceSheet } from "./major";
 import { PROCESSES } from "./model";
 import { LEVEL2 } from "./level2";
 import { SYSTEM_ACTIVITY, coverageTable } from "./system";
@@ -82,7 +82,7 @@ const BRIEF = [
   },
   {
     ask: "Create Sequence Diagrams based on the identified major processes",
-    done: `${MAJORS.length} sequence diagrams, one per major process, same names and same order as the activity diagram beside it.`,
+    done: `${SEQUENCE_SHEETS.length} sequence diagrams for ${MAJORS.length} major processes: one each, except Account Access and User Account Management, which share one sheet as a single account lifecycle. Messages follow the activity diagram beside them, step for step.`,
   },
   {
     ask: "Related or continuous workflows may be combined; unrelated or independent ones must be separate",
@@ -153,7 +153,7 @@ function activityTrace(mp: Major): Row[] {
   return rows;
 }
 
-function sequenceTrace(mp: Major): Row[] {
+function sequenceTrace(mp: Pick<Major, "sequence">): Row[] {
   const name = (id: string) => mp.sequence.lifelines.find((l) => l.id === id)?.name ?? id;
   return mp.sequence.messages.map((m, i) => ({
     n: String(i + 1),
@@ -217,7 +217,11 @@ const DEPLOY_NEEDS = [
 const sections = MAJORS.map((mp) => {
   const slug = mp.num.toLowerCase();
   const act = inline(read(`activity-${slug}.svg`));
-  const seq = inline(read(`sequence-${slug}.svg`));
+  // A process whose interactions ride on another's sheet shows that
+  // sheet's reference instead of a diagram of its own.
+  const sheet: SequenceSheet | undefined = SEQUENCE_SHEETS.find((q) => q.key === slug);
+  const host = mp.sequenceOn ? SEQUENCE_SHEETS.find((q) => q.majors.includes(mp.num)) : undefined;
+  const seq = sheet ? inline(read(`sequence-${slug}.svg`)) : "";
   const covered = mp.covers.map((c) => `${c} ${procName(c)}`).join(", ");
   const shared = (mp.shares ?? []).map((c) => `${c} ${procName(c)}`).join(", ");
   const subs = mp.covers
@@ -258,11 +262,16 @@ const sections = MAJORS.map((mp) => {
       </table>
     </div>
 
+    ${
+      host
+        ? `<p class="note"><b>Sequence diagram: drawn with ${esc(host.majors.filter((n) => n !== mp.num).join(", "))}.</b> ${esc(mp.sequenceWhy ?? "")} See the ${esc(host.num)} sheet under <a href="#${host.key}">${esc(host.majors[0])}</a>.</p>`
+        : `
+    ${sheet && sheet.majors.length > 1 ? `<p class="note"><b>One sequence diagram for ${esc(sheet.num)}.</b> ${esc(sheet.why ?? "")}</p>` : ""}
     <figure>
       <div class="plate">${seq}</div>
       <figcaption>
-        <b>Figure &middot; Sequence Diagram, ${esc(mp.name)}</b>
-        <span>${mp.sequence.messages.length} messages, ${mp.sequence.lifelines.length} lifelines</span>
+        <b>Figure &middot; Sequence Diagram, ${esc(sheet?.name ?? mp.name)}</b>
+        <span>${sheet?.sequence.messages.length ?? 0} messages, ${sheet?.sequence.lifelines.length ?? 0} lifelines</span>
       </figcaption>
     </figure>
     <h3>Message by message</h3>
@@ -270,7 +279,7 @@ const sections = MAJORS.map((mp) => {
       <table class="wide">
         <thead><tr><th>#</th><th>Message</th><th>Between</th></tr></thead>
         <tbody>
-          ${sequenceTrace(mp).map((r) => `
+          ${sequenceTrace(sheet ?? mp).map((r) => `
           <tr>
             <td class="num">${esc(r.n)}</td>
             <td class="mono" style="font-size:.72rem">${esc(r.what)}</td>
@@ -278,7 +287,8 @@ const sections = MAJORS.map((mp) => {
           </tr>`).join("")}
         </tbody>
       </table>
-    </div>
+    </div>`
+    }
   </section>`;
 }).join("");
 
@@ -572,5 +582,5 @@ const out = path.join(dir, "major-diagrams.html");
 fs.writeFileSync(out, html);
 console.log(
   `${out}  ${Math.round(html.length / 1024)} KB   ${MAJORS.length} major processes, ` +
-    `${MAJORS.length * 2 + 2} figures`,
+    `${MAJORS.length + SEQUENCE_SHEETS.length + 2} figures`,
 );

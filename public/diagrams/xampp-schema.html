@@ -200,7 +200,7 @@
     <dl class="counts">
       <div class="count"><dt>Tables</dt><dd>21</dd></div>
       <div class="count"><dt>Views</dt><dd>1</dd></div>
-      <div class="count"><dt>Lines of SQL</dt><dd>830</dd></div>
+      <div class="count"><dt>Lines of SQL</dt><dd>839</dd></div>
     </dl>
   </header>
 
@@ -481,15 +481,24 @@ CREATE TABLE tbl_appointment (
 CREATE TABLE tbl_blockedschedule (
   block_id        INT(15)   NOT NULL AUTO_INCREMENT,
   user_id         INT(15)   NOT NULL,
+  app_id          INT(15)       NULL,
   block_date      DATE      NOT NULL,
   block_starttime TIME          NULL,
   block_endtime   TIME          NULL,
   block_wholeday  TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (block_id),
   KEY ix_block_user (user_id),
+  KEY ix_block_app (app_id),
   KEY ix_block_date (block_date),
   CONSTRAINT fk_block_user FOREIGN KEY (user_id)
-    REFERENCES tbl_user (user_id) ON DELETE CASCADE ON UPDATE CASCADE
+    REFERENCES tbl_user (user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+  -- A blocked slot belongs with the appointments, not with the inquiries:
+  -- approving an appointment blocks the slot it takes, and app_id says which
+  -- appointment did the blocking. It is nullable because the admin also
+  -- blocks dates that no appointment asked for — a holiday, a leave day —
+  -- and those rows have no appointment behind them.
+  CONSTRAINT fk_block_appointment FOREIGN KEY (app_id)
+    REFERENCES tbl_appointment (app_id) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 

@@ -6,7 +6,8 @@
  * Three families, all from scripts/diagrams/major.ts:
  *
  *   activity-mp-XX.svg   one plain activity diagram per major process
- *   sequence-mp-XX.svg   one sequence diagram per major process
+ *   sequence-mp-XX.svg   one per sequence sheet — a major process, or two
+ *                        drawn together (MP-01 + MP-09)
  *   deployment.svg       one, for the whole system
  *
  * Black on white, Arial, same as every other diagram in the chapter, so
@@ -24,7 +25,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, DEPLOYMENT, type Major, type ANode } from "./major";
+import { MAJORS, DEPLOYMENT, SEQUENCE_SHEETS, type Major, type ANode } from "./major";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
 /* ─── Shared primitives ──────────────────────────────────────────────── */
@@ -225,7 +226,10 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
 
     const sameCol = f.node.col === t.node.col;
     const dir = Math.sign(t.node.col - f.node.col);
-    const backward = t.node.row <= f.node.row;
+    /* A decision's branch straight across into a merge on the same row
+       is neither up nor down: one horizontal line, point to point. */
+    const across = t.node.row === f.node.row && !sameCol && f.node.kind === "decision" && t.node.kind === "merge";
+    const backward = !across && t.node.row <= f.node.row;
 
     /* Where the line leaves. A decision lets a branch out of its left or
        right point; everything else lets it out of the bottom. */
@@ -242,7 +246,17 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
        arriving at: it comes along the gutter horizontally, and an
        arrowhead pointing sideways into the top edge of a box reads as a
        mistake. */
-    const entrySide = (t.node.kind === "merge" && !sameCol) || backward;
+    /* Except a decision's branch sideways into a merge further down: that
+       runs across and then straight down, so it comes in at the top — at
+       the side it would have ended in a diagonal. */
+    const entrySide = (t.node.kind === "merge" && !sameCol && !exitSide) || backward;
+
+    /* A loop comes back in along its target's row, from the gutter on the
+       right. Anything in that row to the target's right would be run
+       through. */
+    if (backward && nodes.some((n) => n.row === t.node.row && n.col > t.node.col)) {
+      problems.push(`${mp.num}: ${ed.from} -> ${ed.to} comes back in through a box on row ${t.node.row}`);
+    }
     const entryDir = entrySide ? (backward ? 1 : -dir) : 0;
     const to: Pt = entrySide
       ? [t.x + entryDir * (t.w / 2), t.y]
@@ -252,7 +266,31 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
     let guardAt: Pt = [0, 0];
     let guardAnchor: "start" | "end" = "start";
 
-    if (backward) {
+    if (across) {
+      const lo = Math.min(f.node.col, t.node.col);
+      const hi = Math.max(f.node.col, t.node.col);
+      if (nodes.some((n) => n.row === f.node.row && n.col > lo && n.col < hi)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} runs across a box on its row`);
+      }
+      const a0: Pt = [f.x + dir * (f.w / 2), f.y];
+      const a1: Pt = [t.x - dir * (t.w / 2), t.y];
+      pts = [a0, a1];
+      guardAt = [a0[0] + dir * 10, a0[1] - 6];
+      guardAnchor = dir > 0 ? "start" : "end";
+    } else if (backward && f.node.kind === "decision") {
+      /* A loop out of a decision leaves from its right point, straight
+         across to the gutter. Out of the bottom it shared the first few
+         pixels with the branch going on down, and the two guards sat on
+         top of each other under the diamond. */
+      const right: Pt = [f.x + f.w / 2, f.y];
+      if (nodes.some((n) => n.row === f.node.row && n.col > f.node.col)) {
+        problems.push(`${mp.num}: ${ed.from} -> ${ed.to} loops back through a box to the right of it`);
+      }
+      const gx = gutterX + (channel++ % 3) * 10;
+      pts = [right, [gx, right[1]], [gx, to[1]], to];
+      guardAt = [right[0] + 10, right[1] - 6];
+      guardAnchor = "start";
+    } else if (backward) {
       /* Out, round the right-hand gutter, and back in. */
       const gx = gutterX + (channel++ % 3) * 10;
       const outY = from[1] + 16;
@@ -363,7 +401,9 @@ const S = {
   titleH: 26,
 };
 
-function drawSequence(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
+function drawSequence(
+  mp: Pick<Major, "num" | "name" | "sequence">,
+): { svg: string; width: number; height: number; problems: string[] } {
   const problems: string[] = [];
   const { lifelines, messages } = mp.sequence;
   const idx = (id: string) => lifelines.findIndex((l) => l.id === id);
@@ -747,13 +787,25 @@ for (const mp of MAJORS) {
   report(act.problems);
   fs.writeFileSync(path.join(outDir, `activity-${slug}.svg`), act.svg);
 
-  const seq = drawSequence(mp);
-  report(seq.problems);
-  fs.writeFileSync(path.join(outDir, `sequence-${slug}.svg`), seq.svg);
-
   console.log(
-    `${mp.num}  ${mp.name.padEnd(38)} activity ${String(Math.round(act.width)).padStart(4)} x ${String(Math.round(act.height)).padStart(4)}   sequence ${String(Math.round(seq.width)).padStart(4)} x ${String(Math.round(seq.height)).padStart(4)}`,
+    `${mp.num}  ${mp.name.padEnd(38)} activity ${String(Math.round(act.width)).padStart(4)} x ${String(Math.round(act.height)).padStart(4)}`,
   );
+}
+
+/* Sequences are drawn per sheet, not per major process: a sheet can
+   carry more than one (MP-01 + MP-09). A process that rides on another
+   sheet has no file of its own, so a stale one is removed. */
+for (const sheet of SEQUENCE_SHEETS) {
+  const seq = drawSequence(sheet);
+  report(seq.problems);
+  fs.writeFileSync(path.join(outDir, `sequence-${sheet.key}.svg`), seq.svg);
+  console.log(
+    `${sheet.num.padEnd(15)} sequence ${String(Math.round(seq.width)).padStart(4)} x ${String(Math.round(seq.height)).padStart(4)}   ${sheet.sequence.messages.length} messages`,
+  );
+}
+for (const mp of MAJORS.filter((m) => m.sequenceOn)) {
+  const stale = path.join(outDir, `sequence-${mp.num.toLowerCase()}.svg`);
+  if (fs.existsSync(stale)) fs.unlinkSync(stale);
 }
 
 const dep = drawDeployment();
