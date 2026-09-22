@@ -66,9 +66,16 @@ const boxH = (t: Table) => M.headH + t.columns.length * M.rowH + 8;
 type Box = { t: Table; x: number; y: number; w: number; h: number };
 const box = new Map<string, Box>();
 
+/* Relationships that reach past a neighbouring column travel in the band
+   above the tables, 9px apart. The tables start below the last of them. */
+const longReach = RELATIONSHIPS.filter(
+  (r) => LAYOUT[r.from] && LAYOUT[r.to] && Math.abs(LAYOUT[r.from].col - LAYOUT[r.to].col) > 1,
+).length;
+const top = M.pad + 26 + Math.max(0, longReach - 2) * 9;
+
 const cols = [...new Set(placed.map((t) => LAYOUT[t.name].col))].sort((a, b) => a - b);
 for (const c of cols) {
-  let y = M.pad + 26;
+  let y = top;
   for (const t of placed.filter((q) => LAYOUT[q.name].col === c)) {
     const h = boxH(t);
     box.set(t.name, { t, x: M.pad + c * M.colW, y, w: M.boxW, h });
@@ -146,8 +153,8 @@ for (const rel of RELATIONSHIPS) {
   let px: number;
 
   if (span > 1) {
-    /* Two relationships reach further than a neighbouring column. They go
-       up into the margin above the tables, across, and back down beside
+    /* A few relationships reach further than a neighbouring column. They
+       go up into the margin above the tables, across, and back down beside
        the parent — the only band on the sheet that is clear the whole
        way. */
     const right = pCol > cCol;
@@ -293,4 +300,4 @@ if (process.argv[1] && path.basename(process.argv[1]).startsWith("erd-render")) 
   process.exit(problems.length === 0 ? 0 : 1);
 }
 
-export { svg as ERD_SVG, problems as ERD_PROBLEMS };
+export { svg as ERD_SVG, problems as ERD_PROBLEMS, box as ERD_BOXES };

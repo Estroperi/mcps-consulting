@@ -13,6 +13,9 @@ import path from "node:path";
 const root = process.cwd();
 const sqlPath = path.join(root, "MCPS_XAMPP_SCHEMA.sql");
 const sql = fs.readFileSync(sqlPath, "utf8");
+/* Written by erd-xampp.ts, which checks the ERD against XAMPP first. */
+const designerPath = path.join(root, "MCPS_XAMPP_DESIGNER.sql");
+const designer = fs.existsSync(designerPath) ? fs.readFileSync(designerPath, "utf8") : "";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -21,7 +24,7 @@ const esc = (s: string) =>
 const tables = [...sql.matchAll(/CREATE TABLE (\w+)/gi)].map((m) => m[1]);
 const views = [...sql.matchAll(/CREATE OR REPLACE VIEW (\w+)/gi)].map((m) => m[1]);
 
-/** Which section of the file each table was defined in. */
+/** The sixteen tables of the original ERD; everything else is tagged added. */
 const ORIGINAL = new Set([
   "tbl_user", "tbl_category", "tbl_content", "tbl_event", "tbl_course",
   "tbl_feedback", "tbl_subscriber", "tbl_eventregistration", "tbl_enrollment",
@@ -30,22 +33,24 @@ const ORIGINAL = new Set([
 ]);
 
 const WHAT: Record<string, string> = {
-  tbl_user: "Everyone with credentials, and their role",
+  tbl_user: "Everyone with credentials, their role, and whether the account is active",
   tbl_category: "Content and course categories",
-  tbl_content: "Newsletter articles",
-  tbl_event: "Events people can register for",
+  tbl_content: "Newsletter posts; a draft until it has a publication date",
+  tbl_event: "Free webinars, open until they start or fill",
   tbl_course: "The Learning Hub catalog",
-  tbl_feedback: "Comments on an article",
-  tbl_subscriber: "Newsletter list",
+  tbl_feedback: "Comments under a newsletter post, signed-in only",
+  tbl_subscriber: "Newsletter list, one signed-in account each",
   tbl_eventregistration: "One seat at one event",
   tbl_enrollment: "One learner on one course",
-  tbl_appointment: "Booked sessions",
+  tbl_appointment: "Consultation requests, answered once",
   tbl_blockedschedule: "Time the coach is unavailable",
   tbl_inquiry: "Contact-form messages",
   tbl_project: "A consulting engagement",
   tbl_projectdocument: "Files attached to an engagement",
-  tbl_invoice: "Billed to an organisation",
-  tbl_payment: "Money in, against an enrollment or an invoice",
+  tbl_invoice: "Billed against an engagement's signed contract",
+  tbl_invoiceitem: "One line of an invoice, per item or per hour",
+  tbl_installment: "One due date of an invoice's payment plan",
+  tbl_payment: "Money in, against an enrollment or an invoice instalment",
   tbl_meeting: "The session plan an engagement is delivered through",
   tbl_courselesson: "A page of a course",
   tbl_coursesection: "One block in a lesson — text, file, or question",
@@ -322,17 +327,46 @@ const html = `<title>MCPS Database Schema</title>
     <div class="sqlbox">
       <div class="sqlbar">
         <span class="sqlname">MCPS_XAMPP_SCHEMA.sql</span>
-        <button class="btn" id="copy" type="button">Copy all SQL</button>
+        <button class="btn" data-copy="sql" type="button">Copy all SQL</button>
       </div>
       <pre id="sql">${esc(sql)}</pre>
     </div>
   </section>
 
+  ${
+    designer
+      ? `<section>
+    <h2>The Designer layout</h2>
+    <p class="lede">
+      A second, smaller file. Paste it into the SQL tab <i>after</i> the schema:
+      it saves where each table sits in phpMyAdmin&rsquo;s <b>Designer</b> tab,
+      so Designer opens with the tables in the same five columns as the ERD
+      instead of in a pile. It does not change the database.
+    </p>
+    <div class="sqlbox">
+      <div class="sqlbar">
+        <span class="sqlname">MCPS_XAMPP_DESIGNER.sql</span>
+        <button class="btn" data-copy="designer" type="button">Copy Designer SQL</button>
+      </div>
+      <pre id="designer">${esc(designer)}</pre>
+    </div>
+    <div class="note">
+      <strong>If Designer still says &ldquo;Untitled&rdquo;,</strong> phpMyAdmin
+      cannot reach its own storage. The last line of this file fixes the usual
+      cause. If that line fails with &ldquo;marked as crashed&rdquo; or
+      &ldquo;wrong checksum&rdquo;, MySQL&rsquo;s privilege tables were damaged
+      by an unclean shutdown; the MCPS tables are fine, and Designer can still
+      be arranged by dragging.
+    </div>
+  </section>`
+      : ""
+  }
+
   <section>
     <h2>What is in it</h2>
     <p class="lede">
-      Sixteen tables from the ERD, plus what the system grew after the
-      defence.
+      The sixteen tables of the original ERD, and the
+      ${tables.length - ORIGINAL.size} the system has grown since, tagged <i>added</i>.
     </p>
     <table class="inv">
       <thead><tr><th>Object</th><th>What it holds</th></tr></thead>
@@ -376,10 +410,10 @@ const html = `<title>MCPS Database Schema</title>
   // Copy rather than download: the artifact sandbox makes a download link
   // inert, and for phpMyAdmin pasting into the SQL tab is the shorter path
   // anyway. The button says what happened rather than staying silent.
-  (function () {
-    var btn = document.getElementById("copy");
-    var pre = document.getElementById("sql");
-    if (!btn || !pre) return;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (btn) {
+    var pre = document.getElementById(btn.getAttribute("data-copy"));
+    if (!pre) return;
+    var label = btn.textContent;
 
     btn.addEventListener("click", function () {
       var text = pre.textContent || "";
@@ -387,7 +421,7 @@ const html = `<title>MCPS Database Schema</title>
         btn.textContent = "Copied — paste into the SQL tab";
         btn.setAttribute("data-done", "1");
         setTimeout(function () {
-          btn.textContent = "Copy all SQL";
+          btn.textContent = label;
           btn.removeAttribute("data-done");
         }, 2600);
       };
@@ -406,7 +440,7 @@ const html = `<title>MCPS Database Schema</title>
         failed();
       }
     });
-  })();
+  });
 </script>
 `;
 

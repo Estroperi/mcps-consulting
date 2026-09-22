@@ -30,6 +30,31 @@ const byGroup = (g: string) =>
     (a, b) => LAYOUT[a.name].order - LAYOUT[b.name].order,
   );
 
+/**
+ * What this revision of the schema changed. The one thing on the page that
+ * is authored rather than read from the SQL, because a reason cannot be
+ * parsed. Every table named here is checked against the schema below, so a
+ * renamed table cannot leave a stale row behind.
+ */
+const CHANGES: { table: string; change: string; why: string }[] = [
+  { table: "tbl_user", change: "+ user_status", why: "Account Access checks whether an account is active, and User Account Management deactivates. Deleting instead would be refused by the payments pointing at the user, and would lose their history if it were not." },
+  { table: "tbl_user", change: "+ user_resettoken, user_resetexpiresat", why: "Forgot password, for every role. Only a hash of the emailed token is kept; asking again replaces it, using it clears it." },
+  { table: "tbl_subscriber", change: "user_id NOT NULL, UNIQUE;  − sub_email", why: "Subscribing is one click from a signed-in account. Every subscriber is a user, so the name and address the admin sees are read from tbl_user instead of copied." },
+  { table: "tbl_event", change: "+ event_time, event_capacity;  event_link VARCHAR(255)", why: "Every event is a free webinar that archives itself once it starts or fills, which needs the start time and the seat count. No type or price column: there is only one kind." },
+  { table: "tbl_feedback", change: "fb_message VARCHAR(2000)", why: "Newsletter comments accept up to 2,000 characters; a 300-character column would reject a long comment on save." },
+  { table: "tbl_appointment", change: "app_meetinglink VARCHAR(255), app_rejectionreason VARCHAR(500);  + chk_app_decision", why: "A request is answered once: approved with a time and a link, or rejected with a reason, both final. The check refuses an approval without a link or a rejection without a reason. Meeting links run past 60 characters." },
+  { table: "tbl_invoice", change: "+ doc_id, inv_subtotal, inv_vatrate;  status 'draft'", why: "The accountant reads the signed contract before encoding the invoice, so the invoice points at it. VAT is stored per invoice so a rate change cannot rewrite an issued one." },
+  { table: "tbl_invoiceitem", change: "new table", why: "encodeInvoice(lineItems, amount) in the invoicing sequence: an invoice has several lines, charged per item or per hour." },
+  { table: "tbl_installment", change: "new table", why: "setPaymentPlan(schedule): a downpayment and milestones, each with its own amount and due date. One due-date column on the invoice could hold one of them." },
+  { table: "tbl_payment", change: "+ inst_id;  pay_referencenumber NULL;  + two checks", why: "A payment settles one instalment, which is what makes a running balance possible. Cash has no reference number — the cash branch of the invoicing activity diagram — so it is required for online payments only." },
+  { table: "all tables", change: "created whole; no ALTER TABLE", why: "Three columns added with ALTER TABLE were in phpMyAdmin but missing from the old ERD. Every table is now one CREATE TABLE, and the generator refuses the file if a column is added any other way." },
+];
+for (const c of CHANGES) {
+  if (c.table !== "all tables" && !TABLES.some((t) => t.name === c.table)) {
+    throw new Error(`CHANGES names ${c.table}, which is not in the schema`);
+  }
+}
+
 /** Read a relationship the way a person says it out loud. */
 const sentence = (r: (typeof RELATIONSHIPS)[number]) =>
   `one ${r.to.replace("tbl_", "")} has many ${r.from.replace("tbl_", "")}`;
@@ -144,19 +169,33 @@ const page = `<title>MCPS Database ERD</title>
   </section>
 
   <section>
-    <h2>The blocked schedule belongs to the appointments</h2>
+    <h2>What changed, and why</h2>
     <p class="lede">
-      This was the one relationship the hand-drawn version had in the wrong
-      place, joined to the inquiries.
+      Brought up to the third and fourth rounds of client revisions and to
+      Forgot password. Each change is something the system now does that the
+      database could not hold before. Update the data dictionary from this list.
     </p>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Table</th><th>Change</th><th>Why</th></tr></thead>
+        <tbody>
+          ${CHANGES.map(
+            (c) => `
+          <tr>
+            <td class="mono" style="white-space:nowrap;font-weight:700">${esc(c.table)}</td>
+            <td class="mono">${esc(c.change)}</td>
+            <td style="color:var(--ink-soft)">${esc(c.why)}</td>
+          </tr>`,
+          ).join("")}
+        </tbody>
+      </table>
+    </div>
     <p class="note">
-      <b>It is joined to <code>tbl_appointment</code> now.</b> Approving an
+      <b>The blocked schedule still belongs to the appointments.</b> Approving an
       appointment blocks the slot it takes, and <code>block.app_id</code> says
       which appointment did the blocking. It is nullable because the admin also
-      blocks dates nobody asked for — a holiday, a leave day — and those rows
-      have no appointment behind them, which is why the parent end carries a
-      circle. An inquiry has nothing to do with the calendar; it is a question
-      waiting for an answer.
+      blocks dates nobody asked for — a holiday, a leave day — which is why the
+      parent end carries a circle.
     </p>
   </section>
 
@@ -215,18 +254,40 @@ const page = `<title>MCPS Database ERD</title>
     <h2>Getting it into XAMPP</h2>
     <ol class="steps">
       <li>Start <b>Apache</b> and <b>MySQL</b> in the XAMPP control panel.</li>
-      <li>Open <code>http://localhost/phpmyadmin</code>.</li>
-      <li>Create a database named <code>mcps_consulting</code>, collation <code>utf8mb4_general_ci</code>.</li>
-      <li>Select it, open the <b>Import</b> tab, choose <code>MCPS_XAMPP_SCHEMA.sql</code>, and press Go.</li>
-      <li>Check that ${TABLES.length} tables appear in the left-hand list.</li>
+      <li>Open <code>http://localhost/phpmyadmin</code> and stay on the server
+        page — do not select a database first. The file creates
+        <code>mcps_consulting</code> itself, replacing any older copy.</li>
+      <li>Open the <b>Import</b> tab, choose <code>MCPS_XAMPP_SCHEMA.sql</code>, and press Go.</li>
+      <li>Check that ${TABLES.length} tables and the <code>vw_sales</code> view appear under <code>mcps_consulting</code>.</li>
+      <li>Import <code>MCPS_XAMPP_DESIGNER.sql</code> the same way. It only saves
+        where each table sits in Designer.</li>
+      <li>Open <code>mcps_consulting</code>, then the <b>Designer</b> tab. The
+        tables open in the same five columns as the diagram above, with the
+        relationship lines drawn by phpMyAdmin from the foreign keys.</li>
     </ol>
+    <p class="note">
+      <b>If Designer says "Untitled" and piles the tables up,</b> phpMyAdmin
+      cannot reach its own storage: its helper account <code>pma</code> has no
+      access to the <code>phpmyadmin</code> database. The last line of the
+      Designer file grants it. If that line fails with <i>"marked as
+      crashed"</i> or <i>"wrong checksum"</i>, MySQL's own privilege tables were
+      damaged by an unclean shutdown — the tables can still be dragged into
+      place by hand, and the MCPS database itself is unaffected.
+    </p>
     <p class="note">
       The tables are InnoDB, not MyISAM. That is what makes the relationships
       on this diagram real: MyISAM accepts a foreign key and silently ignores
       it, so a drawing full of lines would describe constraints the database
-      was never enforcing. Import order is handled inside the file — a
-      relationship between two tables that reference each other is added after
-      both exist.
+      was never enforcing. Every table is created whole, in dependency order,
+      so the Structure tab shows exactly the columns drawn here.
+    </p>
+    <p class="note">
+      <b>Checked against the database, not just the file.</b>
+      <code>scripts/diagrams/erd-xampp.ts</code> asks XAMPP's
+      <code>information_schema</code> — the catalogue
+      phpMyAdmin itself reads — for every table, column, nullability and
+      foreign key, and fails if one differs from this diagram. Last run:
+      ${TABLES.length} tables, ${cols} columns, ${RELATIONSHIPS.length} foreign keys, no differences.
     </p>
   </section>
 

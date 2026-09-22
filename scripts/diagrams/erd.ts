@@ -39,6 +39,19 @@ export type Relationship = {
 const sqlPath = path.join(process.cwd(), "MCPS_XAMPP_SCHEMA.sql");
 const sql = fs.readFileSync(sqlPath, "utf8");
 
+/* A column added with ALTER TABLE would be in the database and missing
+   from the drawing, because only CREATE TABLE bodies are read for columns.
+   That is how the meeting count and the course status once went missing
+   from the ERD while phpMyAdmin showed them, so it is refused outright:
+   every table in the file is created whole. */
+if (/ALTERs+TABLE[sS]*?ADDs+(COLUMNs+)?w+s+(INT|VARCHAR|CHAR|TEXT|DATE|TIME|DATETIME|DECIMAL|ENUM|TINYINT)/i.test(
+  sql.replace(/--.*$/gm, ""),
+)) {
+  throw new Error(
+    "MCPS_XAMPP_SCHEMA.sql adds a column with ALTER TABLE. Put it in the CREATE TABLE instead, or the ERD will not show it.",
+  );
+}
+
 /** Strip comments so a `--` line can never be read as a column. */
 const clean = sql
   .split(/\r?\n/)
@@ -97,7 +110,7 @@ for (const m of clean.matchAll(/CREATE TABLE (\w+)\s*\(([\s\S]*?)\n\)\s*ENGINE/g
         to: fk[2],
         toColumn: fk[3],
         optional: false,
-        onDelete: (/ON DELETE (\w+(?: \w+)?)/i.exec(fk[4])?.[1] ?? "RESTRICT").toUpperCase(),
+        onDelete: (/ON DELETE (SET NULL|SET DEFAULT|NO ACTION|CASCADE|RESTRICT)\b/i.exec(fk[4])?.[1] ?? "RESTRICT").toUpperCase(),
       });
       continue;
     }
@@ -134,7 +147,7 @@ for (const m of clean.matchAll(
     to: m[3],
     toColumn: m[4],
     optional: false,
-    onDelete: (/ON DELETE (\w+(?: \w+)?)/i.exec(m[5])?.[1] ?? "RESTRICT").toUpperCase(),
+    onDelete: (/ON DELETE (SET NULL|SET DEFAULT|NO ACTION|CASCADE|RESTRICT)\b/i.exec(m[5])?.[1] ?? "RESTRICT").toUpperCase(),
   });
   const t = TABLES.find((x) => x.name === m[1]);
   const c = t?.columns.find((x) => x.name === m[2]);
@@ -158,7 +171,8 @@ export const GROUPS: Group[] = [
   { id: "learning", name: "Learning Hub", note: "The course catalogue and what a course is made of." },
   { id: "public", name: "Public site", note: "What the newsletter shows, and who responded to it." },
   { id: "people", name: "People and scheduling", note: "Everyone with credentials, and the consultation calendar." },
-  { id: "projects", name: "Engagements and money", note: "A signed project, its meetings and documents, and what it was billed." },
+  { id: "projects", name: "Engagements", note: "A signed project, the meetings it is delivered through, and the documents shared at them." },
+  { id: "money", name: "Billing and payments", note: "What an engagement was billed, line by line and instalment by instalment, and the money that came in." },
 ];
 
 /**
@@ -189,22 +203,25 @@ export const LAYOUT: Record<string, { group: string; col: number; order: number 
   tbl_project: { group: "projects", col: 3, order: 0 },
   tbl_meeting: { group: "projects", col: 3, order: 1 },
   tbl_projectdocument: { group: "projects", col: 3, order: 2 },
-  tbl_invoice: { group: "projects", col: 3, order: 3 },
-  tbl_payment: { group: "projects", col: 3, order: 4 },
+
+  tbl_invoice: { group: "money", col: 4, order: 0 },
+  tbl_invoiceitem: { group: "money", col: 4, order: 1 },
+  tbl_installment: { group: "money", col: 4, order: 2 },
+  tbl_payment: { group: "money", col: 4, order: 3 },
 };
 
 /** One line each, for the page. Plain words, not a restatement of the name. */
 export const WHAT: Record<string, string> = {
-  tbl_user: "Everyone who can sign in, and which role they hold",
+  tbl_user: "Everyone who can sign in, their role, and whether the account is still active",
   tbl_category: "Categories for content and courses",
-  tbl_content: "Newsletter articles",
-  tbl_event: "Events people can register for",
+  tbl_content: "Newsletter posts, drafts until they are published",
+  tbl_event: "Free webinars, open until they start or fill",
   tbl_course: "The Learning Hub catalogue",
   tbl_courselesson: "A lesson inside a course",
   tbl_coursesection: "A section inside a lesson",
   tbl_sectionoption: "An answer option in a section",
-  tbl_feedback: "What a customer said about an article",
-  tbl_subscriber: "The newsletter list",
+  tbl_feedback: "A comment under a newsletter post",
+  tbl_subscriber: "The newsletter list, one signed-in account each",
   tbl_eventregistration: "One seat at one event",
   tbl_enrollment: "One customer on one course",
   tbl_appointment: "A consultation request and what was decided",
@@ -213,7 +230,9 @@ export const WHAT: Record<string, string> = {
   tbl_project: "A signed engagement",
   tbl_meeting: "One session of an engagement",
   tbl_projectdocument: "A contract or a document from a session",
-  tbl_invoice: "What an engagement was billed",
-  tbl_payment: "Money received, against an invoice or an enrolment",
+  tbl_invoice: "What an engagement was billed, against its contract",
+  tbl_invoiceitem: "One line of an invoice",
+  tbl_installment: "One due date of an invoice's payment plan",
+  tbl_payment: "Money received, against an instalment or an enrolment",
   tbl_setting: "System settings",
 };
