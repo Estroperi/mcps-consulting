@@ -15,7 +15,6 @@ import {
 import { courses } from "@/data/courses";
 import { events as eventCatalog } from "@/data/events";
 import { Reveal } from "@/components/ui/Reveal";
-import { TransactionNote } from "@/components/finance/TransactionNote";
 import { ReceiptDocument } from "@/components/finance/ReceiptDocument";
 import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
 import { PrintButton } from "@/components/finance/PrintButton";
@@ -207,9 +206,8 @@ export default async function TransactionDetailPage({
             </div>
           </div>
 
-          <div className="mt-6 border-t border-cocoa-700/10 pt-5">
-            <TransactionNote payment={payment} />
-          </div>
+          {/* The internal note that sat here is gone — the client asked
+              for it off the transaction page. */}
         </header>
       </Reveal>
 
@@ -315,18 +313,9 @@ export default async function TransactionDetailPage({
                         )
                       }
                     />
-                    <Row
-                      label="Catalog"
-                      value={
-                        <Link
-                          href={`/learning-hub/${course.id}`}
-                          className="inline-flex items-center gap-1 text-maroon-800 hover:underline"
-                        >
-                          View course
-                          <IconArrowRight className="h-3 w-3" />
-                        </Link>
-                      }
-                    />
+                    {/* No "View course" link: the accountant's account
+                        doesn't open the public Learning Hub any more. */}
+                    <Row label="Catalog" value={course.title} />
                   </>
                 ) : null}
               </dl>
@@ -524,8 +513,6 @@ export default async function TransactionDetailPage({
           className="mt-6"
           eyebrow="Audit trail"
           title="What happened, when"
-          href="/finance/activity"
-          hrefLabel="Full log"
         >
           <ol className="relative space-y-6 border-l border-cocoa-700/15 pl-6">
             {/* Read straight from the append-only log rather than
@@ -553,14 +540,6 @@ export default async function TransactionDetailPage({
                 />
               ))
             )}
-            {payment.notes ? (
-              <TimelineItem
-                tone="neutral"
-                title="Internal note (current)"
-                when="On record"
-                detail={payment.notes}
-              />
-            ) : null}
           </ol>
         </Panel>
       </Reveal>

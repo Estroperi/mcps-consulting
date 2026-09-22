@@ -42,8 +42,11 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
   const [creating, setCreating] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
 
+  // Only drafts live here. The moment a course is published it leaves
+  // this panel and goes straight into the catalog list below it, marked
+  // new — the client asked for published courses not to sit under the
+  // drafts as well, where they read as unfinished.
   const drafts = courses.filter((c) => !c.published);
-  const published = courses.filter((c) => c.published);
 
   return (
     <article className="card p-6 md:p-8">
@@ -76,10 +79,9 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
         ) : null}
       </AnimatePresence>
 
-      {courses.length === 0 && !creating ? (
+      {drafts.length === 0 && !creating ? (
         <p className="mt-6 text-sm text-ink-400">
-          No courses authored here yet. The eight in the Learning Hub are the
-          seeded catalog and are managed in code.
+          No drafts. Anything you publish goes straight into the catalog below.
         </p>
       ) : null}
 
@@ -87,15 +89,6 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
         <CourseGroup
           label={`Drafts · ${drafts.length}`}
           courses={drafts}
-          openId={openId}
-          setOpenId={setOpenId}
-        />
-      ) : null}
-
-      {published.length > 0 ? (
-        <CourseGroup
-          label={`Published · ${published.length}`}
-          courses={published}
           openId={openId}
           setOpenId={setOpenId}
         />

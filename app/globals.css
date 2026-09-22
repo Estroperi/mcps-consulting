@@ -107,6 +107,14 @@
     @apply mx-auto w-full max-w-[88rem] px-6 lg:px-12 2xl:max-w-[96rem] 2xl:px-16;
   }
 
+  /* The admin and accountant consoles. Wider than the public site, with
+     narrower margins: the consultant found the blank space either side
+     too much for screens full of tables and calendars. Still capped, so
+     it fills most of a large monitor without running edge to edge. */
+  .container-console {
+    @apply mx-auto w-full max-w-[104rem] px-4 sm:px-6 lg:px-10 xl:px-14;
+  }
+
   /* Buttons — bigger, gradient + shimmer, sharper focus.
      Primary now ends in ember (the actual logo color) for cohesion. */
   .btn-primary {

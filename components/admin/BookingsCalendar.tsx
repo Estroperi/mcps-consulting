@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { BlockTimeForm, reopenBlock, to12h } from "@/components/admin/ScheduleBlocker";
 import type { Booking, ScheduleBlock } from "@/lib/db/store";
 import {
   IconChevronLeft,
@@ -11,6 +13,8 @@ import {
   IconCalendar,
   IconArrowUpRight,
   IconClock,
+  IconPlus,
+  IconCheck,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
@@ -63,8 +67,10 @@ interface Props {
  *   - Click any day with bookings → side panel with full details
  *     (who booked, what time, status, approved-by indicator).
  *
- * The chronological list below this calendar still drives the actual
- * approve/reject actions — this is purely the summary the team asked for.
+ * The list below this calendar still drives approve/reject. Blocking
+ * time lives in here: the Block time button opens the form inside this
+ * card, and clicking a day shows what's closed on it with a way to
+ * reopen it — there is no separate list of blocked dates any more.
  */
 export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   const blocksByDay = React.useMemo(() => {
@@ -84,6 +90,20 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
     return d;
   });
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  const router = useRouter();
+  const [blocking, setBlocking] = React.useState(false);
+  const [blockDate, setBlockDate] = React.useState("");
+  const [flash, setFlash] = React.useState<string | null>(null);
+
+  function startBlocking(date = "") {
+    setBlockDate(date);
+    setBlocking(true);
+  }
+
+  async function reopen(id: string) {
+    await reopenBlock(id);
+    router.refresh();
+  }
 
   const byDay = React.useMemo(() => {
     const map = new Map<string, Booking[]>();
@@ -163,11 +183,53 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           </span>
           <LegendChip tone="confirmed">Approved</LegendChip>
           <LegendChip tone="pending">Pending</LegendChip>
+          <button
+            type="button"
+            onClick={() => (blocking ? setBlocking(false) : startBlocking())}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition",
+              blocking
+                ? "bg-cocoa-900 text-cream-50"
+                : "bg-maroon-800 text-cream-50 shadow-soft hover:bg-maroon-700",
+            )}
+          >
+            {blocking ? <IconClose className="h-3.5 w-3.5" /> : <IconPlus className="h-3.5 w-3.5" />}
+            {blocking ? "Cancel" : "Block time"}
+          </button>
         </div>
       </header>
 
+      <AnimatePresence>
+        {blocking ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="pt-4">
+              <BlockTimeForm
+                initialDate={blockDate}
+                onDone={(m) => {
+                  setBlocking(false);
+                  setFlash(m);
+                  window.setTimeout(() => setFlash(null), 6000);
+                }}
+              />
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      {flash ? (
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-xs font-medium text-maroon-800">
+          <IconCheck className="h-3.5 w-3.5" />
+          {flash}
+        </p>
+      ) : null}
+
       {/* Weekday headers */}
-      <div className="mt-6 grid grid-cols-7 gap-px overflow-hidden rounded-2xl bg-cocoa-700/10">
+      <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden rounded-2xl bg-cocoa-700/10">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <div
             key={d}
@@ -191,18 +253,23 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           const pendingCount = dayBookings.filter(
             (b) => b.status === "pending",
           ).length;
+          // Any day from today on can be opened — to see its bookings, or
+          // to block or reopen time on it. Past days only if something
+          // happened on them.
+          const isPast = dKey < todayKey;
+          const openable = hasBookings || dayBlocks.length > 0 || !isPast;
 
           return (
             <button
               key={i}
               type="button"
-              disabled={!hasBookings}
+              disabled={!openable}
               onClick={() => setSelectedKey(isSelected ? null : dKey)}
               className={cn(
-                "relative min-h-[5.5rem] cursor-pointer bg-cream-50 p-2 text-left transition",
+                "relative min-h-[4.75rem] cursor-pointer bg-cream-50 p-2 text-left transition",
                 !isCurrentMonth && "bg-bone-50/40",
                 closedAllDay && "bg-cocoa-900/[0.06]",
-                hasBookings
+                openable
                   ? "hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                   : "cursor-default",
                 isSelected && "ring-2 ring-inset ring-maroon-700",
@@ -291,6 +358,14 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               </div>
               <button
                 type="button"
+                onClick={() => startBlocking(selectedKey)}
+                className="ml-auto mr-2 inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 px-3 py-1 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+              >
+                <IconPlus className="h-3 w-3" />
+                Block this day
+              </button>
+              <button
+                type="button"
                 onClick={() => setSelectedKey(null)}
                 aria-label="Close day details"
                 className="grid h-7 w-7 place-items-center rounded-full text-ink-400 hover:text-ink-900"
@@ -298,6 +373,13 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                 <IconClose className="h-3.5 w-3.5" />
               </button>
             </header>
+            <SelectedDayBlocks
+              blocks={blocksByDay.get(selectedKey) ?? []}
+              onReopen={reopen}
+            />
+            {selected.length === 0 ? (
+              <p className="px-5 py-4 text-xs text-ink-400">No bookings on this day.</p>
+            ) : null}
             <ul className="divide-y divide-cocoa-700/5">
               {selected.map((b) => (
                 <li
@@ -360,6 +442,41 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   );
 }
 
+/** What's closed on the opened day, each piece reopenable in place. */
+function SelectedDayBlocks({
+  blocks,
+  onReopen,
+}: {
+  blocks: ScheduleBlock[];
+  onReopen: (id: string) => void;
+}) {
+  if (blocks.length === 0) return null;
+  const whole = blocks.find((b) => b.time === null);
+  const slots = blocks
+    .filter((b) => b.time !== null)
+    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-cocoa-700/8 bg-cocoa-900/[0.03] px-5 py-3">
+      <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+        {whole ? "Closed all day" : "Blocked"}
+        {blocks[0]?.reason ? " · " + blocks[0].reason : ""}
+      </span>
+      {(whole ? [whole] : slots).map((b) => (
+        <button
+          key={b.id}
+          type="button"
+          onClick={() => onReopen(b.id)}
+          title="Reopen"
+          className="inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 bg-cream-50 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+        >
+          <IconClose className="h-3 w-3" />
+          {b.time === null ? "Reopen day" : to12h(b.time)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function LegendChip({
   tone,
   children,
@@ -402,7 +519,7 @@ function StatusChip({ status }: { status: string }) {
         map[status] ?? "bg-bone-100 text-ink-400",
       )}
     >
-      {status}
+      {status === "confirmed" ? "approved" : status}
     </span>
   );
 }

@@ -53,7 +53,9 @@ export function AdminTopNav() {
   return (
     <nav
       aria-label="Content authoring"
-      className="mb-8 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-3 shadow-soft"
+      // w-fit: as wide as its buttons and no wider — a full-width bar
+      // was mostly empty space.
+      className="mb-8 w-fit max-w-full rounded-3xl border border-cocoa-700/10 bg-bone-50 p-2.5 shadow-soft"
     >
       <div className="flex flex-wrap items-center gap-1.5 xl:gap-2">
         {/* No "Public site" button any more: an admin works in the console

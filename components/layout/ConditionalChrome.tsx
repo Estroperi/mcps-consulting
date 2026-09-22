@@ -6,13 +6,12 @@ import { Footer } from "@/components/layout/Footer";
 import { ClaireaWidget } from "@/components/clairea/ClaireaWidget";
 
 /**
- * Hides the public Header + Footer + Clairéa widget on /admin routes.
- * The admin console runs as its own self-contained chrome (sidebar +
- * content-authoring top nav), so the public site nav would just be
- * noise there.
+ * Hides the public Header + Footer + Clairéa widget in the two
+ * back-office consoles, /admin and /finance. Each brings its own header
+ * (ConsoleHeader), so the public site nav would just be noise there.
  */
 function isAdmin(pathname: string | null) {
-  return !!pathname?.startsWith("/admin");
+  return !!pathname && (pathname.startsWith("/admin") || pathname.startsWith("/finance"));
 }
 
 export function ConditionalHeader() {

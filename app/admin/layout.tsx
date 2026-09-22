@@ -27,7 +27,7 @@ export default async function AdminLayout({
   return (
     <>
       <AdminHeader user={{ name: user.name, email: user.email, role: user.role }} />
-      <div className="container-x pb-14 pt-28 md:pb-16 md:pt-32">
+      <div className="container-console pb-14 pt-28 md:pb-16 md:pt-32">
         <main className="min-w-0">
           {/* Two people run this console at once. Without this, one
               approves a booking and the other's screen keeps showing it

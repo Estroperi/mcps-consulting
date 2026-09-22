@@ -31,7 +31,9 @@ import { AdminBell } from "@/components/admin/AdminBell";
  * "Admin console" in the profile menu, which is now only Sign out.
  */
 
-export const ADMIN_NAV: { label: string; href: string; exact?: boolean }[] = [
+export type ConsoleLink = { label: string; href: string; exact?: boolean };
+
+export const ADMIN_NAV: ConsoleLink[] = [
   { label: "Overview", href: "/admin", exact: true },
   { label: "Analytics", href: "/admin/analytics" },
   { label: "Newsletter", href: "/admin/newsletter" },
@@ -42,7 +44,7 @@ export const ADMIN_NAV: { label: string; href: string; exact?: boolean }[] = [
   { label: "Project Leads", href: "/admin/project-leads" },
 ];
 
-function isActive(pathname: string, item: (typeof ADMIN_NAV)[number]) {
+function isActive(pathname: string, item: ConsoleLink) {
   return item.exact
     ? pathname === item.href
     : pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -52,6 +54,36 @@ export function AdminHeader({
   user,
 }: {
   user: { name?: string; email: string; role: string };
+}) {
+  return (
+    <ConsoleHeader
+      user={user}
+      nav={ADMIN_NAV}
+      home="/admin"
+      label="MCPS admin console"
+      bell={<AdminBell />}
+    />
+  );
+}
+
+/**
+ * The bar itself, shared by the admin and accountant consoles: logo,
+ * the console's pages as the pill nav, and on the right an optional bell
+ * and a profile menu that only signs out. Neither console links back to
+ * the public site.
+ */
+export function ConsoleHeader({
+  user,
+  nav,
+  home,
+  label,
+  bell,
+}: {
+  user: { name?: string; email: string; role: string };
+  nav: ConsoleLink[];
+  home: string;
+  label: string;
+  bell?: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
   const [scrolled, setScrolled] = React.useState(false);
@@ -82,8 +114,8 @@ export function AdminHeader({
           : "bg-cream-50/60 backdrop-blur-md",
       )}
     >
-      <div className="container-x flex h-20 items-center justify-between gap-3 md:h-24">
-        <Link href="/admin" className="group flex shrink-0 items-center gap-2.5" aria-label="MCPS admin console">
+      <div className="container-console flex h-20 items-center justify-between gap-3 md:h-24">
+        <Link href={home} className="group flex shrink-0 items-center gap-2.5" aria-label={label}>
           <IconLogomark className="h-9 w-9 transition-transform group-hover:rotate-[-6deg]" />
           <div className="leading-none">
             <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">
@@ -95,10 +127,10 @@ export function AdminHeader({
           </div>
         </Link>
 
-        <DesktopNav pathname={pathname} />
+        <DesktopNav pathname={pathname} nav={nav} />
 
         <div className="flex items-center gap-2">
-          <AdminBell />
+          {bell}
           <ProfileMenu user={user} />
           <button
             type="button"
@@ -115,7 +147,7 @@ export function AdminHeader({
       <AnimatePresence>
         {sheet ? (
           <motion.nav
-            aria-label="Admin"
+            aria-label={label}
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
@@ -123,7 +155,7 @@ export function AdminHeader({
             className="xl:hidden"
           >
             <ul className="border-b border-ink-900/10 bg-cream-50/95 px-6 pb-6 pt-2 shadow-soft backdrop-blur-xl">
-              {ADMIN_NAV.map((item) => {
+              {nav.map((item) => {
                 const active = isActive(pathname, item);
                 return (
                   <li key={item.href} className="border-b border-ink-900/5 last:border-0">
@@ -148,15 +180,15 @@ export function AdminHeader({
   );
 }
 
-function DesktopNav({ pathname }: { pathname: string }) {
+function DesktopNav({ pathname, nav }: { pathname: string; nav: ConsoleLink[] }) {
   const [hovered, setHovered] = React.useState<string | null>(null);
   return (
     <nav
-      aria-label="Admin"
+      aria-label="Console"
       className="hidden items-center gap-0.5 rounded-full border border-ink-900/8 bg-blush-50/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md xl:flex"
       onMouseLeave={() => setHovered(null)}
     >
-      {ADMIN_NAV.map((item) => {
+      {nav.map((item) => {
         const active = isActive(pathname, item);
         const lit = hovered === item.href || (!hovered && active);
         return (
@@ -169,7 +201,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
           >
             {lit ? (
               <motion.span
-                layoutId="admin-nav-pill"
+                layoutId="console-nav-pill"
                 transition={{ type: "spring", stiffness: 380, damping: 30 }}
                 className="absolute inset-0 -z-10 rounded-full bg-maroon-800"
               />

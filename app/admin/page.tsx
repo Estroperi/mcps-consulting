@@ -493,7 +493,7 @@ function StatusPill({ status }: { status: string }) {
         map[status] ?? "bg-bone-100 text-ink-400",
       )}
     >
-      {status}
+      {status === "confirmed" ? "approved" : status}
     </span>
   );
 }

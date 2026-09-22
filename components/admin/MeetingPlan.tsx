@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { Meeting, MeetingAttendance } from "@/lib/db/store";
+import type { Meeting, MeetingAttendance, ProjectLeadDoc } from "@/lib/db/store";
 import {
   computeProgress,
   detailState,
@@ -28,7 +28,21 @@ type Props = {
    * read-only copy would drift from this one by the second revision.
    */
   readOnly?: boolean;
+  /**
+   * The lead's documents. Read-only mode uses them to say, per session,
+   * whether anything was shared — the accountant's one question about a
+   * session they didn't run.
+   */
+  docs?: ProjectLeadDoc[];
 };
+
+/**
+ * The accountant's name for this table. They don't plan meetings; they
+ * track which sessions happened, against what was billed.
+ */
+function planTitle(readOnly: boolean): string {
+  return readOnly ? "Session Tracker" : "Meeting plan";
+}
 
 /**
  * The meeting plan, which is also the attendance register and the source
@@ -45,6 +59,7 @@ export function MeetingPlan({
   contracted,
   meetings,
   readOnly = false,
+  docs = [],
 }: Props) {
   const router = useRouter();
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
@@ -115,7 +130,7 @@ export function MeetingPlan({
     if (readOnly) {
       return (
         <article className="card p-6 md:p-8">
-          <h2 className="font-display text-xl text-ink-900">Meeting plan</h2>
+          <h2 className="font-display text-xl text-ink-900">{planTitle(true)}</h2>
           <p className="mt-1.5 max-w-xl text-sm text-ink-400">
             No session count has been set for {leadTitle} yet. The admin
             establishes it from the contract; until then there is nothing to
@@ -173,6 +188,7 @@ export function MeetingPlan({
                 draft={draft[m.id]}
                 disabled={busy || readOnly}
                 readOnly={readOnly}
+                shared={m.minutesLocked || docs.some((d) => d.meetingId === m.id)}
                 onPick={(a) =>
                   setDraft((d) => {
                     // Clicking the same choice again clears it, so a
@@ -190,7 +206,7 @@ export function MeetingPlan({
         </table>
       </div>
 
-      {mustBook ? (
+      {mustBook && !readOnly ? (
         <p className="mt-4 text-xs text-ink-400">
           <span className="font-semibold text-ink-900">
             {meetingLabel(mustBook)}
@@ -284,7 +300,7 @@ function ProgressHeader({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-display text-xl text-ink-900">Meeting plan</h2>
+            <h2 className="font-display text-xl text-ink-900">{planTitle(Boolean(readOnly))}</h2>
             {readOnly ? null : (
               <button
                 type="button"
@@ -344,12 +360,15 @@ function MeetingRow({
   draft,
   disabled,
   readOnly,
+  shared = false,
   onPick,
 }: {
   meeting: Meeting;
   draft?: MeetingAttendance;
   disabled: boolean;
   readOnly?: boolean;
+  /** Something was shared at this session — a sent write-up or a file. */
+  shared?: boolean;
   onPick: (a: MeetingAttendance) => void;
 }) {
   const locked = Boolean(meeting.attendanceMarkedAt);
@@ -407,25 +426,29 @@ function MeetingRow({
       />
 
       <td className="py-3 text-right">
-        {/* Open only once the session has both a date and an attendance
-            mark — there is nothing to write up about a meeting that
-            hasn't happened, so the reason is shown instead of a link. */}
-        {detail.open ? (
-          readOnly ? (
-            // Finance sees that a session has been written up, but the
-            // write-up itself is behind canEditLeads — a link here would
-            // hand the accountant a 403 and look like a broken page.
-            <span className="text-xs text-ink-400">
-              {detail.mode === "add" ? "not written up yet" : "written up"}
-            </span>
-          ) : (
+        {/* The accountant sees one of two things and nothing else: a
+            session either has a shared document to look at, or it
+            doesn't. "Set a date", "mark attendance", "not written up"
+            are instructions for the admin, who runs the sessions — shown
+            to the accountant they read as jobs the accountant can't do. */}
+        {readOnly ? (
+          shared ? (
             <Link
-              href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
+              href={`/finance/project-leads/${meeting.leadId}/sessions/${meeting.id}`}
               className="text-xs text-maroon-800 underline transition hover:text-maroon-700"
             >
-              {detail.mode === "add" ? "add details" : "view details"}
+              View shared document
             </Link>
+          ) : (
+            <span className="text-xs text-ink-400">No shared document</span>
           )
+        ) : detail.open ? (
+          <Link
+            href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
+            className="text-xs text-maroon-800 underline transition hover:text-maroon-700"
+          >
+            {detail.mode === "add" ? "add details" : "view details"}
+          </Link>
         ) : (
           <span className="text-xs text-ink-400" title={detail.reason}>
             {detail.reason}

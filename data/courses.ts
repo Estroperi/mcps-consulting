@@ -202,3 +202,15 @@ export const courses: Course[] = [
     ],
   },
 ];
+
+/**
+ * The eight above are also rows in the database's `courses` table —
+ * enrolments reference that table, so they have to be — where they sit
+ * marked published. Anything that lists console-authored courses must
+ * leave these out, or every seeded course shows twice: once from here,
+ * and once as an empty "published" copy with no lessons and no ratings.
+ */
+const SEEDED_IDS = new Set(courses.map((c) => c.id));
+export function isSeededCourse(id: string): boolean {
+  return SEEDED_IDS.has(id);
+}

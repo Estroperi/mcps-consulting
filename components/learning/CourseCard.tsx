@@ -11,6 +11,7 @@ import {
   IconLightning,
 } from "@/components/icons/Icon";
 import { formatCompact, cn } from "@/lib/utils";
+import { NewSticker } from "@/components/learning/NewSticker";
 
 interface CourseCardProps {
   course: CatalogCourse;
@@ -60,13 +61,10 @@ export function CourseCard({ course }: CourseCardProps) {
           <div className="absolute inset-0 flex items-end p-5">
             <h3 className="font-display text-2xl leading-tight text-cream-50">
               {course.title}
-              {isNew ? (
-                <span className="ml-2 inline-block -translate-y-2 rounded-full bg-gold-500 px-2 py-0.5 align-top font-sans text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-900 shadow-soft">
-                  New
-                </span>
-              ) : null}
             </h3>
           </div>
+          {/* Top-left, slightly crooked, for a week after publishing. */}
+          {isNew ? <NewSticker className="absolute left-3 top-3.5" /> : null}
           <div className="absolute right-4 top-4 flex gap-1.5">
             {isPremium ? (
               <span className="rounded-full bg-gold-500 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-900">

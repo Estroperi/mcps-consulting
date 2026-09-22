@@ -44,6 +44,35 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
   const { time, ...patch } = parsed.data;
 
+  // A request is answered once. Approving means sending the link — the
+  // console has no separate Confirm button any more — and a rejection,
+  // once sent, is final. Held here as well as in the page, so no request
+  // from anywhere can flip a decision the customer has already been told.
+  if (booking.status === "rejected") {
+    return NextResponse.json(
+      { ok: false, error: "This request was rejected — that decision is final." },
+      { status: 409 },
+    );
+  }
+  if (patch.status === "rejected" && booking.status !== "pending") {
+    return NextResponse.json(
+      { ok: false, error: "Only a pending request can be rejected." },
+      { status: 409 },
+    );
+  }
+  if (patch.status === "confirmed" && booking.status === "pending" && !patch.meeting_link) {
+    return NextResponse.json(
+      { ok: false, error: "Add the meeting link — sending it is what approves the request." },
+      { status: 400 },
+    );
+  }
+  if (patch.status === "rejected" && !patch.rejection_reason?.trim()) {
+    return NextResponse.json(
+      { ok: false, error: "Give the customer a reason for the rejection." },
+      { status: 400 },
+    );
+  }
+
   // Picking one of the customer's other preferred times. The time has to
   // be one they actually offered — the console only shows those, but the
   // endpoint shouldn't take anyone's word for it — and it has to still be
@@ -97,7 +126,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     await Notifications.push({
       ...recipient,
       kind: "booking_confirmed",
-      title: "Your appointment is confirmed",
+      title: "Your appointment is approved",
       body: parsed.data.meeting_link
         ? `${when} is locked in. Meeting link is ready: ${parsed.data.meeting_link}`
         : `${when} is locked in. We'll send the meeting link 24h before the session.`,

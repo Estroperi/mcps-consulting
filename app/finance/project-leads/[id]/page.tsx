@@ -217,6 +217,7 @@ export default async function FinanceLeadDetail({
             leadTitle={lead.title}
             contracted={lead.contractedMeetings}
             meetings={lead.meetings}
+            docs={lead.docs}
             readOnly
           />
         </div>

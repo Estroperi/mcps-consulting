@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { courses } from "@/data/courses";
+import { courses, isSeededCourse } from "@/data/courses";
 import { Courses } from "@/lib/db/store";
 import { CourseAuthoring } from "@/components/admin/CourseAuthoring";
 import { Reveal } from "@/components/ui/Reveal";
@@ -9,11 +9,16 @@ import {
 } from "@/components/icons/Icon";
 import { cn, formatCompact } from "@/lib/utils";
 import { isNewlyPublished } from "@/lib/courses";
+import { NewSticker } from "@/components/learning/NewSticker";
 
 export const metadata: Metadata = { title: "Admin · Courses" };
 
 export default async function AdminCoursesPage() {
-  const managed = await Courses.list();
+  // Only what was written in the console. The seeded eight also live in
+  // the courses table (enrolments point at it) and would otherwise be
+  // listed twice — once below from data/courses.ts, once as empty
+  // "published" copies with no lessons.
+  const managed = (await Courses.list()).filter((c) => !isSeededCourse(c.id));
 
   const free = courses.filter((c) => c.tier === "free");
   const premium = courses.filter((c) => c.tier === "premium");
@@ -117,21 +122,26 @@ export default async function AdminCoursesPage() {
           <Reveal key={c.id}>
             <article className="card flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex min-w-0 items-start gap-4">
-                {c.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={c.coverImage}
-                    alt=""
-                    className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-1 ring-cocoa-700/10"
-                  />
-                ) : (
-                  <div
-                    className={cn(
-                      "h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br ring-1 ring-cocoa-700/10",
-                      c.cover,
-                    )}
-                  />
-                )}
+                <div className="relative shrink-0">
+                  {c.coverImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={c.coverImage}
+                      alt=""
+                      className="h-14 w-14 rounded-2xl object-cover ring-1 ring-cocoa-700/10"
+                    />
+                  ) : (
+                    <div
+                      className={cn(
+                        "h-14 w-14 rounded-2xl bg-gradient-to-br ring-1 ring-cocoa-700/10",
+                        c.cover,
+                      )}
+                    />
+                  )}
+                  {/* A week from publishing, on the cover's top-left —
+                      earned by the publish date, not a flag to clear. */}
+                  {c.isNew ? <NewSticker className="absolute -left-3 -top-2.5" /> : null}
+                </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -150,14 +160,6 @@ export default async function AdminCoursesPage() {
                   </div>
                   <p className="mt-1 font-display text-lg text-ink-900">
                     {c.title}
-                    {c.isNew ? (
-                      /* Upper right of the title, same as the customer's
-                         card, for a week after publishing — earned by the
-                         publish timestamp, not a flag someone must clear. */
-                      <span className="ml-2 inline-block -translate-y-1.5 rounded-full bg-gold-500 px-2 py-0.5 align-top font-sans text-[0.55rem] font-bold uppercase tracking-[0.18em] text-cocoa-900">
-                        New
-                      </span>
-                    ) : null}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
                     {c.duration} · {c.lessons} lessons
@@ -167,7 +169,9 @@ export default async function AdminCoursesPage() {
               <div className="flex flex-wrap items-center gap-4 text-xs text-ink-400">
                 <span className="inline-flex items-center gap-1">
                   <IconStar className="h-3.5 w-3.5 text-gold-500" />
-                  {c.rating} ({formatCompact(c.ratingsCount)})
+                  {c.ratingsCount === 0
+                    ? "No ratings yet"
+                    : `${c.rating} (${formatCompact(c.ratingsCount)})`}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <IconBookOpen className="h-3.5 w-3.5" />

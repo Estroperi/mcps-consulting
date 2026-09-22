@@ -1,5 +1,5 @@
 import "server-only";
-import { courses, type CourseCategory, type CourseLevel } from "@/data/courses";
+import { courses, isSeededCourse, type CourseCategory, type CourseLevel } from "@/data/courses";
 import { Courses, type ManagedCourse } from "@/lib/db/store";
 import type { CatalogCourse } from "@/lib/courses";
 
@@ -58,7 +58,8 @@ export async function publishedCourses(): Promise<CatalogCourse[]> {
     console.error("[catalog] could not read published courses", err);
   }
   return managed
-    .filter((c) => c.published)
+    // The seeded eight are in the table too; they come from data/courses.ts.
+    .filter((c) => c.published && !isSeededCourse(c.id))
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
     .map(managedToCourse);
 }

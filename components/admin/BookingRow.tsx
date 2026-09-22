@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import { type Booking } from "@/lib/db/store";
 import { cn } from "@/lib/utils";
 import {
@@ -11,38 +10,89 @@ import {
   notesWithoutPreferred,
   to12h,
 } from "@/lib/schedule/preferred";
-import {
-  IconCheck,
-  IconClose,
-  IconChevronDown,
-  IconArrowRight,
-  IconChat,
-} from "@/components/icons/Icon";
+import { IconArrowRight, IconClose, IconSend } from "@/components/icons/Icon";
 
-const STATUSES = ["pending", "confirmed", "rejected", "cancelled", "completed"] as const;
-type Status = (typeof STATUSES)[number];
+type Row = Booking & {
+  meeting_link?: string;
+  meeting_provider?: string;
+  rejection_reason?: string;
+};
 
-const statusStyle: Record<Status, string> = {
+/** "Approved", never "confirmed" — the client's word for it. */
+export const STATUS_LABEL: Record<Booking["status"], string> = {
+  pending: "Pending",
+  confirmed: "Approved",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+  completed: "Completed",
+};
+
+const STATUS_STYLE: Record<Booking["status"], string> = {
   pending: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",
   confirmed: "bg-maroon-50 text-maroon-800 ring-maroon-700/20",
-  rejected: "bg-cocoa-900 text-cream-50",
+  rejected: "bg-cocoa-900 text-cream-50 ring-cocoa-900",
   cancelled: "bg-bone-100 text-ink-400 ring-cocoa-700/10",
   completed: "bg-bone-100 text-cocoa-700 ring-cocoa-700/10",
 };
 
-export function BookingRow({ booking }: { booking: Booking & { meeting_link?: string; meeting_provider?: string; rejection_reason?: string } }) {
+const PROVIDERS = [
+  { id: "meet", label: "Google Meet" },
+  { id: "zoom", label: "Zoom" },
+  { id: "other", label: "Other" },
+] as const;
+type Provider = (typeof PROVIDERS)[number]["id"];
+
+/**
+ * One booking request, and the whole decision on it.
+ *
+ * The admin no longer confirms and then, separately, adds a link and
+ * marks it complete. A request is answered once, one of two ways:
+ *
+ *   approve — pick one of the customer's times, choose Meet/Zoom, paste
+ *             the link, Send link. Sending is the approval.
+ *   reject  — the fourth button after the times. The times and the link
+ *             lock, a reason is asked for, Send rejection.
+ *
+ * Each path shuts the other: choosing Reject disables the times; a time
+ * with a link typed in disables Reject. And a decision stands — once
+ * sent, the row shows what was decided and offers nothing to change it.
+ * The endpoint refuses to change a rejection too, whatever the page does.
+ */
+export function BookingRow({ booking }: { booking: Row }) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
-  const [meeting, setMeeting] = React.useState(booking.meeting_link ?? "");
-  const [provider, setProvider] = React.useState<"zoom" | "meet" | "other">(
-    (booking.meeting_provider as "zoom" | "meet" | "other") ?? "meet",
+  const picks = preferredTimesOf(booking);
+  const held = localHHMM(booking.scheduled_at);
+  const notes = notesWithoutPreferred(booking.notes);
+
+  const [choice, setChoice] = React.useState<string | "reject" | null>(null);
+  const [provider, setProvider] = React.useState<Provider>(
+    (booking.meeting_provider as Provider) ?? "meet",
   );
+  const [link, setLink] = React.useState("");
   const [reason, setReason] = React.useState("");
-  const [busy, setBusy] = React.useState<null | string>(null);
+  const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  async function patch(payload: Record<string, unknown>, label: string) {
-    setBusy(label);
+  const pending = booking.status === "pending";
+  const rejecting = choice === "reject";
+  const timeChosen = choice !== null && choice !== "reject";
+  const linkOk = /^https:\/\/\S+\.\S+/.test(link.trim());
+
+  const day = new Date(booking.scheduled_at).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+  const when = new Date(booking.scheduled_at).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  async function send(payload: Record<string, unknown>) {
+    setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/admin/bookings/${booking.id}`, {
@@ -52,262 +102,220 @@ export function BookingRow({ booking }: { booking: Booking & { meeting_link?: st
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok || !j.ok) {
-        setError(j?.error ?? "Update failed");
-        setBusy(null);
+        setError(j?.error ?? "That didn't go through — try again.");
+        setBusy(false);
         return;
       }
       router.refresh();
-      setBusy(null);
     } catch {
-      setError("Network error");
-      setBusy(null);
+      setError("Network error — check your connection.");
+      setBusy(false);
     }
   }
 
-  const picks = preferredTimesOf(booking);
-  const current = localHHMM(booking.scheduled_at);
-  const notes = notesWithoutPreferred(booking.notes);
+  function sendLink() {
+    if (!timeChosen || !linkOk) return;
+    void send({
+      time: choice,
+      status: "confirmed",
+      meeting_link: link.trim(),
+      meeting_provider: provider,
+    });
+  }
 
-  const when = new Date(booking.scheduled_at).toLocaleString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  function sendRejection() {
+    if (!rejecting || !reason.trim()) return;
+    void send({ status: "rejected", rejection_reason: reason.trim() });
+  }
 
   return (
-    <article className="rounded-2xl border border-cocoa-700/8 bg-bone-50 p-5 transition-shadow hover:shadow-soft">
+    <article className="rounded-2xl border border-cocoa-700/8 bg-bone-50 p-4 transition-shadow hover:shadow-soft md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-ink-900">{booking.name}</p>
-          <p className="text-xs text-ink-400">{booking.email}</p>
-          {booking.organization ? (
-            <p className="mt-0.5 text-xs text-ink-400">{booking.organization}</p>
-          ) : null}
+          <p className="text-xs text-ink-400">
+            {booking.email}
+            {booking.organization ? ` · ${booking.organization}` : ""}
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-right">
-          <div>
-            <p className="text-sm font-medium text-maroon-800">{when}</p>
-            <p className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
-              {booking.type} · {booking.duration_minutes} min
-            </p>
-          </div>
+          <p className="text-sm font-medium text-maroon-800">
+            {pending ? day : when}
+          </p>
           <span
             className={cn(
               "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] ring-1",
-              statusStyle[booking.status as Status],
+              STATUS_STYLE[booking.status],
             )}
           >
-            {booking.status}
+            {STATUS_LABEL[booking.status]}
           </span>
         </div>
       </div>
 
       {notes ? (
-        <p className="mt-4 rounded-xl bg-bone-100 px-3 py-2 text-xs italic text-ink-700">
+        <p className="mt-3 rounded-xl bg-bone-100 px-3 py-2 text-xs italic text-ink-700">
           “{notes}”
         </p>
       ) : null}
 
-      {/* The customer's three picks. The booking holds the first; the
-          admin confirms whichever one works, and the request moves to it.
-          Only offered while there is still a decision to make. */}
-      {picks.length > 0 && (booking.status === "pending" || booking.status === "confirmed") ? (
+      {pending ? (
         <div className="mt-4">
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-            Customer&rsquo;s preferred times
+            Pick a time, or reject
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {picks.map((t, i) => {
-              const holding = t === current;
-              const label =
-                booking.status === "pending"
-                  ? holding
-                    ? `Confirm ${to12h(t)}`
-                    : `Confirm ${to12h(t)} instead`
-                  : holding
-                    ? `${to12h(t)} · booked`
-                    : `Move to ${to12h(t)}`;
+              const on = choice === t;
               return (
                 <button
                   key={t}
                   type="button"
-                  disabled={!!busy || (booking.status === "confirmed" && holding)}
-                  onClick={() =>
-                    patch(
-                      booking.status === "pending"
-                        ? { time: t, status: "confirmed" }
-                        : { time: t },
-                      `time-${t}`,
-                    )
-                  }
+                  disabled={busy || rejecting}
+                  onClick={() => setChoice(on ? null : t)}
+                  aria-pressed={on}
                   className={cn(
-                    "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition disabled:opacity-60",
-                    holding
-                      ? "border-maroon-700 bg-maroon-50 text-maroon-800"
+                    "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
+                    on
+                      ? "border-maroon-800 bg-maroon-800 text-cream-50"
                       : "border-cocoa-700/15 bg-white text-cocoa-700 hover:border-maroon-700/40",
                   )}
                 >
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.6rem] font-bold text-cocoa-900">
+                  <span
+                    className={cn(
+                      "inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.6rem] font-bold",
+                      on ? "bg-cream-50/25 text-cream-50" : "bg-gold-500/80 text-cocoa-900",
+                    )}
+                  >
                     {i + 1}
                   </span>
-                  {busy === `time-${t}` ? "Saving…" : label}
+                  {to12h(t)}
+                  {t === held ? <span className="opacity-60">· first choice</span> : null}
                 </button>
               );
             })}
+            <button
+              type="button"
+              // A time with a link typed in is an approval in progress;
+              // a reason typed in is a rejection in progress. Neither can
+              // be swapped for the other without clearing it first.
+              disabled={busy || (timeChosen && link.trim() !== "") || (rejecting && reason.trim() !== "")}
+              onClick={() => setChoice(rejecting ? null : "reject")}
+              aria-pressed={rejecting}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
+                rejecting
+                  ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
+                  : "border-maroon-800/40 bg-white text-maroon-800 hover:border-maroon-800",
+              )}
+            >
+              <IconClose className="h-3.5 w-3.5" />
+              Reject
+            </button>
           </div>
-          {/* The Manage panel shows errors when it's open; here only when it
-              isn't, so one failure isn't reported twice. */}
-          {error && !open ? (
-            <p className="mt-2 text-xs text-maroon-800">{error}</p>
-          ) : null}
-        </div>
-      ) : null}
 
-      {/* Quick actions */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {booking.status !== "confirmed" ? (
-          <button
-            type="button"
-            onClick={() => patch({ status: "confirmed" }, "confirm")}
-            disabled={!!busy}
-            className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-1.5 text-xs font-medium text-cream-50 hover:bg-maroon-700 disabled:opacity-50"
+          {/* Approve: link, then send. Disabled while rejecting. */}
+          <fieldset
+            disabled={busy || !timeChosen}
+            className={cn("mt-4 transition-opacity", !timeChosen && "opacity-40")}
           >
-            <IconCheck className="h-3.5 w-3.5" />
-            {busy === "confirm" ? "Confirming…" : "Confirm"}
-          </button>
-        ) : null}
+            <legend className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+              Meeting link {timeChosen ? `· ${to12h(choice as string)}` : ""}
+            </legend>
+            <div className="mt-2 flex flex-wrap items-stretch gap-2">
+              <select
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as Provider)}
+                className="rounded-2xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed"
+              >
+                {PROVIDERS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://meet.google.com/abc-defg-hij"
+                className="min-w-[14rem] flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10 disabled:cursor-not-allowed"
+              />
+              <button
+                type="button"
+                onClick={sendLink}
+                disabled={!linkOk}
+                className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 disabled:opacity-50"
+              >
+                <IconSend className="h-3.5 w-3.5" />
+                {busy && timeChosen ? "Sending…" : "Send link"}
+              </button>
+            </div>
+            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+              Sending approves the request and emails the customer the time and link.
+            </p>
+          </fieldset>
 
-        {booking.status !== "completed" ? (
-          <button
-            type="button"
-            onClick={() => patch({ status: "completed" }, "complete")}
-            disabled={!!busy}
-            className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-1.5 text-xs font-medium text-cocoa-700 hover:border-maroon-700/40 disabled:opacity-50"
-          >
-            Mark complete
-          </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-maroon-800"
-        >
-          {open ? "Close" : "Manage"}
-          <IconChevronDown
-            className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")}
-          />
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {open ? (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22 }}
-            className="overflow-hidden"
-          >
-            <div className="mt-4 space-y-4 border-t border-cocoa-700/5 pt-4">
-              {/* Meeting link */}
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                  Meeting link
-                </label>
-                <div className="mt-2 flex flex-wrap items-stretch gap-2">
-                  <select
-                    value={provider}
-                    onChange={(e) =>
-                      setProvider(e.target.value as "zoom" | "meet" | "other")
-                    }
-                    className="rounded-2xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm"
-                  >
-                    <option value="meet">Google Meet</option>
-                    <option value="zoom">Zoom</option>
-                    <option value="other">Other</option>
-                  </select>
-                  <input
-                    type="url"
-                    value={meeting}
-                    onChange={(e) => setMeeting(e.target.value)}
-                    placeholder="https://meet.google.com/abc-defg-hij"
-                    className="flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patch(
-                        { meeting_link: meeting, meeting_provider: provider },
-                        "link",
-                      )
-                    }
-                    disabled={!meeting || !!busy}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 disabled:opacity-50"
-                  >
-                    <IconChat className="h-3.5 w-3.5" />
-                    {busy === "link" ? "Saving…" : "Save link"}
-                  </button>
-                </div>
-                <p className="mt-1.5 text-[0.65rem] text-ink-400">
-                  Saving fires a "session_link_ready" notification to the client.
-                </p>
-              </div>
-
-              {/* Reject */}
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                  Reject with a reason
-                </label>
-                <div className="mt-2 flex flex-wrap items-stretch gap-2">
-                  <input
-                    type="text"
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder="e.g., Coach Tina is in a workshop that day"
-                    className="flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      patch(
-                        {
-                          status: "rejected",
-                          rejection_reason: reason,
-                        },
-                        "reject",
-                      )
-                    }
-                    disabled={!reason || !!busy}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-maroon-800 px-4 py-2 text-xs font-medium text-maroon-800 disabled:opacity-50"
-                  >
-                    <IconClose className="h-3.5 w-3.5" />
-                    {busy === "reject" ? "Rejecting…" : "Reject"}
-                  </button>
-                </div>
-              </div>
-
-              {error ? (
-                <p className="text-xs text-maroon-800">{error}</p>
-              ) : null}
-
-              <div className="flex justify-end">
+          {/* Reject: a reason, then send. Only once Reject is chosen. */}
+          {rejecting ? (
+            <div className="mt-4">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Reject with a reason
+              </p>
+              <div className="mt-2 flex flex-wrap items-stretch gap-2">
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={500}
+                  placeholder="e.g., Coach Tina is in a workshop that day"
+                  className="min-w-[14rem] flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+                />
                 <button
                   type="button"
-                  onClick={() => patch({ status: "cancelled" }, "cancel")}
-                  disabled={!!busy}
-                  className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400 hover:text-maroon-800"
+                  onClick={sendRejection}
+                  disabled={busy || !reason.trim()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-cocoa-900 px-4 py-2 text-xs font-medium text-cream-50 disabled:opacity-50"
                 >
-                  <IconArrowRight className="mr-1 inline-block h-3 w-3 rotate-90" />
-                  Cancel booking
+                  {busy ? "Sending…" : "Send rejection"}
+                  <IconArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
+              <p className="mt-1.5 text-[0.65rem] text-ink-400">
+                A rejection is final — it can&rsquo;t be changed once sent.
+              </p>
             </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+          ) : null}
+
+          {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
+        </div>
+      ) : booking.status === "confirmed" || booking.status === "completed" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-700">
+          <span>
+            <span className="text-ink-400">Time · </span>
+            {when}
+          </span>
+          {booking.meeting_link ? (
+            <a
+              href={booking.meeting_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="truncate text-maroon-800 underline"
+            >
+              {PROVIDERS.find((p) => p.id === booking.meeting_provider)?.label ?? "Meeting link"}
+              {" · "}
+              {booking.meeting_link}
+            </a>
+          ) : (
+            <span className="text-ink-400">No meeting link on file</span>
+          )}
+        </div>
+      ) : booking.status === "rejected" ? (
+        <p className="mt-3 text-xs text-ink-700">
+          <span className="text-ink-400">Reason · </span>
+          {booking.rejection_reason || "No reason recorded."}
+        </p>
+      ) : null}
     </article>
   );
 }
