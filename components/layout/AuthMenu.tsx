@@ -61,9 +61,13 @@ export function AuthMenu() {
   // page after signing in, before it is.
   React.useEffect(() => {
     if (!user) return;
+    // Not on the account screens: a password-reset link signs the person
+    // in, and sending an admin to the console from there would take them
+    // away before they'd chosen the new password.
+    if (pathname && ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname)) return;
     if (user.role === "admin" || user.role === "employee") router.replace("/admin");
     else if (user.role === "accountant") router.replace("/finance");
-  }, [user, router]);
+  }, [user, router, pathname]);
 
   if (!loaded) return null;
 

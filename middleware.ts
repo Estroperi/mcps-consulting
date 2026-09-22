@@ -14,8 +14,10 @@ import { NextResponse, type NextRequest } from "next/server";
  *
  *   the console itself (and /finance for an admin, who keeps the
  *                       payment tooling there)
- *   /login, /register   never redirected, so a stale hint can't lock
- *                       anyone out
+ *   /login, /register,  never redirected, so a stale hint can't lock
+ *   /forgot-password,   anyone out — and a reset link, which signs the
+ *   /reset-password     person in before they choose a new password,
+ *                       has to reach its page whatever their role
  *   /api                route handlers answer for themselves
  */
 const HOME: Record<string, string> = {
@@ -30,7 +32,7 @@ const OPEN_TO: Record<string, string[]> = {
   accountant: ["/finance"],
 };
 
-const ALWAYS_OPEN = ["/login", "/register", "/api"];
+const ALWAYS_OPEN = ["/login", "/register", "/forgot-password", "/reset-password", "/api"];
 
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
 

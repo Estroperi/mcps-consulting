@@ -26,10 +26,12 @@ export function ConditionalFooter() {
   return <Footer />;
 }
 
-/** Signing in and signing up are one task each; a chat bubble in the
- *  corner is only a distraction there. Clairéa is for browsing. */
+/** Signing in, signing up and resetting a password are one task each;
+ *  a chat bubble in the corner is only a distraction there. Clairéa is
+ *  for browsing. */
+const AUTH_SCREENS = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
 function isAuthScreen(pathname: string | null) {
-  return pathname === "/login" || pathname === "/register";
+  return !!pathname && AUTH_SCREENS.has(pathname);
 }
 
 export function ConditionalClairea() {

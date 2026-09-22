@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getBrowserSupabase, isSupabaseAvailable } from "@/lib/supabase/browser";
@@ -142,6 +143,19 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         required
         minLength={mode === "signup" ? 8 : undefined}
       />
+      {mode === "signin" ? (
+        // Every account can reset its own password — customers, the admin
+        // and the accountant alike. Without it a forgotten password meant
+        // asking a developer.
+        <p className="-mt-2 text-right">
+          <Link
+            href={email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password"}
+            className="text-xs font-medium text-maroon-800 underline-grow"
+          >
+            Forgot password?
+          </Link>
+        </p>
+      ) : null}
 
       <button
         type="submit"

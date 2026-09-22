@@ -4,14 +4,19 @@ import { getCurrentUser } from "@/lib/auth";
 import { writeRoleCookie } from "@/lib/auth/role-cookie";
 
 /**
- * Magic-link & OAuth callback for Supabase Auth.
+ * Where Supabase's emailed links land — confirming a new account, and
+ * resetting a password (next=/reset-password).
  *
  *   /api/auth/callback?code=xxx&next=/dashboard
  */
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") ?? "/dashboard";
+  // Only ever a path on this site. An absolute or protocol-relative next
+  // would turn this route — now the landing point of every reset email —
+  // into a way to bounce someone to another website.
+  const asked = url.searchParams.get("next") ?? "/dashboard";
+  const next = asked.startsWith("/") && !asked.startsWith("//") ? asked : "/dashboard";
 
   if (code) {
     const sb = getServerSupabase();
