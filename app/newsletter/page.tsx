@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
 import { PostList } from "@/components/newsletter/PostList";
 import { NewsletterCTA } from "@/components/home/NewsletterCTA";
+import { allPosts } from "@/lib/newsletter";
 
 export const metadata: Metadata = {
   title: "Newsletter",
@@ -9,7 +10,12 @@ export const metadata: Metadata = {
     "Field notes, ideas, and announcements from MCPS Consulting and Coach Tina Sioson — published every other Friday.",
 };
 
-export default function NewsletterPage() {
+// A post published from the admin console is here the moment it is
+// published.
+export const dynamic = "force-dynamic";
+
+export default async function NewsletterPage() {
+  const list = await allPosts();
   return (
     <>
       <PageHero
@@ -23,7 +29,7 @@ export default function NewsletterPage() {
       />
 
       <section className="container-x py-12">
-        <PostList />
+        <PostList list={list} />
       </section>
 
       <NewsletterCTA />

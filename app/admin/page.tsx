@@ -5,7 +5,6 @@ import {
   Subscribers,
   ContactRequests,
   EventRegistrations,
-  Notifications,
   ProjectLeads,
   Payments,
   Settings,
@@ -15,6 +14,7 @@ import { AiLayerSwitch } from "@/components/admin/AiLayerSwitch";
 import { events as catalog, upcomingEvents } from "@/data/events";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
+import { adminActivity } from "@/lib/admin/activity";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
   IconCalendar,
@@ -23,7 +23,6 @@ import {
   IconChat,
   IconBookOpen,
   IconArrowRight,
-  IconSparkle,
   IconStar,
   IconBriefcase,
   IconTarget,
@@ -39,7 +38,7 @@ export default async function AdminOverviewPage() {
       Bookings.listAll(),
       Subscribers.list(),
       ContactRequests.list(),
-      Notifications.listAll(8),
+      adminActivity(5),
       ProjectLeads.list(),
       Payments.listAll(),
       Settings.get(),
@@ -100,10 +99,10 @@ export default async function AdminOverviewPage() {
               feedback — all in one place.
             </p>
           </div>
-          <Link href="/admin/project-leads/new" className="btn-primary">
-            <IconSparkle className="h-4 w-4" /> New project lead
-            <IconArrowRight />
-          </Link>
+          {/* The red "New project lead" button that sat here went: the
+              compose row above already has Project Leads, and two ways
+              to the same place on one screen read as two different
+              things. */}
         </div>
       </Reveal>
 
@@ -323,29 +322,31 @@ export default async function AdminOverviewPage() {
 
         <Reveal>
           <Panel
-            title="Recent notifications"
+            title="Recent activity"
             href="/admin/notifications"
-            empty="No notifications yet."
+            empty="Nothing yet."
             isEmpty={notifs.length === 0}
           >
+            {/* The bell's feed, first five: subscriptions, event
+                registrations, booking requests, enrolments. */}
             <ul className="divide-y divide-cocoa-700/5">
-              {notifs.slice(0, 5).map((n) => (
+              {notifs.map((n) => (
                 <li key={n.id} className="py-3">
-                  <p className="text-sm font-medium text-ink-900">{n.title}</p>
-                  {n.body ? (
-                    <p className="mt-0.5 line-clamp-1 text-xs text-ink-400">
-                      {n.body}
+                  <Link href={n.href} className="group block">
+                    <p className="text-sm text-ink-700">
+                      <span className="font-medium text-ink-900 group-hover:text-maroon-800">{n.name}</span>{" "}
+                      {n.text}
                     </p>
-                  ) : null}
-                  <p className="mt-1 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
-                    {n.kind.replace(/_/g, " ")} ·{" "}
-                    {new Date(n.created_at).toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </p>
+                    <p className="mt-1 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+                      {n.meta ? `${n.meta} · ` : ""}
+                      {new Date(n.at).toLocaleString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </Link>
                 </li>
               ))}
             </ul>

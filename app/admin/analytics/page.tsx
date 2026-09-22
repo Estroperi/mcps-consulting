@@ -137,7 +137,7 @@ export default async function AnalyticsPage() {
       <Reveal>
         <Panel
           title="Subscriber growth — last 30 days"
-          eyebrow="Newsletter + booking auto-subscribes"
+          eyebrow="Newsletter sign-ups"
         >
           <div className="flex h-32 items-end gap-1">
             {buckets.map((b) => (
@@ -212,7 +212,7 @@ export default async function AnalyticsPage() {
         <Reveal>
           <Panel
             title="Most read newsletter posts"
-            href="/newsletter"
+            href="/admin/newsletter"
             eyebrow="Field Notes"
           >
             <ul className="space-y-3">
@@ -282,7 +282,7 @@ export default async function AnalyticsPage() {
         <Reveal>
           <Panel
             title="Subscribers by source"
-            href="/admin/subscribers"
+            href="/admin/newsletter#subscribers"
             eyebrow="Where they came from"
           >
             <SourceBreakdown subs={subs} />

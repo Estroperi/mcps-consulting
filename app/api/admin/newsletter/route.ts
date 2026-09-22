@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { NewsletterDrafts } from "@/lib/db/store";
+import { NewsletterPosts } from "@/lib/db/store";
+import { SEEDED_SLUGS } from "@/lib/newsletter";
 import { getCurrentUser } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -26,11 +27,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
 
-  const result = await NewsletterDrafts.create({
+  // Posting publishes. It used to save a draft nothing ever read back;
+  // now the post lands on the admin's Newsletter page and the public feed
+  // the moment this returns, with its comments gathering under it.
+  const result = await NewsletterPosts.publish({
     title,
     excerpt,
     body: bodyText,
     category,
+    author: user.name ?? undefined,
+    reserved: SEEDED_SLUGS,
   });
   return NextResponse.json(result);
 }

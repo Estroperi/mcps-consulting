@@ -33,15 +33,22 @@ function FreshBadge({ tone = "light" }: { tone?: "light" | "dark" }) {
  * Filterable, animated list of newsletter posts. The featured post is
  * promoted to a hero card; the rest render as a 2-column grid.
  */
-export function PostList() {
+/**
+ * `list` is the full feed from the server — console posts first, then the
+ * seeded field notes. Without it, the seeded list alone.
+ */
+export function PostList({ list = posts }: { list?: Post[] }) {
   const [topic, setTopic] = React.useState<PostCategory | "All">("All");
 
   const filtered = React.useMemo(() => {
-    if (topic === "All") return posts;
-    return posts.filter((p) => p.category === topic);
-  }, [topic]);
+    if (topic === "All") return list;
+    return list.filter((p) => p.category === topic);
+  }, [topic, list]);
 
-  const featured = filtered.find((p) => p.featured) ?? filtered[0];
+  // Something just posted takes the hero spot; otherwise the post marked
+  // featured does.
+  const featured =
+    filtered.find((p) => isFresh(p)) ?? filtered.find((p) => p.featured) ?? filtered[0];
   const rest = filtered.filter((p) => p.slug !== featured?.slug);
 
   return (

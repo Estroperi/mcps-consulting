@@ -116,6 +116,9 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
                 className={cn(
                   "relative aspect-square rounded-full text-sm font-medium transition-all",
                   outside ? "text-ink-400/50" : "text-ink-900",
+                  // A day that still has times on it reads bold; one with
+                  // nothing left fades back.
+                  !disabled && !outside && !isSelected && "font-semibold ring-1 ring-ink-900/15",
                   disabled && "cursor-not-allowed opacity-30",
                   !disabled && !isSelected && "hover:bg-maroon-50 hover:text-maroon-800",
                   isToday && !isSelected && "ring-1 ring-maroon-700/40",
@@ -130,6 +133,24 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
           })}
         </motion.div>
       </AnimatePresence>
+
+      {/* The grid is public — guests and customers see the same thing —
+          so it says what the fading means rather than leaving it to be
+          worked out from which days refuse a click. */}
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ink-900/5 pt-4 text-xs text-ink-400">
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full text-[0.7rem] font-semibold text-ink-900 ring-1 ring-ink-900/15">
+            8
+          </span>
+          Has open times
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full text-[0.7rem] font-medium text-ink-900 opacity-30">
+            8
+          </span>
+          Fully booked or closed
+        </span>
+      </div>
     </div>
   );
 }

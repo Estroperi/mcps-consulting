@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconArrowRight, IconCalendar, IconClock } from "@/components/icons/Icon";
+import { IconArrowRight, IconCalendar, IconClock, IconLock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
 interface BookingFormProps {
@@ -32,24 +32,29 @@ export function BookingForm({
   const [notes, setNotes] = React.useState("");
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [signedIn, setSignedIn] = React.useState(false);
+  /** null until the session check answers, so a signed-in customer never
+   *  sees the log-in prompt flash up first. */
+  const [signedIn, setSignedIn] = React.useState<boolean | null>(null);
 
-  // Prefill from the session when there is one. Beyond saving typing,
-  // it's what keeps the request attached to the right account: a
-  // mistyped email used to mean the booking never showed up on the
-  // customer's own dashboard.
+  // Booking needs an account: the calendar is public, the request is not.
+  // The account also supplies the email, so the confirmation and the
+  // dashboard entry can't end up under a mistyped address.
   React.useEffect(() => {
     let cancelled = false;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
-        if (cancelled || !j?.user) return;
+        if (cancelled) return;
+        if (!j?.user) {
+          setSignedIn(false);
+          return;
+        }
         setSignedIn(true);
         setName((v) => v || (j.user.name ?? ""));
-        setEmail((v) => v || (j.user.email ?? ""));
+        setEmail(j.user.email ?? "");
       })
       .catch(() => {
-        /* guests book fine without this */
+        if (!cancelled) setSignedIn(false);
       });
     return () => {
       cancelled = true;
@@ -88,6 +93,12 @@ export function BookingForm({
       if (res.ok && j.ok) {
         setStatus("ok");
         onSuccess?.();
+        return;
+      }
+
+      if (res.status === 401) {
+        setSignedIn(false);
+        setStatus("idle");
         return;
       }
 
@@ -134,23 +145,10 @@ export function BookingForm({
           Tina&rsquo;s team reviews every request — you&rsquo;ll be emailed once
           it&rsquo;s approved, along with the meeting link.
         </p>
-        {signedIn ? (
-          <Link href="/dashboard/appointments" className="btn-primary mt-6">
-            Track this appointment
-            <IconArrowRight />
-          </Link>
-        ) : (
-          <p className="mt-6 rounded-2xl bg-bone-100 px-4 py-3 text-xs text-ink-400">
-            <Link
-              href="/register"
-              className="font-medium text-maroon-800 underline-grow"
-            >
-              Create an account
-            </Link>{" "}
-            with this email to watch the status change from pending to
-            approved on your dashboard.
-          </p>
-        )}
+        <Link href="/dashboard/appointments" className="btn-primary mt-6">
+          Track this appointment
+          <IconArrowRight />
+        </Link>
 
         <button
           type="button"
@@ -169,6 +167,16 @@ export function BookingForm({
     );
   }
 
+  if (signedIn === null) {
+    return (
+      <div aria-busy className="h-48 animate-pulse rounded-2xl bg-bone-100/70" />
+    );
+  }
+
+  if (!signedIn) {
+    return <LoginToBook date={date} times={times} />;
+  }
+
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {/* There used to be a session-type picker here. The client asked
@@ -182,7 +190,15 @@ export function BookingForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" value={name} onChange={setName} required />
-        <Field label="Email" type="email" value={email} onChange={setEmail} required />
+        <Field
+          label="Email"
+          type="email"
+          value={email}
+          onChange={setEmail}
+          required
+          readOnly
+          hint="From your account"
+        />
         <Field
           label="Organization (optional)"
           value={org}
@@ -287,6 +303,8 @@ function Field({
   multiline,
   placeholder,
   className,
+  readOnly,
+  hint,
 }: {
   label: string;
   value: string;
@@ -296,6 +314,8 @@ function Field({
   multiline?: boolean;
   placeholder?: string;
   className?: string;
+  readOnly?: boolean;
+  hint?: string;
 }) {
   const id = React.useId();
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
@@ -310,6 +330,11 @@ function Field({
         {required ? (
           <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
         ) : null}
+        {hint ? (
+          <span className="ml-2 font-normal normal-case tracking-normal text-ink-400/80">
+            · {hint}
+          </span>
+        ) : null}
       </span>
       <Element
         id={id}
@@ -319,8 +344,53 @@ function Field({
         onChange={(e) => onChange((e.target as HTMLInputElement).value)}
         rows={multiline ? 4 : undefined}
         placeholder={placeholder}
-        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+        readOnly={readOnly}
+        className={cn(
+          "mt-1.5 w-full rounded-2xl border border-ink-900/10 px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10",
+          readOnly ? "cursor-default bg-bone-100 text-ink-700" : "bg-white",
+        )}
       />
     </label>
+  );
+}
+
+/**
+ * What a guest sees in place of the form. The calendar beside it stays
+ * fully usable — anyone can see which days and times are still open —
+ * so the prompt keeps whatever they picked in view and sends them back
+ * here after signing in.
+ */
+function LoginToBook({ date, times }: { date: Date | null; times: string[] }) {
+  const next = encodeURIComponent("/schedule");
+  return (
+    <div className="rounded-2xl border border-maroon-700/15 bg-maroon-50/40 p-6 text-center">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-maroon-800 text-cream-50">
+        <IconLock className="h-5 w-5" />
+      </div>
+      <p className="mt-4 font-display text-xl text-ink-900">
+        Please log in to book an appointment.
+      </p>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">
+        You can browse the calendar freely — faded days and times are already
+        taken. To request a slot, sign in so we can confirm it to you and you
+        can track it on your dashboard.
+      </p>
+      {date && times.length > 0 ? (
+        <p className="mt-3 text-xs text-maroon-800">
+          You picked{" "}
+          {date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}{" "}
+          · {times.map(to12h).join(", ")}. Pick them again once you&rsquo;re signed in.
+        </p>
+      ) : null}
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        <Link href={`/login?next=${next}`} className="btn-primary">
+          Log in
+          <IconArrowRight />
+        </Link>
+        <Link href={`/register?next=${next}`} className="btn-ghost">
+          Create an account
+        </Link>
+      </div>
+    </div>
   );
 }

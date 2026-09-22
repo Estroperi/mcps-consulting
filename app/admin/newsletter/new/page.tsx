@@ -47,7 +47,7 @@ export default function NewNewsletterPage() {
       };
       if (!res.ok || !j.ok) {
         setState("err");
-        setError(j.error ?? "Could not save the draft.");
+        setError(j.error ?? "Could not post it.");
         return;
       }
       setState("ok");
@@ -61,11 +61,11 @@ export default function NewNewsletterPage() {
     <>
       <Reveal>
         <Link
-          href="/admin"
+          href="/admin/newsletter"
           className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
-          Back to overview
+          Back to newsletter
         </Link>
 
         <div className="mt-6 flex items-end justify-between gap-4">
@@ -77,13 +77,13 @@ export default function NewNewsletterPage() {
               New <span className="accent-ital gradient-text">newsletter</span>.
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-ink-400">
-              Drafts post to the <code>posts</code> feed and email to subscribers
-              once the Supabase migration ships. For now, the composer saves
-              locally so the editorial flow is testable.
+              Posting publishes it: it goes to the top of your Newsletter page
+              and onto the public feed straight away, and readers&rsquo; comments
+              collect under it there.
             </p>
           </div>
           <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
-            <IconSparkle className="h-3 w-3" /> Draft
+            <IconSparkle className="h-3 w-3" /> New post
           </span>
         </div>
       </Reveal>
@@ -101,11 +101,15 @@ export default function NewNewsletterPage() {
                 <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-maroon-800 text-cream-50">
                   <IconCheck className="h-7 w-7" />
                 </div>
-                <h2 className="mt-5 font-display text-2xl text-ink-900">Draft saved.</h2>
+                <h2 className="mt-5 font-display text-2xl text-ink-900">Posted.</h2>
                 <p className="mt-2 text-ink-400">
-                  Your draft is queued. Once Supabase is wired up, this will
-                  publish to the public feed and email subscribers in one step.
+                  It&rsquo;s at the top of your Newsletter page and live on the
+                  public feed. Comments will show under it as they come in.
                 </p>
+                <Link href="/admin/newsletter" className="btn-primary mt-6">
+                  See it on the Newsletter page
+                  <IconArrowRight />
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
@@ -115,7 +119,7 @@ export default function NewNewsletterPage() {
                     setCover(null);
                     setState("idle");
                   }}
-                  className="btn-ghost mt-6"
+                  className="btn-ghost ml-2 mt-6"
                 >
                   Compose another
                 </button>
@@ -186,14 +190,14 @@ export default function NewNewsletterPage() {
                     <IconMail className="h-4 w-4" />
                     {cover
                       ? `Cover staged · ${cover.name}`
-                      : "Will email all current subscribers on publish."}
+                      : "Goes on your Newsletter page and the public feed."}
                   </p>
                   <button
                     type="submit"
                     disabled={state === "saving"}
                     className="btn-primary"
                   >
-                    {state === "saving" ? "Saving…" : "Save draft"}
+                    {state === "saving" ? "Posting…" : "Post"}
                     <IconArrowRight />
                   </button>
                 </div>

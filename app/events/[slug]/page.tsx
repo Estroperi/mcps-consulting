@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { notFound } from "next/navigation";
-import { events, getEvent, formatEventDate } from "@/data/events";
+import { notFound, redirect } from "next/navigation";
+import { getEvent, formatEventDate } from "@/data/events";
+import { liveEvent, openEvents } from "@/lib/events-live";
 import { EventRegisterForm } from "@/components/events/EventRegisterForm";
 import { Reveal } from "@/components/ui/Reveal";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
@@ -21,9 +22,9 @@ interface RouteProps {
   params: { slug: string };
 }
 
-export function generateStaticParams() {
-  return events.map((e) => ({ slug: e.slug }));
-}
+// Whether the page exists at all depends on the clock and the seat count,
+// so it is decided per request.
+export const dynamic = "force-dynamic";
 
 export function generateMetadata({ params }: RouteProps): Metadata {
   const event = getEvent(params.slug);
@@ -34,9 +35,17 @@ export function generateMetadata({ params }: RouteProps): Metadata {
   };
 }
 
-export default function EventPage({ params }: RouteProps) {
-  const event = getEvent(params.slug);
-  if (!event) notFound();
+export default async function EventPage({ params }: RouteProps) {
+  const row = await liveEvent(params.slug);
+  if (!row) notFound();
+  // Once an event starts, or every seat is taken, it is gone from the
+  // customer's side — an old link lands on the list of what's still
+  // open rather than on a page offering a seat that doesn't exist. The
+  // admin still has it, under Archived.
+  if (row.state !== "open") redirect("/events");
+  const event = row.event;
+  // Only what a customer could still register for.
+  const others = (await openEvents()).filter((e) => e.slug !== event.slug).slice(0, 3);
 
   const filling = event.capacity != null && event.registered / event.capacity > 0.7;
 
@@ -194,15 +203,13 @@ export default function EventPage({ params }: RouteProps) {
       </section>
 
       {/* Other events */}
+      {others.length > 0 ? (
       <section className="container-x pb-24">
         <h2 className="font-display text-display-md text-ink-900">
           More upcoming.
         </h2>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {events
-            .filter((e) => e.slug !== event.slug && e.status === "upcoming")
-            .slice(0, 3)
-            .map((e) => (
+          {others.map((e) => (
               <Link
                 key={e.slug}
                 href={`/events/${e.slug}`}
@@ -225,6 +232,7 @@ export default function EventPage({ params }: RouteProps) {
             ))}
         </div>
       </section>
+      ) : null}
     </>
   );
 }

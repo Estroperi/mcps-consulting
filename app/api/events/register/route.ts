@@ -29,7 +29,9 @@ export async function POST(req: Request) {
       { status: 404 },
     );
   }
-  if (event.status !== "upcoming") {
+  // Started (or finished) is closed, whatever the stored status says —
+  // the page stops offering it at that moment, and so does this.
+  if (event.status !== "upcoming" || new Date(event.starts_at).getTime() <= Date.now()) {
     return NextResponse.json(
       { ok: false, error: "Registration is closed for this event" },
       { status: 400 },

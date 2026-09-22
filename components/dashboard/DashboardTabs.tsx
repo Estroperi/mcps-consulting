@@ -71,8 +71,12 @@ export function DashboardTabs({
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors",
-              active ? "text-cream-50" : "text-ink-900 hover:bg-bone-100",
+              // isolate: the maroon pill sits at -z-10 so the label stays
+              // on top of it. Without its own stacking context the pill
+              // dropped behind the bar's background, leaving cream text on
+              // a cream bar — the selected tab simply vanished.
+              "relative isolate inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-medium transition-colors",
+              active ? "text-cream-50" : "text-ink-900 hover:bg-bone-100 hover:text-maroon-800",
             )}
           >
             {active ? (

@@ -36,6 +36,8 @@ export type DemoUser = {
 export type Subscriber = {
   id: string;
   email: string;
+  /** The account's name, when they subscribed signed in. Migration 019. */
+  name?: string | null;
   source: string;
   created_at: string;
 };
@@ -648,7 +650,7 @@ function emptyStore(): FileShape {
     users,
     subscribers: seedSubscribers(),
     bookings: seedBookings(clientId),
-    schedule_blocks: [],
+    schedule_blocks: seedDemoScheduleBlocks(),
     contact_requests: seedContactRequests(),
     enrollments: clientId ? seedEnrollments(clientId) : [],
     event_registrations: [
@@ -793,6 +795,47 @@ function seedBookings(clientUserId: string | null): Booking[] {
       created_at: daysFromNow(-30, 9, 0),
     },
   ];
+}
+
+/**
+ * The same example availability as migration 018, for a fresh local
+ * store: a few upcoming weekdays booked out and several more partly
+ * taken, counted from today so they are never in the past. Plain blocks
+ * rather than invented bookings — see the migration for why.
+ */
+function seedDemoScheduleBlocks(): ScheduleBlock[] {
+  const plan: Record<number, (string | null)[]> = {
+    2: ["08:00", "09:30", "10:00", "13:30", "15:00"],
+    3: [null],
+    5: ["08:00", "08:30", "09:00", "11:00", "11:30", "14:00", "14:30", "16:30"],
+    7: [null],
+    9: ["10:30", "13:00", "16:00"],
+    11: [null],
+    12: ["08:00", "08:30", "09:30", "10:00", "10:30", "11:00", "11:30",
+         "13:00", "14:00", "14:30", "15:00", "16:00", "16:30"],
+    14: ["13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"],
+  };
+  const out: ScheduleBlock[] = [];
+  const now = new Date().toISOString();
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  for (let n = 0; n < 14; ) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    n++;
+    for (const time of plan[n] ?? []) {
+      const date = ymd(d);
+      out.push({
+        id: `blk-demo-${date.replace(/-/g, "")}-${time ? time.replace(":", "") : "day"}`,
+        date,
+        time,
+        reason: "Fully booked",
+        created_by: "demo-seed",
+        created_at: now,
+      });
+    }
+  }
+  return out;
 }
 
 function seedContactRequests(): ContactRequest[] {
@@ -1828,13 +1871,46 @@ function uuid(): string {
 /* ─── API: Subscribers ───────────────────────────────────────────────── */
 
 export const Subscribers = {
-  async add(email: string, source = "site"): Promise<{ ok: true; alreadyExists: boolean }> {
+  async has(email: string): Promise<boolean> {
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { error } = await sb
+      const { data, error } = await sb
         .from("subscribers")
-        .upsert({ email, source }, { onConflict: "email" });
+        .select("id")
+        .eq("email", email)
+        .maybeSingle();
       if (error) throw error;
+      return Boolean(data);
+    }
+    const data = await readFileStore();
+    return data.subscribers.some((s) => s.email === email);
+  },
+
+  async add(
+    email: string,
+    source = "site",
+    name?: string | null,
+  ): Promise<{ ok: true; alreadyExists: boolean }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // Checked first rather than upserted blind: an upsert reported every
+      // click as a new subscriber and overwrote where they first came from,
+      // and the admin's activity feed would announce the same person
+      // subscribing every time they pressed the button.
+      if (await this.has(email)) return { ok: true, alreadyExists: true };
+      let { error } = await sb.from("subscribers").insert({ email, source, name: name ?? null });
+      // Before migration 019 there is no name column. The subscription
+      // matters more than the label on it, so save it without one.
+      if (error && isMissingColumn(error, "name")) {
+        ({ error } = await sb.from("subscribers").insert({ email, source }));
+      }
+      if (error) {
+        // Two clicks racing each other — the second hits the unique key.
+        if ((error as { code?: string }).code === "23505") {
+          return { ok: true, alreadyExists: true };
+        }
+        throw error;
+      }
       return { ok: true, alreadyExists: false };
     }
 
@@ -1845,6 +1921,7 @@ export const Subscribers = {
     data.subscribers.push({
       id: uuid(),
       email,
+      name: name ?? null,
       source,
       created_at: new Date().toISOString(),
     });
@@ -2036,6 +2113,43 @@ export const ScheduleBlocks = {
 };
 
 export const Bookings = {
+  /**
+   * Every held slot from `from` (inclusive) to `to` (exclusive), grouped by
+   * local YYYY-MM-DD. One query for the whole range, so the month grid can
+   * tell which days are fully booked without asking about each day in turn.
+   */
+  async takenSlotsInRange(from: Date, to: Date): Promise<Map<string, string[]>> {
+    const byDay = new Map<string, string[]>();
+    const add = (iso: string) => {
+      const key = ymd(new Date(iso));
+      const list = byDay.get(key) ?? [];
+      list.push(isoToLocalHHMM(iso));
+      byDay.set(key, list);
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("bookings")
+        .select("scheduled_at")
+        .gte("scheduled_at", from.toISOString())
+        .lt("scheduled_at", to.toISOString())
+        .in("status", ["pending", "confirmed"]);
+      if (error) throw error;
+      for (const r of data ?? []) add(r.scheduled_at as string);
+      return byDay;
+    }
+
+    const file = await readFileStore();
+    for (const b of file.bookings) {
+      const t = new Date(b.scheduled_at);
+      if (t >= from && t < to && (b.status === "pending" || b.status === "confirmed")) {
+        add(b.scheduled_at);
+      }
+    }
+    return byDay;
+  },
+
   /** Returns ISO date strings for slots that are taken on a given local date. */
   async takenSlotsOn(localDate: Date): Promise<string[]> {
     const start = new Date(localDate);
@@ -2435,7 +2549,52 @@ export const Enrollments = {
     const file = await readFileStore();
     return file.enrollments.filter((e) => e.user_id === user_id);
   },
+
+  /** The newest enrolments across every course — the admin's activity feed. */
+  async listRecent(limit = 40): Promise<Enrollment[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("enrollments")
+        .select("*")
+        .order("enrolled_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data as Enrollment[];
+    }
+    const file = await readFileStore();
+    return [...file.enrollments]
+      .sort((a, b) => b.enrolled_at.localeCompare(a.enrolled_at))
+      .slice(0, limit);
+  },
 };
+
+/**
+ * Display names for a set of account ids, for lists that only carry the
+ * id — an enrolment knows who, but not what they're called.
+ */
+export async function namesForUsers(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (unique.length === 0) return out;
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", unique);
+    if (error) throw error;
+    for (const r of data ?? []) {
+      if (r.full_name) out.set(r.id as string, r.full_name as string);
+    }
+    return out;
+  }
+  const file = await readFileStore();
+  for (const u of file.users) {
+    if (unique.includes(u.id) && u.name) out.set(u.id, u.name);
+  }
+  return out;
+}
 
 /* ─── API: Payments ──────────────────────────────────────────────────── */
 
@@ -2789,6 +2948,24 @@ export const EventRegistrations = {
     });
     await writeFileStore(file);
     return { ok: true, alreadyRegistered: false, id };
+  },
+
+  /** The newest registrations across every event — the admin's activity feed. */
+  async listRecent(limit = 40): Promise<EventRegistration[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("event_registrations")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return data as EventRegistration[];
+    }
+    const file = await readFileStore();
+    return [...file.event_registrations]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, limit);
   },
 
   async listForEvent(event_slug: string): Promise<EventRegistration[]> {
@@ -4821,17 +4998,190 @@ export const NewsletterDrafts = {
   },
 };
 
+/* ─── API: Published newsletter posts ───────────────────────────────── */
+
+/** A post written in the admin console and published. */
+export type PublishedPost = {
+  slug: string;
+  title: string;
+  excerpt: string;
+  /** Paragraphs, split on blank lines when it was written. */
+  body: string[];
+  category: string;
+  readMinutes: number;
+  author: string;
+  publishedAt: string;
+};
+
+/** A missing table (migration not run) rather than a real failure. */
+function isMissingTable(error: unknown): boolean {
+  const e = error as { code?: string };
+  return e?.code === "42P01" || e?.code === "PGRST205";
+}
+
+function toParagraphs(body: string): string[] {
+  return body
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function slugify(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 70) || "post"
+  );
+}
+
+/**
+ * Newsletter posts written in the console.
+ *
+ * Posting used to save a "draft" that went nowhere — the composer said
+ * it was queued until Supabase was wired up, and nothing ever read it
+ * back. Now a post is published into the `posts` table the base schema
+ * already has, and from there it shows at the top of the admin's
+ * Newsletter page and on the public feed. Without Supabase it lives in
+ * the local store as a draft marked published, so demo mode behaves the
+ * same way.
+ */
+export const NewsletterPosts = {
+  async listPublished(): Promise<PublishedPost[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("posts")
+        .select("slug, title, excerpt, body, category, read_minutes, author, published_at")
+        .order("published_at", { ascending: false });
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((r) => ({
+        slug: r.slug as string,
+        title: r.title as string,
+        excerpt: (r.excerpt as string) ?? "",
+        body: toParagraphs((r.body as string) ?? ""),
+        category: (r.category as string) ?? "Field Notes",
+        readMinutes: Number(r.read_minutes ?? 5),
+        author: (r.author as string) ?? "Coach Tina Sioson",
+        publishedAt: (r.published_at as string) ?? new Date().toISOString(),
+      }));
+    }
+    const file = await readFileStore();
+    return file.newsletter_drafts
+      .filter((d) => d.status === "published")
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((d) => ({
+        slug: d.id,
+        title: d.title,
+        excerpt: d.excerpt,
+        body: toParagraphs(d.body),
+        category: d.category,
+        readMinutes: Math.max(1, Math.round(d.body.split(/\s+/).length / 220)),
+        author: "Coach Tina Sioson",
+        publishedAt: d.created_at,
+      }));
+  },
+
+  async publish(input: {
+    title: string;
+    excerpt: string;
+    body: string;
+    category: string;
+    author?: string;
+    /** Slugs already taken — the seeded posts — so a new one can't shadow them. */
+    reserved?: string[];
+  }): Promise<{ ok: true; post: PublishedPost }> {
+    const now = new Date().toISOString();
+    const words = input.body.split(/\s+/).filter(Boolean).length;
+    const readMinutes = Math.max(1, Math.round(words / 220));
+    const author = input.author ?? "Coach Tina Sioson";
+
+    const taken = new Set([
+      ...(input.reserved ?? []),
+      ...(await this.listPublished()).map((p) => p.slug),
+    ]);
+    const base = slugify(input.title);
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+
+    const post: PublishedPost = {
+      slug,
+      title: input.title.trim(),
+      excerpt: input.excerpt.trim(),
+      body: toParagraphs(input.body),
+      category: input.category,
+      readMinutes,
+      author,
+      publishedAt: now,
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("posts").insert({
+        slug,
+        title: post.title,
+        excerpt: post.excerpt,
+        body: input.body,
+        category: post.category,
+        read_minutes: readMinutes,
+        author,
+        tags: [],
+        featured: false,
+        published_at: now,
+      });
+      if (error) throw error;
+      return { ok: true, post };
+    }
+
+    const file = await readFileStore();
+    file.newsletter_drafts.unshift({
+      id: slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      body: input.body,
+      category: post.category,
+      status: "published",
+      created_at: now,
+    });
+    await writeFileStore(file);
+    return { ok: true, post };
+  },
+};
+
 /* ─── API: Newsletter comments ──────────────────────────────────────── */
 
+/**
+ * Feedback on a post. Kept in Supabase once migration 019 has made the
+ * table; until then, and in demo mode, in the local store — which on a
+ * serverless host is memory only, and is why comments used to vanish.
+ */
 export const NewsletterComments = {
   async listForPost(post_slug: string): Promise<NewsletterComment[]> {
+    return (await this.listAll()).filter((c) => c.post_slug === post_slug);
+  },
+
+  /** Every comment, oldest first — the admin's Newsletter page groups them. */
+  async listAll(): Promise<NewsletterComment[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("newsletter_comments")
+        .select("*")
+        .order("created_at", { ascending: true });
+      if (!error) return (data ?? []) as NewsletterComment[];
+      if (!isMissingTable(error)) throw error;
+    }
     const file = await readFileStore();
-    return file.newsletter_comments
-      .filter((c) => c.post_slug === post_slug)
-      .sort(
-        (a, b) =>
-          new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
-      );
+    return [...file.newsletter_comments].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    );
   },
 
   async add(input: {
@@ -4840,7 +5190,6 @@ export const NewsletterComments = {
     author_email?: string;
     body: string;
   }): Promise<{ ok: true; comment: NewsletterComment }> {
-    const file = await readFileStore();
     const comment: NewsletterComment = {
       id: `cmt-${uuid()}`,
       post_slug: input.post_slug,
@@ -4849,6 +5198,18 @@ export const NewsletterComments = {
       body: input.body.trim(),
       created_at: new Date().toISOString(),
     };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("newsletter_comments").insert({
+        ...comment,
+        author_email: comment.author_email ?? null,
+      });
+      if (!error) return { ok: true, comment };
+      if (!isMissingTable(error)) throw error;
+    }
+
+    const file = await readFileStore();
     file.newsletter_comments.push(comment);
     await writeFileStore(file);
     return { ok: true, comment };

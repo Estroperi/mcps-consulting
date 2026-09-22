@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { type Course } from "@/data/courses";
+import { type CatalogCourse, isNewlyPublished } from "@/lib/courses";
 import {
   IconStar,
   IconClock,
@@ -13,7 +13,7 @@ import {
 import { formatCompact, cn } from "@/lib/utils";
 
 interface CourseCardProps {
-  course: Course;
+  course: CatalogCourse;
 }
 
 /**
@@ -22,6 +22,10 @@ interface CourseCardProps {
  */
 export function CourseCard({ course }: CourseCardProps) {
   const isPremium = course.tier === "premium";
+  // For the first week after it's published; the seeded courses have no
+  // publish date and so are never new.
+  const isNew = isNewlyPublished(course.publishedAt);
+  const unrated = course.ratingsCount === 0;
 
   return (
     <Link
@@ -40,6 +44,14 @@ export function CourseCard({ course }: CourseCardProps) {
             course.cover,
           )}
         >
+          {course.coverImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={course.coverImage}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover opacity-60"
+            />
+          ) : null}
           <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />
           <div
             aria-hidden
@@ -48,6 +60,11 @@ export function CourseCard({ course }: CourseCardProps) {
           <div className="absolute inset-0 flex items-end p-5">
             <h3 className="font-display text-2xl leading-tight text-cream-50">
               {course.title}
+              {isNew ? (
+                <span className="ml-2 inline-block -translate-y-2 rounded-full bg-gold-500 px-2 py-0.5 align-top font-sans text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-900 shadow-soft">
+                  New
+                </span>
+              ) : null}
             </h3>
           </div>
           <div className="absolute right-4 top-4 flex gap-1.5">
@@ -81,7 +98,7 @@ export function CourseCard({ course }: CourseCardProps) {
           <div className="mt-4 flex items-center gap-3 text-xs text-ink-400">
             <span className="inline-flex items-center gap-1">
               <IconStar className="h-3.5 w-3.5 text-gold-500" />
-              {course.rating} ({formatCompact(course.ratingsCount)})
+              {unrated ? "No ratings yet" : <>{course.rating} ({formatCompact(course.ratingsCount)})</>}
             </span>
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1">

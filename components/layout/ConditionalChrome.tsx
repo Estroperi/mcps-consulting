@@ -27,9 +27,15 @@ export function ConditionalFooter() {
   return <Footer />;
 }
 
+/** Signing in and signing up are one task each; a chat bubble in the
+ *  corner is only a distraction there. Clairéa is for browsing. */
+function isAuthScreen(pathname: string | null) {
+  return pathname === "/login" || pathname === "/register";
+}
+
 export function ConditionalClairea() {
   const pathname = usePathname();
-  if (isAdmin(pathname)) return null;
+  if (isAdmin(pathname) || isAuthScreen(pathname)) return null;
   return <ClaireaWidget />;
 }
 

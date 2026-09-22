@@ -1,34 +1,47 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { IconSend, IconCheck, IconSparkle } from "@/components/icons/Icon";
 
-/** Inline newsletter signup. Posts to /api/newsletter/subscribe (stub). */
+type State = "checking" | "idle" | "loading" | "ok" | "err";
+
+/**
+ * Newsletter signup, one click.
+ *
+ * No address to type: the client asked for the email field to go from
+ * every subscribe box, so pressing Subscribe is the whole thing.
+ * Signed in, it subscribes the account's own address. Signed out, it
+ * sends the customer to log in and brings them back here with
+ * ?subscribe=1, and this box finishes the job on arrival — so it is
+ * still one press from their side.
+ *
+ * Everything else in the box is as it was. It is the same component on
+ * the home page, the newsletter page and under every field note.
+ */
 export function NewsletterCTA() {
-  const [email, setEmail] = React.useState("");
-  const [state, setState] = React.useState<"idle" | "loading" | "ok" | "err">("idle");
+  const pathname = usePathname() ?? "/";
+  const router = useRouter();
+  const [state, setState] = React.useState<State>("checking");
+  const [signedIn, setSignedIn] = React.useState(false);
+  const [email, setEmail] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email || !/.+@.+\..+/.test(email)) {
-      setState("err");
-      setMessage("Please enter a valid email.");
-      return;
-    }
+  const subscribe = React.useCallback(async () => {
     setState("loading");
     setMessage(null);
     try {
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+        body: JSON.stringify({ source: pathname === "/" ? "home" : pathname }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.ok) {
         setState("ok");
+        setEmail(j.email ?? null);
         setMessage(j.message ?? "You're in. Talk Friday.");
       } else {
         setState("err");
@@ -38,7 +51,49 @@ export function NewsletterCTA() {
       setState("err");
       setMessage("Network error. Please try again.");
     }
+  }, [pathname]);
+
+  // Who's here, and are they already on the list? Then, if they've just
+  // come back from logging in to subscribe, finish it for them.
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/newsletter/subscribe", { cache: "no-store" })
+      .then((r) => r.json())
+      .then(async (j) => {
+        if (cancelled) return;
+        setSignedIn(Boolean(j?.signedIn));
+        setEmail(j?.email ?? null);
+        if (j?.subscribed) {
+          setState("ok");
+          setMessage(`You're subscribed as ${j.email}.`);
+          return;
+        }
+        setState("idle");
+        const params = new URLSearchParams(window.location.search);
+        if (j?.signedIn && params.get("subscribe") === "1") {
+          params.delete("subscribe");
+          const qs = params.toString();
+          window.history.replaceState(null, "", `${pathname}${qs ? `?${qs}` : ""}#newsletter`);
+          await subscribe();
+        }
+      })
+      .catch(() => !cancelled && setState("idle"));
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, subscribe]);
+
+  function onClick() {
+    if (state === "ok" || state === "loading" || state === "checking") return;
+    if (!signedIn) {
+      const back = `${pathname}?subscribe=1#newsletter`;
+      router.push(`/login?next=${encodeURIComponent(back)}`);
+      return;
+    }
+    void subscribe();
   }
+
+  const done = state === "ok";
 
   return (
     <section id="newsletter" className="container-x py-28 md:py-36 scroll-mt-32">
@@ -68,66 +123,54 @@ export function NewsletterCTA() {
               </p>
             </div>
 
-            <form onSubmit={onSubmit} className="space-y-3">
-              <label htmlFor="newsletter-email" className="sr-only">
-                Email
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
-                <input
-                  id="newsletter-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (state !== "idle") setState("idle");
-                  }}
-                  placeholder="you@yourcompany.com"
-                  className="flex-1 rounded-full border border-ink-900/10 bg-white px-5 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-                />
-                <button
-                  type="submit"
-                  disabled={state === "loading"}
-                  className="btn-primary group justify-center"
-                >
-                  <AnimatePresence mode="wait" initial={false}>
-                    {state === "ok" ? (
-                      <motion.span
-                        key="ok"
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.8, opacity: 0 }}
-                        className="inline-flex items-center gap-2"
-                      >
-                        <IconCheck /> Subscribed
-                      </motion.span>
-                    ) : (
-                      <motion.span
-                        key="cta"
-                        initial={{ scale: 0.8, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.8, opacity: 0 }}
-                        className="inline-flex items-center gap-2"
-                      >
-                        Subscribe
-                        <IconSend className="transition-transform group-hover:translate-x-0.5" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </button>
-              </div>
+            <div className="space-y-3 md:justify-self-end">
+              <button
+                type="button"
+                onClick={onClick}
+                disabled={state === "loading" || state === "checking"}
+                aria-live="polite"
+                className={
+                  done
+                    ? "inline-flex items-center justify-center gap-2 rounded-full border border-maroon-700/25 bg-maroon-50 px-8 py-4 text-base font-medium text-maroon-800"
+                    : "btn-primary group justify-center px-8 py-4 text-base"
+                }
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  {done ? (
+                    <motion.span
+                      key="ok"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      className="inline-flex items-center gap-2"
+                    >
+                      <IconCheck /> Subscribed
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="cta"
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.8, opacity: 0 }}
+                      className="inline-flex items-center gap-2"
+                    >
+                      {state === "loading" ? "Subscribing…" : "Subscribe"}
+                      <IconSend className="transition-transform group-hover:translate-x-0.5" />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </button>
               <p
                 className={`text-xs ${
-                  state === "err"
-                    ? "text-maroon-800"
-                    : state === "ok"
-                    ? "text-maroon-800"
-                    : "text-ink-400"
+                  state === "err" || done ? "text-maroon-800" : "text-ink-400"
                 }`}
               >
-                {message ?? "Free. ~5 minute read. We never share your address."}
+                {message ??
+                  (signedIn && email
+                    ? `Free. ~5 minute read. Sent to ${email}.`
+                    : "Free. ~5 minute read. Log in and it's one click.")}
               </p>
-            </form>
+            </div>
           </div>
         </div>
       </Reveal>

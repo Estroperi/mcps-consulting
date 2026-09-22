@@ -1,0 +1,262 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import {
+  IconLogomark,
+  IconMenu,
+  IconClose,
+  IconChevronDown,
+  IconArrowRight,
+} from "@/components/icons/Icon";
+import { AdminBell } from "@/components/admin/AdminBell";
+
+/**
+ * The admin's whole navigation, in the bar across the top.
+ *
+ * Signing in as admin used to land on the public website with the
+ * console one menu away. The client asked for the reverse: an admin sees
+ * the console and nothing else. So the bar that carries Home, About,
+ * Services… for a customer carries the console's own pages for an admin,
+ * in the order they asked for — Overview, then Analytics, then the
+ * content (Newsletter, Events, Courses), then the work (Bookings,
+ * Inquiries, Project Leads).
+ *
+ * What left: the sidebar (its pages are all here), Notifications as a
+ * page in the list (it is the bell now), Subscribers (folded into
+ * Newsletter), and every way back to the public site — including
+ * "Admin console" in the profile menu, which is now only Sign out.
+ */
+
+export const ADMIN_NAV: { label: string; href: string; exact?: boolean }[] = [
+  { label: "Overview", href: "/admin", exact: true },
+  { label: "Analytics", href: "/admin/analytics" },
+  { label: "Newsletter", href: "/admin/newsletter" },
+  { label: "Events", href: "/admin/events" },
+  { label: "Courses", href: "/admin/courses" },
+  { label: "Bookings", href: "/admin/bookings" },
+  { label: "Inquiries", href: "/admin/contacts" },
+  { label: "Project Leads", href: "/admin/project-leads" },
+];
+
+function isActive(pathname: string, item: (typeof ADMIN_NAV)[number]) {
+  return item.exact
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+export function AdminHeader({
+  user,
+}: {
+  user: { name?: string; email: string; role: string };
+}) {
+  const pathname = usePathname() ?? "";
+  const [scrolled, setScrolled] = React.useState(false);
+  const [sheet, setSheet] = React.useState(false);
+
+  React.useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  React.useEffect(() => setSheet(false), [pathname]);
+
+  // Signing in through Supabase happens in the browser, so nothing on the
+  // server has left the role hint yet. Asking who we are sets it, and from
+  // then on middleware.ts keeps the public pages out of reach.
+  React.useEffect(() => {
+    void fetch("/api/auth/me", { cache: "no-store" }).catch(() => {});
+  }, []);
+
+  return (
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 transition-all duration-300 print:hidden",
+        scrolled
+          ? "border-b border-ink-900/5 bg-cream-50/85 shadow-soft backdrop-blur-xl"
+          : "bg-cream-50/60 backdrop-blur-md",
+      )}
+    >
+      <div className="container-x flex h-20 items-center justify-between gap-3 md:h-24">
+        <Link href="/admin" className="group flex shrink-0 items-center gap-2.5" aria-label="MCPS admin console">
+          <IconLogomark className="h-9 w-9 transition-transform group-hover:rotate-[-6deg]" />
+          <div className="leading-none">
+            <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">
+              MCPS
+            </span>
+            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">
+              Consulting
+            </span>
+          </div>
+        </Link>
+
+        <DesktopNav pathname={pathname} />
+
+        <div className="flex items-center gap-2">
+          <AdminBell />
+          <ProfileMenu user={user} />
+          <button
+            type="button"
+            aria-label={sheet ? "Close menu" : "Open menu"}
+            aria-expanded={sheet}
+            onClick={() => setSheet((v) => !v)}
+            className="-mr-2 rounded-full p-2 text-ink-900 xl:hidden"
+          >
+            {sheet ? <IconClose className="h-6 w-6" /> : <IconMenu className="h-6 w-6" />}
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {sheet ? (
+          <motion.nav
+            aria-label="Admin"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="xl:hidden"
+          >
+            <ul className="border-b border-ink-900/10 bg-cream-50/95 px-6 pb-6 pt-2 shadow-soft backdrop-blur-xl">
+              {ADMIN_NAV.map((item) => {
+                const active = isActive(pathname, item);
+                return (
+                  <li key={item.href} className="border-b border-ink-900/5 last:border-0">
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "flex items-center justify-between py-3.5 text-base font-medium",
+                        active ? "text-maroon-800" : "text-ink-900",
+                      )}
+                    >
+                      {item.label}
+                      <IconArrowRight className={active ? "text-maroon-800" : "text-ink-400"} />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.nav>
+        ) : null}
+      </AnimatePresence>
+    </header>
+  );
+}
+
+function DesktopNav({ pathname }: { pathname: string }) {
+  const [hovered, setHovered] = React.useState<string | null>(null);
+  return (
+    <nav
+      aria-label="Admin"
+      className="hidden items-center gap-0.5 rounded-full border border-ink-900/8 bg-blush-50/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md xl:flex"
+      onMouseLeave={() => setHovered(null)}
+    >
+      {ADMIN_NAV.map((item) => {
+        const active = isActive(pathname, item);
+        const lit = hovered === item.href || (!hovered && active);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onMouseEnter={() => setHovered(item.href)}
+            aria-current={active ? "page" : undefined}
+            className="relative isolate whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium 2xl:px-4"
+          >
+            {lit ? (
+              <motion.span
+                layoutId="admin-nav-pill"
+                transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                className="absolute inset-0 -z-10 rounded-full bg-maroon-800"
+              />
+            ) : null}
+            <span className={cn("transition-colors", lit ? "text-cream-50" : "text-ink-900")}>
+              {item.label}
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function ProfileMenu({ user }: { user: { name?: string; email: string; role: string } }) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const wrap = React.useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+
+  React.useEffect(() => setOpen(false), [pathname]);
+  React.useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const label = user.name ?? user.email.split("@")[0];
+  const initials = label
+    .split(/\s+|@/)
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div ref={wrap} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2 rounded-full border border-cocoa-700/15 bg-bone-50 px-2 py-1.5 text-sm shadow-soft transition hover:border-maroon-700/40"
+      >
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-brand font-display text-xs text-cream-50">
+          {initials}
+        </span>
+        <span className="hidden max-w-[8rem] truncate text-ink-900 sm:inline">{label}</span>
+        <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-maroon-800 sm:inline">
+          {user.role}
+        </span>
+        <IconChevronDown className={cn("h-4 w-4 text-ink-400 transition-transform", open && "rotate-180")} />
+      </button>
+
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+            transition={{ duration: 0.18 }}
+            className="absolute right-0 top-12 w-60 overflow-hidden rounded-2xl border border-cocoa-700/8 bg-bone-50 shadow-warm-glow"
+          >
+            <div className="border-b border-cocoa-700/5 px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Signed in as
+              </p>
+              <p className="truncate text-sm text-ink-900">{user.email}</p>
+            </div>
+            <form action="/api/auth/signout" method="post" className="p-1.5">
+              <button
+                type="submit"
+                role="menuitem"
+                onClick={() => router.refresh()}
+                className="block w-full rounded-xl px-3 py-2 text-left text-sm text-maroon-800 hover:bg-maroon-50"
+              >
+                Sign out
+              </button>
+            </form>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

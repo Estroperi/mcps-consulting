@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { courses } from "@/data/courses";
-import { getCurriculum } from "@/data/curricula";
+import { getCurriculum, type Curriculum } from "@/data/curricula";
+import { findCourse, fullCatalog } from "@/lib/catalog";
+import { isNewlyPublished } from "@/lib/courses";
 import { CourseCard } from "@/components/learning/CourseCard";
 import { EnrollButton } from "@/components/learning/EnrollButton";
 import { CourseFeedbackGate } from "@/components/learning/CourseFeedbackGate";
@@ -23,12 +24,13 @@ interface RouteProps {
   params: { id: string };
 }
 
-export function generateStaticParams() {
-  return courses.map((c) => ({ id: c.id }));
-}
+// A course published from the admin console has a page the moment it is
+// published, so pages are resolved per request instead of prebuilt from
+// the seeded list.
+export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: RouteProps): Metadata {
-  const course = courses.find((c) => c.id === params.id);
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
+  const course = await findCourse(params.id);
   if (!course) return { title: "Course not found" };
   return {
     title: course.title,
@@ -36,14 +38,29 @@ export function generateMetadata({ params }: RouteProps): Metadata {
   };
 }
 
-export default function CourseDetailPage({ params }: RouteProps) {
-  const course = courses.find((c) => c.id === params.id);
+export default async function CourseDetailPage({ params }: RouteProps) {
+  const course = await findCourse(params.id);
   if (!course) notFound();
 
-  const curriculum = getCurriculum(course.id);
+  // Seeded courses have a hand-written curriculum; a published one lists
+  // the lessons its author built, in order.
+  const curriculum: Curriculum | undefined =
+    getCurriculum(course.id) ??
+    (course.lessonTitles && course.lessonTitles.length > 0
+      ? {
+          course_id: course.id,
+          modules: [
+            {
+              title: "Lessons",
+              lessons: course.lessonTitles.map((title) => ({ title, duration: "Self-paced" })),
+            },
+          ],
+        }
+      : undefined);
+  const isNew = isNewlyPublished(course.publishedAt);
   const totalLessons =
     curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
-  const related = courses
+  const related = (await fullCatalog())
     .filter((c) => c.category === course.category && c.id !== course.id)
     .slice(0, 3);
 
@@ -93,6 +110,11 @@ export default function CourseDetailPage({ params }: RouteProps) {
 
               <h1 className="mt-5 font-display text-display-lg text-balance">
                 {course.title}
+                {isNew ? (
+                  <span className="ml-3 inline-block -translate-y-4 rounded-full bg-gold-500 px-3 py-1 align-top font-sans text-xs font-bold uppercase tracking-[0.18em] text-cocoa-900 shadow-soft">
+                    New
+                  </span>
+                ) : null}
               </h1>
               <p className="mt-5 max-w-2xl text-pretty text-lg text-cream-100/90">
                 {course.tagline}
@@ -101,7 +123,9 @@ export default function CourseDetailPage({ params }: RouteProps) {
               <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-cream-100/80">
                 <span className="inline-flex items-center gap-1.5">
                   <IconStar className="h-4 w-4 text-gold-400" />
-                  {course.rating} ({formatCompact(course.ratingsCount)} ratings)
+                  {course.ratingsCount === 0
+                    ? "No ratings yet"
+                    : `${course.rating} (${formatCompact(course.ratingsCount)} ratings)`}
                 </span>
                 <span aria-hidden>·</span>
                 <span>{formatCompact(course.enrolled)} enrolled</span>

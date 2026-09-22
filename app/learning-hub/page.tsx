@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
 import { CourseGrid } from "@/components/learning/CourseGrid";
+import { fullCatalog } from "@/lib/catalog";
 import {
   IconArrowRight,
   IconSparkle,
@@ -15,6 +16,10 @@ export const metadata: Metadata = {
   description:
     "Free articles, paid masterclasses, and structured courses on leadership, coaching, and culture — by Coach Tina Sioson.",
 };
+
+// Courses published from the admin console appear the moment they are
+// published, so the catalog is read per request rather than baked in.
+export const dynamic = "force-dynamic";
 
 const benefits = [
   {
@@ -34,7 +39,8 @@ const benefits = [
   },
 ];
 
-export default function LearningHubPage() {
+export default async function LearningHubPage() {
+  const catalog = await fullCatalog();
   return (
     <>
       <PageHero
@@ -49,13 +55,11 @@ export default function LearningHubPage() {
         <Link href="#catalog" className="btn-primary">
           Browse the catalog <IconArrowRight />
         </Link>
-        <Link href="#why" className="btn-ghost">
-          Why this hub
-        </Link>
       </PageHero>
 
-      {/* Benefits */}
-      <section id="why" className="container-x">
+      {/* Benefits. pt keeps the cards off the hero's bottom edge — flush
+          against it they looked cut off. */}
+      <section className="container-x pt-8 md:pt-10">
         <Reveal>
           <div className="grid gap-4 md:grid-cols-3">
             {benefits.map(({ Icon, title, body }) => (
@@ -76,12 +80,12 @@ export default function LearningHubPage() {
             The catalog.
           </h2>
           <p className="mt-3 max-w-2xl text-ink-400">
-            {courses_summary()}
+            {courses_summary(catalog.length)}
           </p>
         </Reveal>
 
         <div className="mt-12">
-          <CourseGrid />
+          <CourseGrid catalog={catalog} />
         </div>
       </section>
 
@@ -89,6 +93,7 @@ export default function LearningHubPage() {
   );
 }
 
-function courses_summary() {
-  return "Eight courses today across leadership, coaching, communication, wellbeing, career, and culture. New lessons added monthly — subscribe to the newsletter to be notified.";
+function courses_summary(count: number) {
+  const n = count === 8 ? "Eight" : String(count);
+  return n + " courses today across leadership, coaching, communication, wellbeing, career, and culture. New lessons added monthly — subscribe to the newsletter to be notified.";
 }

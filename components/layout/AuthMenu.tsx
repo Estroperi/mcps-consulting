@@ -55,6 +55,16 @@ export function AuthMenu() {
   // Close dropdown on route change.
   React.useEffect(() => setOpen(false), [pathname]);
 
+  // An admin works in the console only — the client asked for no public
+  // viewing on that account. middleware.ts does this on the server once
+  // the role hint is set; this covers the very first page after signing
+  // in, before it is.
+  React.useEffect(() => {
+    if (user && (user.role === "admin" || user.role === "employee")) {
+      router.replace("/admin");
+    }
+  }, [user, router]);
+
   if (!loaded) return null;
 
   if (!user) {
@@ -136,14 +146,7 @@ export function AuthMenu() {
                 <p className="truncate text-sm text-ink-900">{user.email}</p>
               </div>
               <div className="p-1.5">
-                {isAdmin ? (
-                  <>
-                    <MenuItem href="/admin/notifications">Notifications</MenuItem>
-                    <MenuItem href="/admin" highlight>
-                      Admin console
-                    </MenuItem>
-                  </>
-                ) : isAccountant ? (
+                {isAdmin ? null : isAccountant ? (
                   <>
                     <MenuItem href="/finance/project-leads">Project leads</MenuItem>
                     <MenuItem href="/finance/transactions" highlight>

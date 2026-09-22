@@ -1,12 +1,18 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessAdmin, homeForRole } from "@/lib/auth";
-import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import { AdminTopNav } from "@/components/admin/AdminTopNav";
 import { StoreModeBanner } from "@/components/finance/StoreModeBanner";
 import { LiveRefresh } from "@/components/ui/LiveRefresh";
 
 export const dynamic = "force-dynamic";
 
+/**
+ * The admin console is the admin's whole site now: the navigation is in
+ * the bar across the top (components/admin/AdminHeader.tsx), the public
+ * pages are out of reach (middleware.ts), and the sidebar that used to
+ * hold these links is gone.
+ */
 export default async function AdminLayout({
   children,
 }: {
@@ -19,9 +25,9 @@ export default async function AdminLayout({
   if (!canAccessAdmin(user)) redirect(homeForRole(user.role));
 
   return (
-    <div className="container-x py-10 md:py-14">
-      <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <AdminSidebar />
+    <>
+      <AdminHeader user={{ name: user.name, email: user.email, role: user.role }} />
+      <div className="container-x pb-14 pt-28 md:pb-16 md:pt-32">
         <main className="min-w-0">
           {/* Two people run this console at once. Without this, one
               approves a booking and the other's screen keeps showing it
@@ -32,6 +38,6 @@ export default async function AdminLayout({
           {children}
         </main>
       </div>
-    </div>
+    </>
   );
 }

@@ -28,6 +28,19 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  // Booking needs an account. A guest request had nowhere to be tracked —
+  // no dashboard to watch it move from pending to confirmed — and the
+  // client asked for the calendar to stay public but the booking itself
+  // to sit behind a login. The picker says so before anyone fills it in;
+  // this is the check that holds whatever the page shows.
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json(
+      { ok: false, error: "Please log in to book an appointment." },
+      { status: 401 },
+    );
+  }
+
   const json = await req.json().catch(() => ({}));
   const parsed = Body.safeParse(json);
   if (!parsed.success) {
@@ -37,13 +50,12 @@ export async function POST(req: Request) {
     );
   }
 
-  // Tie the booking to the signed-in user when there is one. This goes
-  // through getCurrentUser() rather than Supabase Auth directly so the
-  // demo cookie session counts too — otherwise every booking made
-  // without Supabase configured landed with a null user_id and never
-  // appeared on the customer's dashboard.
-  const user = await getCurrentUser();
-  const user_id = user?.id ?? null;
+  // Tied to the account, and addressed to the account's email rather than
+  // whatever was typed — a mistyped address used to mean the confirmation
+  // went nowhere and the booking never showed on the customer's own
+  // dashboard.
+  const user_id = user.id;
+  const email = user.email;
 
   const date = new Date(parsed.data.date);
   if (Number.isNaN(date.getTime())) {
@@ -63,7 +75,7 @@ export async function POST(req: Request) {
     time: parsed.data.time,
     type: parsed.data.type,
     name: parsed.data.name,
-    email: parsed.data.email,
+    email,
     organization: parsed.data.org,
     notes: parsed.data.notes,
     user_id,
@@ -99,7 +111,7 @@ export async function POST(req: Request) {
   // and where to watch it change.
   await Notifications.push({
     user_id,
-    email: parsed.data.email,
+    email,
     kind: "booking_requested",
     title: "Appointment request received",
     body: `Your ${session.label.toLowerCase()} for ${when}, ${parsed.data.time} is pending confirmation. We'll email you the moment it's approved.`,
@@ -116,7 +128,6 @@ export async function POST(req: Request) {
     ok: true,
     id: result.id,
     status: "pending",
-    // Only a signed-in customer has a dashboard to send them to.
-    tracked: Boolean(user),
+    tracked: true,
   });
 }

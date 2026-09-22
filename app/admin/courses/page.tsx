@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { courses } from "@/data/courses";
 import { Courses } from "@/lib/db/store";
 import { CourseAuthoring } from "@/components/admin/CourseAuthoring";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   IconBookOpen,
-  IconArrowUpRight,
   IconStar,
 } from "@/components/icons/Icon";
 import { cn, formatCompact } from "@/lib/utils";
@@ -38,6 +36,8 @@ export default async function AdminCoursesPage() {
   const catalog = [
     ...managed
       .filter((c) => c.published)
+      // Straight into the list the moment it's published, newest on top.
+      .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
       .map((c) => ({
         id: c.id,
         title: c.title,
@@ -62,7 +62,7 @@ export default async function AdminCoursesPage() {
       coverImage: null as string | null,
       isNew: false,
     })),
-  ].sort((a, b) => Number(b.isNew) - Number(a.isNew));
+  ];
 
   return (
     <>
@@ -86,8 +86,8 @@ export default async function AdminCoursesPage() {
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
             {free.length} free · {premium.length} premium ·{" "}
             {formatCompact(totalEnrolled)} total enrollments. Courses published
-            from the console appear here too, marked new for their first few
-            days; the eight seeded ones live in <code>data/courses.ts</code>.
+            from the console appear here too, marked new for their first
+            week; the eight seeded ones live in <code>data/courses.ts</code>.
           </p>
         </header>
       </Reveal>
@@ -144,19 +144,20 @@ export default async function AdminCoursesPage() {
                     >
                       {c.tier}
                     </span>
-                    {c.isNew ? (
-                      /* Earned by a publish timestamp inside the window,
-                         not by a flag somebody has to remember to clear. */
-                      <span className="rounded-full bg-maroon-800 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
-                        New
-                      </span>
-                    ) : null}
                     <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
                       {c.category} · {c.level}
                     </span>
                   </div>
                   <p className="mt-1 font-display text-lg text-ink-900">
                     {c.title}
+                    {c.isNew ? (
+                      /* Upper right of the title, same as the customer's
+                         card, for a week after publishing — earned by the
+                         publish timestamp, not a flag someone must clear. */
+                      <span className="ml-2 inline-block -translate-y-1.5 rounded-full bg-gold-500 px-2 py-0.5 align-top font-sans text-[0.55rem] font-bold uppercase tracking-[0.18em] text-cocoa-900">
+                        New
+                      </span>
+                    ) : null}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-400">
                     {c.duration} · {c.lessons} lessons
@@ -177,14 +178,6 @@ export default async function AdminCoursesPage() {
                     ₱{c.price?.toLocaleString()}
                   </span>
                 ) : null}
-                <Link
-                  href={`/learning-hub/${c.id}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 text-maroon-800"
-                >
-                  <span className="underline-grow">View</span>
-                  <IconArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
               </div>
             </article>
           </Reveal>

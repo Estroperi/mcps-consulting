@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { BOOKABLE_SLOTS } from "@/lib/schedule/slots";
 
 interface TimeSlotsProps {
   date: Date | null;
@@ -19,14 +20,7 @@ interface TimeSlotsProps {
   max?: number;
 }
 
-/** 8:00 AM – 5:00 PM PHT, every 30 min, with a noon-1pm lunch break skipped.
- *  Last bookable slot is 4:30 PM so the session wraps by 5:00 PM. */
-const DEFAULT_SLOTS = [
-  "08:00", "08:30", "09:00", "09:30", "10:00", "10:30",
-  "11:00", "11:30",
-  "13:00", "13:30", "14:00", "14:30", "15:00", "15:30",
-  "16:00", "16:30",
-];
+const DEFAULT_SLOTS = BOOKABLE_SLOTS;
 
 export function TimeSlots({
   date,
@@ -53,6 +47,11 @@ export function TimeSlots({
   });
 
   const atCap = selected.length >= max;
+  /* A customer doesn't need to know whether a faded time is someone's
+     booking or a block the team put in — both are simply gone. */
+  const openCount = fullDay
+    ? 0
+    : DEFAULT_SLOTS.filter((s) => !taken.includes(s) && !blocked.includes(s)).length;
 
   return (
     <div className="rounded-3xl border border-ink-900/8 bg-blush-50 p-5 shadow-warm-glow sm:p-7">
@@ -100,15 +99,19 @@ export function TimeSlots({
               title={
                 isBlocked ? "Unavailable" : isTaken ? "Already booked" : undefined
               }
+              // Open times are bold and full-strength; taken or blocked
+              // ones fade to grey. The calendar is public, so this is
+              // what everyone sees — signed in or not — and it has to
+              // read at a glance which times are still there to ask for.
               className={cn(
-                "relative rounded-xl border px-3 py-3 text-sm font-medium transition-all",
+                "relative rounded-xl border px-3 py-3 text-sm transition-all",
                 off
-                  ? "cursor-not-allowed border-ink-900/10 bg-ink-900/5 text-ink-400/60 line-through"
+                  ? "cursor-not-allowed border-ink-900/5 bg-ink-900/[0.04] font-normal text-ink-400/45"
                   : isSelected
-                  ? "border-maroon-800 bg-maroon-800 text-cream-50 shadow-soft"
+                  ? "border-maroon-800 bg-maroon-800 font-semibold text-cream-50 shadow-soft"
                   : disabled
-                  ? "cursor-not-allowed border-ink-900/10 text-ink-400/60"
-                  : "border-ink-900/10 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
+                  ? "cursor-not-allowed border-ink-900/10 font-semibold text-ink-400/60"
+                  : "border-ink-900/15 bg-white/60 font-semibold text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
               )}
             >
               {to12h(s)}
@@ -126,17 +129,21 @@ export function TimeSlots({
       </motion.div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400">
-        <span>
-          {fullDay
-            ? "This date is closed."
-            : [
-                taken.length > 0
-                  ? `${taken.length} booked`
-                  : "",
-                blocked.length > 0 ? `${blocked.length} unavailable` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ") || "All slots open."}
+        <span className="inline-flex items-center gap-3">
+          {fullDay ? (
+            "This date is closed."
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="h-2.5 w-2.5 rounded-sm border border-ink-900/25 bg-white" />
+                <b className="font-semibold text-ink-900">{openCount}</b> open
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="h-2.5 w-2.5 rounded-sm bg-ink-900/10" />
+                {DEFAULT_SLOTS.length - openCount} taken
+              </span>
+            </>
+          )}
         </span>
         <span>
           {selected.length} of {max} picked.

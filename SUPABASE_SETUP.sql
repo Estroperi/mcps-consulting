@@ -1692,3 +1692,23 @@ alter table public.bookings
       and array_to_string(preferred_times, ',') ~ '^([0-2]?[0-9]:[0-5][0-9])(,[0-2]?[0-9]:[0-5][0-9]){0,2}$'
     )
   );
+
+
+-- ─── 019 — the newsletter as a feed ────────────────────────────────────
+-- See lib/db/migrations/019_newsletter_feed.sql.
+create table if not exists public.newsletter_comments (
+  id           text primary key,
+  post_slug    text not null,
+  author_name  text not null,
+  author_email text,
+  body         text not null check (char_length(body) between 1 and 2000),
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists newsletter_comments_post_idx
+  on public.newsletter_comments (post_slug, created_at);
+
+alter table public.newsletter_comments enable row level security;
+
+alter table public.subscribers
+  add column if not exists name text;

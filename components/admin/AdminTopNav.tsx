@@ -9,22 +9,20 @@ import {
   IconBookOpen,
   IconBriefcase,
   IconPlus,
-  IconChevronLeft,
-  IconSparkle,
 } from "@/components/icons/Icon";
 
 /**
  * Content-authoring quick bar that sits above every admin page.
  * Mirrors the "compose" surface of tools like Outlook / Notion — the
- * admin reaches the four things they post most without re-navigating
- * through the sidebar.
+ * admin reaches the four things they post most without going through
+ * the pages in the header.
  */
 const tools = [
   {
     label: "Write newsletter",
     href: "/admin/newsletter/new",
     icon: IconMail,
-    activeMatch: "/admin/newsletter",
+    activeMatch: "/admin/newsletter/new",
     accent: "from-maroon-700 to-maroon-800",
   },
   {
@@ -58,26 +56,13 @@ export function AdminTopNav() {
       className="mb-8 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-3 shadow-soft"
     >
       <div className="flex flex-wrap items-center gap-1.5 xl:gap-2">
-        {/* Mobile-friendly home/overview shortcuts — sidebar is hidden under lg, so these are the only way back. */}
-        <Link
-          href="/admin"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-medium text-ink-900 transition hover:bg-bone-100 lg:hidden"
-        >
-          <IconSparkle className="h-3.5 w-3.5 text-maroon-800" />
-          Overview
-        </Link>
-        <Link
-          href="/"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-cocoa-700/15 px-3 py-2 text-xs font-medium text-maroon-800 transition hover:border-maroon-700/40 hover:bg-maroon-50/40"
-        >
-          <IconChevronLeft className="h-3.5 w-3.5" />
-          Public site
-        </Link>
-        <div className="hidden h-6 w-px shrink-0 bg-cocoa-700/10 lg:inline-block" />
-        <span className="hidden shrink-0 px-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400 2xl:inline">
+        {/* No "Public site" button any more: an admin works in the console
+            only. Page navigation lives in the header; this row is just the
+            shortcuts for making things. */}
+        <span className="shrink-0 px-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
           Compose
         </span>
-        <div className="hidden h-6 w-px shrink-0 bg-cocoa-700/10 2xl:inline-block" />
+        <div className="h-6 w-px shrink-0 bg-cocoa-700/10" />
         {tools.map((t) => {
           const active = pathname.startsWith(t.activeMatch);
           const Icon = t.icon;

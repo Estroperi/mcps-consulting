@@ -3,8 +3,13 @@
  *
  * Three real sessions taken from Coach Tina's Facebook posts at
  * https://www.facebook.com/tinasiosonn/ — titles, topics, and copy
- * pulled verbatim from each post. Dates projected to upcoming May/June
- * 2026 Thursdays since the demo represents a "next cohort" view.
+ * pulled verbatim from each post. The dates are projections, not the
+ * posts' own: Session 1 is left on a past Thursday so the admin's
+ * Archived list has something in it, and Sessions 2 and 3 sit on
+ * upcoming Thursdays so the customer's Events page does. Whether an
+ * event shows is decided by its start time and seat count at the moment
+ * of reading (lib/events-live.ts), not by `status` — move a date and
+ * the event moves with it.
  * All sessions are free, on Zoom, 7:00–8:30 PM PHT.
  */
 
@@ -80,7 +85,7 @@ export const events: Event[] = [
     ],
     kind: "webinar",
     status: "upcoming",
-    starts_at: "2026-05-28T19:00:00+08:00",
+    starts_at: "2026-10-08T19:00:00+08:00",
     duration_minutes: 90,
     location: "Online · Zoom",
     is_online: true,
@@ -106,7 +111,7 @@ export const events: Event[] = [
     ],
     kind: "webinar",
     status: "upcoming",
-    starts_at: "2026-06-04T19:00:00+08:00",
+    starts_at: "2026-10-22T19:00:00+08:00",
     duration_minutes: 90,
     location: "Online · Zoom",
     is_online: true,
@@ -126,10 +131,15 @@ export function getEvent(slug: string): Event | undefined {
   return events.find((e) => e.slug === slug);
 }
 
-/** Sorted upcoming-first, soonest at top. */
-export function upcomingEvents(): Event[] {
+/**
+ * Not yet started, soonest first. Seat counts need the store, so the full
+ * rule — hide once started *or* full — lives in lib/events-live.ts; this
+ * synchronous version is for places that can only check the clock, like
+ * Clairéa's replies.
+ */
+export function upcomingEvents(now: Date = new Date()): Event[] {
   return [...events]
-    .filter((e) => e.status === "upcoming")
+    .filter((e) => e.status === "upcoming" && new Date(e.starts_at).getTime() > now.getTime())
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
 }
 

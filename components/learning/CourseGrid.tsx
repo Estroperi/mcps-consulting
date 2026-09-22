@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { courses, type CourseCategory, type CourseTier, type Course } from "@/data/courses";
+import { courses, type CourseCategory, type CourseTier } from "@/data/courses";
+import type { CatalogCourse } from "@/lib/courses";
 import { CourseCard } from "./CourseCard";
 import { CourseFilters } from "./CourseFilters";
 
@@ -11,7 +12,7 @@ import { CourseFilters } from "./CourseFilters";
  * with title, tagline, category, and highlights. The real Clairéa-search
  * upgrade would route through Supabase pgvector + an embedding model.
  */
-function searchCourses(query: string, list: Course[]): Course[] {
+function searchCourses(query: string, list: CatalogCourse[]): CatalogCourse[] {
   const q = query.trim().toLowerCase();
   if (!q) return list;
 
@@ -39,17 +40,22 @@ function searchCourses(query: string, list: Course[]): Course[] {
     .map((s) => s.course);
 }
 
-export function CourseGrid() {
+/**
+ * `catalog` is the full list from the server — console-published courses
+ * first, then the seeded eight. Without it the grid falls back to the
+ * seeded list alone.
+ */
+export function CourseGrid({ catalog = courses }: { catalog?: CatalogCourse[] }) {
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState<CourseCategory | "All">("All");
   const [tier, setTier] = React.useState<CourseTier | "all">("all");
 
   const filtered = React.useMemo(() => {
-    let list = courses;
+    let list = catalog;
     if (category !== "All") list = list.filter((c) => c.category === category);
     if (tier !== "all") list = list.filter((c) => c.tier === tier);
     return searchCourses(query, list);
-  }, [query, category, tier]);
+  }, [query, category, tier, catalog]);
 
   return (
     <div>

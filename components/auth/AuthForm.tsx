@@ -15,7 +15,11 @@ interface AuthFormProps {
   prefill?: { email: string; password: string };
 }
 
-type Status = "idle" | "loading" | "ok" | "err" | "magic-sent";
+/** "check-inbox" is sign-up under Supabase, which confirms the address
+ *  by email before the account can be used. There is no passwordless
+ *  sign-in any more: the client asked for the magic-link option to go
+ *  from both screens, so email and password is the one way in. */
+type Status = "idle" | "loading" | "ok" | "err" | "check-inbox";
 
 export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormProps) {
   const router = useRouter();
@@ -49,7 +53,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         },
       });
       if (err) throw err;
-      setStatus("magic-sent");
+      setStatus("check-inbox");
       return;
     }
 
@@ -103,30 +107,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
     }
   }
 
-  async function handleMagicLink() {
-    if (!supabase) {
-      setStatus("err");
-      setError("Magic links need Supabase. Use the email/password form below.");
-      return;
-    }
-    setStatus("loading");
-    setError(null);
-    try {
-      const { error: err } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
-        },
-      });
-      if (err) throw err;
-      setStatus("magic-sent");
-    } catch (e: unknown) {
-      setStatus("err");
-      setError(e instanceof Error ? e.message : "Could not send magic link.");
-    }
-  }
-
-  if (status === "magic-sent") {
+  if (status === "check-inbox") {
     return (
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
@@ -138,8 +119,9 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         </div>
         <p className="mt-4 font-medium text-ink-900">Check your inbox.</p>
         <p className="mt-1 text-sm text-ink-400">
-          We sent a magic link to <span className="font-medium text-ink-900">{email}</span>.
-          Click it to {mode === "signup" ? "finish signing up" : "sign in"}.
+          We sent a confirmation link to{" "}
+          <span className="font-medium text-ink-900">{email}</span>. Click it to
+          finish signing up.
         </p>
       </motion.div>
     );
@@ -175,24 +157,6 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
           : "Sign in"}
         <IconArrowRight />
       </button>
-
-      {/* Magic-link fallback only meaningful when Supabase is wired up */}
-      {supabaseReady ? (
-        <>
-          <div className="relative my-3 text-center text-xs uppercase tracking-[0.22em] text-ink-400">
-            <span className="bg-bone-50 px-3">or</span>
-            <span aria-hidden className="absolute inset-x-0 top-1/2 -z-10 h-px bg-ink-900/10" />
-          </div>
-          <button
-            type="button"
-            onClick={handleMagicLink}
-            disabled={status === "loading" || !email}
-            className="btn-ghost w-full justify-center"
-          >
-            Email me a magic link instead
-          </button>
-        </>
-      ) : null}
 
       <AnimatePresence>
         {error ? (

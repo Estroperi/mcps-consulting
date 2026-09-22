@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { posts, getPost } from "@/data/newsletter";
+import { allPosts, findPost } from "@/lib/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { NewsletterCTA } from "@/components/home/NewsletterCTA";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
@@ -17,12 +17,12 @@ interface RouteProps {
   params: { slug: string };
 }
 
-export function generateStaticParams() {
-  return posts.map((p) => ({ slug: p.slug }));
-}
+// Posts published from the console get a page the moment they are
+// published, so pages are resolved per request.
+export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: RouteProps): Metadata {
-  const post = getPost(params.slug);
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
+  const post = await findPost(params.slug);
   if (!post) return { title: "Article not found" };
   return {
     title: post.title,
@@ -30,11 +30,11 @@ export function generateMetadata({ params }: RouteProps): Metadata {
   };
 }
 
-export default function PostPage({ params }: RouteProps) {
-  const post = getPost(params.slug);
+export default async function PostPage({ params }: RouteProps) {
+  const post = await findPost(params.slug);
   if (!post) notFound();
 
-  const related = posts
+  const related = (await allPosts())
     .filter((p) => p.category === post.category && p.slug !== post.slug)
     .slice(0, 3);
 

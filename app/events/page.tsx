@@ -4,7 +4,8 @@ import Image from "next/image";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { EventCard } from "@/components/events/EventCard";
-import { upcomingEvents, formatEventDate } from "@/data/events";
+import { formatEventDate } from "@/data/events";
+import { openEvents } from "@/lib/events-live";
 import {
   IconArrowRight,
   IconSparkle,
@@ -18,8 +19,12 @@ export const metadata: Metadata = {
     "Free upcoming webinars from MCPS Consulting and Coach Tina Sioson.",
 };
 
-export default function EventsPage() {
-  const list = upcomingEvents();
+// An event leaves this page on its own the moment it starts or fills, so
+// the list is worked out per request rather than at build time.
+export const dynamic = "force-dynamic";
+
+export default async function EventsPage() {
+  const list = await openEvents();
   const featured = list[0];
   // Show all upcoming events in the grid (3 sample webinars in the demo).
   const grid = list;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Users, isSupabaseConfigured } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
+import { writeRoleCookie } from "@/lib/auth/role-cookie";
 
 const Body = z.object({
   email: z.string().email(),
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
     role: user.role,
     name: user.name,
   });
+  writeRoleCookie(user.role);
 
   return NextResponse.json({
     ok: true,

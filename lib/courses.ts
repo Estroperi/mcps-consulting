@@ -1,13 +1,31 @@
+import type { Course } from "@/data/courses";
+
+/**
+ * A course as the Learning Hub lists it: one of the seeded eight, or one
+ * published from the console (which carries its publish date, and so can
+ * be new). Built in lib/catalog.ts; typed here so client components can
+ * use it without importing server code.
+ */
+export type CatalogCourse = Course & {
+  /** Set only for console-published courses; drives the NEW badge. */
+  publishedAt?: string | null;
+  managed?: boolean;
+  coverImage?: string | null;
+  /** Lesson titles, for a published course's page. */
+  lessonTitles?: string[];
+};
+
 /**
  * How long a freshly published course keeps its "new" mark.
  *
- * Three days, and derived from the publish timestamp rather than stored
+ * One week — the client's call, on both the admin's list and the
+ * customer's Learning Hub. Derived from the publish timestamp rather than stored
  * as a flag. A boolean would need something to come along and clear it —
  * a cron job, or a write on next read — and both are ways for a course
  * to sit marked "new" for a month because the thing that unsets it
  * stopped running. A date and a subtraction cannot fall out of date.
  */
-export const NEW_FOR_DAYS = 3;
+export const NEW_FOR_DAYS = 7;
 
 export function isNewlyPublished(
   publishedAt: string | null | undefined,

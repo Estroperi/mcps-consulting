@@ -10,7 +10,6 @@ import {
   IconChevronLeft,
   IconCalendar,
   IconUsers,
-  IconArrowUpRight,
   IconSparkle,
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
@@ -67,14 +66,6 @@ export default async function AdminEventDetailPage({
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-ink-400">{event.tagline}</p>
           </div>
-          <Link
-            href={`/events/${event.slug}`}
-            className="btn-ghost text-xs"
-            target="_blank"
-          >
-            <IconArrowUpRight className="h-3.5 w-3.5" />
-            View public page
-          </Link>
         </header>
       </Reveal>
 
@@ -93,18 +84,12 @@ export default async function AdminEventDetailPage({
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+              {/* The admin console no longer opens the public site, so the
+                  poster is shown here rather than linked to. */}
               <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
                 <IconSparkle className="h-3 w-3" />
-                Pubmat · live on the event page
+                Pubmat · what registrants see
               </p>
-              <Link
-                href={`/events/${event.slug}`}
-                target="_blank"
-                className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
-              >
-                Open public view
-                <IconArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
           </article>
         </Reveal>

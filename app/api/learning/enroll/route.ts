@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Enrollments, Payments, Notifications } from "@/lib/db/store";
 import { getCurrentUser } from "@/lib/auth";
-import { courses } from "@/data/courses";
+import { findCourse } from "@/lib/catalog";
 
 const PaymentInput = z.object({
   method: z.enum(["gcash", "maya"]),
@@ -39,7 +39,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const course = courses.find((c) => c.id === parsed.data.course_id);
+  // The seeded eight and anything published from the console alike.
+  const course = await findCourse(parsed.data.course_id);
   if (!course) {
     return NextResponse.json({ ok: false, error: "Unknown course" }, { status: 404 });
   }

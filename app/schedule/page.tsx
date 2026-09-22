@@ -119,7 +119,10 @@ export default function SchedulePage() {
         description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose up to three times that work for you, and we'll confirm one in your inbox."
       />
 
-      <section className="container-x pb-24">
+      {/* pt: the reassurance line used to sit flush on the hero's bottom
+          edge, which read as clipped. A little air lets it belong to the
+          booking area instead of hanging off the banner. */}
+      <section className="container-x pb-24 pt-8 md:pt-10">
         <Reveal>
           <ul className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-ink-400">
             {reassurance.map(({ Icon, text }) => (
