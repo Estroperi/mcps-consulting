@@ -19,7 +19,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, DEPLOYMENT, SEQUENCE_SHEETS, type Major, type SequenceSheet } from "./major";
+import { MAJORS, SEQUENCE_SHEETS, type Major, type SequenceSheet } from "./major";
+import { DEPLOYMENT, DEPLOYMENT_LEGEND } from "./deployment";
 import { PROCESSES } from "./model";
 import { LEVEL2 } from "./level2";
 import { SYSTEM_ACTIVITY, coverageTable } from "./system";
@@ -171,19 +172,24 @@ function sequenceTrace(mp: Pick<Major, "sequence">): Row[] {
 
 const DEPLOY_NEEDS = [
   {
-    need: "Nodes — the machines and runtimes",
-    why: "A deployment diagram answers where the software runs, not what it does. Every box is a physical device or an execution environment, drawn with depth so it cannot be mistaken for an activity.",
-    here: "Client Device, Web Application Server, Database Server, File Storage, and the three external services.",
+    need: "Nodes — the devices and servers",
+    why: "A node is a physical or virtual computing resource where software is deployed, and it is drawn as a box with depth. The depth is what stops it being read as an activity or a class.",
+    here: `${DEPLOYMENT.nodes.length} nodes: the client device, the application server, the database server, file storage, and the three external services.`,
   },
   {
     need: "A stereotype on each node",
-    why: "«device», «execution environment», «network» and «external service» are what tell a reader which boxes the team runs and which belong to somebody else.",
-    here: "Each box carries its stereotype above its name.",
+    why: "«device» and «external service» are what tell a reader which machines the team runs and which belong to somebody else.",
+    here: "Each node carries its stereotype above its name.",
   },
   {
-    need: "Artifacts inside the nodes",
-    why: "A node with no artifacts says a machine exists but not what is deployed onto it, which is the only reason to draw it.",
-    here: "The application and its runtime sit inside the server; the data stores sit inside the database server; each external service lists what the system actually asks it for.",
+    need: "Execution environments inside the nodes",
+    why: "The platform that hosts and executes the software — a browser, a runtime, a database management system — sits inside the node it runs on. Drawn beside it, it would say nothing about where it runs.",
+    here: "Web Browser / OS, Node.js Runtime (Next.js), and the Database Management System, each nested in its own node.",
+  },
+  {
+    need: "Artifacts, with the file they are",
+    why: "An artifact is the physical software file deployed on a node, and it is drawn with its corner turned down. A node with no artifact says a machine exists but not what is on it.",
+    here: "The web client (.html / .css / .js), the application bundle and its authentication middleware, the mcps_consulting database, and the documents and media in file storage.",
   },
   {
     need: "Communication paths between the nodes",
@@ -193,22 +199,22 @@ const DEPLOY_NEEDS = [
   {
     need: "A protocol on every path",
     why: "Without one, the reader cannot tell a database connection from a web request, and the panel will ask.",
-    here: "HTTPS, SQL over TLS, SMTP/API and HTTPS/REST, written as a «stereotype» under the label.",
+    here: "HTTPS / Internet, TCP/IP, SMTP / API and HTTPS / REST, written as a «stereotype» under each label.",
   },
   {
-    need: "The client, the network, the application server and the database server",
-    why: "This is the shape the requirement names: Client Device → Internet/LAN → Web/Application Server → Database Server. It is the spine of the diagram and everything else hangs off it.",
-    here: "Drawn as the centre row, left to right, in that order.",
+    need: "The client, the internet, the application server and the database server",
+    why: "This is the shape the requirement names: Client Device → Internet → Web / Application Server → Database Server. It is the spine of the diagram, and everything else hangs off it.",
+    here: "Drawn as the centre row, left to right, in that order. The internet is the path between the first two, not a box — a network is a connection, not a machine software is deployed on.",
   },
   {
     need: "External services, shown as separate nodes",
-    why: "Email, payment, AI and file storage are not inside the application. Drawing them inside would claim the team runs them; drawing them outside, connected, says what is true — the system depends on them and can fail when they do.",
-    here: "Three external services and one storage node, each connected only to the application server, which is the only thing that calls them.",
+    why: "Email, payment and the AI service are not inside the application. Drawing them inside would claim the team runs them; drawing them outside, connected, says what is true — the system depends on them and can fail when they do.",
+    here: "Three external services and one storage node, each connected only to the application server, which is the only thing that calls them. The build fails if anything else calls one.",
   },
   {
     need: "Consistency with the data flow diagrams",
     why: "If a process sends an email and the deployment diagram has no email service, one of the two is wrong.",
-    here: "Every external service here is one a level-2 process talks to: the email service, the payment gateway, and the AI service that answers inquiries and summarises session minutes.",
+    here: "Every external service here is one a level-2 process talks to: email, the payment gateway, and the AI service that answers inquiries and summarises session minutes.",
   },
 ];
 
@@ -525,40 +531,47 @@ const html = `<title>Major Process Diagrams</title>
       </table>
     </div>
 
-    <h3>The nodes, and what is deployed on each</h3>
+    <h3>The UML symbols on the sheet</h3>
     <div class="scroller">
       <table class="wide">
-        <thead><tr><th>Node</th><th>Stereotype</th><th>Artifacts</th></tr></thead>
+        <thead><tr><th>Symbol</th><th>What it means</th></tr></thead>
         <tbody>
-          ${DEPLOYMENT.nodes.map((n) => `
+          ${DEPLOYMENT_LEGEND.map((l) => `
           <tr>
-            <td style="font-weight:600;white-space:nowrap">${esc(n.name)}</td>
-            <td class="mono">&laquo;${esc(n.stereotype)}&raquo;</td>
-            <td style="color:var(--ink-faint)">${esc(n.artifacts.join(" &middot; ").replace(/&amp;middot;/g, "·"))}</td>
+            <td style="font-weight:600;white-space:nowrap">${esc(l.title)}</td>
+            <td style="color:var(--ink-soft)">${esc(l.text)}</td>
           </tr>`).join("")}
         </tbody>
       </table>
     </div>
 
-    <h3>The communication paths</h3>
+    <h3>The nodes, what runs on them, and what is deployed</h3>
     <div class="scroller">
       <table class="wide">
-        <thead><tr><th>From</th><th>To</th><th>Carries</th><th>Protocol</th></tr></thead>
+        <thead><tr><th>Node</th><th>Stereotype</th><th>Execution environment</th><th>Artifacts</th></tr></thead>
         <tbody>
-          ${DEPLOYMENT.links.map((l) => {
-            const f = DEPLOYMENT.nodes.find((n) => n.id === l.from)!;
-            const t = DEPLOYMENT.nodes.find((n) => n.id === l.to)!;
+          ${DEPLOYMENT.nodes.map((n) => {
+            const envs = (n.envs ?? []).map((e) => e.name).join(" · ") || "—";
+            const arts = [
+              ...(n.envs ?? []).flatMap((e) => e.artifacts),
+              ...(n.artifacts ?? []),
+            ].map((a) => (a.detail ? `${a.name} ${a.detail}` : a.name));
             return `
           <tr>
-            <td style="white-space:nowrap">${esc(f.name)}</td>
-            <td style="white-space:nowrap">${esc(t.name)}</td>
-            <td style="color:var(--ink-soft)">${esc(l.label)}</td>
-            <td class="mono">&laquo;${esc(l.protocol)}&raquo;</td>
+            <td style="font-weight:600;white-space:nowrap">${esc(n.name)}</td>
+            <td class="mono">&laquo;${esc(n.stereotype)}&raquo;</td>
+            <td style="color:var(--ink-soft)">${esc(envs)}</td>
+            <td style="color:var(--ink-faint)">${arts.map(esc).join(" &middot; ")}</td>
           </tr>`;
           }).join("")}
         </tbody>
       </table>
     </div>
+
+    <h3>How the system works, in the order the diagram reads</h3>
+    <ol class="steps">
+      ${DEPLOYMENT.steps.map((t) => `<li>${esc(t)}</li>`).join("")}
+    </ol>
 
     <p class="note">
       One thing to be ready for at the defence: the application server is the
