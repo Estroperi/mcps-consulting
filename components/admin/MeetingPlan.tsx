@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { Meeting, MeetingAttendance, ProjectLeadDoc } from "@/lib/db/store";
 import {
   computeProgress,
+  deliveryOrder,
   detailState,
   meetingLabel,
   requiredNextBooking,
@@ -37,12 +38,12 @@ type Props = {
 };
 
 /**
- * The accountant's name for this table. They don't plan meetings; they
- * track which sessions happened, against what was billed.
+ * One name for this table on every screen. It started as the admin's
+ * "Meeting plan" and the accountant's "Session Tracker"; the client asked
+ * for Session Tracker throughout, since both are reading the same record
+ * of which sessions happened.
  */
-function planTitle(readOnly: boolean): string {
-  return readOnly ? "Session Tracker" : "Meeting plan";
-}
+const TITLE = "Session Tracker";
 
 /**
  * The meeting plan, which is also the attendance register and the source
@@ -65,7 +66,6 @@ export function MeetingPlan({
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [adjusting, setAdjusting] = React.useState(false);
 
   const progress = computeProgress(meetings, contracted);
   const mustBook = requiredNextBooking(meetings);
@@ -130,7 +130,7 @@ export function MeetingPlan({
     if (readOnly) {
       return (
         <article className="card p-6 md:p-8">
-          <h2 className="font-display text-xl text-ink-900">{planTitle(true)}</h2>
+          <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
           <p className="mt-1.5 max-w-xl text-sm text-ink-400">
             No session count has been set for {leadTitle} yet. The admin
             establishes it from the contract; until then there is nothing to
@@ -150,23 +150,10 @@ export function MeetingPlan({
 
   return (
     <article className="card p-6 md:p-8">
-      <ProgressHeader
-        progress={progress}
-        onAdjust={() => setAdjusting((s) => !s)}
-        adjusting={adjusting}
-        readOnly={readOnly}
-      />
-
-      <AnimatePresence>
-        {adjusting && !readOnly ? (
-          <AdjustPlan
-            leadId={leadId}
-            contracted={contracted}
-            meetings={meetings}
-            onDone={() => setAdjusting(false)}
-          />
-        ) : null}
-      </AnimatePresence>
+      {/* No "Adjust" any more: the contracted count is set once, and a
+          missed session is made good with a replacement rather than by
+          changing the number. */}
+      <ProgressHeader progress={progress} />
 
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-sm">
@@ -181,7 +168,7 @@ export function MeetingPlan({
             </tr>
           </thead>
           <tbody>
-            {meetings.map((m) => (
+            {deliveryOrder(meetings).map((m) => (
               <MeetingRow
                 key={m.id}
                 meeting={m}
@@ -286,31 +273,14 @@ export function MeetingPlan({
 
 function ProgressHeader({
   progress,
-  onAdjust,
-  adjusting,
-  readOnly,
 }: {
   progress: ReturnType<typeof computeProgress>;
-  onAdjust: () => void;
-  adjusting: boolean;
-  readOnly?: boolean;
 }) {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-display text-xl text-ink-900">{planTitle(Boolean(readOnly))}</h2>
-            {readOnly ? null : (
-              <button
-                type="button"
-                onClick={onAdjust}
-                className="rounded-full border border-cocoa-700/20 px-3 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:border-maroon-700 hover:text-maroon-800"
-              >
-                {adjusting ? "Cancel" : "Adjust"}
-              </button>
-            )}
-          </div>
+          <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
           <p className="mt-1 text-xs text-ink-400">
             {progress.present} of {progress.contracted} contracted sessions
             delivered
@@ -537,148 +507,6 @@ function Th({
   );
 }
 
-/* ─── Adjusting an existing plan ─────────────────────────────────────── */
-
-/**
- * Change how many sessions the engagement is contracted for, part-way
- * through it.
- *
- * Engagements are renegotiated — a client buys four more, or drops two
- * that were never booked — and a plan fixed at creation forces the admin
- * to keep the real number in their head while the page shows a stale one.
- *
- * Growing appends. Shrinking only ever removes sessions from the end
- * that nobody has touched: a session that has been booked or attended is
- * a fact about the engagement, and retyping a number in a form is not
- * grounds for deleting it. The panel is explicit about what will happen
- * before it happens, because the alternative is an admin discovering
- * afterwards that a session they had scheduled is still there.
- */
-function AdjustPlan({
-  leadId,
-  contracted,
-  meetings,
-  onDone,
-}: {
-  leadId: string;
-  contracted: number;
-  meetings: Meeting[];
-  onDone: () => void;
-}) {
-  const router = useRouter();
-  const [value, setValue] = React.useState(String(contracted));
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
-
-  const next = Number(value);
-  const valid = Number.isInteger(next) && next >= 1 && next <= 200;
-
-  // What shrinking would actually be able to remove.
-  const removable = meetings
-    .filter((m) => m.seq > next && !m.scheduledAt && !m.attendance && !m.replacesMeetingId)
-    .length;
-  const pinned = meetings.filter(
-    (m) => m.seq > next && (m.scheduledAt || m.attendance || m.replacesMeetingId),
-  ).length;
-  const adding = Math.max(0, next - meetings.length);
-
-  async function save() {
-    if (!valid) {
-      setError("Enter a whole number between 1 and 200.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/project-leads/${leadId}/meetings`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_plan", count: next }),
-      });
-      if (!res.ok) {
-        setError("Couldn't update the plan.");
-        return;
-      }
-      onDone();
-      router.refresh();
-    } catch {
-      setError("Network error.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: "auto" }}
-      exit={{ opacity: 0, height: 0 }}
-      className="overflow-hidden"
-    >
-      <div className="mt-4 rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-4">
-        <p className="text-sm text-ink-900">
-          Contracted sessions for this engagement
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-3">
-          <input
-            type="number"
-            min={1}
-            max={200}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            className="w-24 rounded-full border border-cocoa-700/20 bg-cream-50 px-4 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700"
-          />
-          <button
-            type="button"
-            onClick={save}
-            disabled={busy || !valid || next === contracted}
-            className="btn-primary disabled:opacity-40"
-          >
-            {busy ? "Saving…" : "Update plan"}
-          </button>
-          <button
-            type="button"
-            onClick={onDone}
-            className="rounded-full px-3 py-2 text-sm text-ink-400 transition hover:text-ink-900"
-          >
-            Cancel
-          </button>
-        </div>
-
-        {valid && next !== contracted ? (
-          <div className="mt-3 space-y-1 text-xs">
-            {adding > 0 ? (
-              <p className="text-ink-900">
-                {adding} new {adding === 1 ? "session" : "sessions"} will be
-                added to the end of the plan.
-              </p>
-            ) : null}
-            {removable > 0 ? (
-              <p className="text-ink-900">
-                {removable} unbooked {removable === 1 ? "session" : "sessions"}{" "}
-                will be removed.
-              </p>
-            ) : null}
-            {pinned > 0 ? (
-              <p className="text-maroon-800">
-                {pinned} {pinned === 1 ? "session is" : "sessions are"} already
-                booked or attended and will be kept — the plan will still show{" "}
-                {meetings.length - removable} of them.
-              </p>
-            ) : null}
-            <p className="text-ink-400">
-              Progress is measured against the contracted number, so it will
-              recalculate the moment this is saved.
-            </p>
-          </div>
-        ) : null}
-
-        {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
-      </div>
-    </motion.div>
-  );
-}
-
 /* ─── No plan yet ────────────────────────────────────────────────────── */
 
 /**
@@ -722,7 +550,7 @@ function NoPlanYet({ leadId, leadTitle }: { leadId: string; leadTitle: string })
 
   return (
     <article className="card p-6 md:p-8">
-      <h2 className="font-display text-xl text-ink-900">Meeting plan</h2>
+      <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
       <p className="mt-1.5 max-w-xl text-sm text-ink-400">
         No session count has been set for {leadTitle} yet. Enter how many the
         contract bought — progress and attendance are both measured against it.

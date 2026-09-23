@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting } from "@/lib/db/store";
-import { meetingLabel, meetingTone, requiredNextBooking } from "@/lib/meetings";
+import {
+  deliveryOrder,
+  meetingLabel,
+  meetingTone,
+  requiredNextBooking,
+} from "@/lib/meetings";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -40,6 +45,9 @@ export function LeadCalendar({ leadId, meetings }: Props) {
     return d;
   });
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  /* A time is picked first and saved on Confirm. Saving on the click
+     itself turned a stray tap on the wrong hour into a booked session. */
+  const [pickedHour, setPickedHour] = React.useState<number | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -65,10 +73,14 @@ export function LeadCalendar({ leadId, meetings }: Props) {
   // tell the system which meeting they meant.
   const nextToBook =
     requiredNextBooking(meetings) ??
-    [...meetings].sort((a, b) => a.seq - b.seq).find((m) => !m.scheduledAt) ??
+    deliveryOrder(meetings).find((m) => !m.scheduledAt) ??
     null;
 
   const selectedMeetings = selectedKey ? byDay.get(selectedKey) ?? [] : [];
+
+  React.useEffect(() => {
+    setPickedHour(null);
+  }, [selectedKey]);
 
   function move(months: number) {
     const next = new Date(cursor);
@@ -99,6 +111,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
         setError(j.message ?? "Couldn't set that time.");
         return;
       }
+      setPickedHour(null);
       setSelectedKey(null);
       router.refresh();
     } catch {
@@ -290,19 +303,40 @@ export function LeadCalendar({ leadId, meetings }: Props) {
                       <button
                         key={h}
                         type="button"
+                        aria-pressed={pickedHour === h}
                         disabled={busy || takenOnSelected.has(h)}
-                        onClick={() => schedule(selectedKey, h)}
+                        onClick={() => setPickedHour(pickedHour === h ? null : h)}
                         className={cn(
                           "rounded-full border px-3 py-1.5 text-xs transition",
                           takenOnSelected.has(h)
                             ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50 line-through"
-                            : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
+                            : pickedHour === h
+                              ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                              : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
                           busy && "opacity-40",
                         )}
                       >
-                        {h > 12 ? `${h - 12}:00 PM` : `${h}:00 AM`}
+                        {hourLabel(h)}
                       </button>
                     ))}
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+                    {pickedHour !== null ? (
+                      <p className="mr-auto text-xs text-ink-400">
+                        {meetingLabel(nextToBook)} at {hourLabel(pickedHour)}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => pickedHour !== null && schedule(selectedKey, pickedHour)}
+                      disabled={busy || pickedHour === null}
+                      className={cn(
+                        "btn-primary",
+                        (busy || pickedHour === null) && "pointer-events-none opacity-40",
+                      )}
+                    >
+                      {busy ? "Saving…" : "Confirm"}
+                    </button>
                   </div>
                 </div>
               ) : selectedMeetings.length === 0 ? (
@@ -388,6 +422,10 @@ function startOfToday() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   return d;
+}
+
+function hourLabel(h: number) {
+  return h > 12 ? `${h - 12}:00 PM` : h === 12 ? "12:00 PM" : `${h}:00 AM`;
 }
 
 function formatTime(iso: string) {

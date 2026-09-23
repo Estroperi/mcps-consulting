@@ -103,7 +103,7 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                 <h3 className="mt-5 font-display text-display-md text-balance">
                   {featured.title}
                 </h3>
-                <p className="mt-4 max-w-2xl text-lg text-cream-100/85">
+                <p className="mt-4 max-w-2xl text-justify hyphens-auto text-lg text-cream-100/85">
                   {featured.excerpt}
                 </p>
                 <div className="mt-7 flex items-center gap-4 text-sm text-cream-100/70">
@@ -166,7 +166,7 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                   >
                     {p.title}
                   </h3>
-                  <p className="mt-3 line-clamp-3 text-pretty text-ink-400">
+                  <p className="mt-3 line-clamp-3 text-justify hyphens-auto text-ink-400">
                     {p.excerpt}
                   </p>
                   <div className="mt-6 flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">

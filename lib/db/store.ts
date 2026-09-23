@@ -18,6 +18,7 @@ import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { noStoreFetch } from "@/lib/supabase/no-store";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 
 /* ─── Public types ───────────────────────────────────────────────────── */
@@ -361,6 +362,8 @@ export type NewsletterDraft = {
   excerpt: string;
   body: string;
   category: string;
+  /** Topic tags, without the "#". Absent on drafts written before tags. */
+  tags?: string[];
   status: "draft" | "published";
   created_at: string;
 };
@@ -470,6 +473,8 @@ function getSupabaseAdmin(): SupabaseClient | null {
   }
   supabaseAdmin = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
+    // Never answered from Next's cache — see lib/supabase/no-store.ts.
+    global: { fetch: noStoreFetch },
   });
   return supabaseAdmin;
 }
@@ -5005,9 +5010,11 @@ export type PublishedPost = {
   slug: string;
   title: string;
   excerpt: string;
-  /** Paragraphs, split on blank lines when it was written. */
+  /** Paragraphs, as toParagraphs() split them. */
   body: string[];
   category: string;
+  /** Topic tags, without the "#". */
+  tags: string[];
   readMinutes: number;
   author: string;
   publishedAt: string;
@@ -5019,12 +5026,46 @@ function isMissingTable(error: unknown): boolean {
   return e?.code === "42P01" || e?.code === "PGRST205";
 }
 
+/**
+ * A post body as paragraphs.
+ *
+ * Blank lines are the paragraph breaks when the writer used them. When
+ * they didn't — a body typed with single line breaks, or pasted as one
+ * block with none at all — the post used to come out as a single wall of
+ * text, all of it in the large drop-cap lead style. So a single newline
+ * counts as a break when there are no blank lines, and one long block is
+ * cut every three sentences.
+ */
 function toParagraphs(body: string): string[] {
-  return body
-    .replace(/\r\n/g, "\n")
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const text = body.replace(/\r\n/g, "\n").trim();
+  if (!text) return [];
+  const clean = (parts: string[]) => parts.map((p) => p.trim()).filter(Boolean);
+
+  if (/\n\s*\n/.test(text)) return clean(text.split(/\n\s*\n/));
+  if (text.includes("\n")) return clean(text.split("\n"));
+  if (text.length <= 500) return [text];
+
+  const sentences = text.split(/(?<=[.!?]["”’)]?)\s+(?=["“‘(]?[A-Z0-9])/);
+  const out: string[] = [];
+  for (let i = 0; i < sentences.length; i += 3) out.push(sentences.slice(i, i + 3).join(" "));
+  return clean(out);
+}
+
+/** Tags as stored: lower case, no "#", no repeats, at most ten. */
+export function normalizeTags(tags: unknown): string[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  for (const t of tags) {
+    const tag = String(t ?? "")
+      .replace(/^#+/, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase()
+      .slice(0, 40);
+    if (tag) seen.add(tag);
+    if (seen.size >= 10) break;
+  }
+  return [...seen];
 }
 
 function slugify(s: string): string {
@@ -5056,7 +5097,7 @@ export const NewsletterPosts = {
     if (sb) {
       const { data, error } = await sb
         .from("posts")
-        .select("slug, title, excerpt, body, category, read_minutes, author, published_at")
+        .select("slug, title, excerpt, body, category, tags, read_minutes, author, published_at")
         .order("published_at", { ascending: false });
       if (error) {
         if (isMissingTable(error)) return [];
@@ -5068,6 +5109,7 @@ export const NewsletterPosts = {
         excerpt: (r.excerpt as string) ?? "",
         body: toParagraphs((r.body as string) ?? ""),
         category: (r.category as string) ?? "Field Notes",
+        tags: normalizeTags(r.tags),
         readMinutes: Number(r.read_minutes ?? 5),
         author: (r.author as string) ?? "Coach Tina Sioson",
         publishedAt: (r.published_at as string) ?? new Date().toISOString(),
@@ -5083,6 +5125,7 @@ export const NewsletterPosts = {
         excerpt: d.excerpt,
         body: toParagraphs(d.body),
         category: d.category,
+        tags: normalizeTags(d.tags),
         readMinutes: Math.max(1, Math.round(d.body.split(/\s+/).length / 220)),
         author: "Coach Tina Sioson",
         publishedAt: d.created_at,
@@ -5094,6 +5137,7 @@ export const NewsletterPosts = {
     excerpt: string;
     body: string;
     category: string;
+    tags?: string[];
     author?: string;
     /** Slugs already taken — the seeded posts — so a new one can't shadow them. */
     reserved?: string[];
@@ -5102,6 +5146,7 @@ export const NewsletterPosts = {
     const words = input.body.split(/\s+/).filter(Boolean).length;
     const readMinutes = Math.max(1, Math.round(words / 220));
     const author = input.author ?? "Coach Tina Sioson";
+    const tags = normalizeTags(input.tags);
 
     const taken = new Set([
       ...(input.reserved ?? []),
@@ -5117,6 +5162,7 @@ export const NewsletterPosts = {
       excerpt: input.excerpt.trim(),
       body: toParagraphs(input.body),
       category: input.category,
+      tags,
       readMinutes,
       author,
       publishedAt: now,
@@ -5132,7 +5178,7 @@ export const NewsletterPosts = {
         category: post.category,
         read_minutes: readMinutes,
         author,
-        tags: [],
+        tags,
         featured: false,
         published_at: now,
       });
@@ -5147,6 +5193,7 @@ export const NewsletterPosts = {
       excerpt: post.excerpt,
       body: input.body,
       category: post.category,
+      tags,
       status: "published",
       created_at: now,
     });

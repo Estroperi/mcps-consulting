@@ -10,7 +10,7 @@ import {
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin · Project Leads" };
+export const metadata: Metadata = { title: "Admin · Project Documentation" };
 export const dynamic = "force-dynamic";
 
 const statusStyles: Record<string, string> = {
@@ -21,9 +21,6 @@ const statusStyles: Record<string, string> = {
 
 export default async function AdminProjectLeadsPage() {
   const projectLeads = await ProjectLeads.list();
-  const active = projectLeads.filter((l) => l.status === "active").length;
-  const draft = projectLeads.filter((l) => l.status === "draft").length;
-  const totalDocs = projectLeads.reduce((acc, l) => acc + l.docs.length, 0);
 
   return (
     <>
@@ -34,7 +31,7 @@ export default async function AdminProjectLeadsPage() {
               for the work,
             </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
-              Project <span className="accent-ital gradient-text">Leads</span>.
+              Project <span className="accent-ital gradient-text">Documentation</span>.
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-ink-400">
               One private workspace per engagement. Upload briefs, decks, and
@@ -42,18 +39,10 @@ export default async function AdminProjectLeadsPage() {
             </p>
           </div>
           <Link href="/admin/project-leads/new" className="btn-primary">
-            <IconSparkle className="h-4 w-4" /> New project lead
+            <IconSparkle className="h-4 w-4" /> New Project
             <IconArrowRight />
           </Link>
         </header>
-      </Reveal>
-
-      <Reveal>
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <Stat label="Active engagements" value={active.toString()} />
-          <Stat label="Drafts in scoping" value={draft.toString()} />
-          <Stat label="Documents shared" value={totalDocs.toString()} />
-        </div>
       </Reveal>
 
       <div className="space-y-3">
@@ -108,13 +97,3 @@ export default async function AdminProjectLeadsPage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="card p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
-        {label}
-      </p>
-      <p className="mt-2 font-display text-2xl text-ink-900">{value}</p>
-    </div>
-  );
-}

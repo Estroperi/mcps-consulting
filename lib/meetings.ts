@@ -32,17 +32,57 @@ export type MeetingProgress = {
    * can't be met by what remains needs a new row.
    */
   replacementsNeeded: number;
-  /** Lowest-numbered meeting with no date yet — the one to book next. */
+  /** First meeting, in delivery order, with no date yet — the one to book next. */
   nextUnscheduled: Meeting | null;
   /** Earliest booked meeting still waiting to be marked. */
   nextToMark: Meeting | null;
 };
 
+/**
+ * The sessions in the order they are delivered.
+ *
+ * A replacement is added at the end of the plan (it gets the next free
+ * sequence number) but it is delivered in the place of the session it
+ * stands in for: the make-up for a missed 2nd meeting comes before the
+ * 3rd, not after the 10th. So each replacement sits straight under the
+ * meeting it replaces — and under that replacement, its own replacement
+ * if the client missed the make-up too.
+ */
+export function deliveryOrder(meetings: Meeting[]): Meeting[] {
+  const bySeq = [...meetings].sort((a, b) => a.seq - b.seq);
+  const ids = new Set(bySeq.map((m) => m.id));
+  const replacementsOf = new Map<string, Meeting[]>();
+  for (const m of bySeq) {
+    if (m.replacesMeetingId && ids.has(m.replacesMeetingId)) {
+      replacementsOf.set(m.replacesMeetingId, [
+        ...(replacementsOf.get(m.replacesMeetingId) ?? []),
+        m,
+      ]);
+    }
+  }
+
+  const out: Meeting[] = [];
+  const seen = new Set<string>();
+  const place = (m: Meeting) => {
+    if (seen.has(m.id)) return;
+    seen.add(m.id);
+    out.push(m);
+    for (const r of replacementsOf.get(m.id) ?? []) place(r);
+  };
+  // Planned sessions first, each followed by whatever stands in for it.
+  for (const m of bySeq) {
+    if (!m.replacesMeetingId || !ids.has(m.replacesMeetingId)) place(m);
+  }
+  // Anything left over (a replacement chain with no root) keeps its place.
+  for (const m of bySeq) place(m);
+  return out;
+}
+
 export function computeProgress(
   meetings: Meeting[],
   contracted: number,
 ): MeetingProgress {
-  const ordered = [...meetings].sort((a, b) => a.seq - b.seq);
+  const ordered = deliveryOrder(meetings);
 
   const present = ordered.filter((m) => m.attendance === "present").length;
   const noShows = ordered.filter((m) => m.attendance === "no_show").length;
@@ -106,10 +146,10 @@ export function detailState(
  * having no date, because that's the one the client is waiting on.
  */
 export function requiredNextBooking(meetings: Meeting[]): Meeting | null {
-  const ordered = [...meetings].sort((a, b) => a.seq - b.seq);
+  const ordered = deliveryOrder(meetings);
   const lastResolved = [...ordered].reverse().find((m) => m.attendance);
   const after = lastResolved
-    ? ordered.filter((m) => m.seq > lastResolved.seq)
+    ? ordered.slice(ordered.indexOf(lastResolved) + 1)
     : ordered;
   return after.find((m) => !m.scheduledAt) ?? null;
 }

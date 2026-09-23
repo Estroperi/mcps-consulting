@@ -85,8 +85,8 @@ export default async function PostPage({ params }: RouteProps) {
                   key={i}
                   className={
                     i === 0
-                      ? "drop-cap font-display text-2xl leading-relaxed text-cocoa-700"
-                      : "text-lg leading-relaxed text-ink-900"
+                      ? "drop-cap text-justify hyphens-auto font-display text-2xl leading-relaxed text-cocoa-700"
+                      : "text-justify hyphens-auto text-lg leading-relaxed text-ink-900"
                   }
                 >
                   {para}

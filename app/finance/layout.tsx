@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 const FINANCE_NAV: ConsoleLink[] = [
   { label: "Transactions", href: "/finance/transactions" },
-  { label: "Project Leads", href: "/finance/project-leads" },
+  { label: "Project Documentation", href: "/finance/project-leads" },
   { label: "Reports", href: "/finance/reports" },
 ];
 

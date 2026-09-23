@@ -41,7 +41,7 @@ export const ADMIN_NAV: ConsoleLink[] = [
   { label: "Courses", href: "/admin/courses" },
   { label: "Bookings", href: "/admin/bookings" },
   { label: "Inquiries", href: "/admin/contacts" },
-  { label: "Project Leads", href: "/admin/project-leads" },
+  { label: "Project Documentation", href: "/admin/project-leads" },
 ];
 
 function isActive(pathname: string, item: ConsoleLink) {

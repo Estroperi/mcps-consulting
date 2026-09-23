@@ -167,7 +167,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
           },
         ).catch(() => null);
         if (!plan || !plan.ok) {
-          warnings.push("the meeting plan couldn't be created");
+          warnings.push("the session tracker couldn't be created");
         } else if (firstDate && firstTime) {
           // The plan's own ids come back from the server, so the first
           // session is fetched rather than guessed at.
@@ -510,7 +510,7 @@ function MeetingPlanBuilder({
   return (
     <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
       <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-        Meeting plan
+        Session Tracker
       </legend>
 
       {guess ? (

@@ -40,7 +40,7 @@ const tools = [
     accent: "from-maroon-800 to-cocoa-700",
   },
   {
-    label: "Project Leads",
+    label: "Project Documentation",
     href: "/admin/project-leads",
     icon: IconBriefcase,
     activeMatch: "/admin/project-leads",

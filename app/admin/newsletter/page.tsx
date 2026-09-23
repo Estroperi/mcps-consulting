@@ -4,7 +4,8 @@ import { NewsletterComments, Subscribers, type NewsletterComment } from "@/lib/d
 import { allPosts } from "@/lib/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { CommentBubble, ago, initials } from "@/components/admin/NewsletterBits";
-import { IconArrowRight, IconChat, IconClock, IconMail, IconPlus, IconSparkle } from "@/components/icons/Icon";
+import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
+import { IconArrowRight, IconChat, IconClock, IconMail, IconSparkle } from "@/components/icons/Icon";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Admin · Newsletter" };
@@ -54,21 +55,10 @@ export default async function AdminNewsletterPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         {/* ── Feed ─────────────────────────────────────────────────── */}
         <div className="min-w-0">
+          {/* Click the box and it opens into the composer, here, above the
+              feed the post will land at the top of. */}
           <Reveal>
-            <Link
-              href="/admin/newsletter/new"
-              className="card group flex items-center gap-3 p-4 transition hover:shadow-soft"
-            >
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-brand font-display text-sm text-cream-50">
-                TS
-              </span>
-              <span className="flex-1 rounded-full bg-bone-100 px-5 py-3 text-sm text-ink-400">
-                Write a new field note, Coach…
-              </span>
-              <span className="hidden items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2.5 text-sm font-medium text-cream-50 sm:inline-flex">
-                <IconPlus className="h-4 w-4" /> Post
-              </span>
-            </Link>
+            <NewsletterComposer mode="prompt" knownTags={[...new Set(posts.flatMap((p) => p.tags))]} />
           </Reveal>
 
           <div className="mt-5 space-y-5">
@@ -103,7 +93,7 @@ export default async function AdminNewsletterPage() {
                       <h2 className="mt-4 font-display text-2xl text-ink-900 group-hover:text-maroon-800">
                         {p.title}
                       </h2>
-                      <p className="mt-2 text-pretty text-sm text-ink-700">{p.excerpt}</p>
+                      <p className="mt-2 text-justify hyphens-auto text-sm text-ink-700">{p.excerpt}</p>
                       <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-maroon-800">
                         Read the whole post
                         <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

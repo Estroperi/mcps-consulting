@@ -6,7 +6,6 @@ import { Reveal } from "@/components/ui/Reveal";
 import { LeadFilters } from "@/components/finance/LeadFilters";
 import {
   FinanceHeader,
-  StatCard,
   EmptyState,
 } from "@/components/finance/FinanceUI";
 import {
@@ -27,7 +26,7 @@ import {
   IconClose,
 } from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Finance · Project Leads" };
+export const metadata: Metadata = { title: "Finance · Project Documentation" };
 export const dynamic = "force-dynamic";
 
 const statusStyles: Record<string, string> = {
@@ -71,10 +70,6 @@ export default async function FinanceProjectLeadsPage({
     ]),
   );
 
-  const withContract = all.filter((l) =>
-    l.docs.some((d) => docLabel(d) === "contract"),
-  ).length;
-  const totalDocs = all.reduce((a, l) => a + l.docs.length, 0);
 
   return (
     <>
@@ -85,38 +80,9 @@ export default async function FinanceProjectLeadsPage({
             engagement and bills against it. */}
         <FinanceHeader
           script="the engagements,"
-          title="Project Leads."
+          title="Project Documentation."
           blurb="Every active engagement and the paperwork behind it, so an invoice always has something to point at. Engagements are opened by the admin; raise the invoice from here."
         />
-      </Reveal>
-
-      <Reveal>
-        <div className="mb-6 grid gap-4 sm:grid-cols-3">
-          <StatCard
-            label="Engagements"
-            value={String(all.length)}
-            sub={`${all.filter((l) => l.status === "active").length} active right now`}
-            Icon={IconBriefcase}
-          />
-          <StatCard
-            label="Contracts on file"
-            value={`${withContract}/${all.length}`}
-            sub={
-              withContract === all.length
-                ? "Every lead has a contract attached"
-                : `${all.length - withContract} still missing a contract`
-            }
-            tone={withContract === all.length ? "good" : "warn"}
-            Icon={IconCheck}
-          />
-          <StatCard
-            label="Documents shared"
-            value={String(totalDocs)}
-            sub="Across all engagements"
-            tone="dark"
-            Icon={IconMail}
-          />
-        </div>
       </Reveal>
 
       <Reveal>

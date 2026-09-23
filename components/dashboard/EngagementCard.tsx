@@ -1,6 +1,6 @@
 import { cn, formatDate } from "@/lib/utils";
 import type { ProjectLead } from "@/lib/db/store";
-import { computeProgress, meetingLabel, meetingTone } from "@/lib/meetings";
+import { computeProgress, deliveryOrder, meetingLabel, meetingTone } from "@/lib/meetings";
 import { IconBriefcase, IconArrowUpRight, IconCheck } from "@/components/icons/Icon";
 
 /**
@@ -120,7 +120,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
           {/* The register. Shown because the client's own attendance is
               part of why their programme stands where it does. */}
           <ul className="mt-5 space-y-1.5 border-t border-cocoa-700/5 pt-4">
-            {lead.meetings.map((m) => {
+            {deliveryOrder(lead.meetings).map((m) => {
               const tone = meetingTone(m);
               // Only a shared write-up. Unshared minutes are the
               // consultant's working notes, and the act of sharing is

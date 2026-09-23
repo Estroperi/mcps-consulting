@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { noStoreFetch } from "@/lib/supabase/no-store";
 
 /**
  * Server-side Supabase client wired into Next's cookie store.
@@ -17,6 +18,7 @@ export function getServerSupabase(): SupabaseClient | null {
 
   const cookieStore = cookies();
   return createServerClient(url, anon, {
+    global: { fetch: noStoreFetch },
     cookies: {
       get(name: string) {
         return cookieStore.get(name)?.value;

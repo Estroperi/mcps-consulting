@@ -384,7 +384,7 @@ export default async function DashboardPage() {
               <div className="mt-16 flex items-end justify-between gap-3">
                 <div>
                   <h2 className="font-display text-display-md text-ink-900">
-                    Your <span className="accent-ital gradient-text">project leads</span>.
+                    Your <span className="accent-ital gradient-text">project documentation</span>.
                   </h2>
                   <p className="mt-2 max-w-2xl text-sm text-ink-400">
                     Briefs, decks, and recordings shared by your coach. Stays

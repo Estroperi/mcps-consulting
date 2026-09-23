@@ -22,6 +22,7 @@ export async function POST(req: Request) {
   const excerpt = String(body.excerpt ?? "").trim();
   const bodyText = String(body.body ?? "");
   const category = String(body.category ?? "Field Notes");
+  const tags = Array.isArray(body.tags) ? body.tags.map(String) : [];
 
   if (!title || !excerpt || !bodyText) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     excerpt,
     body: bodyText,
     category,
+    tags,
     author: user.name ?? undefined,
     reserved: SEEDED_SLUGS,
   });

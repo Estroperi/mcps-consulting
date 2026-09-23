@@ -25,7 +25,7 @@ export async function consolePosts(): Promise<PostWithBody[]> {
     publishedAt: p.publishedAt,
     readMinutes: p.readMinutes,
     author: p.author,
-    tags: [],
+    tags: p.tags,
     body: p.body,
   }));
 }
