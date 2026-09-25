@@ -280,7 +280,32 @@ const sections = MAJORS.map((mp) => {
         <span>${sheet?.sequence.messages.length ?? 0} messages, ${sheet?.sequence.lifelines.length ?? 0} lifelines</span>
       </figcaption>
     </figure>
-    <h3>Message by message</h3>
+    ${
+      (sheet?.sequence.fragments ?? []).length
+        ? `<h3>Combined fragments</h3>
+    <div class="scroller">
+      <table class="wide">
+        <thead><tr><th>Fragment</th><th>Condition</th><th>Messages</th></tr></thead>
+        <tbody>
+          ${(sheet?.sequence.fragments ?? [])
+            .map(
+              (fr) => `
+          <tr>
+            <td class="mono" style="font-weight:700">${fr.kind}</td>
+            <td style="color:var(--ink-soft)">[${esc(fr.guard)}]${
+              fr.elseFrom ? ` &middot; else [${esc(fr.elseGuard ?? "else")}] from ${fr.elseFrom}` : ""
+            }</td>
+            <td class="mono">${fr.from}&ndash;${fr.to}</td>
+          </tr>`,
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Message by message</h3>`
+        : `<h3>Message by message</h3>`
+    }
     <div class="scroller">
       <table class="wide">
         <thead><tr><th>#</th><th>Message</th><th>Between</th></tr></thead>

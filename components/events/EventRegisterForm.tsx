@@ -13,7 +13,9 @@ interface Props {
 type Status = "idle" | "loading" | "ok" | "already" | "full" | "err";
 
 export function EventRegisterForm({ event }: Props) {
-  const [name, setName] = React.useState("");
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [status, setStatus] = React.useState<Status>("idle");
@@ -35,6 +37,8 @@ export function EventRegisterForm({ event }: Props) {
         body: JSON.stringify({
           event_slug: event.slug,
           name,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
           email: email.trim().toLowerCase(),
           organization: org || undefined,
         }),
@@ -85,7 +89,10 @@ export function EventRegisterForm({ event }: Props) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
-      <Field label="Full name" value={name} onChange={setName} required />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="First name" value={firstName} onChange={setFirstName} required />
+        <Field label="Last name" value={lastName} onChange={setLastName} required />
+      </div>
       <Field
         label="Email (we'll send the join link here)"
         value={email}

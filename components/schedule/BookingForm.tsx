@@ -26,7 +26,9 @@ export function BookingForm({
   onConflict,
   onSuccess,
 }: BookingFormProps) {
-  const [name, setName] = React.useState("");
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [notes, setNotes] = React.useState("");
@@ -50,7 +52,15 @@ export function BookingForm({
           return;
         }
         setSignedIn(true);
-        setName((v) => v || (j.user.name ?? ""));
+        /* The account holds one name; the form asks for two. Everything
+           before the last space is the first name, which is the only
+           split that is safe to undo by typing. */
+        const whole = (j.user.name ?? "").trim();
+        if (whole) {
+          const cut = whole.lastIndexOf(" ");
+          setFirstName((v) => v || (cut === -1 ? whole : whole.slice(0, cut)));
+          setLastName((v) => v || (cut === -1 ? "" : whole.slice(cut + 1)));
+        }
         setEmail(j.user.email ?? "");
       })
       .catch(() => {
@@ -83,6 +93,8 @@ export function BookingForm({
           time: primary,
           times,
           name,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
           email,
           org: org || undefined,
           notes: notes.trim() || undefined,
@@ -189,7 +201,8 @@ export function BookingForm({
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Full name" value={name} onChange={setName} required />
+        <Field label="First name" value={firstName} onChange={setFirstName} required />
+        <Field label="Last name" value={lastName} onChange={setLastName} required />
         <Field
           label="Email"
           type="email"
@@ -198,6 +211,7 @@ export function BookingForm({
           required
           readOnly
           hint="From your account"
+          className="sm:col-span-2"
         />
         <Field
           label="Organization (optional)"

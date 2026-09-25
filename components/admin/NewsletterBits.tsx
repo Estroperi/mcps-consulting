@@ -27,19 +27,28 @@ export function ago(iso: string): string {
   return formatDate(iso);
 }
 
-/** One reader's comment, as a speech bubble with their initials. */
+/**
+ * One reader's comment: their initials, their name, and what they said.
+ *
+ * No bubble behind it. The white box drew a hard-edged column down the
+ * page around one line of text, which read as a field in a form rather
+ * than as somebody talking — the client asked for the name and the
+ * reply on the page itself, with nothing behind them.
+ */
 export function CommentBubble({ c }: { c: NewsletterComment }) {
   return (
     <div className="flex items-start gap-2.5">
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bone-100 font-display text-[0.7rem] text-cocoa-700">
         {initials(c.author_name)}
       </span>
-      <div className="min-w-0">
-        <div className="rounded-2xl bg-white px-3.5 py-2 ring-1 ring-cocoa-700/8">
-          <p className="text-xs font-semibold text-ink-900">{c.author_name}</p>
-          <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink-700">{c.body}</p>
-        </div>
-        <p className="mt-1 pl-3.5 text-[0.65rem] text-ink-400">{ago(c.created_at)}</p>
+      <div className="min-w-0 pt-0.5">
+        <p className="text-xs font-semibold text-ink-900">
+          {c.author_name}
+          <span className="ml-2 font-normal text-[0.65rem] text-ink-400">
+            {ago(c.created_at)}
+          </span>
+        </p>
+        <p className="mt-0.5 whitespace-pre-wrap text-sm text-ink-700">{c.body}</p>
       </div>
     </div>
   );

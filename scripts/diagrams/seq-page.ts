@@ -87,6 +87,10 @@ const RULES: { rule: string; answer: string }[] = [
     rule: "Show only the important interactions among the actors, the system, the database and other relevant components.",
     answer: "Every message on these sheets is a step the process cannot happen without. Screen navigation, scrolling and re-rendering are not messages. A lifeline appears only on the sheets where it does something: the payment gateway on the two sheets where money moves, the AI service on the two where the assistant answers, the mail service where mail leaves the system.",
   },
+  {
+    rule: "Add alt, loop and opt fragments where they apply, and make the sequence follow the activity diagram of the same process.",
+    answer: `${SHEETS.reduce((n, m) => n + (m.sequence.fragments ?? []).length, 0)} fragments across the ${SHEETS.length} sheets, and each one is a decision or a loop that is already on the activity diagram: alt where the activity forks two ways and both ways are drawn, opt where a branch happens only under a condition and nothing happens otherwise, loop where the activity turns back on itself — a registration that repeats until the details are valid, a verification code that repeats until it is right, a session booked once for every session the contract bought. A flat run of arrows could not show any of it: the error branch would read as something that always happens.`,
+  },
 ];
 
 /* ─── Questions the set invites ──────────────────────────────────────── */
@@ -133,6 +137,18 @@ const row = (m: SequenceSheet) => {
         <b>Components:</b> ${p.objects.map(esc).join(", ")} &nbsp;&middot;&nbsp;
         <b>${m.sequence.messages.length}</b> messages
       </p>
+      ${
+        (m.sequence.fragments ?? []).length
+          ? `<p class="lifelines"><b>Fragments:</b> ${(m.sequence.fragments ?? [])
+              .map(
+                (fr) =>
+                  `<span class="frag"><b>${fr.kind}</b> [${esc(fr.guard)}] ${fr.from}&ndash;${fr.to}${
+                    fr.elseFrom ? ` &middot; else [${esc(fr.elseGuard ?? "else")}] from ${fr.elseFrom}` : ""
+                  }</span>`,
+              )
+              .join(" ")}</p>`
+          : ""
+      }
       ${m.why ? `<p class="why"><b>${m.covers.length > 1 ? "Why these are one diagram" : "Why it stands alone"}:</b> ${esc(m.why)}</p>` : ""}
     </div>
     <div class="plate">${sheet.svg}</div>
@@ -173,6 +189,7 @@ const html = `<title>Sequence Diagram Set</title>
   .tally { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   .tally span { font-size:.8rem; border:1px solid var(--rule); background:var(--card); border-radius:999px; padding:4px 12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; }
   .tally b { color:var(--ink); }
+  .frag { display:inline-block; margin-right:10px; white-space:nowrap; }
   section { padding-block:38px; border-bottom:1px solid var(--rule); }
   h2 { font-size:1.3rem; margin:0 0 .35em; letter-spacing:-.01em; text-wrap:balance; }
   .lede { color:var(--ink-soft); margin:0 0 18px; max-width:68ch; }

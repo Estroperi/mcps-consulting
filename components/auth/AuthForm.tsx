@@ -27,7 +27,13 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
   const supabase = getBrowserSupabase();
   const supabaseReady = isSupabaseAvailable();
 
-  const [name, setName] = React.useState("");
+  /* First and last name are asked for separately because that is how
+     the account is modelled — tbl_user has user_fname and user_sname —
+     and a single "Full name" box cannot be split back apart reliably
+     ("Maria Clara Santos" has no one right answer). */
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [status, setStatus] = React.useState<Status>("idle");
@@ -49,7 +55,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         email,
         password,
         options: {
-          data: { full_name: name },
+          data: { first_name: firstName.trim(), last_name: lastName.trim(), full_name: name },
           emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       });
@@ -72,7 +78,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
     const url = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
     const body =
       mode === "signup"
-        ? { name, email, password }
+        ? { name, first_name: firstName.trim(), last_name: lastName.trim(), email, password }
         : { email, password };
 
     const res = await fetch(url, {
@@ -131,7 +137,10 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {mode === "signup" ? (
-        <Field label="Full name" value={name} onChange={setName} required />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="First name" value={firstName} onChange={setFirstName} required />
+          <Field label="Last name" value={lastName} onChange={setLastName} required />
+        </div>
       ) : null}
 
       <Field label="Email" type="email" value={email} onChange={setEmail} required />

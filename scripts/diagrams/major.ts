@@ -68,6 +68,28 @@ export type SMessage = {
   text: string;
 };
 
+/**
+ * A combined fragment: the box drawn around a run of messages that only
+ * happens under a condition, or happens more than once.
+ *
+ *   alt   two ways it can go — the guard, a dashed line, then the else
+ *   opt   a run that happens only if the guard holds
+ *   loop  a run that repeats while the guard holds
+ *
+ * Message numbers are 1-based and inclusive, so a fragment reads off the
+ * numbered list beside the diagram without counting arrows.
+ */
+export type SFragment = {
+  kind: "alt" | "opt" | "loop";
+  /** The condition, written in [brackets] on the sheet. */
+  guard: string;
+  from: number;
+  to: number;
+  /** alt only: the message the other branch starts at, and its condition. */
+  elseFrom?: number;
+  elseGuard?: string;
+};
+
 /* ─── One major process ──────────────────────────────────────────────── */
 
 export type Major = {
@@ -82,7 +104,7 @@ export type Major = {
   /** Why these level-1 processes are one workflow, where more than one. */
   why?: string;
   activity: { nodes: ANode[]; edges: AEdge[] };
-  sequence: { lifelines: SLifeline[]; messages: SMessage[] };
+  sequence: { lifelines: SLifeline[]; messages: SMessage[]; fragments?: SFragment[] };
   /**
    * Drawn on another major process's sequence diagram instead of its own
    * — the number of the one it rides with. Its activity diagram is still
@@ -135,7 +157,7 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("open", 1, 0, "Open Login Page", "User"),
+        a("open", 1, 0, "Open the Web System", "User"),
         d("has", 2, 0),
         mg("mreg", 3, 1),
         a("reg", 4, 1, "Enter Registration Details", "Customer"),
@@ -143,31 +165,31 @@ export const MAJORS: Major[] = [
         d("regok", 6, 1),
         a("create", 7, 1, "Create Customer Account", "System"),
         a("rerr", 7, 2, "Show Registration Error", "System"),
-        a("conf", 8, 1, "Send Confirmation Email", "System"),
+        a("conf", 8, 1, "Send Account Confirmation", "System"),
         a("verify", 9, 1, "Confirm Email Address", "Customer"),
         mg("m0", 10, 0),
         mg("mretry", 11, 0),
-        a("creds", 12, 0, "Enter Email and Password", "User"),
+        a("creds", 12, 0, "Enter Login Credentials", "User"),
         a("check", 13, 0, "Validate Credentials", "System"),
         d("valid", 14, 0),
-        d("active", 15, 0),
         a("err", 15, 1, "Show Login Error", "System"),
-        a("deact", 16, -1, "Show Account Deactivated", "System"),
         d("retry", 16, 1),
-        en("e2", 17, -1),
         a("fp", 17, 1, "Request Password Reset", "User"),
-        a("sendr", 18, 1, "Send Password Reset Link", "System"),
-        a("link", 19, 1, "Open Reset Link", "User"),
-        a("newpw", 20, 1, "Set New Password", "User"),
-        a("upw", 21, 1, "Update Password", "System"),
-        mg("m4", 22, 0),
-        a("role", 23, 0, "Identify User Role", "System"),
-        d("which", 24, 0),
-        a("cd", 25, -1, "Open Customer Dashboard", "System"),
-        a("ac", 25, 0, "Open Admin Console", "System"),
-        a("fc", 25, 1, "Open Finance Console", "System"),
-        mg("m3", 26, 0),
-        en("e", 27, 0),
+        a("sendc", 18, 1, "Send Verification Code via Email", "System"),
+        mg("mcode", 19, 1),
+        a("entc", 20, 1, "Enter Verification Code", "User"),
+        a("valc", 21, 1, "Validate Verification Code", "System"),
+        d("codeok", 22, 1),
+        a("newpw", 23, 1, "Set New Password", "User"),
+        a("cerr", 23, 2, "Show Invalid Code", "System"),
+        a("upw", 24, 1, "Update Password", "System"),
+        a("role", 15, 0, "Authenticate User Roles", "System"),
+        d("which", 16, 0),
+        a("cd", 17, -2, "Open Customer Dashboard", "System"),
+        a("ac", 17, -1, "Open Admin Console", "System"),
+        a("fc", 17, 0, "Open Finance Console", "System"),
+        mg("m3", 18, -1),
+        en("e", 19, -1),
       ],
       edges: [
         e("s", "open"), e("open", "has"),
@@ -182,44 +204,74 @@ export const MAJORS: Major[] = [
         // loop back from a failed sign-in each have a merge of their own
         // and never come in along the same line.
         e("m0", "mretry"), e("mretry", "creds"), e("creds", "check"), e("check", "valid"),
-        e("valid", "active", "credentials match"),
+        e("valid", "role", "credentials match"),
         e("valid", "err", "credentials wrong"),
-        e("active", "m4", "account active"),
-        e("active", "deact", "account deactivated"),
-        e("deact", "e2"),
         e("err", "retry"),
         e("retry", "mretry", "try again"),
         e("retry", "fp", "forgot the password"),
-        e("fp", "sendr"), e("sendr", "link"), e("link", "newpw"), e("newpw", "upw"),
-        e("upw", "m4"),
-        e("m4", "role"), e("role", "which"),
+        e("fp", "sendc"), e("sendc", "mcode"), e("mcode", "entc"), e("entc", "valc"),
+        e("valc", "codeok"),
+        e("codeok", "newpw", "correct code"),
+        e("codeok", "cerr", "invalid code"),
+        e("cerr", "mcode"),
+        e("newpw", "upw"),
+        // The reset ends where it started: back at the sign-in, with the
+        // new password. It does not walk into the dashboard by itself.
+        e("upw", "mretry"),
+        e("role", "which"),
         e("which", "cd", "customer"),
         e("which", "ac", "admin"),
         e("which", "fc", "accountant"),
         e("cd", "m3"), e("ac", "m3"), e("fc", "m3"), e("m3", "e"),
       ],
     },
+    /* The messages follow the activity above step for step, which is what
+       the fragments are for: the registration that repeats until the
+       details are valid, the sign-in that repeats until they match, the
+       reset that only happens if the password was forgotten, and the
+       code that repeats until it is right. */
     sequence: {
       lifelines: [USER, WEB, DB, MAIL],
       messages: [
-        { from: "user", to: "web", kind: "call", text: "openLoginPage()" },
-        { from: "user", to: "web", kind: "call", text: "submitRegistrationDetails(name, email, password)" },
+        { from: "user", to: "web", kind: "call", text: "openWebSystem()" },
+        { from: "user", to: "web", kind: "call", text: "submitRegistrationDetails(firstName, lastName, email, password)" },
         { from: "web", to: "web", kind: "self", text: "validateRegistrationDetails()" },
+        { from: "web", to: "user", kind: "return", text: "Registration Error Message" },
         { from: "web", to: "db", kind: "call", text: "writeNewAccountData()" },
-        { from: "web", to: "mail", kind: "call", text: "sendConfirmationEmail(email)" },
-        { from: "mail", to: "user", kind: "call", text: "Confirmation Email" },
+        { from: "web", to: "mail", kind: "call", text: "sendAccountConfirmation(email)" },
+        { from: "mail", to: "user", kind: "call", text: "Account Confirmation" },
+        { from: "user", to: "web", kind: "call", text: "confirmEmailAddress(token)" },
         { from: "user", to: "web", kind: "call", text: "submitLoginCredentials(email, password)" },
         { from: "web", to: "db", kind: "call", text: "readStoredUserRecords(email)" },
         { from: "db", to: "web", kind: "return", text: "Stored User Records" },
         { from: "web", to: "web", kind: "self", text: "validateCredentials()" },
+        { from: "web", to: "web", kind: "self", text: "authenticateUserRoles()" },
+        { from: "web", to: "user", kind: "return", text: "Role Dashboard" },
         { from: "web", to: "user", kind: "return", text: "Login Error Message" },
         { from: "user", to: "web", kind: "call", text: "requestPasswordReset(email)" },
-        { from: "web", to: "mail", kind: "call", text: "sendPasswordResetLink(email)" },
-        { from: "mail", to: "user", kind: "call", text: "Password Reset Link" },
+        { from: "web", to: "mail", kind: "call", text: "sendVerificationCode(email)" },
+        { from: "mail", to: "user", kind: "call", text: "Verification Code" },
+        { from: "user", to: "web", kind: "call", text: "submitVerificationCode(code)" },
+        { from: "web", to: "web", kind: "self", text: "validateVerificationCode()" },
+        { from: "web", to: "user", kind: "return", text: "Invalid Code Message" },
         { from: "user", to: "web", kind: "call", text: "setNewPassword(newPassword)" },
         { from: "web", to: "db", kind: "call", text: "writeUpdatedPassword()" },
-        { from: "web", to: "web", kind: "self", text: "identifyUserRole()" },
-        { from: "web", to: "user", kind: "return", text: "Role Dashboard" },
+        { from: "web", to: "user", kind: "return", text: "Password Updated" },
+      ],
+      fragments: [
+        { kind: "opt", guard: "no account yet", from: 2, to: 8 },
+        { kind: "loop", guard: "while the registration details are invalid", from: 2, to: 4 },
+        { kind: "loop", guard: "until the credentials match", from: 9, to: 24 },
+        {
+          kind: "alt",
+          guard: "credentials match",
+          from: 13,
+          to: 24,
+          elseFrom: 15,
+          elseGuard: "credentials wrong",
+        },
+        { kind: "opt", guard: "forgot the password", from: 16, to: 24 },
+        { kind: "loop", guard: "while the code is invalid", from: 19, to: 21 },
       ],
     },
   },
@@ -275,14 +327,20 @@ export const MAJORS: Major[] = [
         { from: "db", to: "web", kind: "return", text: "Published Content" },
         { from: "web", to: "cust", kind: "return", text: "Content List" },
         { from: "cust", to: "web", kind: "call", text: "viewContentDetails(contentId)" },
-        { from: "cust", to: "web", kind: "call", text: "subscribe()" },
+        { from: "cust", to: "web", kind: "call", text: "clickSubscribe()" },
         { from: "web", to: "web", kind: "self", text: "checkSignedIn()" },
+        { from: "cust", to: "web", kind: "call", text: "logInToAccount(email, password)" },
         { from: "web", to: "db", kind: "call", text: "writeSubscriberDetails(accountEmail)" },
         { from: "web", to: "cust", kind: "return", text: "Subscription Confirmation" },
         { from: "cust", to: "web", kind: "call", text: "submitFeedback(postId, comment)" },
         { from: "web", to: "web", kind: "self", text: "validateFeedback()" },
         { from: "web", to: "db", kind: "call", text: "writeFeedbackDetails()" },
-        { from: "web", to: "cust", kind: "return", text: "Feedback Posted" },
+        { from: "web", to: "cust", kind: "return", text: "Feedback Shown Under the Post" },
+      ],
+      fragments: [
+        { kind: "opt", guard: "wants updates", from: 6, to: 10 },
+        { kind: "opt", guard: "not signed in", from: 8, to: 8 },
+        { kind: "opt", guard: "has feedback to give", from: 11, to: 14 },
       ],
     },
   },
@@ -331,7 +389,7 @@ export const MAJORS: Major[] = [
       ],
     },
     sequence: {
-      lifelines: [CUST, ADMIN, WEB, AI, DB, MAIL],
+      lifelines: [CUST, ADMIN, WEB, DB, AI, MAIL],
       messages: [
         { from: "cust", to: "web", kind: "call", text: "openChatAssistant()" },
         { from: "cust", to: "web", kind: "call", text: "askAIAssistance(question)" },
@@ -340,16 +398,19 @@ export const MAJORS: Major[] = [
         { from: "web", to: "ai", kind: "call", text: "searchAnswer(question, content)" },
         { from: "ai", to: "web", kind: "return", text: "Chatbot Recommendation" },
         { from: "web", to: "cust", kind: "return", text: "Chatbot Recommendation" },
-        { from: "cust", to: "web", kind: "call", text: "sendInquiry(form, transcript)" },
-        { from: "web", to: "db", kind: "call", text: "writeInquiryDetails()" },
-        { from: "admin", to: "web", kind: "call", text: "viewInquiry()" },
+        { from: "cust", to: "web", kind: "call", text: "fillInInquiryForm(reason, message)" },
+        { from: "web", to: "db", kind: "call", text: "writeInquiryDetails(transcript)" },
+        { from: "admin", to: "web", kind: "call", text: "viewInquiry(inquiryId)" },
         { from: "web", to: "db", kind: "call", text: "readInquiryDetails()" },
         { from: "db", to: "web", kind: "return", text: "Inquiry and Transcript" },
-        { from: "admin", to: "web", kind: "call", text: "saveInquiryResponse(reply)" },
-        { from: "web", to: "db", kind: "call", text: "writeInquiryResponse()" },
+        { from: "admin", to: "web", kind: "call", text: "writeInquiryResponse(reply)" },
+        { from: "web", to: "db", kind: "call", text: "saveInquiryResponse()" },
         { from: "web", to: "mail", kind: "call", text: "sendEmailResponse()" },
         { from: "mail", to: "cust", kind: "call", text: "Inquiry Response" },
         { from: "web", to: "db", kind: "call", text: "writeInquiryClosed()" },
+      ],
+      fragments: [
+        { kind: "opt", guard: "the assistant cannot fully answer, or the customer still needs help", from: 8, to: 17 },
       ],
     },
   },
@@ -406,17 +467,23 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "readOpenEvents(now)" },
         { from: "db", to: "web", kind: "return", text: "Open Events" },
         { from: "cust", to: "web", kind: "call", text: "viewEventDetails(eventId)" },
-        { from: "cust", to: "web", kind: "call", text: "submitEventRegistration(name, email)" },
+        { from: "cust", to: "web", kind: "call", text: "submitEventRegistration(firstName, lastName, email)" },
         { from: "web", to: "web", kind: "self", text: "validateRegistration()" },
         { from: "web", to: "db", kind: "call", text: "writeEventRegistrantDetails()" },
         { from: "web", to: "mail", kind: "call", text: "sendRegistrationConfirmation()" },
         { from: "mail", to: "cust", kind: "call", text: "Registration Confirmation" },
+        { from: "web", to: "cust", kind: "return", text: "Already Registered Message" },
+        { from: "web", to: "cust", kind: "return", text: "Event Unavailable Message" },
         { from: "admin", to: "web", kind: "call", text: "viewEventRegistrant(eventId)" },
         { from: "web", to: "db", kind: "call", text: "readRegistrantList()" },
         { from: "db", to: "web", kind: "return", text: "Event Registrant Details" },
-        { from: "admin", to: "web", kind: "call", text: "emailMeetingLink(link)" },
-        { from: "web", to: "mail", kind: "call", text: "sendToRegistrantList()" },
+        { from: "admin", to: "web", kind: "call", text: "enterMeetingLink(link)" },
+        { from: "web", to: "mail", kind: "call", text: "emailMeetingLinkToRegistrants()" },
         { from: "mail", to: "cust", kind: "call", text: "Meeting Link" },
+      ],
+      fragments: [
+        { kind: "alt", guard: "seats available", from: 5, to: 11, elseFrom: 11, elseGuard: "event started or full" },
+        { kind: "alt", guard: "new registrant", from: 7, to: 10, elseFrom: 10, elseGuard: "already registered" },
       ],
     },
   },
@@ -471,22 +538,30 @@ export const MAJORS: Major[] = [
       ],
     },
     sequence: {
-      lifelines: [CUST, WEB, PAY, DB],
+      lifelines: [CUST, WEB, DB, PAY],
       messages: [
         { from: "cust", to: "web", kind: "call", text: "browseLearningHub()" },
         { from: "web", to: "db", kind: "call", text: "readPublishedCourses()" },
         { from: "db", to: "web", kind: "return", text: "Course Catalog" },
         { from: "cust", to: "web", kind: "call", text: "viewCourseDetails(courseId)" },
-        { from: "cust", to: "web", kind: "call", text: "enroll(courseId)" },
+        { from: "cust", to: "web", kind: "call", text: "clickEnroll(courseId)" },
         { from: "web", to: "web", kind: "self", text: "checkSignedIn()" },
+        { from: "cust", to: "web", kind: "call", text: "logInToAccount(email, password)" },
         { from: "web", to: "cust", kind: "return", text: "Payment Amount" },
         { from: "cust", to: "pay", kind: "call", text: "payWithGCashOrMaya(amount)" },
         { from: "pay", to: "cust", kind: "return", text: "Payment Reference" },
         { from: "cust", to: "web", kind: "call", text: "submitPaymentReference(method, reference)" },
-        { from: "web", to: "web", kind: "self", text: "validateReference()" },
+        { from: "web", to: "web", kind: "self", text: "validateReferenceNumber()" },
+        { from: "web", to: "cust", kind: "return", text: "Payment Error Message" },
         { from: "web", to: "db", kind: "call", text: "writeCustomerPayment()" },
+        { from: "web", to: "web", kind: "self", text: "enrollFreeCourse()" },
         { from: "web", to: "db", kind: "call", text: "writeEnrolleeDetails()" },
-        { from: "web", to: "cust", kind: "return", text: "Course Access" },
+        { from: "web", to: "cust", kind: "return", text: "Course Access and Lessons" },
+      ],
+      fragments: [
+        { kind: "opt", guard: "not signed in", from: 7, to: 7 },
+        { kind: "alt", guard: "premium course", from: 8, to: 15, elseFrom: 15, elseGuard: "free course" },
+        { kind: "loop", guard: "while the reference number is invalid", from: 11, to: 13 },
       ],
     },
   },
@@ -556,22 +631,32 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "readBookedAndBlockedTimes()" },
         { from: "db", to: "web", kind: "return", text: "Unavailable Days and Times" },
         { from: "cust", to: "web", kind: "call", text: "selectDate(date)" },
-        { from: "cust", to: "web", kind: "call", text: "submitBookingRequest(date, times, concern)" },
+        { from: "web", to: "cust", kind: "return", text: "Times Unavailable Message" },
+        { from: "cust", to: "web", kind: "call", text: "selectUpToThreeTimes(times)" },
         { from: "web", to: "web", kind: "self", text: "checkSignedIn()" },
+        { from: "cust", to: "web", kind: "call", text: "logInToAccount(email, password)" },
+        { from: "cust", to: "web", kind: "call", text: "submitBookingRequest(date, times, concern)" },
         { from: "web", to: "db", kind: "call", text: "writePendingRequest()" },
-        { from: "admin", to: "web", kind: "call", text: "viewPendingRequests()" },
+        { from: "admin", to: "web", kind: "call", text: "viewPendingRequest(bookingId)" },
         { from: "web", to: "db", kind: "call", text: "readBookingRequests()" },
         { from: "db", to: "web", kind: "return", text: "Pending Requests" },
-        { from: "admin", to: "web", kind: "call", text: "sendLink(time, provider, link)" },
+        { from: "admin", to: "web", kind: "call", text: "pickPreferredTime(time)" },
+        { from: "admin", to: "web", kind: "call", text: "sendLink(provider, link)" },
         { from: "web", to: "db", kind: "call", text: "writeApprovedAppointment()" },
-        { from: "web", to: "mail", kind: "call", text: "sendApproval(time, link)" },
+        { from: "web", to: "mail", kind: "call", text: "notifyCustomerOfApproval(time, link)" },
         { from: "mail", to: "cust", kind: "call", text: "Approval and Meeting Link" },
-        { from: "admin", to: "web", kind: "call", text: "sendRejection(reason)" },
+        { from: "admin", to: "web", kind: "call", text: "enterRejectionReason(reason)" },
+        { from: "admin", to: "web", kind: "call", text: "sendRejection()" },
         { from: "web", to: "db", kind: "call", text: "writeRejectedRequest()" },
-        { from: "web", to: "mail", kind: "call", text: "sendRejectionReason()" },
+        { from: "web", to: "mail", kind: "call", text: "notifyCustomerOfRejection(reason)" },
         { from: "mail", to: "cust", kind: "call", text: "Rejection Reason" },
         { from: "cust", to: "web", kind: "call", text: "viewAppointmentStatus()" },
         { from: "web", to: "cust", kind: "return", text: "Appointment Status" },
+      ],
+      fragments: [
+        { kind: "loop", guard: "while the chosen day is fully booked", from: 4, to: 5 },
+        { kind: "opt", guard: "not signed in", from: 8, to: 8 },
+        { kind: "alt", guard: "a time works", from: 14, to: 23, elseFrom: 19, elseGuard: "none of the times work" },
       ],
     },
   },
@@ -639,18 +724,18 @@ export const MAJORS: Major[] = [
       ],
     },
     sequence: {
-      lifelines: [ADMIN, CUST, ACCT, WEB, AI, DB],
+      lifelines: [ADMIN, CUST, ACCT, WEB, DB, AI],
       messages: [
         { from: "admin", to: "web", kind: "call", text: "addNewProjectLead(client, details)" },
         { from: "web", to: "db", kind: "call", text: "writeProjectDetails()" },
         { from: "admin", to: "web", kind: "call", text: "attachProjectContract(file)" },
         { from: "web", to: "web", kind: "self", text: "verifyContractDetails()" },
         { from: "web", to: "db", kind: "call", text: "writeProjectDocumentDetails()" },
-        { from: "web", to: "acct", kind: "return", text: "Shared Contract" },
+        { from: "web", to: "acct", kind: "call", text: "Shared Contract" },
         { from: "admin", to: "web", kind: "call", text: "setMeetingPlan(sessionCount)" },
         { from: "admin", to: "web", kind: "call", text: "setSessionDateTime(sessionId, dateTime)" },
         { from: "web", to: "db", kind: "call", text: "writeSessionSchedule()" },
-        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(present | noShow)" },
+        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(attendance)" },
         { from: "web", to: "db", kind: "call", text: "writeAttendanceDetails()" },
         { from: "admin", to: "web", kind: "call", text: "shareProjectDocument(file)" },
         { from: "web", to: "db", kind: "call", text: "writeDocumentDetails()" },
@@ -658,6 +743,7 @@ export const MAJORS: Major[] = [
         { from: "web", to: "ai", kind: "call", text: "summarizeSessionMinutes(notes)" },
         { from: "ai", to: "web", kind: "return", text: "Summary and Next Session Recommendation" },
         { from: "web", to: "db", kind: "call", text: "writeSessionMinutesRecords()" },
+        { from: "admin", to: "web", kind: "call", text: "rescheduleSession(sessionId)" },
         { from: "web", to: "web", kind: "self", text: "updateProjectProgress()" },
         { from: "web", to: "db", kind: "call", text: "writeUpdatedProjectStatus()" },
         { from: "cust", to: "web", kind: "call", text: "viewProjectList()" },
@@ -665,6 +751,11 @@ export const MAJORS: Major[] = [
         { from: "db", to: "web", kind: "return", text: "Stored Project Records" },
         { from: "cust", to: "web", kind: "call", text: "viewProjectDocument(projectId)" },
         { from: "web", to: "cust", kind: "return", text: "Project Progress and Documents" },
+      ],
+      fragments: [
+        { kind: "loop", guard: "for every contracted session", from: 8, to: 20 },
+        { kind: "alt", guard: "present", from: 12, to: 18, elseFrom: 18, elseGuard: "no show" },
+        { kind: "opt", guard: "use the AI summarizer", from: 15, to: 16 },
       ],
     },
   },
@@ -720,10 +811,12 @@ export const MAJORS: Major[] = [
       messages: [
         { from: "admin", to: "web", kind: "call", text: "composeContent(type, details)" },
         { from: "web", to: "web", kind: "self", text: "validateRequiredFields()" },
+        { from: "web", to: "admin", kind: "return", text: "Missing Fields Message" },
         { from: "web", to: "db", kind: "call", text: "writeContentDraft()" },
         { from: "admin", to: "web", kind: "call", text: "publishContent(contentId)" },
         { from: "web", to: "db", kind: "call", text: "writePublishedContent(publishedAt)" },
         { from: "web", to: "admin", kind: "return", text: "Published Content, Tagged New" },
+        { from: "web", to: "admin", kind: "return", text: "Saved as Draft" },
         { from: "admin", to: "web", kind: "call", text: "viewSubscribersAndFeedback()" },
         { from: "web", to: "db", kind: "call", text: "readSubscribersAndComments()" },
         { from: "db", to: "web", kind: "return", text: "Subscriber and Feedback Details" },
@@ -732,6 +825,11 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "readRegistrantsAndEnrollees()" },
         { from: "db", to: "web", kind: "return", text: "Registrant and Enrollee Details" },
         { from: "web", to: "admin", kind: "return", text: "Response Lists" },
+      ],
+      fragments: [
+        { kind: "alt", guard: "publish content", from: 1, to: 16, elseFrom: 9, elseGuard: "review the responses" },
+        { kind: "loop", guard: "while required fields are missing", from: 2, to: 3 },
+        { kind: "alt", guard: "publish now", from: 5, to: 8, elseFrom: 8, elseGuard: "keep as draft" },
       ],
     },
   },
@@ -791,21 +889,28 @@ export const MAJORS: Major[] = [
       ],
     },
     sequence: {
-      lifelines: [ADMIN, WEB, DB, MAIL, USER],
+      lifelines: [ADMIN, USER, WEB, DB, MAIL],
       messages: [
         { from: "admin", to: "web", kind: "call", text: "openUserAccounts()" },
         { from: "web", to: "db", kind: "call", text: "readUserRecords()" },
         { from: "db", to: "web", kind: "return", text: "Stored User Records" },
         { from: "web", to: "admin", kind: "return", text: "User Account List" },
-        { from: "admin", to: "web", kind: "call", text: "addUserAccount(name, email, role)" },
+        { from: "admin", to: "web", kind: "call", text: "addUserAccount(firstName, lastName, email, role)" },
         { from: "web", to: "web", kind: "self", text: "validateAccountDetails()" },
+        { from: "web", to: "admin", kind: "return", text: "Duplicate Email Error" },
         { from: "web", to: "db", kind: "call", text: "writeNewUserAccount()" },
         { from: "web", to: "mail", kind: "call", text: "sendAccountInvitation(email)" },
         { from: "mail", to: "user", kind: "call", text: "Account Invitation" },
         { from: "admin", to: "web", kind: "call", text: "editUserAccount(userId, changes)" },
+        { from: "admin", to: "web", kind: "call", text: "updateRoleAndAccess(userId, role)" },
         { from: "admin", to: "web", kind: "call", text: "deactivateUserAccount(userId)" },
         { from: "web", to: "db", kind: "call", text: "writeUpdatedUserRecords()" },
         { from: "web", to: "admin", kind: "return", text: "Updated Account List" },
+      ],
+      fragments: [
+        { kind: "alt", guard: "new staff member", from: 5, to: 13, elseFrom: 11, elseGuard: "existing account" },
+        { kind: "loop", guard: "while the email is already in use", from: 5, to: 7 },
+        { kind: "alt", guard: "details changed", from: 11, to: 13, elseFrom: 13, elseGuard: "staff member has left" },
       ],
     },
   },
@@ -886,20 +991,28 @@ export const MAJORS: Major[] = [
         { from: "acct", to: "web", kind: "call", text: "setPaymentPlan(schedule)" },
         { from: "acct", to: "web", kind: "call", text: "issueInvoice()" },
         { from: "web", to: "db", kind: "call", text: "writeInvoiceDetails()" },
-        { from: "web", to: "cust", kind: "call", text: "notifyInvoiceIssued()" },
-        { from: "cust", to: "web", kind: "call", text: "viewInvoice()" },
+        { from: "web", to: "cust", kind: "call", text: "notifyCustomerOfInvoice()" },
+        { from: "cust", to: "web", kind: "call", text: "viewIssuedInvoice()" },
         { from: "web", to: "cust", kind: "return", text: "Issued Invoice" },
-        { from: "cust", to: "pay", kind: "call", text: "payOnline(amount, reference)" },
-        { from: "pay", to: "web", kind: "return", text: "Payment Confirmation" },
         { from: "acct", to: "web", kind: "call", text: "viewPaymentList()" },
         { from: "web", to: "db", kind: "call", text: "readSubmittedPayment()" },
         { from: "db", to: "web", kind: "return", text: "Submitted Payment" },
+        { from: "cust", to: "pay", kind: "call", text: "payOnline(amount)" },
+        { from: "pay", to: "web", kind: "return", text: "Payment Confirmation" },
         { from: "acct", to: "web", kind: "call", text: "verifyOnlinePayment(paymentId)" },
         { from: "acct", to: "web", kind: "call", text: "encodeCashPayment(amount, orNumber)" },
         { from: "web", to: "db", kind: "call", text: "writeCustomerPayment()" },
         { from: "web", to: "web", kind: "self", text: "generateReceipt()" },
         { from: "web", to: "db", kind: "call", text: "writeUpdatedInvoiceBalance()" },
+        { from: "web", to: "db", kind: "call", text: "markInvoicePaid()" },
+        { from: "web", to: "acct", kind: "return", text: "Balance Outstanding" },
         { from: "web", to: "acct", kind: "return", text: "Receipt and Remaining Balance" },
+      ],
+      fragments: [
+        { kind: "opt", guard: "paid by instalments", from: 6, to: 6 },
+        { kind: "alt", guard: "payment received", from: 15, to: 23, elseFrom: 23, elseGuard: "nothing received yet" },
+        { kind: "alt", guard: "paid online", from: 15, to: 18, elseFrom: 18, elseGuard: "paid in cash" },
+        { kind: "opt", guard: "fully settled", from: 22, to: 22 },
       ],
     },
   },
@@ -952,14 +1065,21 @@ export const MAJORS: Major[] = [
         { from: "acct", to: "web", kind: "call", text: "openReports()" },
         { from: "acct", to: "web", kind: "call", text: "selectReportPeriod(from, to)" },
         { from: "web", to: "web", kind: "self", text: "validateDateRange()" },
+        { from: "web", to: "acct", kind: "return", text: "Date Range Error" },
         { from: "web", to: "db", kind: "call", text: "readCustomerPayment(range)" },
         { from: "db", to: "web", kind: "return", text: "Customer Payment" },
         { from: "web", to: "db", kind: "call", text: "readInvoiceDetails(range)" },
         { from: "db", to: "web", kind: "return", text: "Invoice Details" },
         { from: "web", to: "web", kind: "self", text: "compileSalesData()" },
-        { from: "web", to: "acct", kind: "return", text: "Sales Report" },
+        { from: "web", to: "acct", kind: "return", text: "Sales Report and Revenue by Month" },
         { from: "acct", to: "web", kind: "call", text: "exportSalesReport(format)" },
         { from: "web", to: "acct", kind: "return", text: "Exported Report File" },
+        { from: "web", to: "acct", kind: "return", text: "No Records for Period" },
+      ],
+      fragments: [
+        { kind: "loop", guard: "while the date range is invalid", from: 2, to: 4 },
+        { kind: "alt", guard: "records found", from: 10, to: 13, elseFrom: 13, elseGuard: "no records in period" },
+        { kind: "opt", guard: "export to file", from: 11, to: 12 },
       ],
     },
   },
@@ -985,7 +1105,7 @@ export type SequenceSheet = {
   shares?: string[];
   what: string;
   why?: string;
-  sequence: { lifelines: SLifeline[]; messages: SMessage[] };
+  sequence: { lifelines: SLifeline[]; messages: SMessage[]; fragments?: SFragment[] };
 };
 
 function buildSheets(): SequenceSheet[] {
@@ -1015,6 +1135,18 @@ function buildSheets(): SequenceSheet[] {
       sequence: {
         lifelines,
         messages: all.flatMap((m) => m.sequence.messages),
+        /* A rider's fragments are numbered against its own messages, so
+           they shift by however many messages come before it on the
+           shared sheet. */
+        fragments: all.flatMap((m, i) => {
+          const shift = all.slice(0, i).reduce((n, p) => n + p.sequence.messages.length, 0);
+          return (m.sequence.fragments ?? []).map((f) => ({
+            ...f,
+            from: f.from + shift,
+            to: f.to + shift,
+            elseFrom: f.elseFrom === undefined ? undefined : f.elseFrom + shift,
+          }));
+        }),
       },
     });
   }

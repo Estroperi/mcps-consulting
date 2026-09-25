@@ -392,6 +392,12 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
 
 const S = {
   pad: 24,
+  /** Room above a fragment's first message for its label tab. */
+  fragHead: 34,
+  /** Room below its last message, so the box closes clear of the arrow. */
+  fragTail: 12,
+  /** Room above the message an alt's second branch starts at. */
+  fragElse: 20,
   headH: 38,
   actorH: 46,
   colW: 200,
@@ -407,7 +413,34 @@ function drawSequence(
 ): { svg: string; width: number; height: number; problems: string[] } {
   const problems: string[] = [];
   const { lifelines, messages } = mp.sequence;
+  const fragments = mp.sequence.fragments ?? [];
   const idx = (id: string) => lifelines.findIndex((l) => l.id === id);
+
+  /* A fragment has to name messages that exist, cover them in order, and
+     nest inside any fragment it overlaps — a box that half-overlaps
+     another is not a fragment, it is two boxes drawn wrong. */
+  for (const fr of fragments) {
+    const where = `${mp.num}: ${fr.kind} [${fr.guard}]`;
+    if (fr.from < 1 || fr.to > messages.length || fr.from > fr.to) {
+      problems.push(`${where} covers messages ${fr.from}-${fr.to}, which is outside 1-${messages.length}`);
+    }
+    if (fr.elseFrom !== undefined && (fr.elseFrom <= fr.from || fr.elseFrom > fr.to)) {
+      problems.push(`${where} has its else at ${fr.elseFrom}, outside its own range`);
+    }
+    if (fr.kind === "alt" && fr.elseFrom === undefined) {
+      problems.push(`${where} is an alt with no second branch`);
+    }
+  }
+  for (const a of fragments) {
+    for (const b of fragments) {
+      if (a === b) continue;
+      const overlaps = a.from <= b.to && b.from <= a.to;
+      const nested = (a.from <= b.from && b.to <= a.to) || (b.from <= a.from && a.to <= b.to);
+      if (overlaps && !nested) {
+        problems.push(`${mp.num}: ${a.kind} [${a.guard}] and ${b.kind} [${b.guard}] overlap without nesting`);
+      }
+    }
+  }
 
   for (const m of messages) {
     if (idx(m.from) < 0) problems.push(`${mp.num}: message from unknown lifeline ${m.from}`);
@@ -428,12 +461,35 @@ function drawSequence(
 
   const headTop = S.pad + S.titleH;
   const headBottom = headTop + S.actorH;
-  const y = (n: number) => headBottom + S.top + (n - 1) * S.rowH;
-  const height = y(messages.length) + 56;
+
+  /* Rows are not evenly spaced once there are fragments: a fragment's
+     header needs a band above its first message, an else divider needs
+     one above the message it introduces, and the box needs to close
+     below its last. */
+  const before = new Array(messages.length + 2).fill(0);
+  const after = new Array(messages.length + 2).fill(0);
+  for (const fr of fragments) {
+    if (fr.from < 1 || fr.to > messages.length) continue;
+    before[fr.from] += S.fragHead;
+    after[fr.to] += S.fragTail;
+    if (fr.elseFrom !== undefined && fr.elseFrom >= 1) before[fr.elseFrom] += S.fragElse;
+  }
+  const rowY: number[] = [];
+  let acc = headBottom + S.top;
+  for (let n = 1; n <= messages.length; n++) {
+    acc += before[n];
+    rowY[n] = acc;
+    acc += S.rowH + after[n];
+  }
+  const y = (n: number) => rowY[n] ?? headBottom + S.top;
+  const height = acc + 34;
   const width = S.pad * 2 + lifelines.length * colW;
 
   const parts: string[] = [];
   const labels: string[] = [];
+  /* Fragment guards go on last: a message label must never cover the
+     condition the box is drawn for. */
+  const guards: string[] = [];
 
   /* Activation bars: first message a lifeline touches, to the last. */
   const span = new Map<string, { a: number; b: number }>();
@@ -464,6 +520,56 @@ function drawSequence(
 
     const sp = span.get(l.id);
     if (sp) parts.push(box(lx - S.bar / 2, y(sp.a) - 9, S.bar, y(sp.b) - y(sp.a) + 18));
+  }
+
+  /* The boxes, outermost first, so a nested one draws inside its parent. */
+  const nesting = (fr: (typeof fragments)[number]) =>
+    fragments.filter((o) => o !== fr && o.from <= fr.from && fr.to <= o.to).length;
+  for (const fr of [...fragments].sort((a, b) => nesting(a) - nesting(b))) {
+    if (fr.from < 1 || fr.to > messages.length || fr.from > fr.to) continue;
+    const inside = messages.slice(fr.from - 1, fr.to);
+    const cols = inside.flatMap((m) => [idx(m.from), idx(m.to)]).filter((i) => i >= 0);
+    const lo = Math.min(...cols);
+    const hi = Math.max(...cols);
+    const inset = 16 + nesting(fr) * 9;
+    const x0 = x.get(lifelines[lo].id)! - colW / 2 + inset;
+    const x1 = x.get(lifelines[hi].id)! + colW / 2 - inset;
+    /* Fragments that start on the same message stack their headers,
+       outermost highest; ones that end on the same message stack their
+       bottom edges, innermost highest. Without this, two boxes share a
+       line and read as one. */
+    const starters = fragments
+      .filter((o) => o.from === fr.from)
+      .sort((p, q) => nesting(p) - nesting(q));
+    const enders = fragments
+      .filter((o) => o.to === fr.to)
+      .sort((p, q) => nesting(q) - nesting(p));
+    const y0 = y(fr.from) - starters.length * S.fragHead + 6 + starters.indexOf(fr) * S.fragHead;
+    const y1 = y(fr.to) + 10 + enders.indexOf(fr) * (S.fragTail - 2);
+
+    parts.push(
+      `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#000" stroke-width="1"/>`,
+    );
+    // The label tab: a rectangle with its bottom-right corner cut off.
+    const tw = textW(fr.kind, 10) + 16;
+    const th = 15;
+    parts.push(
+      `<path d="M ${x0} ${y0} L ${x0 + tw} ${y0} L ${x0 + tw} ${y0 + th - 5} L ${x0 + tw - 5} ${y0 + th} L ${x0} ${y0 + th} Z" fill="#fff" stroke="#000" stroke-width="1"/>`,
+    );
+    guards.push(text(x0 + 7, y0 + 11, fr.kind, { size: 10, weight: "bold" }));
+    const gw = textW(`[${fr.guard}]`, S.size);
+    guards.push(`<rect x="${x0 + tw + 5}" y="${y0 + 2}" width="${gw + 6}" height="12" fill="#fff"/>`);
+    guards.push(text(x0 + tw + 8, y0 + 11, `[${fr.guard}]`, { size: S.size }));
+
+    if (fr.elseFrom !== undefined) {
+      const ey = y(fr.elseFrom) - S.fragElse + 4;
+      parts.push(
+        `<line x1="${x0}" y1="${ey}" x2="${x1}" y2="${ey}" stroke="#000" stroke-width="1" stroke-dasharray="5 3"/>`,
+      );
+      const ew = textW(`[${fr.elseGuard ?? "else"}]`, S.size);
+      guards.push(`<rect x="${x0 + 4}" y="${ey + 3}" width="${ew + 6}" height="12" fill="#fff"/>`);
+      guards.push(text(x0 + 7, ey + 13, `[${fr.elseGuard ?? "else"}]`, { size: S.size }));
+    }
   }
 
   messages.forEach((m, i) => {
@@ -508,6 +614,7 @@ function drawSequence(
     `<rect width="${width}" height="${height}" fill="#fff"/>` +
     parts.join("") +
     labels.join("") +
+    guards.join("") +
     `</svg>`;
   return { svg, width, height, problems };
 }

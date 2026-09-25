@@ -28,7 +28,9 @@ const reasons = [
 
 export default function ContactPage() {
   const [reason, setReason] = React.useState("consult");
-  const [name, setName] = React.useState("");
+  const [firstName, setFirstName] = React.useState("");
+  const [lastName, setLastName] = React.useState("");
+  const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
   const [email, setEmail] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [state, setState] = React.useState<"idle" | "loading" | "ok" | "err">("idle");
@@ -67,6 +69,8 @@ export default function ContactPage() {
         body: JSON.stringify({
           reason,
           name,
+          first_name: firstName.trim(),
+          last_name: lastName.trim(),
           email,
           message,
           ...(escalation ? { ai_context: escalation } : {}),
@@ -197,15 +201,17 @@ export default function ContactPage() {
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label="Your name" value={name} onChange={setName} required />
-                      <Field
-                        label="Email"
-                        type="email"
-                        value={email}
-                        onChange={setEmail}
-                        required
-                      />
+                      <Field label="First name" value={firstName} onChange={setFirstName} required />
+                      <Field label="Last name" value={lastName} onChange={setLastName} required />
                     </div>
+
+                    <Field
+                      label="Email"
+                      type="email"
+                      value={email}
+                      onChange={setEmail}
+                      required
+                    />
 
                     <Field
                       label="What's on your mind?"
