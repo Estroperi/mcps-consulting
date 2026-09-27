@@ -17,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PROCESSES, STORES, ENTITIES } from "./model";
-import { LEVEL2 } from "./level2";
+import { LEVEL2, figureId, figureFile } from "./level2";
 import { WALK } from "./walkthrough";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
@@ -41,11 +41,11 @@ const esc = (s: string) =>
  */
 function driftCheck(): string[] {
   const bad: string[] = [];
-  for (const [parent, walk] of Object.entries(WALK)) {
-    const d = LEVEL2.find((x) => x.parent === parent);
-    const p = PROCESSES.find((x) => x.num === parent);
+  for (const [id, walk] of Object.entries(WALK)) {
+    const d = LEVEL2.find((x) => figureId(x) === id);
+    const p = d && PROCESSES.find((x) => x.num === d.parent);
     if (!d || !p) {
-      bad.push(`walkthrough ${parent}: no such process`);
+      bad.push(`walkthrough ${id}: no such figure`);
       continue;
     }
     const names = new Set<string>();
@@ -56,12 +56,12 @@ function driftCheck(): string[] {
     }
     for (const step of walk.steps) {
       if (!names.has(step.flow)) {
-        bad.push(`walkthrough ${parent}: "${step.flow}" is not a flow on that sheet`);
+        bad.push(`walkthrough ${id}: "${step.flow}" is not a flow on that sheet`);
       }
     }
   }
   for (const d of LEVEL2) {
-    if (!WALK[d.parent]) bad.push(`${d.parent} has no walkthrough`);
+    if (!WALK[figureId(d)]) bad.push(`${figureId(d)} has no walkthrough`);
   }
   return bad;
 }
@@ -76,10 +76,8 @@ const level1 = inline(read("dfd-level1.svg"));
 const sheets = LEVEL2.map((d) => ({
   ...d,
   proc: PROCESSES.find((x) => x.num === d.parent)!,
-  walk: WALK[d.parent],
-  svg: d.subs.length
-    ? inline(read(`dfd-level2-${d.parent.replace(".", "-")}.svg`))
-    : null,
+  walk: WALK[figureId(d)],
+  svg: d.subs.length ? inline(read(figureFile(d))) : null,
 }));
 
 const drawn = sheets.filter((s) => s.svg).length;
@@ -699,7 +697,7 @@ const html = `<title>MCPS Level 2 Processes</title>
             return `
           <tr${d.primitive ? ' class="prim"' : ""}>
             <td class="num">${esc(d.parent)}</td>
-            <td>${esc(p.name)}${d.primitive ? '<span class="tag">primitive</span>' : ` <span class="tag">${d.subs.length}</span>`}</td>
+            <td>${esc(p.name)}${d.key ? ` &middot; ${esc(d.title)}` : ""}${d.primitive ? '<span class="tag">primitive</span>' : ` <span class="tag">${d.subs.length}</span>`}</td>
             <td class="subs">${d.primitive ? esc(d.primitive) : d.subs.map((s) => esc(`${s.num} ${s.name}`)).join("<br>")}</td>
           </tr>`;
           }).join("")}
@@ -766,7 +764,7 @@ const html = `<title>MCPS Level 2 Processes</title>
     <article class="proc">
       <div class="proc-head">
         <span class="proc-num">${esc(d.parent)}</span>
-        <h3>${esc(d.proc.name)}</h3>
+        <h3>${esc(d.proc.name)}${d.key ? ` &middot; ${esc(d.title)}` : ""}</h3>
       </div>
       <p class="opens">${esc(d.walk.opens)}</p>
 

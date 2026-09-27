@@ -117,11 +117,13 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
                   "relative aspect-square rounded-full text-sm font-medium transition-all",
                   outside ? "text-ink-400/50" : "text-ink-900",
                   // A day that still has times on it reads bold; one with
-                  // nothing left fades back.
-                  !disabled && !outside && !isSelected && "font-semibold ring-1 ring-ink-900/15",
+                  // nothing left fades back. No outline circles: the
+                  // consultant found the grey rings busy, and bold against
+                  // faded already says which days are open.
+                  !disabled && !outside && !isSelected && "font-semibold",
                   disabled && "cursor-not-allowed opacity-30",
                   !disabled && !isSelected && "hover:bg-maroon-50 hover:text-maroon-800",
-                  isToday && !isSelected && "ring-1 ring-maroon-700/40",
+                  isToday && !isSelected && "text-maroon-800 underline decoration-maroon-700/50 underline-offset-4",
                   isSelected && "bg-maroon-800 text-cream-50 shadow-soft",
                 )}
                 aria-label={date.toLocaleDateString()}
@@ -139,7 +141,7 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
           worked out from which days refuse a click. */}
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ink-900/5 pt-4 text-xs text-ink-400">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full text-[0.7rem] font-semibold text-ink-900 ring-1 ring-ink-900/15">
+          <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full text-[0.7rem] font-semibold text-ink-900">
             8
           </span>
           Has open times

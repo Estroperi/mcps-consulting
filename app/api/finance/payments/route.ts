@@ -160,7 +160,7 @@ export async function POST(req: Request) {
       : `We've recorded ${peso(payment.amount)} against ${invoice.number}. Remaining balance: ${peso(after.balance)}.`,
     ref_kind: "invoice",
     ref_id: invoice.id,
-    href: "/dashboard/billing",
+    href: "/dashboard/project",
   });
 
   return NextResponse.json({

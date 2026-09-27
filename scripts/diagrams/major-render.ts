@@ -813,8 +813,11 @@ function checkCoverage(): string[] {
   for (let i = 1; i <= 15; i++) {
     const p = `${i}.0`;
     const owners = seen.get(p);
+    // Two owners are allowed only when both say the split is on purpose —
+    // 1.0 LOG IN is drawn as MP-01 Register and MP-02 Login.
+    const split = owners?.every((n) => MAJORS.find((m) => m.num === n)?.split);
     if (!owners) problems.push(`level-1 process ${p} is in no major process`);
-    else if (owners.length > 1) problems.push(`level-1 process ${p} is claimed by ${owners.join(" and ")}`);
+    else if (owners.length > 1 && !split) problems.push(`level-1 process ${p} is claimed by ${owners.join(" and ")}`);
   }
   /* A shared process has to be owned somewhere too, or "shared" is
      hiding the fact that nothing draws it in full. */

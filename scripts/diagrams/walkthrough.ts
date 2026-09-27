@@ -30,20 +30,21 @@ export type Walk = {
   ends: string;
 };
 
+/** Keyed by figure — the parent's number, or the figure's key where a process has two (see figureId). */
 export const WALK: Record<string, Walk> = {
-  "1.0": {
+  "1.0-register": {
     opens:
-      "Somebody wants into the system. The customer, the admin and the accountant use the same door, and which console opens is decided by the account, not by the door.",
+      "A customer without an account wants one. Only customers register here; staff accounts are made by the admin in Manage User Account.",
     steps: [
       {
         from: "Customer",
         flow: "Registration Details",
-        does: "A new customer fills in their name, email and password. 1.1 Enter Registration Details checks them against D1, so an email already in use is refused.",
+        does: "They fill in their first name, last name, email and password. 1.1 Enter Registration Details checks them against the Stored User Records in D1, so an email already in use is refused and the form asks again.",
       },
       {
         from: "1.1 Enter Registration Details",
         flow: "Account Confirmation",
-        does: "The details are valid, so a confirmation email goes to the customer.",
+        does: "The details are valid, so a confirmation email goes to the address they gave.",
       },
       {
         from: "1.1 Enter Registration Details",
@@ -53,8 +54,16 @@ export const WALK: Record<string, Walk> = {
       {
         from: "1.2 Confirm Email Address",
         flow: "New Account Data",
-        does: "The customer clicks the link, and the account is written to D1.",
+        does: "The customer opens the link in the email, and the account is written to D1.",
       },
+    ],
+    ends: "The customer has an account with a confirmed email, ready to log in at 1.3.",
+  },
+
+  "1.0-login": {
+    opens:
+      "Somebody wants into the system. The customer, the admin and the accountant use the same page, and which console opens is decided by the account, not by the page.",
+    steps: [
       {
         from: "Customer, Admin or Accountant",
         flow: "Login Credentials",
@@ -86,7 +95,7 @@ export const WALK: Record<string, Walk> = {
         does: "They choose a New Password, and it is written to D1. They sign in with it at 1.3.",
       },
     ],
-    ends: "The user is signed in to the console their role allows, with an account that exists, a confirmed email and a password they know.",
+    ends: "The user is signed in to the console their role allows — after a reset, with the new password.",
   },
 
   "2.0": {

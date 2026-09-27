@@ -493,6 +493,171 @@ function tidySentence(s: string): string {
   return clean.length > 90 ? `${clean.slice(0, 87)}…` : clean;
 }
 
+/* ─── When the contract was signed ───────────────────────────────────── */
+
+export type SignedDateGuess = {
+  /** YYYY-MM-DD, the calendar date as the contract writes it. */
+  date: string;
+  /** The words it was read from, so the admin can check it. */
+  evidence: string;
+  confidence: DocConfidence;
+};
+
+const MONTH_RE =
+  "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const DAY_RE = "(\\d{1,2})(?:st|nd|rd|th)?";
+const MONTH_NUMBER: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+};
+const monthOf = (word: string) => MONTH_NUMBER[word.slice(0, 3).toLowerCase()] ?? 0;
+
+/** The ways a contract writes a date, as [year, month, day]. */
+const DATE_FORMS: Array<{
+  re: RegExp;
+  read: (m: RegExpMatchArray) => [number, number, number] | "ambiguous";
+}> = [
+  // "12th day of June, 2026" — the form Philippine contracts are signed in.
+  {
+    re: new RegExp(`\\b${DAY_RE}\\s+day\\s+of\\s+${MONTH_RE},?\\s+(\\d{4})\\b`, "gi"),
+    read: (m) => [Number(m[3]), monthOf(m[2]), Number(m[1])],
+  },
+  // "June 12, 2026"
+  {
+    re: new RegExp(`\\b${MONTH_RE}\\s+${DAY_RE},?\\s+(\\d{4})\\b`, "gi"),
+    read: (m) => [Number(m[3]), monthOf(m[1]), Number(m[2])],
+  },
+  // "12 June 2026", "12th of June, 2026"
+  {
+    re: new RegExp(`\\b${DAY_RE}\\s+(?:of\\s+)?${MONTH_RE},?\\s+(\\d{4})\\b`, "gi"),
+    read: (m) => [Number(m[3]), monthOf(m[2]), Number(m[1])],
+  },
+  // "2026-06-12"
+  {
+    re: /\b(\d{4})-(\d{2})-(\d{2})\b/g,
+    read: (m) => [Number(m[1]), Number(m[2]), Number(m[3])],
+  },
+  // "06/12/2026". Both orders are in use, so it is read only when the
+  // numbers settle it — "25/06/2026" can only be one date, "06/07/2026"
+  // could be either and is not guessed at.
+  {
+    re: /\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b/g,
+    read: (m) => {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a > 12 && b <= 12) return [Number(m[3]), b, a];
+      if (b > 12 && a <= 12) return [Number(m[3]), a, b];
+      if (a === b) return [Number(m[3]), a, b];
+      return "ambiguous";
+    },
+  },
+];
+
+/**
+ * What says a date is the signing date, strongest first. Tier 1 is the
+ * act of signing itself; tier 2 is the date the agreement is made; tier 3
+ * is when it takes effect, used only when the other two are missing.
+ */
+const SIGNING_ANCHORS: Array<{ re: RegExp; tier: 1 | 2 | 3 }> = [
+  {
+    re: /\b(?:signed|executed|date of signing|signing date|conforme|set (?:their|our|my) hands?)\b/gi,
+    tier: 1,
+  },
+  {
+    re: /\b(?:entered into|dated|agreement date|date of (?:this )?(?:agreement|contract))\b/gi,
+    tier: 2,
+  },
+  // A bare "Date:" line — but not "Start date:" or "Due date:", which are
+  // the dates a contract is full of and are not when it was signed.
+  { re: /\b(?:\w+\s+)?date\s*:/gi, tier: 2 },
+  {
+    re: /\b(?:effective date|effective (?:on|as of)|commencement date)\b/gi,
+    tier: 3,
+  },
+];
+
+const NOT_SIGNING =
+  /^(?:start|end|due|effective|commencement|completion|payment|session|meeting|delivery|expiry|expiration|target|birth|release|issue|invoice)\s/i;
+
+function isoDate(y: number, m: number, d: number): string | null {
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1) return null;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** The anchor nearest before a date — the one that says what the date is. */
+function nearestAnchor(before: string): { tier: 1 | 2 | 3; index: number } | null {
+  let best: { tier: 1 | 2 | 3; index: number } | null = null;
+  for (const { re, tier } of SIGNING_ANCHORS) {
+    for (const m of before.matchAll(re)) {
+      if (/date\s*:$/i.test(m[0]) && NOT_SIGNING.test(m[0])) continue;
+      const index = m.index ?? 0;
+      if (!best || index > best.index) best = { tier, index };
+    }
+  }
+  return best;
+}
+
+/**
+ * Read the date the contract was signed.
+ *
+ * Rules again, the same as the session count: a date only counts when
+ * the words just before it say it is the signing — "signed this 12th day
+ * of June, 2026", "Date signed: June 12, 2026", "entered into on…". A
+ * contract is full of other dates, session dates and payment due dates,
+ * and a date with nothing like that in front of it is one of those.
+ *
+ * Nothing is returned when it is unclear: two different signing dates,
+ * or one written so the day and month could be swapped. The console then
+ * says it couldn't read the date and the admin enters it — a wrong date
+ * here would become the day the engagement started.
+ */
+export function extractSignedDate(text: string): SignedDateGuess | null {
+  const sample = text.replace(/\s+/g, " ").slice(0, 60_000);
+
+  // Every date in the text, in reading order, one per position.
+  const dates: Array<{ at: number; end: number; date: string }> = [];
+  for (const form of DATE_FORMS) {
+    for (const m of sample.matchAll(form.re)) {
+      const at = m.index ?? 0;
+      const end = at + m[0].length;
+      if (dates.some((d) => at < d.end && end > d.at)) continue;
+      const read = form.read(m);
+      const date = read === "ambiguous" ? "ambiguous" : isoDate(...read);
+      if (date) dates.push({ at, end, date });
+    }
+  }
+  dates.sort((a, b) => a.at - b.at);
+
+  const found: Array<{ tier: 1 | 2 | 3; date: string; evidence: string }> = [];
+  dates.forEach((d, i) => {
+    // Looked for between this date and the one before it: an anchor
+    // further back than that already belongs to the earlier date.
+    const from = Math.max(0, d.at - 80, i > 0 ? dates[i - 1].end : 0);
+    const anchor = nearestAnchor(sample.slice(from, d.at));
+    if (!anchor) return;
+    found.push({
+      tier: anchor.tier,
+      date: d.date,
+      evidence: tidySentence(sample.slice(from + anchor.index, d.end)),
+    });
+  });
+
+  for (const tier of [1, 2, 3] as const) {
+    const here = found.filter((f) => f.tier === tier);
+    if (here.length === 0) continue;
+    const distinct = new Set(here.map((f) => f.date));
+    if (distinct.size !== 1 || distinct.has("ambiguous")) return null;
+    return {
+      date: here[0].date,
+      evidence: here[0].evidence,
+      confidence: tier === 3 ? "medium" : "high",
+    };
+  }
+  return null;
+}
+
 /* ─── Optional LLM refinement (off by default) ───────────────────────── */
 
 /**

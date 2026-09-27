@@ -105,8 +105,8 @@ const DEFENCE: { q: string; a: string }[] = [
     a: "Because reading and writing are the interactions that decide whether a process is finished. An appointment that is not written is not booked. Folding the database into the system would hide the one message on each sheet that makes the workflow permanent.",
   },
   {
-    q: "Why are there eleven sequence diagrams for fifteen processes?",
-    a: "Fifteen level-1 processes, eleven workflows somebody actually sits down to do — eleven activity diagrams and eleven sequence diagrams, numbered MP-01 to MP-11. Four of them carry two level-1 processes that are one continuous piece of work, each with a handover in the middle. The rest are one process each.",
+    q: "Why are there thirteen sequence diagrams for fifteen processes?",
+    a: "Fifteen level-1 processes, thirteen workflows somebody actually sits down to do — thirteen activity diagrams and thirteen sequence diagrams, numbered MP-01 to MP-13. Three of them carry two level-1 processes that are one continuous piece of work, each with a handover in the middle. One level-1 process goes the other way: 1.0 LOG IN is drawn as two, Register and Login, because the team asked for them apart. The rest are one process each.",
   },
   {
     q: "Why are invoicing and sales reporting separate when both belong to the accountant?",

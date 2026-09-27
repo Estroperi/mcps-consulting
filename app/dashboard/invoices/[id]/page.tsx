@@ -45,11 +45,11 @@ export default async function CustomerInvoicePage({
       <Reveal>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
-            href="/dashboard/billing"
+            href="/dashboard/project"
             className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
           >
             <IconChevronLeft className="h-3.5 w-3.5" />
-            Back to billing
+            Back to project and billing
           </Link>
           <PrintButton />
         </div>
@@ -61,8 +61,8 @@ export default async function CustomerInvoicePage({
 
       <p className="mt-6 text-center text-xs text-ink-400 print:hidden">
         Pay a tranche online from{" "}
-        <Link href="/dashboard/billing" className="text-maroon-800 underline-grow">
-          your billing page
+        <Link href="/dashboard/project" className="text-maroon-800 underline-grow">
+          the Project and Billing tab
         </Link>
         , or settle by bank transfer or cash using the details above.
       </p>

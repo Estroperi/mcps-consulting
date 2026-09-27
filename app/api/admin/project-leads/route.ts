@@ -42,6 +42,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
 
+  // The date the contract was signed — read from it on upload, or typed
+  // in when it couldn't be. Kept as midday in Manila so the calendar date
+  // is the same whichever time zone later prints it.
+  const signed = String(body.startedAt ?? "").trim();
+  const startedAt = isCalendarDate(signed) ? `${signed}T12:00:00+08:00` : undefined;
+
   const result = await ProjectLeads.create({
     title,
     customerName,
@@ -49,6 +55,7 @@ export async function POST(req: Request) {
     organization,
     summary,
     owner: user!.name ?? "Coach Tina Sioson",
+    startedAt,
   });
 
   await Audit.log({
@@ -63,4 +70,12 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json(result);
+}
+
+function isCalendarDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return y >= 2000 && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
 }

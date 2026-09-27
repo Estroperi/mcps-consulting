@@ -8,7 +8,7 @@ import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { LeadCalendar } from "@/components/admin/LeadCalendar";
 import {
   IconChevronLeft,
-  IconBriefcase,
+  IconCalendar,
   IconMail,
 } from "@/components/icons/Icon";
 
@@ -57,11 +57,18 @@ export default async function ProjectLeadDetail({
             icon="mail"
           />
           <InfoCard label="Organization" value={lead.organization} />
+          {/* When the engagement started: the day its contract was signed,
+              read from the contract or entered when the lead was opened. */}
           <InfoCard
-            label="Owner"
-            value={lead.owner}
-            sub={`Started ${new Date(lead.startedAt).toLocaleDateString()}`}
-            icon="briefcase"
+            label="Date started"
+            value={new Date(lead.startedAt).toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "Asia/Manila",
+            })}
+            sub="The day the contract was signed"
+            icon="calendar"
           />
         </div>
       </Reveal>
@@ -115,7 +122,7 @@ function InfoCard({
   value: string;
   sub?: string;
   href?: string;
-  icon?: "mail" | "briefcase";
+  icon?: "mail" | "calendar";
 }) {
   const inner = (
     <div className="card h-full p-5">
@@ -124,7 +131,7 @@ function InfoCard({
       </p>
       <p className="mt-2 inline-flex items-center gap-2 font-display text-lg text-ink-900">
         {icon === "mail" ? <IconMail className="h-4 w-4 text-maroon-800" /> : null}
-        {icon === "briefcase" ? <IconBriefcase className="h-4 w-4 text-maroon-800" /> : null}
+        {icon === "calendar" ? <IconCalendar className="h-4 w-4 text-maroon-800" /> : null}
         {value}
       </p>
       {sub ? <p className="mt-1 text-xs text-ink-400">{sub}</p> : null}

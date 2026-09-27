@@ -420,6 +420,11 @@ CREATE TABLE tbl_project (
   proj_uploadedby         VARCHAR(60)      NULL,
   proj_status             ENUM('draft','active','completed') NOT NULL DEFAULT 'draft',
   proj_contractedmeetings INT(4)       NOT NULL DEFAULT 0,
+  -- The day the contract was signed, which the project shows as its date
+  -- started. Read off the contract when the system can find it there, and
+  -- entered by the admin when it cannot — so it is its own column, not
+  -- proj_createdat, which is only when the record was typed in.
+  proj_datestarted        DATE             NULL,
   proj_createdat          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (proj_id),
   KEY ix_proj_user (user_id),
@@ -797,10 +802,11 @@ UPDATE tbl_inquiry
  WHERE inq_status = 'addressed';
 
 INSERT INTO tbl_project
-  (user_id, proj_title, proj_summary, proj_uploadedby, proj_status, proj_contractedmeetings)
+  (user_id, proj_title, proj_summary, proj_uploadedby, proj_status, proj_contractedmeetings,
+   proj_datestarted)
 VALUES
   (3, 'Santos Retail — OD Review', 'Quarter-long organisational review.',
-      'Tina Sioson', 'active', 4);
+      'Tina Sioson', 'active', 4, '2026-07-15');
 
 -- Four contracted sessions: two delivered, one missed, one to come.
 INSERT INTO tbl_meeting

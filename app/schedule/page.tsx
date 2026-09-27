@@ -5,16 +5,8 @@ import { PageHero } from "@/components/layout/PageHero";
 import { Calendar } from "@/components/schedule/Calendar";
 import { TimeSlots } from "@/components/schedule/TimeSlots";
 import { BookingForm } from "@/components/schedule/BookingForm";
-import { Reveal } from "@/components/ui/Reveal";
-import { IconClock, IconShield, IconHeart } from "@/components/icons/Icon";
 
 const MAX_PICKS = 3;
-
-const reassurance = [
-  { Icon: IconClock, text: "Weekdays · 8:00 AM – 5:00 PM PHT" },
-  { Icon: IconShield, text: "Confidential conversation" },
-  { Icon: IconHeart, text: "Real human, not a sales rep" },
-];
 
 export default function SchedulePage() {
   const [date, setDate] = React.useState<Date | null>(null);
@@ -110,7 +102,7 @@ export default function SchedulePage() {
   return (
     <>
       <PageHero
-        eyebrow="Schedule"
+        eyebrow="Appointment"
         title={
           <>
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
@@ -119,21 +111,7 @@ export default function SchedulePage() {
         description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose up to three times that work for you, and we'll confirm one in your inbox."
       />
 
-      {/* pt: the reassurance line used to sit flush on the hero's bottom
-          edge, which read as clipped. A little air lets it belong to the
-          booking area instead of hanging off the banner. */}
-      <section className="container-x pb-24 pt-8 md:pt-10">
-        <Reveal>
-          <ul className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-ink-400">
-            {reassurance.map(({ Icon, text }) => (
-              <li key={text} className="inline-flex items-center gap-2">
-                <Icon className="h-4 w-4 text-maroon-800" />
-                {text}
-              </li>
-            ))}
-          </ul>
-        </Reveal>
-
+      <section className="container-x pb-24 pt-10 md:pt-12">
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <Calendar

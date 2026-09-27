@@ -6,7 +6,11 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils";
-import type { DocAnalysis, MeetingCountGuess } from "@/lib/clairea/documents";
+import type {
+  DocAnalysis,
+  MeetingCountGuess,
+  SignedDateGuess,
+} from "@/lib/clairea/documents";
 import { ordinal } from "@/lib/meetings";
 import {
   IconChevronLeft,
@@ -50,6 +54,11 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
   const [overrideWarning, setOverrideWarning] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
+  // When the contract was signed — the engagement's date started. Read
+  // from the contract when it can be; typed in when it can't.
+  const [signedDate, setSignedDate] = React.useState("");
+  const [dateGuess, setDateGuess] = React.useState<SignedDateGuess | null>(null);
+
   // The plan. Empty string until someone decides — never defaulted, since
   // it becomes the denominator of every percentage on the engagement.
   const [count, setCount] = React.useState("");
@@ -59,13 +68,18 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
   const planned = Number(count) > 0 ? Number(count) : 0;
   const contractOk = analysis?.label === "contract";
   const canSubmit =
-    Boolean(file) && !checking && (contractOk || overrideWarning);
+    Boolean(file) &&
+    !checking &&
+    (contractOk || overrideWarning) &&
+    Boolean(signedDate);
 
   async function pickFile(f: File | null) {
     setFile(f);
     setAnalysis(null);
     setGuess(null);
     setOverrideWarning(false);
+    setSignedDate("");
+    setDateGuess(null);
     setError(null);
     if (!f) return;
 
@@ -81,6 +95,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         ok?: boolean;
         analysis?: DocAnalysis;
         meetings?: MeetingCountGuess | null;
+        signedDate?: SignedDateGuess | null;
         error?: string;
       };
       if (!res.ok || !j.ok || !j.analysis) {
@@ -95,6 +110,10 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
       if (j.meetings) {
         setGuess(j.meetings);
         setCount(String(j.meetings.count));
+      }
+      if (j.signedDate) {
+        setDateGuess(j.signedDate);
+        setSignedDate(j.signedDate.date);
       }
     } catch {
       setError("Couldn't check the file — network error.");
@@ -122,6 +141,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
           customerEmail,
           organization,
           summary,
+          startedAt: signedDate,
         }),
       });
       const j = (await res.json().catch(() => ({}))) as {
@@ -349,6 +369,14 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                     />
                   ) : null}
 
+                  {analysis && (contractOk || overrideWarning) ? (
+                    <SignedDateField
+                      value={signedDate}
+                      onChange={setSignedDate}
+                      guess={dateGuess}
+                    />
+                  ) : null}
+
                   {file ? (
                     <button
                       type="button"
@@ -357,6 +385,8 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                         setAnalysis(null);
                         setGuess(null);
                         setOverrideWarning(false);
+                        setSignedDate("");
+                        setDateGuess(null);
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
                       className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
@@ -484,6 +514,86 @@ function ContractVerdict({
       ) : null}
     </div>
   );
+}
+
+/* ─── When it was signed ─────────────────────────────────────────────── */
+
+/**
+ * The contract's signing date, which the lead shows as its date started.
+ * Filled in from the contract when the date could be read, with the words
+ * it came from; when it couldn't, the form says so plainly and the admin
+ * enters it. Either way the field stays editable — the admin has the
+ * signed copy in hand and the final say.
+ */
+function SignedDateField({
+  value,
+  onChange,
+  guess,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  guess: SignedDateGuess | null;
+}) {
+  const id = React.useId();
+  // A signed contract was signed on or before today.
+  const today = React.useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }, []);
+
+  return (
+    <div className="mt-4 rounded-2xl border border-cocoa-700/15 bg-cream-50 p-4">
+      <label
+        htmlFor={id}
+        className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400"
+      >
+        Date the contract was signed
+      </label>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <input
+          id={id}
+          type="date"
+          value={value}
+          max={today}
+          required
+          onChange={(e) => onChange(e.target.value)}
+          className="rounded-full border border-ink-900/10 bg-white px-4 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700"
+        />
+        {guess && value !== guess.date ? (
+          <button
+            type="button"
+            onClick={() => onChange(guess.date)}
+            className="text-xs text-maroon-800 underline"
+          >
+            Use {longDate(guess.date)} from the contract
+          </button>
+        ) : null}
+      </div>
+
+      {guess ? (
+        <p className="mt-2 text-xs italic text-ink-400">
+          Read from “{guess.evidence}”
+        </p>
+      ) : (
+        <p className="mt-2 text-xs text-maroon-800">
+          Can&rsquo;t read the date in the contract. Enter the date it was
+          signed.
+        </p>
+      )}
+      <p className="mt-1 text-[0.7rem] text-ink-400">
+        Shown on the lead as its date started.
+      </p>
+    </div>
+  );
+}
+
+function longDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /* ─── The plan ───────────────────────────────────────────────────────── */

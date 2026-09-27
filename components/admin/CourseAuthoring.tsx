@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,58 @@ const SECTION_TYPES: Array<{ id: SectionType; label: string }> = [
 
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
+/** The lessons endpoint's own limit, checked here so the form can say so first. */
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+/**
+ * A section that exists only in a form so far — the new-course form holds
+ * a whole course of them until save draft or publish is pressed.
+ */
+type DraftSection = {
+  key: string;
+  title: string;
+  type: SectionType;
+  body: string;
+  file: File | null;
+  options: Array<{ text: string; isCorrect: boolean }>;
+};
+
+type DraftPage = { key: string; title: string; sections: DraftSection[] };
+
+let draftKeys = 0;
+const nextKey = () => `draft-${++draftKeys}`;
+
+/** A section as the lessons endpoint takes it: multipart, because it may carry a file. */
+function sectionForm(s: DraftSection): FormData {
+  const form = new FormData();
+  form.set("title", s.title);
+  form.set("type", s.type);
+  if (s.type !== "file") form.set("body", s.body);
+  if (s.type === "multiplechoice") form.set("options", JSON.stringify(s.options));
+  if (s.type === "file" && s.file) form.set("file", s.file);
+  return form;
+}
+
+/**
+ * One call to the course endpoints. Never throws: a dropped connection
+ * comes back as not-ok with no message, and the caller says what failed.
+ */
+async function send<T extends object = object>(
+  url: string,
+  init: RequestInit,
+): Promise<Partial<T> & { ok: boolean; message?: string }> {
+  try {
+    const res = await fetch(url, init);
+    const j = (await res.json().catch(() => ({}))) as Partial<T> & {
+      ok?: boolean;
+      message?: string;
+    };
+    return { ...j, ok: res.ok && Boolean(j.ok) };
+  } catch {
+    return { ok: false } as Partial<T> & { ok: boolean };
+  }
+}
+
 /**
  * Authoring the catalog.
  *
@@ -41,6 +94,8 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
   const router = useRouter();
   const [creating, setCreating] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  /** What the last save from the new-course form did, said once above the list. */
+  const [notice, setNotice] = React.useState<string | null>(null);
 
   // Only drafts live here. The moment a course is published it leaves
   // this panel and goes straight into the catalog list below it, marked
@@ -60,7 +115,10 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
         </div>
         <button
           type="button"
-          onClick={() => setCreating((s) => !s)}
+          onClick={() => {
+            setCreating((s) => !s);
+            setNotice(null);
+          }}
           className="btn-primary"
         >
           <IconPlus className="h-4 w-4" />
@@ -71,13 +129,29 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
       <AnimatePresence>
         {creating ? (
           <NewCourse
-            onDone={() => {
+            onCancel={() => setCreating(false)}
+            onSaved={({ id, published, notice }) => {
               setCreating(false);
+              // A saved draft opens where it landed, its delete draft and
+              // publish buttons in view — the two things left to do with
+              // it. A published course has left this panel for the
+              // catalog below.
+              if (!published) setOpenId(id);
+              setNotice(notice);
               router.refresh();
             }}
           />
         ) : null}
       </AnimatePresence>
+
+      {notice ? (
+        <p
+          role="status"
+          className="mt-5 rounded-2xl border border-maroon-700/20 bg-maroon-50/60 p-3 text-xs text-maroon-800"
+        >
+          {notice}
+        </p>
+      ) : null}
 
       {drafts.length === 0 && !creating ? (
         <p className="mt-6 text-sm text-ink-400">
@@ -354,8 +428,13 @@ function CourseRow({
       <AnimatePresence>
         {confirming ? (
           <PublishConfirm
-            course={course}
-            sections={sectionCount}
+            summary={{
+              title: course.title,
+              lessons: course.lessons.length,
+              sections: sectionCount,
+              tier: course.tier,
+              price: course.price,
+            }}
             busy={busy}
             onCancel={() => setConfirming(false)}
             onConfirm={() => act("PATCH", { action: "publish" })}
@@ -368,16 +447,26 @@ function CourseRow({
 
 /* ─── Publish confirmation ───────────────────────────────────────────── */
 
+/** What is about to go live — a saved draft's, or the new-course form's. */
+type PublishSummary = {
+  title: string;
+  lessons: number;
+  sections: number;
+  tier: "free" | "premium";
+  price?: number | null;
+};
+
 function PublishConfirm({
-  course,
-  sections,
+  summary,
   busy,
+  busyLabel,
   onCancel,
   onConfirm,
 }: {
-  course: ManagedCourse;
-  sections: number;
+  summary: PublishSummary;
   busy: boolean;
+  /** Where a multi-step save has got to, shown on the button meanwhile. */
+  busyLabel?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -391,7 +480,10 @@ function PublishConfirm({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
 
-  return (
+  // Portalled to the body: the panel sits inside a Reveal, and a
+  // transformed ancestor would pin a fixed overlay to itself rather than
+  // to the screen.
+  return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -410,7 +502,7 @@ function PublishConfirm({
         className="w-full max-w-lg rounded-3xl bg-cream-50 p-6 shadow-glow md:p-8"
       >
         <h3 id="publish-title" className="font-display text-2xl text-ink-900">
-          Publish “{course.title}”?
+          Publish “{summary.title}”?
         </h3>
 
         <p className="mt-3 text-sm text-ink-700">
@@ -421,14 +513,15 @@ function PublishConfirm({
         <ul className="mt-4 space-y-2 rounded-2xl bg-bone-50/70 p-4 text-sm text-ink-900">
           <li className="flex gap-2">
             <span className="text-maroon-800">•</span>
-            {course.lessons.length}{" "}
-            {course.lessons.length === 1 ? "lesson" : "lessons"} and {sections}{" "}
-            {sections === 1 ? "section" : "sections"} will go live.
+            {summary.lessons}{" "}
+            {summary.lessons === 1 ? "lesson" : "lessons"} and{" "}
+            {summary.sections}{" "}
+            {summary.sections === 1 ? "section" : "sections"} will go live.
           </li>
           <li className="flex gap-2">
             <span className="text-maroon-800">•</span>
-            {course.tier === "premium"
-              ? `Learners will be charged ₱${(course.price ?? 0).toLocaleString()}.`
+            {summary.tier === "premium"
+              ? `Learners will be charged ₱${(summary.price ?? 0).toLocaleString()}.`
               : "The course will be free to enrol in."}
           </li>
           <li className="flex gap-2">
@@ -459,11 +552,12 @@ function PublishConfirm({
             disabled={busy}
             className="btn-primary disabled:opacity-40"
           >
-            {busy ? "Publishing…" : "Yes, publish for good"}
+            {busy ? (busyLabel ?? "Publishing…") : "Yes, publish for good"}
           </button>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 }
 
@@ -513,6 +607,17 @@ function LessonEditor({
     if (!res || !res.ok) setError("Couldn't remove that section.");
     setBusy(false);
     router.refresh();
+  }
+
+  async function addSection(section: DraftSection): Promise<string | null> {
+    const j = await send(`/api/admin/courses/${courseId}/lessons/${lesson.id}`, {
+      method: "POST",
+      body: sectionForm(section),
+    });
+    if (!j.ok) return j.message ?? "Couldn't add the section.";
+    setAdding(false);
+    router.refresh();
+    return null;
   }
 
   return (
@@ -567,16 +672,7 @@ function LessonEditor({
       {!locked ? (
         <>
           <AnimatePresence>
-            {adding ? (
-              <NewSection
-                courseId={courseId}
-                lessonId={lesson.id}
-                onDone={() => {
-                  setAdding(false);
-                  router.refresh();
-                }}
-              />
-            ) : null}
+            {adding ? <NewSection onAdd={addSection} /> : null}
           </AnimatePresence>
 
           <button
@@ -611,7 +707,8 @@ function SectionCard({
   onRemove,
   busy,
 }: {
-  courseId: string;
+  /** Absent while the section is still only in the new-course form. */
+  courseId?: string;
   section: CourseSection;
   locked: boolean;
   onRemove: () => void;
@@ -652,14 +749,21 @@ function SectionCard({
       ) : null}
 
       {section.type === "file" && section.fileName ? (
-        <a
-          href={`/api/admin/courses/${courseId}/sections/${section.id}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-1.5 block truncate pl-7 text-xs text-maroon-800 underline"
-        >
-          {section.fileName}
-        </a>
+        courseId ? (
+          <a
+            href={`/api/admin/courses/${courseId}/sections/${section.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1.5 block truncate pl-7 text-xs text-maroon-800 underline"
+          >
+            {section.fileName}
+          </a>
+        ) : (
+          // Not uploaded yet, so nothing to open until the course is saved.
+          <p className="mt-1.5 truncate pl-7 text-xs text-ink-700">
+            {section.fileName}
+          </p>
+        )
       ) : null}
 
       {section.type === "multiplechoice" ? (
@@ -692,14 +796,16 @@ function SectionCard({
 
 /* ─── Adding a section ───────────────────────────────────────────────── */
 
+/**
+ * The section editor. It hands the finished section to `onAdd`, which
+ * either saves it to a draft's page straight away or, in the new-course
+ * form, keeps it on the page until the course itself is saved. `onAdd`
+ * answers with a reason when the section didn't go in.
+ */
 function NewSection({
-  courseId,
-  lessonId,
-  onDone,
+  onAdd,
 }: {
-  courseId: string;
-  lessonId: string;
-  onDone: () => void;
+  onAdd: (section: DraftSection) => Promise<string | null>;
 }) {
   const [title, setTitle] = React.useState("");
   const [type, setType] = React.useState<SectionType>("description");
@@ -714,37 +820,36 @@ function NewSection({
   const fileRef = React.useRef<HTMLInputElement>(null);
 
   async function save() {
+    const section: DraftSection = {
+      key: nextKey(),
+      title: title.trim(),
+      type,
+      body: type === "file" ? "" : body,
+      file: type === "file" ? file : null,
+      options:
+        type === "multiplechoice" ? options.filter((o) => o.text.trim()) : [],
+    };
+
+    // The server's own refusals, made here as well: a section held in the
+    // new-course form would otherwise only fail once the course is saving.
+    const refused =
+      type === "multiplechoice" && section.options.length < 2
+        ? "A question needs at least two options."
+        : type === "file" && !file
+          ? "Choose a file for this section."
+          : type === "file" && file && file.size > MAX_FILE_BYTES
+            ? "That file is over 25 MB."
+            : null;
+    if (refused) {
+      setError(refused);
+      return;
+    }
+
     setBusy(true);
     setError(null);
-    try {
-      const form = new FormData();
-      form.set("title", title);
-      form.set("type", type);
-      if (type === "description") form.set("body", body);
-      if (type === "multiplechoice") {
-        form.set("body", body);
-        form.set("options", JSON.stringify(options.filter((o) => o.text.trim())));
-      }
-      if (type === "file" && file) form.set("file", file);
-
-      const res = await fetch(
-        `/api/admin/courses/${courseId}/lessons/${lessonId}`,
-        { method: "POST", body: form },
-      );
-      const j = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        message?: string;
-      };
-      if (!res.ok || !j.ok) {
-        setError(j.message ?? "Couldn't add the section.");
-        return;
-      }
-      onDone();
-    } catch {
-      setError("Network error.");
-    } finally {
-      setBusy(false);
-    }
+    const problem = await onAdd(section);
+    setBusy(false);
+    if (problem) setError(problem);
   }
 
   return (
@@ -910,7 +1015,25 @@ function NewSection({
 
 /* ─── New course ─────────────────────────────────────────────────────── */
 
-function NewCourse({ onDone }: { onDone: () => void }) {
+/**
+ * The whole course in one form: its details, its pages and what is on
+ * them, then save draft or publish. Pages and sections are held in the
+ * form until one of those is pressed, so a course abandoned half-way
+ * through leaves nothing behind.
+ *
+ * Saving is several calls — the course, then each page, then each
+ * section in order — through the same endpoints a draft is edited with.
+ * The course goes first, so if a later step fails there is a draft to
+ * finish rather than a lost form; and nothing is published until every
+ * page and section has gone in.
+ */
+function NewCourse({
+  onCancel,
+  onSaved,
+}: {
+  onCancel: () => void;
+  onSaved: (result: { id: string; published: boolean; notice: string }) => void;
+}) {
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
   const [category, setCategory] = React.useState<string>(courseCategories[0]);
@@ -919,8 +1042,17 @@ function NewCourse({ onDone }: { onDone: () => void }) {
   const [duration, setDuration] = React.useState("");
   const [price, setPrice] = React.useState("");
   const [cover, setCover] = React.useState<string | null>(null);
+  const [pages, setPages] = React.useState<DraftPage[]>([]);
   const [busy, setBusy] = React.useState(false);
+  /** Which step a save has reached — it can be a dozen calls long. */
+  const [progress, setProgress] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [confirming, setConfirming] = React.useState(false);
+
+  const sectionCount = pages.reduce((n, p) => n + p.sections.length, 0);
+  const titled = title.trim().length >= 3;
+  // The store's rule for publishing, applied before anything is saved.
+  const publishable = titled && pages.length > 0 && sectionCount > 0;
 
   function pickCover(f: File | null) {
     if (!f) return setCover(null);
@@ -933,16 +1065,30 @@ function NewCourse({ onDone }: { onDone: () => void }) {
     reader.readAsDataURL(f);
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  function addPage() {
+    setPages((prev) => [
+      ...prev,
+      { key: nextKey(), title: `Lesson ${prev.length + 1}`, sections: [] },
+    ]);
+  }
+
+  function editPage(key: string, change: (page: DraftPage) => DraftPage) {
+    setPages((prev) => prev.map((p) => (p.key === key ? change(p) : p)));
+  }
+
+  async function save(publish: boolean) {
     setBusy(true);
     setError(null);
+    const name = title.trim();
+    const why = (m?: string) => (m ? `: ${m.replace(/\.$/, "")}` : "");
+    let id: string | null = null;
     try {
-      const res = await fetch("/api/admin/courses", {
+      setProgress("Saving the course…");
+      const created = await send<{ course: { id: string } }>("/api/admin/courses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title,
+          title: name,
           tagline,
           category,
           tier,
@@ -953,25 +1099,86 @@ function NewCourse({ onDone }: { onDone: () => void }) {
           coverImage: cover,
         }),
       });
-      const j = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        message?: string;
-      };
-      if (!res.ok || !j.ok) {
-        setError(j.message ?? "Couldn't create the course.");
+      if (!created.ok || !created.course) {
+        setConfirming(false);
+        setError(created.message ?? "Couldn't create the course.");
         return;
       }
-      onDone();
-    } catch {
-      setError("Network error.");
+      const courseId = created.course.id;
+      id = courseId;
+
+      for (const [i, page] of pages.entries()) {
+        setProgress(`Saving page ${i + 1} of ${pages.length}…`);
+        const added = await send<{ lesson: { id: string } }>(
+          `/api/admin/courses/${courseId}/lessons`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: page.title.trim() || `Lesson ${i + 1}` }),
+          },
+        );
+        if (!added.ok || !added.lesson) {
+          throw new Error(`it stopped at page ${i + 1}${why(added.message)}`);
+        }
+        for (const [j, section] of page.sections.entries()) {
+          const put = await send(
+            `/api/admin/courses/${courseId}/lessons/${added.lesson.id}`,
+            { method: "POST", body: sectionForm(section) },
+          );
+          if (!put.ok) {
+            throw new Error(
+              `it stopped at section ${j + 1} of page ${i + 1}${why(put.message)}`,
+            );
+          }
+        }
+      }
+
+      if (publish) {
+        setProgress("Publishing…");
+        const done = await send(`/api/admin/courses/${courseId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "publish" }),
+        });
+        if (!done.ok) {
+          onSaved({
+            id: courseId,
+            published: false,
+            notice: `“${name}” is saved as a draft, but it couldn’t be published${why(done.message)}. Publish it from the draft below.`,
+          });
+          return;
+        }
+      }
+
+      onSaved({
+        id: courseId,
+        published: publish,
+        notice: publish
+          ? `“${name}” is published — it’s in the catalog below.`
+          : `“${name}” is saved as a draft. Publish it when it’s ready, or delete the draft.`,
+      });
+    } catch (e) {
+      // Only reachable once the course exists: what got through stays as
+      // a draft, opened below, and none of it is published.
+      if (id) {
+        onSaved({
+          id,
+          published: false,
+          notice: `“${name}” is saved as a draft, but ${
+            e instanceof Error ? e.message : "not all of it went in"
+          }. Add the rest below, then publish.`,
+        });
+      } else {
+        setError("Network error.");
+      }
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
   return (
-    <motion.form
-      onSubmit={submit}
+    <motion.div
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
@@ -1099,21 +1306,227 @@ function NewCourse({ onDone }: { onDone: () => void }) {
           </div>
         </div>
 
+        {/* The pages, in the same form, so a course can be written and
+            published in one sitting — the page and section editor a saved
+            draft has, held here until the course is saved. */}
+        <div className="border-t border-cocoa-700/10 pt-4">
+          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            Pages · {pages.length}
+          </p>
+          {pages.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-400">
+              No pages yet. A course needs at least one page with something on
+              it before it can be published.
+            </p>
+          ) : (
+            <div className="mt-2.5 space-y-4">
+              {pages.map((page, i) => (
+                <DraftPageEditor
+                  key={page.key}
+                  page={page}
+                  number={i + 1}
+                  disabled={busy}
+                  onTitle={(t) => editPage(page.key, (p) => ({ ...p, title: t }))}
+                  onRemove={() =>
+                    setPages((prev) => prev.filter((p) => p.key !== page.key))
+                  }
+                  onAddSection={(s) =>
+                    editPage(page.key, (p) => ({ ...p, sections: [...p.sections, s] }))
+                  }
+                  onRemoveSection={(key) =>
+                    editPage(page.key, (p) => ({
+                      ...p,
+                      sections: p.sections.filter((s) => s.key !== key),
+                    }))
+                  }
+                />
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={addPage}
+            disabled={busy}
+            className="mt-4 inline-flex items-center gap-2 rounded-full border border-dashed border-cocoa-700/30 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 hover:text-maroon-800 disabled:opacity-40"
+          >
+            <IconPlus className="h-4 w-4" />
+            add page
+          </button>
+        </div>
+
         {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
 
-        <p className="text-xs text-ink-400">
-          Created as a draft. Nothing is visible to learners until you publish
-          it.
-        </p>
+        {/* ── cancel / save draft / publish ─────────────────────────── */}
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-cocoa-700/10 pt-4">
+          <p className="mr-auto max-w-md text-xs text-ink-400">
+            {progress ??
+              (!titled
+                ? "Give the course a title to save it."
+                : publishable
+                  ? "Save it as a draft to finish later, or publish it now."
+                  : "Add a page with at least one section before publishing. A draft can be saved any time.")}
+          </p>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="rounded-full px-4 py-2 text-sm text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
+          >
+            cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => save(false)}
+            disabled={busy || !titled}
+            className="rounded-full border border-cocoa-700/20 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 disabled:opacity-40"
+          >
+            {busy && !confirming ? "Saving…" : "save draft"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            disabled={busy || !publishable}
+            className="btn-primary disabled:opacity-40"
+          >
+            publish
+          </button>
+        </div>
+      </div>
 
+      <AnimatePresence>
+        {confirming ? (
+          <PublishConfirm
+            summary={{
+              title: title.trim(),
+              lessons: pages.length,
+              sections: sectionCount,
+              tier,
+              price: tier === "premium" ? Number(price) || 0 : null,
+            }}
+            busy={busy}
+            busyLabel={progress}
+            onCancel={() => {
+              if (!busy) setConfirming(false);
+            }}
+            onConfirm={() => save(true)}
+          />
+        ) : null}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+/** A page of the new-course form: LessonEditor, for a page not saved yet. */
+function DraftPageEditor({
+  page,
+  number,
+  disabled,
+  onTitle,
+  onRemove,
+  onAddSection,
+  onRemoveSection,
+}: {
+  page: DraftPage;
+  number: number;
+  disabled: boolean;
+  onTitle: (title: string) => void;
+  onRemove: () => void;
+  onAddSection: (section: DraftSection) => void;
+  onRemoveSection: (key: string) => void;
+}) {
+  const [adding, setAdding] = React.useState(false);
+
+  return (
+    <div className="rounded-2xl border border-cocoa-700/12 bg-cream-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+          Page {number}
+        </span>
         <button
-          type="submit"
-          disabled={busy || title.trim().length < 3}
-          className="btn-primary disabled:opacity-40"
+          type="button"
+          onClick={onRemove}
+          disabled={disabled}
+          className="text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
         >
-          {busy ? "Creating…" : "Create draft"}
+          remove page
         </button>
       </div>
-    </motion.form>
+
+      <input
+        value={page.title}
+        onChange={(e) => onTitle(e.target.value)}
+        placeholder="Lesson title"
+        className="mt-2 w-full rounded-2xl border border-cocoa-700/20 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700"
+      />
+
+      {page.sections.length > 0 ? (
+        <ol className="mt-3 space-y-2">
+          {page.sections.map((s, i) => (
+            <SectionCard
+              key={s.key}
+              section={asPreview(s, i)}
+              locked={false}
+              onRemove={() => onRemoveSection(s.key)}
+              busy={disabled}
+            />
+          ))}
+        </ol>
+      ) : (
+        <p className="mt-3 text-xs text-ink-400">Nothing on this page yet.</p>
+      )}
+
+      <AnimatePresence>
+        {adding ? (
+          <NewSection
+            onAdd={async (s) => {
+              onAddSection(s);
+              setAdding(false);
+              return null;
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        onClick={() => setAdding((s) => !s)}
+        disabled={disabled}
+        className="mt-3 inline-flex items-center gap-2 rounded-full border border-dashed border-cocoa-700/30 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700 hover:text-maroon-800 disabled:opacity-40"
+      >
+        {adding ? (
+          <>
+            <IconClose className="h-3.5 w-3.5" />
+            cancel
+          </>
+        ) : (
+          <>
+            <IconPlus className="h-4 w-4" />
+            add new section
+          </>
+        )}
+      </button>
+    </div>
   );
+}
+
+/** A held section in the shape SectionCard draws, so both lists look alike. */
+function asPreview(s: DraftSection, index: number): CourseSection {
+  return {
+    id: s.key,
+    lessonId: "",
+    title: s.title,
+    type: s.type,
+    body: s.body || null,
+    fileName: s.file?.name ?? null,
+    fileType: s.file?.type ?? null,
+    fileSize: s.file?.size ?? null,
+    hasFile: Boolean(s.file),
+    sequence: index + 1,
+    options: s.options.map((o, j) => ({
+      id: `${s.key}-${j}`,
+      text: o.text,
+      isCorrect: o.isCorrect,
+      sequence: j + 1,
+    })),
+  };
 }

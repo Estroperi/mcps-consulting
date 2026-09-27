@@ -43,11 +43,11 @@ export default async function CustomerReceiptPage({
       <Reveal>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
-            href="/dashboard/billing"
+            href="/dashboard/project"
             className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
           >
             <IconChevronLeft className="h-3.5 w-3.5" />
-            Back to billing
+            Back to project and billing
           </Link>
           <PrintButton />
         </div>

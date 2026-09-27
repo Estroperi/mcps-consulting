@@ -1947,6 +1947,29 @@ export const Subscribers = {
     const data = await readFileStore();
     return data.subscribers;
   },
+
+  /**
+   * Take an address off the list. The same box that subscribed them
+   * turns into the way out, so "Unsubscribe with one click" is true.
+   * Removing an address that is not there is not an error.
+   */
+  async remove(email: string): Promise<{ ok: true; wasSubscribed: boolean }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("subscribers")
+        .delete()
+        .eq("email", email)
+        .select("id");
+      if (error) throw error;
+      return { ok: true, wasSubscribed: (data ?? []).length > 0 };
+    }
+    const data = await readFileStore();
+    const before = data.subscribers.length;
+    data.subscribers = data.subscribers.filter((s) => s.email !== email);
+    if (data.subscribers.length !== before) await writeFileStore(data);
+    return { ok: true, wasSubscribed: data.subscribers.length !== before };
+  },
 };
 
 /* ─── API: Bookings ──────────────────────────────────────────────────── */
@@ -2920,13 +2943,25 @@ export const EventRegistrations = {
   }): Promise<{ ok: true; alreadyRegistered: boolean; id: string }> {
     const sb = getSupabaseAdmin();
     if (sb) {
-      // upsert pattern: try insert, on conflict do nothing
+      /* One seat per person per event. This used to upsert, which on a
+         second press overwrote the first registration and reported it as
+         new — so the customer was told "you're registered" again and a
+         second notification went out. Checked first instead. */
+      const existing = await this.find(input.event_slug, input.email);
+      if (existing) return { ok: true, alreadyRegistered: true, id: existing.id };
       const { data, error } = await sb
         .from("event_registrations")
-        .upsert(input, { onConflict: "event_slug,email" })
+        .insert({ ...input, email: input.email.toLowerCase() })
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) {
+        // Two presses racing each other: the second meets the unique key.
+        if ((error as { code?: string }).code === "23505") {
+          const again = await this.find(input.event_slug, input.email);
+          if (again) return { ok: true, alreadyRegistered: true, id: again.id };
+        }
+        throw error;
+      }
       return { ok: true, alreadyRegistered: false, id: data.id as string };
     }
 
@@ -2996,6 +3031,29 @@ export const EventRegistrations = {
   async countForEvent(event_slug: string): Promise<number> {
     const list = await this.listForEvent(event_slug);
     return list.length;
+  },
+
+  /** This person's registration for this event, if they have one. */
+  async find(event_slug: string, email: string): Promise<EventRegistration | null> {
+    const e = email.trim().toLowerCase();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      // Case-insensitive: seats taken before addresses were lowercased on
+      // the way in are still this person's.
+      const { data, error } = await sb
+        .from("event_registrations")
+        .select("*")
+        .eq("event_slug", event_slug)
+        .ilike("email", likeEscape(e))
+        .limit(1);
+      if (error) throw error;
+      return ((data ?? [])[0] as EventRegistration | undefined) ?? null;
+    }
+    const file = await readFileStore();
+    return (
+      file.event_registrations.find((r) => r.event_slug === event_slug && r.email.toLowerCase() === e) ??
+      null
+    );
   },
 };
 
@@ -3320,6 +3378,8 @@ export const ProjectLeads = {
     organization: string;
     owner?: string;
     summary: string;
+    /** When the contract was signed; the day the lead is opened if not given. */
+    startedAt?: string;
   }): Promise<{ ok: true; lead: ProjectLead }> {
     const lead: ProjectLead = {
       id: `lead-${uuid()}`,
@@ -3329,7 +3389,7 @@ export const ProjectLeads = {
       organization: input.organization.trim(),
       owner: input.owner?.trim() || "Coach Tina Sioson",
       status: "active",
-      startedAt: new Date().toISOString(),
+      startedAt: input.startedAt ?? new Date().toISOString(),
       summary: input.summary.trim(),
       docs: [],
       // A new lead has no agreed session count until its contract is

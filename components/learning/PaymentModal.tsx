@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   IconClose,
@@ -89,6 +90,23 @@ export function PaymentModal({
     }
   }, [open]);
 
+  /* Rendered straight onto <body>. Inside the page it sat under the
+     Reveal sections, whose transforms make "position: fixed" fixed to
+     them rather than to the screen — so scrolling carried the sheet away
+     and the curriculum painted over it. */
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+
+  // The page behind stays put while the sheet is open.
+  React.useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
   const active = methods.find((m) => m.id === method)!;
 
   async function copyNumber() {
@@ -122,14 +140,16 @@ export function PaymentModal({
     }
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[120] flex items-end justify-center bg-ink-900/40 p-4 backdrop-blur-sm sm:items-center"
+          className="fixed inset-0 z-[120] flex items-end justify-center overflow-y-auto overscroll-contain bg-ink-900/40 p-4 backdrop-blur-sm sm:items-center"
           onClick={onClose}
         >
           <motion.div
@@ -137,7 +157,9 @@ export function PaymentModal({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 24, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md overflow-hidden rounded-3xl bg-cream-50 shadow-glow"
+            role="dialog"
+            aria-modal="true"
+            className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl bg-cream-50 shadow-glow"
           >
             <button
               type="button"
@@ -344,7 +366,8 @@ export function PaymentModal({
           </motion.div>
         </motion.div>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

@@ -17,6 +17,17 @@
  * balances against level 1 except the password reset on 1.0, which level
  * 1 leaves off on purpose.
  *
+ * ── Register and Log In apart (revision 5, 27 September) ────────────
+ *
+ * The team asked for the two to be separate sheets, each the user's own
+ * steps, following the new MP-01 Register and MP-02 Login activity
+ * diagrams. Level 1 still has one box for both — 1.0 LOG IN, with
+ * Register riding on it as an <<extend>> — so it is drawn as two level-2
+ * figures of the same parent: Register (1.1–1.2) and Log In (1.3–1.6).
+ * The numbering runs on across the two, because both decompose 1.0, and
+ * balancing is checked over the pair: between them they carry every
+ * flow on 1.0's box.
+ *
  * ── What changed from the old level 2 (13 September) ─────────────────
  *
  * Sub-process names are kept from the old sheets wherever the step still
@@ -71,6 +82,11 @@ export type Sub = {
 export type Level2 = {
   /** Parent process number in model.ts, e.g. "1.0". */
   parent: string;
+  /**
+   * Set when a process is drawn as more than one figure — 1.0 is Register
+   * and Log In — so each figure has its own name, file and walkthrough.
+   */
+  key?: string;
   /** Figure caption, matching the paper's numbering style. */
   title: string;
   subs: Sub[];
@@ -80,18 +96,26 @@ export type Level2 = {
   note?: string;
 };
 
+/** A figure's name: its parent's number, or its key when the parent has more than one. */
+export const figureId = (d: Level2): string => d.key ?? d.parent;
+
+/** The SVG a figure is drawn to. */
+export const figureFile = (d: Level2): string =>
+  `dfd-level2-${figureId(d).replace(/\./g, "-")}.svg`;
+
 export const LEVEL2: Level2[] = [
-  /* ── 1.0 ───────────────────────────────────────────────────────── */
+  /* ── 1.0, Register ─────────────────────────────────────────────── */
   {
     parent: "1.0",
-    title: "Log In Process",
+    key: "1.0-register",
+    title: "Register Process",
     note:
-      "The user's six steps from Register and Login. Validating the " +
-      "details, creating the account, checking the password and opening " +
-      "the right console all happen inside them. Opening the web system " +
-      "is not a bubble: it moves no data. The password reset (1.4–1.6) is " +
-      "drawn here only — level 1 leaves the reset path off on purpose, so " +
-      "those arrows are the one place the two levels do not balance.",
+      "The customer's two steps from MP-01 Register. Validating the " +
+      "details against the accounts already on file, and sending the " +
+      "confirmation email, happen inside 1.1; the account is written to " +
+      "User Records in 1.2, once the customer has confirmed the address " +
+      "is theirs. Opening the registration page moves no data, so it is " +
+      "not a bubble.",
     subs: [
       {
         num: "1.1",
@@ -108,6 +132,22 @@ export const LEVEL2: Level2[] = [
         name: "CONFIRM EMAIL ADDRESS",
         right: [{ with: "D1", dir: "out", label: "New Account Data" }],
       },
+    ],
+  },
+
+  /* ── 1.0, Log In ───────────────────────────────────────────────── */
+  {
+    parent: "1.0",
+    key: "1.0-login",
+    title: "Log In Process",
+    note:
+      "The user's four steps from MP-02 Login — the customer, the admin " +
+      "and the accountant all sign in through the same page. Checking " +
+      "the password and opening the console the role allows happen inside " +
+      "1.3. The password reset (1.4–1.6) is drawn here only: level 1 leaves " +
+      "the reset path off on purpose, so those arrows are the one place " +
+      "the two levels do not balance.",
+    subs: [
       {
         num: "1.3",
         name: "ENTER LOGIN CREDENTIALS",

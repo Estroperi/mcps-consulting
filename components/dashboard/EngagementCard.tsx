@@ -1,7 +1,19 @@
-import { cn, formatDate } from "@/lib/utils";
-import type { ProjectLead } from "@/lib/db/store";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import type { Meeting, ProjectLead } from "@/lib/db/store";
 import { computeProgress, deliveryOrder, meetingLabel, meetingTone } from "@/lib/meetings";
-import { IconBriefcase, IconArrowUpRight, IconCheck } from "@/components/icons/Icon";
+import { IconBriefcase, IconCheck } from "@/components/icons/Icon";
+
+/** What each session's status reads as, and its colour. */
+const STATUS: Record<
+  ReturnType<typeof meetingTone>,
+  { label: string; tone: string }
+> = {
+  present: { label: "Attended", tone: "bg-emerald-100 text-emerald-900" },
+  no_show: { label: "Missed", tone: "bg-rose-100 text-rose-900" },
+  booked: { label: "Booked", tone: "bg-sky-100 text-sky-900" },
+  unscheduled: { label: "Not booked yet", tone: "bg-bone-100 text-cocoa-700" },
+};
 
 /**
  * The customer's view of an engagement they're part of.
@@ -9,11 +21,16 @@ import { IconBriefcase, IconArrowUpRight, IconCheck } from "@/components/icons/I
  * Written for the person paying, which changes what leads. The admin
  * console opens with the register — who turned up, what's outstanding.
  * The client opens with what they're getting: how many sessions were
- * agreed, how many have happened, when the next one is, and the files
- * from each. Attendance is shown because it's their record too, but as
- * plain fact rather than as something to act on — the replacement
+ * agreed, how many have happened, when the next one is, and what was
+ * shared at each. Attendance is shown because it's their record too, but
+ * as plain fact rather than as something to act on — the replacement
  * prompt, the missing-document warnings and the audit trail are the
  * firm's business and stay on the firm's side.
+ *
+ * The sessions are a table rather than a list, so the columns line up:
+ * the meeting, its date, its status in words and colour, and either a
+ * way into what was shared at it or a plain "No details yet" — the
+ * accountant's read-only Session Tracker, from the customer's side.
  */
 export function EngagementCard({ lead }: { lead: ProjectLead }) {
   const progress = computeProgress(lead.meetings, lead.contractedMeetings);
@@ -27,14 +44,11 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
     );
   const next = upcoming[0] ?? null;
 
-  // Only what was actually shared at a session, newest first. Internal
-  // paperwork with no meeting behind it isn't the client's to browse.
-  const shared = lead.docs
-    .filter((d) => d.meetingId)
-    .sort(
-      (a, b) =>
-        new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime(),
-    );
+  // Something was shared at a session once its write-up has been sent
+  // or a file was attached to it. Paperwork with no session behind it,
+  // the contract included, isn't the client's to browse here.
+  const sharedAt = (m: Meeting) =>
+    m.minutesLocked || lead.docs.some((d) => d.meetingId === m.id);
 
   return (
     <article className="card p-6">
@@ -109,6 +123,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
               {new Date(next.scheduledAt!).toLocaleString("en-PH", {
                 dateStyle: "medium",
                 timeStyle: "short",
+                timeZone: "Asia/Manila",
               })}
             </p>
           ) : (
@@ -119,128 +134,103 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
 
           {/* The register. Shown because the client's own attendance is
               part of why their programme stands where it does. */}
-          <ul className="mt-5 space-y-1.5 border-t border-cocoa-700/5 pt-4">
-            {deliveryOrder(lead.meetings).map((m) => {
-              const tone = meetingTone(m);
-              // Only a shared write-up. Unshared minutes are the
-              // consultant's working notes, and the act of sharing is
-              // what turns them into the client's record.
-              const notes = m.minutesLocked ? m.minutes?.trim() : null;
-
-              const row = (
-                <>
-                  <span
-                    className={cn(
-                      "inline-block h-1.5 w-1.5 shrink-0 rounded-full",
-                      tone === "present"
-                        ? "bg-emerald-500"
-                        : tone === "no_show"
-                          ? "bg-rose-500"
-                          : tone === "booked"
-                            ? "bg-sky-500"
-                            : "bg-cocoa-400/50",
-                    )}
-                  />
-                  <span className="text-ink-900">{meetingLabel(m)}</span>
-                  <span className="text-ink-400">
-                    {m.scheduledAt
-                      ? new Date(m.scheduledAt).toLocaleDateString("en-PH", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })
-                      : "Not booked yet"}
-                  </span>
-                  {m.attendance ? (
-                    <span
-                      className={cn(
-                        "rounded-full px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.14em]",
-                        m.attendance === "present"
-                          ? "bg-emerald-100 text-emerald-900"
-                          : "bg-rose-100 text-rose-900",
-                      )}
+          <div className="mt-5 overflow-x-auto border-t border-cocoa-700/5 pt-3">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-cocoa-700/12 text-left">
+                  <Th>Meeting</Th>
+                  <Th wide>Date</Th>
+                  <Th>Status</Th>
+                  <Th right wide>Details</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {deliveryOrder(lead.meetings).map((m) => {
+                  const status = STATUS[meetingTone(m)];
+                  const date = m.scheduledAt
+                    ? new Date(m.scheduledAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                        timeZone: "Asia/Manila",
+                      })
+                    : null;
+                  const details = sharedAt(m) ? (
+                    <Link
+                      href={`/dashboard/project/${lead.id}/sessions/${m.id}`}
+                      className="whitespace-nowrap text-xs text-maroon-800 underline transition hover:text-maroon-700"
                     >
-                      {m.attendance === "present" ? "Attended" : "Missed"}
-                    </span>
-                  ) : null}
-                </>
-              );
-
-              return (
-                <li key={m.id} className="text-xs">
-                  {notes ? (
-                    // <details> rather than a client component: the
-                    // dashboard is a server component and one expandable
-                    // block is not worth shipping JavaScript for.
-                    <details className="group">
-                      <summary className="flex cursor-pointer flex-wrap items-center gap-2 marker:text-maroon-800">
-                        {row}
-                        <span className="text-[0.65rem] text-maroon-800 underline">
-                          notes
-                        </span>
-                      </summary>
-                      <div className="ml-3.5 mt-2 whitespace-pre-wrap border-l-2 border-maroon-700/25 py-1 pl-3 text-xs leading-relaxed text-ink-700">
-                        {notes}
-                      </div>
-                    </details>
+                      View details
+                    </Link>
                   ) : (
-                    <div className="flex flex-wrap items-center gap-2">{row}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+                    <span className="whitespace-nowrap text-xs text-ink-400">
+                      No details yet
+                    </span>
+                  );
+                  return (
+                    <tr key={m.id} className="border-b border-cocoa-700/8 last:border-0">
+                      <td className="py-3 pr-4">
+                        <p className="font-medium text-ink-900">{meetingLabel(m)}</p>
+                        {/* On a phone the date rides under the name, so the
+                            status and details columns still fit. */}
+                        <p className="mt-0.5 text-xs text-ink-400 sm:hidden">
+                          {date ?? "No date yet"}
+                        </p>
+                        {m.replacesMeetingId ? (
+                          <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400">
+                            Replacement
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="hidden py-3 pr-4 text-ink-700 sm:table-cell">
+                        {date ?? <span className="text-ink-400">—</span>}
+                      </td>
+                      <td className="py-3 sm:pr-4">
+                        <span
+                          className={cn(
+                            "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em]",
+                            status.tone,
+                          )}
+                        >
+                          {status.label}
+                        </span>
+                        {/* On a phone the details sit under the status. */}
+                        <div className="mt-1.5 sm:hidden">{details}</div>
+                      </td>
+                      <td className="hidden py-3 text-right sm:table-cell">
+                        {details}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </>
       ) : null}
-
-      {shared.length > 0 ? (
-        <div className="mt-5 border-t border-cocoa-700/5 pt-4">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-            Shared with you
-          </p>
-          <ul className="mt-2 divide-y divide-cocoa-700/5">
-            {shared.slice(0, 5).map((d) => {
-              const meeting = lead.meetings.find((m) => m.id === d.meetingId);
-              return (
-                <li
-                  key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-bone-100 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-700">
-                      {d.kind}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-ink-900">
-                        {d.name}
-                      </p>
-                      <p className="text-xs text-ink-400">
-                        {meeting ? `${meetingLabel(meeting)} · ` : ""}
-                        {d.size} · shared {formatDate(d.uploadedAt)}
-                      </p>
-                    </div>
-                  </div>
-                  {d.has_bytes ? (
-                    <a
-                      href={`/api/admin/project-leads/${lead.id}/docs/${d.id}`}
-                      download={d.name}
-                      className="btn-ghost text-xs"
-                      aria-label={`Download ${d.name}`}
-                    >
-                      Download
-                      <IconArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                  ) : (
-                    <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
-                      Sample
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
     </article>
+  );
+}
+
+function Th({
+  children,
+  right,
+  wide,
+}: {
+  children: React.ReactNode;
+  right?: boolean;
+  /** Only from the small breakpoint up. */
+  wide?: boolean;
+}) {
+  return (
+    <th
+      className={cn(
+        "pb-2 pr-4 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400 last:pr-0",
+        right && "text-right",
+        wide && "hidden sm:table-cell",
+      )}
+    >
+      {children}
+    </th>
   );
 }

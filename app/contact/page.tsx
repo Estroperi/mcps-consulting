@@ -39,6 +39,36 @@ export default function ContactPage() {
     null,
   );
 
+  /** Signed in, the email is the account's and is not retyped. */
+  const [emailLocked, setEmailLocked] = React.useState(false);
+
+  // Signed in: the name and email come from the account, so there is less
+  // to type. The names stay editable; the email is the account's own.
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (cancelled || !j?.user) return;
+        const whole = String(j.user.name ?? "").trim();
+        if (whole) {
+          const cut = whole.lastIndexOf(" ");
+          setFirstName((v) => v || (cut === -1 ? whole : whole.slice(0, cut)));
+          setLastName((v) => v || (cut === -1 ? "" : whole.slice(cut + 1)));
+        }
+        if (j.user.email) {
+          setEmail(j.user.email);
+          setEmailLocked(true);
+        }
+      })
+      .catch(() => {
+        /* a guest types their own details */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   React.useEffect(() => {
     try {
       const raw = sessionStorage.getItem(ESCALATION_KEY);
@@ -211,6 +241,8 @@ export default function ContactPage() {
                       value={email}
                       onChange={setEmail}
                       required
+                      readOnly={emailLocked}
+                      hint={emailLocked ? "From your account" : undefined}
                     />
 
                     <Field
@@ -287,6 +319,8 @@ function Field({
   type = "text",
   required,
   multiline,
+  readOnly,
+  hint,
 }: {
   label: string;
   value: string;
@@ -294,6 +328,8 @@ function Field({
   type?: string;
   required?: boolean;
   multiline?: boolean;
+  readOnly?: boolean;
+  hint?: string;
 }) {
   const id = React.useId();
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
@@ -304,15 +340,23 @@ function Field({
         {required ? (
           <span aria-hidden className="ml-1 text-maroon-800">*</span>
         ) : null}
+        {hint ? (
+          <span className="ml-2 font-normal normal-case tracking-normal text-ink-400/80">
+            · {hint}
+          </span>
+        ) : null}
       </span>
       <Element
         id={id}
         type={multiline ? undefined : type}
         required={required}
         value={value}
+        readOnly={readOnly}
         onChange={(e) => onChange((e.target as HTMLInputElement).value)}
         rows={multiline ? 5 : undefined}
-        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+        className={`mt-1.5 w-full rounded-2xl border border-ink-900/10 px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10 ${
+          readOnly ? "cursor-default bg-bone-100 text-ink-700" : "bg-white"
+        }`}
       />
     </label>
   );

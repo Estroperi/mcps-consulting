@@ -100,6 +100,12 @@ export type Major = {
   name: string;
   /** Level-1 processes this diagram is the whole of. */
   covers: string[];
+  /**
+   * Set on each of two major processes that split one level-1 process
+   * between them on purpose — 1.0 LOG IN is MP-01 Register and MP-02
+   * Login — so the coverage check accepts both owners.
+   */
+  split?: boolean;
   /** Level-1 processes it borrows a step from, drawn in full elsewhere. */
   shares?: string[];
   /** One line: what the process is. */
@@ -147,8 +153,11 @@ const en = (id: string, row: number, col: number): ANode => ({ id, kind: "end", 
 const e = (from: string, to: string, guard?: string): AEdge => ({ from, to, guard });
 
 /*
- * The eleven, as the team drew them (Untitled design (2), 27 September):
- * their names, their steps, their branches. Each sequence diagram below
+ * Thirteen since revision 5 (27 September): the team asked for Register
+ * and Login as two diagrams, MP-01 and MP-02, and for Send Payment to be
+ * a diagram of its own, MP-07; the rest moved up to make room. Before
+ * that, the eleven as the team drew them (Untitled design (2)) — their
+ * names, their steps, their branches. Each sequence diagram below
  * follows its activity diagram step for step — every step is a message
  * with the same name, each decision is an alt or opt, each loop a loop —
  * with the database call a step needs where it reads or stores something.
@@ -156,7 +165,7 @@ const e = (from: string, to: string, guard?: string): AEdge => ({ from, to, guar
  * Two places differ from the drawing, both notation:
  *   MP-01  the registration check had no guards on its two branches, and
  *          UML needs one on every branch of a decision
- *   MP-07  the two parallel branches (share the document, record the
+ *   MP-09  the two parallel branches (share the document, record the
  *          minutes) came back together at a diamond; a fork is closed by a
  *          join bar, or the flow carries on twice
  */
@@ -164,64 +173,107 @@ export const MAJORS: Major[] = [
   /* ── MP-01 ───────────────────────────────────────────────────────── */
   {
     num: "MP-01",
-    name: "Register and Login",
+    name: "Register",
     covers: ["1.0"],
-    what: "Getting into the system — signing in, creating an account for somebody who has not got one, and getting back in after forgetting the password.",
+    split: true,
+    what: "A customer without an account making one: filling in the form, having the details checked, and confirming the email address it was made with.",
+    why: "Register and Login were one diagram until the team asked for them apart. Level 1 still has one box for both, 1.0 LOG IN, so the two share it: this sheet is its Register figure at level 2 (1.1–1.2), MP-02 its Log In figure (1.3–1.6).",
+    /* Only customers register; the admin makes staff accounts in Manage
+       User Account (MP-11). A form that fails the check comes back to be
+       corrected, which is the one loop; the account exists from the
+       moment it is created, and confirming the email is what makes it
+       usable. */
+    activity: {
+      nodes: [
+        st("s", 0, 0),
+        a("open", 1, 0, "Open Registration Page", "Customer"),
+        mg("mreg", 2, 0),
+        a("reg", 3, 0, "Enter Registration Details", "Customer"),
+        a("vreg", 4, 0, "Validate Registration Details", "System"),
+        d("regok", 5, 0),
+        a("create", 6, 0, "Create Customer Account", "System"),
+        a("rerr", 6, 1, "Show Registration Error", "System"),
+        a("conf", 7, 0, "Send Account Confirmation", "System"),
+        a("verify", 8, 0, "Confirm Email Address", "Customer"),
+        a("activate", 9, 0, "Activate Customer Account", "System"),
+        en("e", 10, 0),
+      ],
+      edges: [
+        e("s", "open"), e("open", "mreg"), e("mreg", "reg"), e("reg", "vreg"), e("vreg", "regok"),
+        e("regok", "create", "details valid"),
+        e("regok", "rerr", "invalid or email in use"),
+        e("rerr", "mreg"),
+        e("create", "conf"), e("conf", "verify"), e("verify", "activate"), e("activate", "e"),
+      ],
+    },
+    sequence: {
+      lifelines: [CUST, WEB, DB, MAIL],
+      messages: [
+        { from: "cust", to: "web", kind: "call", text: "openRegistrationPage()" },
+        { from: "cust", to: "web", kind: "call", text: "enterRegistrationDetails(firstName, lastName, email, password)" },
+        { from: "web", to: "db", kind: "call", text: "readStoredUserRecords(email)" },
+        { from: "db", to: "web", kind: "return", text: "Stored User Records" },
+        { from: "web", to: "web", kind: "self", text: "validateRegistrationDetails()" },
+        { from: "web", to: "cust", kind: "return", text: "Registration Error" },
+        { from: "web", to: "db", kind: "call", text: "createCustomerAccount()" },
+        { from: "web", to: "mail", kind: "call", text: "sendAccountConfirmation(email)" },
+        { from: "mail", to: "cust", kind: "call", text: "Account Confirmation" },
+        { from: "cust", to: "web", kind: "call", text: "confirmEmailAddress(token)" },
+        { from: "web", to: "db", kind: "call", text: "activateCustomerAccount()" },
+        { from: "web", to: "cust", kind: "return", text: "Registration Complete" },
+      ],
+      fragments: [
+        { kind: "loop", guard: "while the registration details are invalid", from: 2, to: 6 },
+        { kind: "opt", guard: "invalid or email in use", from: 6, to: 6 },
+      ],
+    },
+  },
+
+  /* ── MP-02 ───────────────────────────────────────────────────────── */
+  {
+    num: "MP-02",
+    name: "Login",
+    covers: ["1.0"],
+    split: true,
+    what: "Getting into the system — signing in, being sent to the console the account's role allows, and getting back in after forgetting the password.",
+    why: "The other half of 1.0 LOG IN: its Log In figure at level 2 (1.3–1.6), with Register (MP-01) as the first.",
     /* "User" is whoever is signing in: a customer, the admin or the
        accountant all come through the same page, and the role is only
-       known once the credentials check out. Three merges on the way into
-       the sign-in, so the way in from registration, the return after a
-       reset and the retry after a wrong password each arrive at their own. */
+       known once the credentials check out. Two merges on the way into
+       the sign-in, so the return after a reset and the retry after a
+       wrong password each arrive at their own. */
     activity: {
       nodes: [
         st("s", 0, 0),
         a("open", 1, 0, "Open the Web System", "User"),
-        d("has", 2, 0),
-        mg("mreg", 3, 1),
-        a("reg", 4, 1, "Enter Registration Details", "Customer"),
-        a("vreg", 5, 1, "Validate Registration Details", "System"),
-        d("regok", 6, 1),
-        a("create", 7, 1, "Create Customer Account", "System"),
-        a("rerr", 7, 2, "Show Registration Error", "System"),
-        a("conf", 8, 1, "Send Account Confirmation", "System"),
-        a("verify", 9, 1, "Confirm Email Address", "Customer"),
-        mg("m0", 10, 0),
-        mg("mreset", 11, 0),
-        mg("mretry", 12, 0),
-        a("creds", 13, 0, "Enter Login Credentials", "User"),
-        a("check", 14, 0, "Validate Credentials", "System"),
-        d("valid", 15, 0),
-        a("role", 16, 0, "Authenticate User Roles", "System"),
-        a("err", 16, 2, "Show Login Error", "System"),
-        d("which", 17, 0),
-        d("retry", 17, 2),
-        a("cd", 18, -1, "Open Customer Dashboard", "System"),
-        a("ac", 18, 0, "Open Admin Console", "System"),
-        a("fc", 18, 1, "Open Finance Console", "System"),
-        a("fp", 18, 2, "Request Password Reset", "User"),
-        mg("m3", 19, 0),
-        mg("mcode", 19, 2),
-        en("e", 20, 0),
-        a("sendc", 20, 2, "Send Verification Code via Email", "System"),
-        a("entc", 21, 2, "Enter Verification Code", "User"),
-        a("valc", 22, 2, "Validate Verification Code", "System"),
-        d("codeok", 23, 2),
-        a("newpw", 24, 2, "Set New Password", "User"),
-        a("cerr", 24, 3, "Show Invalid Code", "System"),
-        a("upw", 25, 2, "Update Password", "System"),
+        mg("mreset", 2, 0),
+        mg("mretry", 3, 0),
+        a("creds", 4, 0, "Enter Login Credentials", "User"),
+        a("check", 5, 0, "Validate Credentials", "System"),
+        d("valid", 6, 0),
+        a("role", 7, 0, "Authenticate User Roles", "System"),
+        a("err", 7, 2, "Show Login Error", "System"),
+        d("which", 8, 0),
+        d("retry", 8, 2),
+        a("cd", 9, -1, "Open Customer Dashboard", "System"),
+        a("ac", 9, 0, "Open Admin Console", "System"),
+        a("fc", 9, 1, "Open Finance Console", "System"),
+        a("fp", 9, 2, "Request Password Reset", "User"),
+        mg("m3", 10, 0),
+        mg("mcode", 10, 2),
+        en("e", 11, 0),
+        a("sendc", 11, 2, "Send Verification Code via Email", "System"),
+        a("entc", 12, 2, "Enter Verification Code", "User"),
+        a("valc", 13, 2, "Validate Verification Code", "System"),
+        d("codeok", 14, 2),
+        a("newpw", 15, 2, "Set New Password", "User"),
+        a("cerr", 15, 3, "Show Invalid Code", "System"),
+        a("upw", 16, 2, "Update Password", "System"),
       ],
       /* The loops back up are listed innermost last, so each takes a lane
          of the gutter that keeps it clear of the others. */
       edges: [
-        e("s", "open"), e("open", "has"),
-        e("has", "m0", "has an account"),
-        e("has", "mreg", "no account yet"),
-        e("mreg", "reg"), e("reg", "vreg"), e("vreg", "regok"),
-        e("regok", "create", "details valid"),
-        e("regok", "rerr", "invalid or email in use"),
-        e("rerr", "mreg"),
-        e("create", "conf"), e("conf", "verify"), e("verify", "m0"),
-        e("m0", "mreset"), e("mreset", "mretry"), e("mretry", "creds"),
+        e("s", "open"), e("open", "mreset"), e("mreset", "mretry"), e("mretry", "creds"),
         e("creds", "check"), e("check", "valid"),
         e("valid", "role", "credentials match"),
         e("valid", "err", "credentials wrong"),
@@ -248,13 +300,6 @@ export const MAJORS: Major[] = [
       lifelines: [USER, WEB, DB, MAIL],
       messages: [
         { from: "user", to: "web", kind: "call", text: "openWebSystem()" },
-        { from: "user", to: "web", kind: "call", text: "enterRegistrationDetails(firstName, lastName, email, password)" },
-        { from: "web", to: "web", kind: "self", text: "validateRegistrationDetails()" },
-        { from: "web", to: "user", kind: "return", text: "Registration Error" },
-        { from: "web", to: "db", kind: "call", text: "createCustomerAccount()" },
-        { from: "web", to: "mail", kind: "call", text: "sendAccountConfirmation(email)" },
-        { from: "mail", to: "user", kind: "call", text: "Account Confirmation" },
-        { from: "user", to: "web", kind: "call", text: "confirmEmailAddress(token)" },
         { from: "user", to: "web", kind: "call", text: "enterLoginCredentials(email, password)" },
         { from: "web", to: "db", kind: "call", text: "validateCredentials(email, password)" },
         { from: "db", to: "web", kind: "return", text: "Stored User Record" },
@@ -273,29 +318,27 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "updatePassword()" },
       ],
       fragments: [
-        { kind: "opt", guard: "no account yet", from: 2, to: 8 },
-        { kind: "loop", guard: "while the registration details are invalid", from: 2, to: 4 },
-        { kind: "loop", guard: "until the credentials match", from: 9, to: 24 },
-        { kind: "alt", guard: "credentials match", from: 12, to: 24, elses: [{ from: 16, guard: "credentials wrong" }] },
+        { kind: "loop", guard: "until the credentials match", from: 2, to: 17 },
+        { kind: "alt", guard: "credentials match", from: 5, to: 17, elses: [{ from: 9, guard: "credentials wrong" }] },
         {
           kind: "alt",
           guard: "customer",
-          from: 13,
-          to: 15,
+          from: 6,
+          to: 8,
           elses: [
-            { from: 14, guard: "admin" },
-            { from: 15, guard: "accountant" },
+            { from: 7, guard: "admin" },
+            { from: 8, guard: "accountant" },
           ],
         },
-        { kind: "opt", guard: "forgot the password", from: 17, to: 24 },
-        { kind: "loop", guard: "while the code is invalid", from: 18, to: 22 },
+        { kind: "opt", guard: "forgot the password", from: 10, to: 17 },
+        { kind: "loop", guard: "while the code is invalid", from: 11, to: 15 },
       ],
     },
   },
 
-  /* ── MP-02 ───────────────────────────────────────────────────────── */
+  /* ── MP-03 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-02",
+    num: "MP-03",
     name: "View Services Content",
     covers: ["2.0", "3.0"],
     what: "Reading the public site, following it for updates, and saying something about it.",
@@ -347,9 +390,9 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-03 ───────────────────────────────────────────────────────── */
+  /* ── MP-04 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-03",
+    num: "MP-04",
     name: "Utilize AI Assistance and send Inquiry",
     covers: ["4.0", "12.0"],
     what: "Asking the AI assistant a question, and the admin answering it when the assistant cannot.",
@@ -409,14 +452,14 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-04 ───────────────────────────────────────────────────────── */
+  /* ── MP-05 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-04",
+    num: "MP-05",
     name: "Register Event",
     covers: ["5.0"],
     shares: ["11.0"],
     what: "Taking a seat at a free webinar, and receiving the meeting link the admin sends to the registrants.",
-    why: "The admin's send is the second half of the customer's registration: the registrant list is what decides who the link goes to. Managing the event itself belongs to Manage Content (MP-08); only the two steps that finish a registration are drawn here.",
+    why: "The admin's send is the second half of the customer's registration: the registrant list is what decides who the link goes to. Managing the event itself belongs to Manage Content (MP-10); only the two steps that finish a registration are drawn here.",
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -468,13 +511,14 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-05 ───────────────────────────────────────────────────────── */
+  /* ── MP-06 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-05",
+    num: "MP-06",
     name: "Enroll Course",
-    covers: ["6.0", "7.0"],
+    covers: ["6.0"],
+    shares: ["7.0"],
     what: "Enrolling in a course, paying for it when it is a premium one, and getting access.",
-    why: "A premium enrolment is not finished until it is paid for. The payment is the middle of this workflow, not a separate errand, and the enrolment is what the payment is against.",
+    why: "A premium enrolment is not finished until it is paid for, so the payment is drawn in the middle of it — the three payment steps are Send Payment's (MP-07), which draws them in full.",
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -538,9 +582,87 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-06 ───────────────────────────────────────────────────────── */
+  /* ── MP-07 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-06",
+    num: "MP-07",
+    name: "Send Payment",
+    covers: ["7.0"],
+    what: "Paying for something on the site — a premium course, or an instalment of an invoice — through GCash or Maya, and getting a receipt for it.",
+    why: "Its own diagram at the team's request. Enroll Course (MP-06) and Manage Invoice (MP-12) both reach this point, and it is the same payment either way: the amount is checked, the money is sent, the reference is given, and the payment is recorded.",
+    /* One loop, for a reference that is missing or too short to trace;
+       the gateway's answer then decides whether there is a payment to
+       record at all. */
+    activity: {
+      nodes: [
+        st("s", 0, 0),
+        a("item", 1, 0, "Select Item to Pay", "Customer"),
+        a("amt", 2, 0, "Check Payment Amount", "Customer"),
+        a("method", 3, 0, "Choose Payment Method", "Customer"),
+        a("pay", 4, 0, "Pay Online", "Customer"),
+        mg("mref", 5, 0),
+        a("ref", 6, 0, "Enter Payment Reference", "Customer"),
+        a("vref", 7, 0, "Validate Payment Reference", "System"),
+        d("refok", 8, 0),
+        a("conf", 9, 0, "Confirm Payment", "Payment Gateway"),
+        a("rerr", 9, 1, "Show Reference Error", "System"),
+        d("paid", 10, 0),
+        a("rec", 11, 0, "Record Customer Payment", "System"),
+        a("notc", 11, 1, "Show Payment Not Completed", "System"),
+        a("rcpt", 12, 0, "Generate Receipt", "System"),
+        a("pconf", 13, 0, "Send Payment Confirmation", "System"),
+        mg("m", 14, 0),
+        en("e", 15, 0),
+      ],
+      edges: [
+        e("s", "item"), e("item", "amt"), e("amt", "method"), e("method", "pay"),
+        e("pay", "mref"), e("mref", "ref"), e("ref", "vref"), e("vref", "refok"),
+        e("refok", "conf", "reference complete"),
+        e("refok", "rerr", "missing or too short"),
+        e("rerr", "mref"),
+        e("conf", "paid"),
+        e("paid", "rec", "payment recorded"),
+        e("paid", "notc", "payment not completed"),
+        e("rec", "rcpt"), e("rcpt", "pconf"), e("pconf", "m"),
+        e("notc", "m"), e("m", "e"),
+      ],
+    },
+    sequence: {
+      lifelines: [CUST, WEB, DB, PAY],
+      messages: [
+        { from: "cust", to: "web", kind: "call", text: "selectItemToPay(itemId)" },
+        { from: "cust", to: "web", kind: "call", text: "checkPaymentAmount()" },
+        { from: "web", to: "db", kind: "call", text: "readAmountDue(itemId)" },
+        { from: "db", to: "web", kind: "return", text: "Amount Due" },
+        { from: "web", to: "cust", kind: "return", text: "Payment Amount" },
+        { from: "cust", to: "web", kind: "call", text: "choosePaymentMethod(wallet)" },
+        { from: "cust", to: "pay", kind: "call", text: "payOnline(amount)" },
+        { from: "pay", to: "cust", kind: "return", text: "Transaction Reference" },
+        { from: "cust", to: "web", kind: "call", text: "enterPaymentReference(reference)" },
+        { from: "web", to: "web", kind: "self", text: "validatePaymentReference()" },
+        { from: "web", to: "cust", kind: "return", text: "Reference Error" },
+        { from: "pay", to: "web", kind: "call", text: "confirmPayment(reference)" },
+        { from: "web", to: "db", kind: "call", text: "recordCustomerPayment()" },
+        { from: "web", to: "db", kind: "call", text: "generateReceipt()" },
+        { from: "web", to: "cust", kind: "return", text: "Payment Confirmation" },
+        { from: "web", to: "cust", kind: "return", text: "Payment Not Completed" },
+      ],
+      fragments: [
+        { kind: "loop", guard: "while the reference is missing or too short", from: 9, to: 11 },
+        { kind: "opt", guard: "missing or too short", from: 11, to: 11 },
+        {
+          kind: "alt",
+          guard: "payment recorded",
+          from: 13,
+          to: 16,
+          elses: [{ from: 16, guard: "payment not completed" }],
+        },
+      ],
+    },
+  },
+
+  /* ── MP-08 ───────────────────────────────────────────────────────── */
+  {
+    num: "MP-08",
     name: "Book an Appointment",
     covers: ["8.0", "13.0"],
     what: "Asking for a consultation slot, and the admin deciding on it.",
@@ -614,9 +736,9 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-07 ───────────────────────────────────────────────────────── */
+  /* ── MP-09 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-07",
+    num: "MP-09",
     name: "Manage Project Lead",
     covers: ["9.0"],
     what: "Running an engagement end to end: the admin opens it, holds the meetings and shares what comes out of them, and the customer reads the progress and the documents.",
@@ -702,9 +824,9 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-08 ───────────────────────────────────────────────────────── */
+  /* ── MP-10 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-08",
+    num: "MP-10",
     name: "Manage Content",
     covers: ["11.0"],
     what: "Publishing what the public site shows, and reading back who responded to it.",
@@ -775,13 +897,13 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-09 ───────────────────────────────────────────────────────── */
+  /* ── MP-11 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-09",
+    num: "MP-11",
     name: "Manage User Account",
     covers: ["10.0"],
     what: "Deciding who can sign in, and stopping the people who have left.",
-    why: "The admin's own workflow, started and finished in the console: it does not wait on anyone signing in, so it is not the next step of Register and Login. The account it creates is the one that signs in on MP-01, and the deactivation is what that sign-in is refused by.",
+    why: "The admin's own workflow, started and finished in the console: it does not wait on anyone signing in, so it is not the next step of Login. The account it creates is the one that signs in on MP-02, and the deactivation is what that sign-in is refused by.",
     /* Drawn as the team drew it, mirrored: the new-staff branch is on the
        right here, because a loop back up always runs down the right-hand
        side of these sheets. */
@@ -852,9 +974,9 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-10 ───────────────────────────────────────────────────────── */
+  /* ── MP-12 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-10",
+    num: "MP-12",
     name: "Manage Invoice",
     covers: ["14.0"],
     what: "Billing an engagement against its contract, and following the payments in.",
@@ -942,9 +1064,9 @@ export const MAJORS: Major[] = [
     },
   },
 
-  /* ── MP-11 ───────────────────────────────────────────────────────── */
+  /* ── MP-13 ───────────────────────────────────────────────────────── */
   {
-    num: "MP-11",
+    num: "MP-13",
     name: "Generate Report",
     covers: ["15.0"],
     what: "Turning the ledger into a sales report for a chosen period.",
@@ -992,9 +1114,10 @@ export const MAJORS: Major[] = [
 
 /**
  * One sequence diagram per major process, numbered to match: MP-01 to
- * MP-11, eleven sheets, no gaps. A major process can still be drawn on
- * another's sheet by setting `sequenceOn` — MP-09 was, on MP-01's, until
- * the missing sheet 9 was the first thing anyone noticed about the set.
+ * MP-13, thirteen sheets, no gaps. A major process can still be drawn on
+ * another's sheet by setting `sequenceOn` — Manage User Account was, on
+ * the sign-in's, until the missing sheet 9 was the first thing anyone
+ * noticed about the set.
  */
 export type SequenceSheet = {
   /** File slug: sequence-<key>.svg */

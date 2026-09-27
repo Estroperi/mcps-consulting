@@ -22,6 +22,14 @@ const Body = z.object({
   price: z.number().int().min(0).max(10_000_000).nullable().optional(),
   instructor: z.string().max(120).default(""),
   highlights: z.array(z.string().max(200)).max(12).default([]),
+  // The Learning Hub card's picture as the form previews it: an image
+  // under 3 MB, read into a data URL (about 4 MB once encoded).
+  coverImage: z
+    .string()
+    .max(4_500_000)
+    .regex(/^data:image\/[\w.+-]+;base64,/)
+    .nullable()
+    .optional(),
 });
 
 export async function POST(req: Request) {

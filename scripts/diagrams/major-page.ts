@@ -101,12 +101,12 @@ const MINORS = [
   {
     fn: "Add / Edit / Delete",
     where: "Inside the major process that owns the record",
-    eg: "MP-09 User Account Management — Add, Edit and Deactivate are three branches off one decision, not three diagrams.",
+    eg: "MP-11 Manage User Account — Add, Edit and Deactivate are three branches off one decision, not three diagrams.",
   },
   {
     fn: "View / Search / Filter",
     where: "The first activity of the process that needs it",
-    eg: "MP-08 Content Management opens with View Subscriber and Feedback; there is no View Subscriber diagram.",
+    eg: "MP-10 Manage Content opens with View Subscriber and Feedback; there is no View Subscriber diagram.",
   },
   {
     fn: "Button actions (Save, Submit, Cancel)",
@@ -115,8 +115,8 @@ const MINORS = [
   },
   {
     fn: "Log In",
-    where: "MP-01 Account Access",
-    eg: "Signing in is a major process here because registration, validation, role authentication and the password reset all hang off it.",
+    where: "MP-02 Login",
+    eg: "Signing in is a major process here because validation, role authentication and the password reset all hang off it. Registering is its own, MP-01 Register.",
   },
 ];
 
@@ -194,7 +194,7 @@ const DEPLOY_NEEDS = [
   {
     need: "Components inside the application server",
     why: "A component is a modular part of the system that encapsulates behaviour and data, drawn with the component icon, as in the slides' Credit Card example. Without them the application server is a box that says nothing about what it does.",
-    here: "Twelve: one for each major process, MP-01 to MP-11, and the session and role check every request passes first.",
+    here: "Fourteen: one for each major process, MP-01 to MP-13, and the session and role check every request passes first.",
   },
   {
     need: "Actors, and the device they use",

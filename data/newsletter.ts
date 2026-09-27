@@ -32,7 +32,7 @@ export const posts: Post[] = [
     excerpt:
       "We're not seeing loud quitting. We're seeing tired, polite withdrawal. Here's how to notice it before exit interviews do.",
     category: "Field Notes",
-    publishedAt: "2026-04-22",
+    publishedAt: "2026-07-28",
     readMinutes: 7,
     author: "Coach Tina Sioson",
     tags: ["engagement", "burnout", "manager toolkit"],
@@ -44,7 +44,7 @@ export const posts: Post[] = [
     excerpt:
       "Why the praise-critique-praise model fails — and the four-part script we teach instead.",
     category: "Coaching",
-    publishedAt: "2026-04-08",
+    publishedAt: "2026-07-21",
     readMinutes: 5,
     author: "Coach Tina Sioson",
     tags: ["feedback", "communication"],
@@ -55,7 +55,7 @@ export const posts: Post[] = [
     excerpt:
       "Before redrawing boxes, ask this one question. We've used it for the last 30 OD engagements — it shortcuts months of debate.",
     category: "Leadership",
-    publishedAt: "2026-03-29",
+    publishedAt: "2026-07-14",
     readMinutes: 6,
     author: "Coach Tina Sioson",
     tags: ["org design", "strategy"],
@@ -66,7 +66,7 @@ export const posts: Post[] = [
     excerpt:
       "Five things first-time coachees consistently say after session three. Useful if you're considering one.",
     category: "Coaching",
-    publishedAt: "2026-03-15",
+    publishedAt: "2026-07-07",
     readMinutes: 4,
     author: "Coach Tina Sioson",
     tags: ["executive coaching"],
@@ -77,7 +77,7 @@ export const posts: Post[] = [
     excerpt:
       "Our work has outgrown a Linktree. The new site brings together everything we do: programs, courses, scheduling, and writing.",
     category: "Announcements",
-    publishedAt: "2026-03-01",
+    publishedAt: "2026-06-30",
     readMinutes: 3,
     author: "MCPS Team",
     tags: ["studio"],
@@ -88,7 +88,7 @@ export const posts: Post[] = [
     excerpt:
       "Why the recovery conversation has to come before the resilience training, not after.",
     category: "Wellbeing",
-    publishedAt: "2026-02-19",
+    publishedAt: "2026-06-23",
     readMinutes: 5,
     author: "Coach Tina Sioson",
     tags: ["wellbeing", "burnout"],
@@ -99,7 +99,7 @@ export const posts: Post[] = [
     excerpt:
       "Small, repeatable practices that compound — built from what we saw working in last year's engagements.",
     category: "Leadership",
-    publishedAt: "2026-01-12",
+    publishedAt: "2026-06-16",
     readMinutes: 8,
     author: "Coach Tina Sioson",
     tags: ["habits", "leadership"],
@@ -110,7 +110,7 @@ export const posts: Post[] = [
     excerpt:
       "Three diagnostic questions to surface what your team actually believes about how to succeed here.",
     category: "Culture",
-    publishedAt: "2025-12-04",
+    publishedAt: "2026-06-09",
     readMinutes: 6,
     author: "Coach Tina Sioson",
     tags: ["culture", "diagnostic"],

@@ -31,7 +31,7 @@
  * Every node, path and service here is one the sequence diagrams use: the
  * lifelines : Web System, : Database, : Email Service, : AI Service and
  * : Payment Gateway are these nodes, and the application server's
- * components are the eleven major processes. File storage is not a node —
+ * components are the thirteen major processes. File storage is not a node —
  * documents are kept in the database, and no process sends anything to a
  * separate store.
  */
@@ -125,17 +125,19 @@ export const DEPLOYMENT: {
           /* One component per major process, in the same order, plus the
              session and role check every request passes through first. */
           components: [
-            { name: "Registration and Login", mp: "MP-01" },
-            { name: "Services Content", mp: "MP-02" },
-            { name: "AI Assistance and Inquiry", mp: "MP-03" },
-            { name: "Event Registration", mp: "MP-04" },
-            { name: "Course Enrollment", mp: "MP-05" },
-            { name: "Appointment Booking", mp: "MP-06" },
-            { name: "Project Lead Management", mp: "MP-07" },
-            { name: "Content Management", mp: "MP-08" },
-            { name: "User Account Management", mp: "MP-09" },
-            { name: "Invoice Management", mp: "MP-10" },
-            { name: "Report Generation", mp: "MP-11" },
+            { name: "Registration", mp: "MP-01" },
+            { name: "Login", mp: "MP-02" },
+            { name: "Services Content", mp: "MP-03" },
+            { name: "AI Assistance and Inquiry", mp: "MP-04" },
+            { name: "Event Registration", mp: "MP-05" },
+            { name: "Course Enrollment", mp: "MP-06" },
+            { name: "Payment", mp: "MP-07" },
+            { name: "Appointment Booking", mp: "MP-08" },
+            { name: "Project Lead Management", mp: "MP-09" },
+            { name: "Content Management", mp: "MP-10" },
+            { name: "User Account Management", mp: "MP-11" },
+            { name: "Invoice Management", mp: "MP-12" },
+            { name: "Report Generation", mp: "MP-13" },
             { name: "Session and Role Check" },
           ],
         },

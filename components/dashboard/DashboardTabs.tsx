@@ -7,15 +7,17 @@ import { cn } from "@/lib/utils";
 import {
   IconTarget,
   IconCalendar,
-  IconLightning,
+  IconBookOpen,
+  IconUsers,
+  IconBriefcase,
 } from "@/components/icons/Icon";
 
 /**
- * Track-your-progress lives across three views now — the overview, the
- * appointment calendar, and billing — so there has to be something that
- * carries you between them. Counts sit on the tabs because the two
- * things people come back to check are "did they approve my slot?" and
- * "how much do I still owe?".
+ * Track-your-progress lives across five views — the overview,
+ * appointments, courses, events, and the engagement with its billing —
+ * so there has to be something that carries you between them. Counts sit
+ * on the tabs because the two things people come back to check are "did
+ * they approve my slot?" and "how much do I still owe?".
  */
 
 type Tab = {
@@ -45,10 +47,14 @@ export function DashboardTabs({
       badge: pendingAppointments || undefined,
       attention: pendingAppointments > 0,
     },
+    { label: "Courses", href: "/dashboard/courses", icon: IconBookOpen },
+    { label: "Events", href: "/dashboard/events", icon: IconUsers },
     {
-      label: "Billing",
-      href: "/dashboard/billing",
-      icon: IconLightning,
+      // The project documentation and the billing for it, together — the
+      // client's call, since both are about the same engagement.
+      label: "Project and Billing",
+      href: "/dashboard/project",
+      icon: IconBriefcase,
       badge: openInvoices || undefined,
       attention: openInvoices > 0,
     },

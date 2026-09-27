@@ -1,7 +1,7 @@
 /**
  * Build the two one-screen viewers the team shares:
  *
- *   public/diagrams/sequence-viewer.html     the eleven sequence diagrams
+ *   public/diagrams/sequence-viewer.html     the thirteen sequence diagrams
  *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
  *                                            out as the lecture slides are
  *   public/diagrams/level2-viewer.html       the level-2 data flow diagrams
@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { MAJORS, SEQUENCE_SHEETS } from "./major";
 import { DEPLOYMENT } from "./deployment";
-import { LEVEL2 } from "./level2";
+import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
@@ -403,11 +403,13 @@ const lvl2 = page({
       (n, x) => n + (x.left ?? []).length + (x.right ?? []).length + (x.down ?? []).length,
       0,
     );
-    const id = "p" + d.parent.replace(".", "-");
+    const id = "p" + figureId(d).replace(/[^a-z0-9]+/gi, "-");
+    // Register and Log In are both 1.0; the tab says which.
+    const tab = d.key ? `${d.parent} ${d.title.replace(/ Process$/, "")}` : d.parent;
     if (!d.subs.length) {
       return {
         id,
-        tab: d.parent,
+        tab,
         name: `${d.parent} ${d.title}`,
         caption: `${d.parent} · ${d.title}`,
         detail: "No level 2 — the reason is on the page",
@@ -421,11 +423,11 @@ const lvl2 = page({
     }
     return {
       id,
-      tab: d.parent,
+      tab,
       name: `${d.parent} ${d.title}`,
       caption: `${d.parent} · ${d.title}`,
       detail: `${d.subs.length} sub-processes · ${flows} data flows`,
-      body: { kind: "svg", file: `dfd-level2-${d.parent.replace(".", "-")}.svg` },
+      body: { kind: "svg", file: figureFile(d) },
     };
   }),
 });

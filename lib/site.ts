@@ -85,10 +85,10 @@ export type NavItem = {
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
-  { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
+  { label: "Programs", href: "/services", description: "Coaching, OD, culture work" },
   { label: "Events", href: "/events", description: "Free webinars" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
-  { label: "Schedule", href: "/schedule", description: "Book a session" },
+  { label: "Appointment", href: "/schedule", description: "Book a session" },
   { label: "Contact", href: "/contact" },
   { label: "Learning Hub", href: "/learning-hub", description: "Courses & masterclasses" },
 ];
@@ -96,7 +96,7 @@ export const primaryNav: NavItem[] = [
 export const footerNav = {
   Explore: [
     { label: "About", href: "/about" },
-    { label: "Services", href: "/services" },
+    { label: "Programs", href: "/services" },
     { label: "Portfolio", href: "/portfolio" },
     { label: "Contact", href: "/contact" },
   ],

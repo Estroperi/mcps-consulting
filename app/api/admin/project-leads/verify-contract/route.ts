@@ -6,6 +6,7 @@ import {
   analyzeWithClaude,
   extractText,
   extractMeetingCount,
+  extractSignedDate,
 } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
@@ -65,6 +66,10 @@ export async function POST(req: Request) {
   const { text, error: readError } = await extractText(buf, mimeType, file.name);
   const meetings =
     analysis.label === "contract" ? extractMeetingCount(text) : null;
+  // The signing date, read the same way and for the same reason: it is
+  // the engagement's date started.
+  const signedDate =
+    analysis.label === "contract" ? extractSignedDate(text) : null;
 
   return NextResponse.json({
     ok: true,
@@ -77,5 +82,8 @@ export async function POST(req: Request) {
     // defaulting, because this becomes the denominator of every
     // percentage on the engagement.
     meetings,
+    // Null again means "couldn't read it": the form says so and the admin
+    // enters the date.
+    signedDate,
   });
 }

@@ -83,8 +83,32 @@ export function NewsletterCTA() {
     };
   }, [pathname, subscribe]);
 
+  // Subscribed, the same button is the way out.
+  const unsubscribe = React.useCallback(async () => {
+    setState("loading");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/newsletter/subscribe", { method: "DELETE" });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        setState("idle");
+        setMessage(j.message ?? "You've unsubscribed.");
+      } else {
+        setState("err");
+        setMessage(j?.error ?? "Could not unsubscribe.");
+      }
+    } catch {
+      setState("err");
+      setMessage("Network error. Please try again.");
+    }
+  }, []);
+
   function onClick() {
-    if (state === "ok" || state === "loading" || state === "checking") return;
+    if (state === "loading" || state === "checking") return;
+    if (state === "ok") {
+      void unsubscribe();
+      return;
+    }
     if (!signedIn) {
       const back = `${pathname}?subscribe=1#newsletter`;
       router.push(`/login?next=${encodeURIComponent(back)}`);
@@ -128,6 +152,7 @@ export function NewsletterCTA() {
                 type="button"
                 onClick={onClick}
                 disabled={state === "loading" || state === "checking"}
+                aria-label={done ? `Unsubscribe${email ? ` ${email}` : ""} from Field Notes` : undefined}
                 aria-live="polite"
                 className={
                   done
@@ -144,7 +169,7 @@ export function NewsletterCTA() {
                       exit={{ scale: 0.8, opacity: 0 }}
                       className="inline-flex items-center gap-2"
                     >
-                      <IconCheck /> Subscribed
+                      <IconCheck /> Unsubscribe
                     </motion.span>
                   ) : (
                     <motion.span
@@ -154,22 +179,21 @@ export function NewsletterCTA() {
                       exit={{ scale: 0.8, opacity: 0 }}
                       className="inline-flex items-center gap-2"
                     >
-                      {state === "loading" ? "Subscribing…" : "Subscribe"}
+                      {state === "loading" ? "One moment…" : "Subscribe"}
                       <IconSend className="transition-transform group-hover:translate-x-0.5" />
                     </motion.span>
                   )}
                 </AnimatePresence>
               </button>
-              <p
-                className={`text-xs ${
-                  state === "err" || done ? "text-maroon-800" : "text-ink-400"
-                }`}
-              >
-                {message ??
-                  (signedIn && email
-                    ? `Free. ~5 minute read. Sent to ${email}.`
-                    : "Free. ~5 minute read. Log in and it's one click.")}
-              </p>
+              {message && (
+                <p
+                  className={`text-xs ${
+                    state === "err" || done ? "text-maroon-800" : "text-ink-400"
+                  }`}
+                >
+                  {message}
+                </p>
+              )}
             </div>
           </div>
         </div>

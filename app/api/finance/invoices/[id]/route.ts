@@ -175,7 +175,7 @@ export async function PATCH(
       body:
         bal.schedule.length > 1 && first
           ? `${result.invoice.lead_title}. Payable in ${bal.schedule.length} instalments — ${first.label}, ${peso(first.balance)}, due ${formatDateShort(first.due_at)}.`
-          : `${result.invoice.lead_title}. Due ${formatDateShort(result.invoice.due_at)}. You can settle it online or view the invoice from your billing page.`,
+          : `${result.invoice.lead_title}. Due ${formatDateShort(result.invoice.due_at)}. You can settle it online or view the invoice under Project and Billing on your dashboard.`,
       ref_kind: "invoice",
       ref_id: result.invoice.id,
       href: `/dashboard/invoices/${result.invoice.id}`,

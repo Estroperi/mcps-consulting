@@ -4,9 +4,9 @@
  * Three real sessions taken from Coach Tina's Facebook posts at
  * https://www.facebook.com/tinasiosonn/ — titles, topics, and copy
  * pulled verbatim from each post. The dates are projections, not the
- * posts' own: Session 1 is left on a past Thursday so the admin's
- * Archived list has something in it, and Sessions 2 and 3 sit on
- * upcoming Thursdays so the customer's Events page does. Whether an
+ * posts' own: Sessions 1 and 2 sit on past Thursdays (May and June 2026)
+ * so the admin's Archived list has them, and Session 3 is the one
+ * upcoming Thursday, the only event a customer sees. Whether an
  * event shows is decided by its start time and seat count at the moment
  * of reading (lib/events-live.ts), not by `status` — move a date and
  * the event moves with it.
@@ -85,7 +85,7 @@ export const events: Event[] = [
     ],
     kind: "webinar",
     status: "upcoming",
-    starts_at: "2026-10-08T19:00:00+08:00",
+    starts_at: "2026-06-18T19:00:00+08:00",
     duration_minutes: 90,
     location: "Online · Zoom",
     is_online: true,
@@ -143,18 +143,27 @@ export function upcomingEvents(now: Date = new Date()): Event[] {
     .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
 }
 
-/** Format an event's start datetime as "Sat, May 23 · 7:00 PM PHT". */
+/**
+ * Format an event's start datetime as "Thu, Oct 22, 2026 · 7:00 PM PHT".
+ *
+ * With the year, since the Archived list spans more than one; and read in
+ * Manila time, since the server's clock is UTC and would otherwise print
+ * a 7 PM webinar as 11 AM.
+ */
 export function formatEventDate(iso: string): string {
   const d = new Date(iso);
   const date = d.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
+    year: "numeric",
+    timeZone: "Asia/Manila",
   });
   const time = d.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Manila",
   });
   return `${date} · ${time} PHT`;
 }

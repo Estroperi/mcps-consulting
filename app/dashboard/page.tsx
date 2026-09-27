@@ -4,9 +4,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Enrollments, EventRegistrations } from "@/lib/db/store";
 import { courses } from "@/data/courses";
-import { events as eventCatalog, formatEventDate } from "@/data/events";
-import { ProjectLeads } from "@/lib/db/store";
-import { EngagementCard } from "@/components/dashboard/EngagementCard";
+import { events as eventCatalog } from "@/data/events";
 import {
   getCustomerContext,
   upcomingBookings,
@@ -23,13 +21,11 @@ import {
   IconUsers,
   IconArrowRight,
   IconArrowUpRight,
-  IconCheck,
-  IconBriefcase,
   IconClock,
   IconLightning,
   IconBell,
 } from "@/components/icons/Icon";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -46,14 +42,6 @@ export default async function DashboardPage() {
     getCustomerContext(user),
     Enrollments.listForUser(user.id),
   ]);
-
-  // course_id → latest payment status, so premium cards can show "under review".
-  const paymentByCourse = new Map<string, string>();
-  for (const p of ctx.payments) {
-    if (p.course_id && !paymentByCourse.has(p.course_id)) {
-      paymentByCourse.set(p.course_id, p.status);
-    }
-  }
 
   const upcoming = upcomingBookings(ctx.bookings);
   const past = pastBookings(ctx.bookings).slice(0, 6);
@@ -84,7 +72,6 @@ export default async function DashboardPage() {
   }>;
 
   const firstName = (user.name ?? user.email).split(" ")[0]?.split("@")[0];
-  const customerLeads = await ProjectLeads.listForCustomer(user.email);
 
   // How far through the enrolled material this person is, overall.
   const overallProgress =
@@ -160,7 +147,7 @@ export default async function DashboardPage() {
       title: `${inv.number} — ${nextDue.label}`,
       detail: `${peso(bal.outstanding)} outstanding on ${inv.lead_title}`,
       at: new Date(nextDue.due_at),
-      href: "/dashboard/billing",
+      href: "/dashboard/project",
       urgent: new Date(nextDue.due_at).getTime() < now,
     });
   }
@@ -377,139 +364,6 @@ export default async function DashboardPage() {
           </div>
         )}
 
-        {/* Project Leads (customer view) */}
-        {customerLeads.length > 0 ? (
-          <>
-            <Reveal>
-              <div className="mt-16 flex items-end justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-display-md text-ink-900">
-                    Your <span className="accent-ital gradient-text">project documentation</span>.
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-sm text-ink-400">
-                    Briefs, decks, and recordings shared by your coach. Stays
-                    private to you and the team.
-                  </p>
-                </div>
-              </div>
-            </Reveal>
-            <div className="mt-6 space-y-3">
-              {customerLeads.map((lead) => (
-                <Reveal key={lead.id}>
-                  <EngagementCard lead={lead} />
-                </Reveal>
-              ))}
-            </div>
-          </>
-        ) : null}
-
-        {/* Enrolled courses */}
-        <Reveal>
-          <h2 className="mt-16 font-display text-display-md text-ink-900">
-            Your courses.
-          </h2>
-        </Reveal>
-        {enrolledCourses.length === 0 ? (
-          <Reveal>
-            <EmptyCard
-              text="Not enrolled in anything yet."
-              cta={{ href: "/learning-hub", label: "Browse the Learning Hub" }}
-            />
-          </Reveal>
-        ) : (
-          <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {enrolledCourses.map(
-              ({ course, enrolled_at, progress }) =>
-                course && (
-                  <Reveal key={course.id}>
-                    <Link
-                      href={`/learning-hub/${course.id}`}
-                      className="group block h-full"
-                    >
-                      <article className="card card-hover flex h-full flex-col p-6">
-                        <div
-                          className={cn(
-                            "h-24 rounded-2xl bg-gradient-to-br ring-1 ring-cocoa-700/10",
-                            course.cover,
-                          )}
-                        />
-                        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                          {course.category} · {course.tier}
-                        </p>
-                        <h3 className="mt-1 font-display text-lg text-ink-900">
-                          {course.title}
-                        </h3>
-                        {course.tier === "premium" &&
-                        paymentByCourse.get(course.id) === "verified" ? (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
-                            <IconCheck className="h-3 w-3" /> Paid
-                          </span>
-                        ) : null}
-                        <p className="mt-1 text-xs text-ink-400">
-                          Enrolled {formatDate(enrolled_at)}
-                        </p>
-                        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-bone-100">
-                          <div
-                            style={{ width: `${progress}%` }}
-                            className="h-full bg-maroon-700"
-                          />
-                        </div>
-                        <p className="mt-1 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
-                          {progress}% complete
-                        </p>
-                      </article>
-                    </Link>
-                  </Reveal>
-                ),
-            )}
-          </div>
-        )}
-
-        {/* Registered events */}
-        <Reveal>
-          <h2 className="mt-16 font-display text-display-md text-ink-900">
-            Your events.
-          </h2>
-        </Reveal>
-        {allEventRegs.length === 0 ? (
-          <Reveal>
-            <EmptyCard
-              text="Not signed up for any events yet."
-              cta={{ href: "/events", label: "Browse upcoming events" }}
-            />
-          </Reveal>
-        ) : (
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {allEventRegs.map(({ event, registration }) => (
-              <Reveal key={event.slug}>
-                <Link href={`/events/${event.slug}`} className="group block">
-                  <article className="card card-hover flex items-start gap-4 p-5">
-                    <div
-                      className={cn(
-                        "h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br",
-                        event.cover_gradient,
-                      )}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                        {formatEventDate(event.starts_at)}
-                      </p>
-                      <p className="mt-1 line-clamp-1 font-display text-lg text-ink-900">
-                        {event.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-ink-400">
-                        Registered {formatDate(registration.created_at)} ·{" "}
-                        {event.location}
-                      </p>
-                    </div>
-                    <IconCheck className="h-5 w-5 shrink-0 self-center text-maroon-800" />
-                  </article>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        )}
-
         {/* Past sessions */}
         {past.length > 0 ? (
           <Reveal>
@@ -558,8 +412,8 @@ export default async function DashboardPage() {
                       : "Everything invoiced to you has been settled. Your receipts stay available here."}
                   </p>
                 </div>
-                <Link href="/dashboard/billing" className="btn-primary">
-                  Open billing <IconArrowRight />
+                <Link href="/dashboard/project" className="btn-primary">
+                  Open project and billing <IconArrowRight />
                 </Link>
               </div>
 

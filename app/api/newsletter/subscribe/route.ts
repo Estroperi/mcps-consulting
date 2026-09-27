@@ -66,3 +66,23 @@ export async function POST(req: Request) {
     );
   }
 }
+
+/** One click back out: the signed-in customer's own address, nobody else's. */
+export async function DELETE() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ ok: false, error: "Log in to manage your subscription." }, { status: 401 });
+  }
+  const email = user.email.trim().toLowerCase();
+  try {
+    await Subscribers.remove(email);
+    return NextResponse.json({
+      ok: true,
+      email,
+      message: `You've unsubscribed. Field Notes won't come to ${email} any more.`,
+    });
+  } catch (err) {
+    console.error("unsubscribe error", err);
+    return NextResponse.json({ ok: false, error: "Could not unsubscribe. Please try again." }, { status: 500 });
+  }
+}
