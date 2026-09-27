@@ -34,9 +34,16 @@ const esc = (s: string) =>
 
 /** A drawn sheet, with its own size read off it for the fit. */
 function sheet(file: string): { svg: string; w: number; h: number } {
-  const raw = fs.readFileSync(path.join(dir, file), "utf8").replace(/^<\?xml[^>]*\?>/, "");
-  const w = Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"/.exec(raw)?.[1] ?? 0);
-  const h = Number(/<svg[^>]*\bheight="(\d+(?:\.\d+)?)"/.exec(raw)?.[1] ?? 0);
+  const raw = fs
+    .readFileSync(path.join(dir, file), "utf8")
+    .replace(/^\s*<\?xml[^>]*\?>/, "")
+    .replace(/^\s*<!DOCTYPE[^>]*>/i, "")
+    .trim();
+  /* The viewBox is the drawing's own size; width and height are only how
+     big the tool that wrote it wanted it shown — phpMyAdmin says "2005px". */
+  const vb = /<svg[^>]*\bviewBox="([^"]+)"/.exec(raw)?.[1].trim().split(/[\s,]+/).map(Number);
+  const w = vb?.[2] ?? Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)(?:px)?"/.exec(raw)?.[1] ?? 0);
+  const h = vb?.[3] ?? Number(/<svg[^>]*\bheight="(\d+(?:\.\d+)?)(?:px)?"/.exec(raw)?.[1] ?? 0);
   if (!w || !h) throw new Error(`${file} has no width and height`);
   // The drawing gives its own title to screen readers; the size is left
   // to the stylesheet, which fits it to the window.
@@ -63,6 +70,11 @@ function page(o: {
   heading: string;
   key?: string;
   slides: Slide[];
+  /** Extra controls in the bar, before the arrows. */
+  bar?: string;
+  /** Extra rules and script, for a page that does more than turn sheets. */
+  css?: string;
+  script?: string;
 }): string {
   const slides = o.slides
     .map((s, i) => {
@@ -188,6 +200,7 @@ function page(o: {
   @media (max-width: 640px) { .card dl { grid-template-columns:1fr; } .card dt { white-space:normal; } .cols { grid-template-columns:1fr; } }
   @media (prefers-reduced-motion: no-preference) { .slide:not([hidden]) { animation:in .18s ease-out; } }
   @keyframes in { from { opacity:.4; } to { opacity:1; } }
+${o.css ?? ""}
 </style>
 
 <header class="bar">
@@ -195,6 +208,7 @@ function page(o: {
   <nav class="tabs" role="tablist" aria-label="${esc(o.heading)}">${tabs}</nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   ${o.key ? `<div class="key">${o.key}</div>` : ""}
+  ${o.bar ?? ""}
   <div class="nav">
     <button type="button" id="prev" aria-label="Previous">&larr;</button>
     <button type="button" id="next" aria-label="Next">&rarr;</button>
@@ -271,6 +285,7 @@ ${slides}
   show(start < 0 ? 0 : start);
 })();
 </script>
+${o.script ? `<script>${o.script}</script>` : ""}
 `;
 }
 
@@ -416,6 +431,130 @@ const lvl2 = page({
 });
 
 fs.writeFileSync(path.join(dir, "level2-viewer.html"), lvl2);
+
+/* ─── The ERD, as XAMPP draws it ──────────────────────────────────── */
+
+/* The files a teammate needs to open the ERD in their own XAMPP are
+   published beside this page (MCPS_ERD_XAMPP.zip and the two pictures)
+   and handed over through the downloads capability on a click. A view
+   that cannot save files still shows the whole ERD, and says where the
+   zip comes from instead. */
+/* The zip cannot be published beside the page (archives are not served
+   there), so its bytes ride inside the page and are handed over from
+   memory. The same zip is in public/diagrams, so the live site serves it
+   too — that link is the way in for a view that cannot save files. */
+const ZIP = "MCPS_ERD_XAMPP.zip";
+const ZIP_URL = `https://mcps-consulting.vercel.app/diagrams/${ZIP}`;
+const zipPath = path.join(dir, ZIP);
+if (!fs.existsSync(zipPath)) throw new Error(`${zipPath} is missing — package the ERD first`);
+const zipB64 = fs.readFileSync(zipPath).toString("base64");
+
+const DOWNLOADS: { file: string; label: string }[] = [
+  { file: "MCPS_ERD_XAMPP.zip", label: "Everything for XAMPP (.zip)" },
+  { file: "MCPS_ERD_phpMyAdmin.png", label: "Picture (.png)" },
+  { file: "MCPS_ERD_phpMyAdmin.pdf", label: "PDF" },
+];
+const dlButtons = (cls: string) =>
+  DOWNLOADS.map(
+    (d) => `<button type="button" class="${cls}" data-download="${esc(d.file)}" hidden>${esc(d.label)}</button>`,
+  ).join("");
+
+const erd = page({
+  set: "erd",
+  title: "MCPS ERD for XAMPP",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "ERD for XAMPP",
+  bar: `<div class="dl">${dlButtons("get")}</div>`,
+  css: `
+  .dl { display:flex; gap:4px; flex-wrap:wrap; }
+  .get { font:600 .8rem/1 var(--sans); color:var(--accent-ink); background:var(--accent); border:1px solid var(--accent); border-radius:6px; padding:7px 10px; cursor:pointer; white-space:nowrap; }
+  .get:hover { filter:brightness(1.08); }
+  .get:disabled { opacity:.6; cursor:progress; }
+  .get:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .card .get { font-size:.85em; padding:.6em .9em; }
+  .card .dl { margin:.2em 0 1.1em; }
+  .card code { font-family:var(--mono); font-size:.86em; background:var(--tab); border:1px solid var(--line); border-radius:4px; padding:.05em .35em; }
+  #dlstatus { font-size:.8rem; color:var(--muted); min-height:1em; }
+  @media (max-width: 900px) { .bar .dl { display:none; } }`,
+  slides: [
+    {
+      id: "erd",
+      tab: "ERD",
+      name: "ERD as phpMyAdmin draws it",
+      caption: "mcps_consulting · phpMyAdmin Designer",
+      detail: "24 tables · 182 columns · 34 foreign keys, checked against XAMPP",
+      body: { kind: "svg", file: "erd-phpmyadmin.svg" },
+    },
+    {
+      id: "import",
+      tab: "Open in XAMPP",
+      name: "Open it in XAMPP on another laptop",
+      caption: "Open it in XAMPP on another laptop",
+      detail: "Two imports in phpMyAdmin",
+      body: {
+        kind: "html",
+        html: `<h2>Open it in XAMPP on another laptop</h2>
+<p class="sub">Download the zip, unzip it, then import its two SQL files in order.</p>
+<div class="dl">${dlButtons("get")}</div>
+<p id="dlstatus" aria-live="polite"></p>
+<p>No download button? Get the same zip from the site:<br><a href="${ZIP_URL}" target="_blank" rel="noopener"><code>${ZIP_URL}</code></a></p>
+<ol>
+  <li>Open the XAMPP Control Panel and click <b>Start</b> beside Apache and MySQL.</li>
+  <li>In a browser, go to <code>http://localhost/phpmyadmin</code>.</li>
+  <li>Click <b>Import</b>, choose <code>1_MCPS_XAMPP_SCHEMA.sql</code>, and click <b>Import</b>. This creates the <code>mcps_consulting</code> database; an old copy of it is replaced, other databases are not touched.</li>
+  <li>Click <b>Import</b> again, choose <code>2_MCPS_XAMPP_DESIGNER.sql</code>, and click <b>Import</b>.</li>
+  <li>Click <code>mcps_consulting</code> on the left, then <b>Designer</b> (it may be under More). The tables open arranged like the ERD tab.</li>
+</ol>
+<p class="sub" style="margin-top:1em">If Designer piles the tables in one corner, import the second file again and reload. The tables and keys are right either way, and the picture and the PDF are the same ERD.</p>`,
+      },
+    },
+  ],
+  script: `
+(async () => {
+  const buttons = [...document.querySelectorAll("[data-download]")];
+  const zipBytes = () => {
+    const bin = atob(document.getElementById("zip-b64").textContent.trim());
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return new Blob([out]);
+  };
+  const status = document.getElementById("dlstatus");
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (e) { dl = null; }
+  if (!dl) return;
+  buttons.forEach((b) => {
+    b.hidden = false;
+    b.addEventListener("click", async () => {
+      const file = b.dataset.download;
+      buttons.forEach((x) => { x.disabled = true; });
+      if (status) status.textContent = "Preparing " + file + "…";
+      try {
+        let data;
+        if (file === "${ZIP}") data = zipBytes();
+        else {
+          const res = await fetch(file);
+          if (!res.ok) throw { code: "unavailable" };
+          data = await res.blob();
+        }
+        await dl.save({ filename: file, data });
+        if (status) status.textContent = "Saved " + file + ".";
+      } catch (e) {
+        const code = e && e.code;
+        if (status) status.textContent =
+          code === "declined" ? "Not saved." :
+          code === "rate_limited" ? "A save is already open. Try again in a moment." :
+          "This view could not save " + file + ". Get it from Wesly instead.";
+      } finally {
+        buttons.forEach((x) => { x.disabled = false; });
+      }
+    });
+  });
+})();`,
+});
+fs.writeFileSync(
+  path.join(dir, "erd-viewer.html"),
+  erd + `\n<script type="text/plain" id="zip-b64">${zipB64}</script>\n`,
+);
 fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
 console.log(

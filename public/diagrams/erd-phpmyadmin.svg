@@ -2,7 +2,7 @@
 <!DOCTYPE svg
 PUBLIC "-//W3C//DTD SVG 1.1//EN"
        "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg viewBox="5 5 2010 1234" width="2005px" height="1229px" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg viewBox="5 5 2010 1329" width="2005px" height="1324px" xmlns="http://www.w3.org/2000/svg" version="1.1">
    <line x1="20" y1="198" x2="10" y2="198" style="stroke:#333;stroke-width:1;"/>
    <line x1="10" y1="50" x2="20" y2="50" style="stroke:#333;stroke-width:1;"/>
    <line x1="10" y1="198" x2="10" y2="50" style="stroke:#333;stroke-width:1;"/>
@@ -45,60 +45,67 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
    <line x1="592.5" y1="70" x2="588.96446609407" y2="66.464466094067" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="470" y1="336" x2="460" y2="336" style="stroke:#333;stroke-width:1;"/>
+   <line x1="470" y1="316" x2="460" y2="316" style="stroke:#333;stroke-width:1;"/>
    <line x1="460" y1="50" x2="470" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="460" y1="336" x2="460" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="462.5" y1="336" x2="466.03553390593" y2="339.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="462.5" y1="336" x2="466.03553390593" y2="332.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="460" y1="316" x2="460" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="462.5" y1="316" x2="466.03553390593" y2="319.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="462.5" y1="316" x2="466.03553390593" y2="312.46446609407" style="stroke:#333;stroke-width:2;"/>
    <line x1="465" y1="50" x2="461.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="465" y1="50" x2="461.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="565" y1="316" x2="575" y2="316" style="stroke:#333;stroke-width:1;"/>
+   <line x1="470" y1="467" x2="460" y2="467" style="stroke:#333;stroke-width:1;"/>
+   <line x1="460" y1="50" x2="470" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="460" y1="467" x2="460" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="462.5" y1="467" x2="466.03553390593" y2="470.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="462.5" y1="467" x2="466.03553390593" y2="463.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="465" y1="50" x2="461.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
+   <line x1="465" y1="50" x2="461.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
+   <line x1="565" y1="447" x2="575" y2="447" style="stroke:#333;stroke-width:1;"/>
    <line x1="832" y1="50" x2="842" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="575" y1="316" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="572.5" y1="316" x2="568.96446609407" y2="319.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="572.5" y1="316" x2="568.96446609407" y2="312.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="575" y1="447" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="572.5" y1="447" x2="568.96446609407" y2="450.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="572.5" y1="447" x2="568.96446609407" y2="443.46446609407" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="577" y1="493" x2="587" y2="493" style="stroke:#333;stroke-width:1;"/>
+   <line x1="577" y1="624" x2="587" y2="624" style="stroke:#333;stroke-width:1;"/>
    <line x1="832" y1="50" x2="842" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="587" y1="493" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="584.5" y1="493" x2="580.96446609407" y2="496.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="584.5" y1="493" x2="580.96446609407" y2="489.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="587" y1="624" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="584.5" y1="624" x2="580.96446609407" y2="627.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="584.5" y1="624" x2="580.96446609407" y2="620.46446609407" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="591" y1="647" x2="601" y2="647" style="stroke:#333;stroke-width:1;"/>
+   <line x1="591" y1="778" x2="601" y2="778" style="stroke:#333;stroke-width:1;"/>
    <line x1="832" y1="50" x2="842" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="601" y1="647" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="598.5" y1="647" x2="594.96446609407" y2="650.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="598.5" y1="647" x2="594.96446609407" y2="643.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="601" y1="778" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="598.5" y1="778" x2="594.96446609407" y2="781.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="598.5" y1="778" x2="594.96446609407" y2="774.46446609407" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="470" y1="916" x2="460" y2="916" style="stroke:#333;stroke-width:1;"/>
-   <line x1="460" y1="627" x2="470" y2="627" style="stroke:#333;stroke-width:1;"/>
-   <line x1="460" y1="916" x2="460" y2="627" style="stroke:#333;stroke-width:1;"/>
-   <line x1="462.5" y1="916" x2="466.03553390593" y2="919.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="462.5" y1="916" x2="466.03553390593" y2="912.46446609407" style="stroke:#333;stroke-width:2;"/>
-   <line x1="465" y1="627" x2="461.46446609407" y2="630.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="465" y1="627" x2="461.46446609407" y2="623.46446609407" style="stroke:#333;stroke-width:2;"/>
-   <line x1="621" y1="936" x2="631" y2="936" style="stroke:#333;stroke-width:1;"/>
+   <line x1="470" y1="1047" x2="460" y2="1047" style="stroke:#333;stroke-width:1;"/>
+   <line x1="460" y1="758" x2="470" y2="758" style="stroke:#333;stroke-width:1;"/>
+   <line x1="460" y1="1047" x2="460" y2="758" style="stroke:#333;stroke-width:1;"/>
+   <line x1="462.5" y1="1047" x2="466.03553390593" y2="1050.5355339059" style="stroke:#333;stroke-width:2;"/>
+   <line x1="462.5" y1="1047" x2="466.03553390593" y2="1043.4644660941" style="stroke:#333;stroke-width:2;"/>
+   <line x1="465" y1="758" x2="461.46446609407" y2="761.53553390593" style="stroke:#333;stroke-width:2;"/>
+   <line x1="465" y1="758" x2="461.46446609407" y2="754.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="621" y1="1067" x2="631" y2="1067" style="stroke:#333;stroke-width:1;"/>
    <line x1="832" y1="50" x2="842" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="631" y1="936" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="628.5" y1="936" x2="624.96446609407" y2="939.53553390593" style="stroke:#333;stroke-width:2;"/>
-   <line x1="628.5" y1="936" x2="624.96446609407" y2="932.46446609407" style="stroke:#333;stroke-width:2;"/>
+   <line x1="631" y1="1067" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="628.5" y1="1067" x2="624.96446609407" y2="1070.5355339059" style="stroke:#333;stroke-width:2;"/>
+   <line x1="628.5" y1="1067" x2="624.96446609407" y2="1063.4644660941" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
-   <line x1="470" y1="1113" x2="460" y2="1113" style="stroke:#333;stroke-width:1;"/>
+   <line x1="470" y1="1244" x2="460" y2="1244" style="stroke:#333;stroke-width:1;"/>
    <line x1="184" y1="158" x2="174" y2="158" style="stroke:#333;stroke-width:1;"/>
-   <line x1="460" y1="1113" x2="184" y2="158" style="stroke:#333;stroke-width:1;"/>
-   <line x1="462.5" y1="1113" x2="466.03553390593" y2="1116.5355339059" style="stroke:#333;stroke-width:2;"/>
-   <line x1="462.5" y1="1113" x2="466.03553390593" y2="1109.4644660941" style="stroke:#333;stroke-width:2;"/>
+   <line x1="460" y1="1244" x2="184" y2="158" style="stroke:#333;stroke-width:1;"/>
+   <line x1="462.5" y1="1244" x2="466.03553390593" y2="1247.5355339059" style="stroke:#333;stroke-width:2;"/>
+   <line x1="462.5" y1="1244" x2="466.03553390593" y2="1240.4644660941" style="stroke:#333;stroke-width:2;"/>
    <line x1="179" y1="158" x2="182.53553390593" y2="161.53553390593" style="stroke:#333;stroke-width:2;"/>
    <line x1="179" y1="158" x2="182.53553390593" y2="154.46446609407" style="stroke:#333;stroke-width:2;"/>
-   <line x1="629" y1="1093" x2="639" y2="1093" style="stroke:#333;stroke-width:1;"/>
+   <line x1="629" y1="1224" x2="639" y2="1224" style="stroke:#333;stroke-width:1;"/>
    <line x1="832" y1="50" x2="842" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="639" y1="1093" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
-   <line x1="636.5" y1="1093" x2="632.96446609407" y2="1096.5355339059" style="stroke:#333;stroke-width:2;"/>
-   <line x1="636.5" y1="1093" x2="632.96446609407" y2="1089.4644660941" style="stroke:#333;stroke-width:2;"/>
+   <line x1="639" y1="1224" x2="832" y2="50" style="stroke:#333;stroke-width:1;"/>
+   <line x1="636.5" y1="1224" x2="632.96446609407" y2="1227.5355339059" style="stroke:#333;stroke-width:2;"/>
+   <line x1="636.5" y1="1224" x2="632.96446609407" y2="1220.4644660941" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="837" y1="50" x2="833.46446609407" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
    <line x1="842" y1="408" x2="832" y2="408" style="stroke:#333;stroke-width:1;"/>
@@ -207,12 +214,12 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
    <line x1="1827" y1="50" x2="1823.4644660941" y2="53.535533905933" style="stroke:#333;stroke-width:2;"/>
    <line x1="1827" y1="50" x2="1823.4644660941" y2="46.464466094067" style="stroke:#333;stroke-width:2;"/>
    <line x1="1832" y1="897" x2="1822" y2="897" style="stroke:#333;stroke-width:1;"/>
-   <line x1="639" y1="1073" x2="629" y2="1073" style="stroke:#333;stroke-width:1;"/>
-   <line x1="1822" y1="897" x2="639" y2="1073" style="stroke:#333;stroke-width:1;"/>
+   <line x1="639" y1="1204" x2="629" y2="1204" style="stroke:#333;stroke-width:1;"/>
+   <line x1="1822" y1="897" x2="639" y2="1204" style="stroke:#333;stroke-width:1;"/>
    <line x1="1824.5" y1="897" x2="1828.0355339059" y2="900.53553390593" style="stroke:#333;stroke-width:2;"/>
    <line x1="1824.5" y1="897" x2="1828.0355339059" y2="893.46446609407" style="stroke:#333;stroke-width:2;"/>
-   <line x1="634" y1="1073" x2="637.53553390593" y2="1076.5355339059" style="stroke:#333;stroke-width:2;"/>
-   <line x1="634" y1="1073" x2="637.53553390593" y2="1069.4644660941" style="stroke:#333;stroke-width:2;"/>
+   <line x1="634" y1="1204" x2="637.53553390593" y2="1207.5355339059" style="stroke:#333;stroke-width:2;"/>
+   <line x1="634" y1="1204" x2="637.53553390593" y2="1200.4644660941" style="stroke:#333;stroke-width:2;"/>
    <line x1="1832" y1="937" x2="1822" y2="937" style="stroke:#333;stroke-width:1;"/>
    <line x1="1822" y1="657" x2="1832" y2="657" style="stroke:#333;stroke-width:1;"/>
    <line x1="1822" y1="937" x2="1822" y2="657" style="stroke:#333;stroke-width:1;"/>
@@ -332,74 +339,82 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
    <text width="115" height="20" x="475" y="174" style="fill:black;" font-family="Arial" font-size="16px">cont_pubdate</text>
    <rect width="115" height="20" x="470" y="180" style="fill:none;stroke:black;"/>
    <text width="115" height="20" x="475" y="194" style="fill:black;" font-family="Arial" font-size="16px">cont_createdby</text>
-   <rect width="95" height="20" x="470" y="266" style="fill:#007;stroke:black;"/>
-   <text width="95" height="20" x="475" y="280" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_feedback</text>
-   <rect width="95" height="20" x="470" y="286" style="fill:none;stroke:black;"/>
-   <text width="95" height="20" x="475" y="300" style="fill:black;" font-family="Arial" font-size="16px">fb_id</text>
-   <rect width="95" height="20" x="470" y="306" style="fill:none;stroke:black;"/>
-   <text width="95" height="20" x="475" y="320" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
-   <rect width="95" height="20" x="470" y="326" style="fill:none;stroke:black;"/>
-   <text width="95" height="20" x="475" y="340" style="fill:black;" font-family="Arial" font-size="16px">cont_id</text>
-   <rect width="95" height="20" x="470" y="346" style="fill:none;stroke:black;"/>
-   <text width="95" height="20" x="475" y="360" style="fill:black;" font-family="Arial" font-size="16px">fb_message</text>
-   <rect width="95" height="20" x="470" y="366" style="fill:none;stroke:black;"/>
-   <text width="95" height="20" x="475" y="380" style="fill:black;" font-family="Arial" font-size="16px">fb_createdat</text>
-   <rect width="107" height="20" x="470" y="443" style="fill:#007;stroke:black;"/>
-   <text width="107" height="20" x="475" y="457" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_subscriber</text>
-   <rect width="107" height="20" x="470" y="463" style="fill:none;stroke:black;"/>
-   <text width="107" height="20" x="475" y="477" style="fill:black;" font-family="Arial" font-size="16px">sub_id</text>
-   <rect width="107" height="20" x="470" y="483" style="fill:none;stroke:black;"/>
-   <text width="107" height="20" x="475" y="497" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
-   <rect width="107" height="20" x="470" y="503" style="fill:none;stroke:black;"/>
-   <text width="107" height="20" x="475" y="517" style="fill:black;" font-family="Arial" font-size="16px">sub_status</text>
-   <rect width="107" height="20" x="470" y="523" style="fill:none;stroke:black;"/>
-   <text width="107" height="20" x="475" y="537" style="fill:black;" font-family="Arial" font-size="16px">sub_createdat</text>
-   <rect width="121" height="20" x="470" y="597" style="fill:#007;stroke:black;"/>
-   <text width="121" height="20" x="475" y="611" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_event</text>
-   <rect width="121" height="20" x="470" y="617" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="631" style="fill:black;" font-family="Arial" font-size="16px">event_id</text>
-   <rect width="121" height="20" x="470" y="637" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="651" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
-   <rect width="121" height="20" x="470" y="657" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="671" style="fill:black;" font-family="Arial" font-size="16px">event_name</text>
-   <rect width="121" height="20" x="470" y="677" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="691" style="fill:black;" font-family="Arial" font-size="16px">event_desc</text>
-   <rect width="121" height="20" x="470" y="697" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="711" style="fill:black;" font-family="Arial" font-size="16px">event_date</text>
-   <rect width="121" height="20" x="470" y="717" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="731" style="fill:black;" font-family="Arial" font-size="16px">event_time</text>
-   <rect width="121" height="20" x="470" y="737" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="751" style="fill:black;" font-family="Arial" font-size="16px">event_capacity</text>
-   <rect width="121" height="20" x="470" y="757" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="771" style="fill:black;" font-family="Arial" font-size="16px">event_link</text>
-   <rect width="121" height="20" x="470" y="777" style="fill:none;stroke:black;"/>
-   <text width="121" height="20" x="475" y="791" style="fill:black;" font-family="Arial" font-size="16px">event_createdat</text>
-   <rect width="151" height="20" x="470" y="866" style="fill:#007;stroke:black;"/>
-   <text width="151" height="20" x="475" y="880" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_eventregistration</text>
-   <rect width="151" height="20" x="470" y="886" style="fill:none;stroke:black;"/>
-   <text width="151" height="20" x="475" y="900" style="fill:black;" font-family="Arial" font-size="16px">evreg_id</text>
-   <rect width="151" height="20" x="470" y="906" style="fill:none;stroke:black;"/>
-   <text width="151" height="20" x="475" y="920" style="fill:black;" font-family="Arial" font-size="16px">event_id</text>
-   <rect width="151" height="20" x="470" y="926" style="fill:none;stroke:black;"/>
-   <text width="151" height="20" x="475" y="940" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
-   <rect width="151" height="20" x="470" y="946" style="fill:none;stroke:black;"/>
-   <text width="151" height="20" x="475" y="960" style="fill:black;" font-family="Arial" font-size="16px">evreg_date</text>
-   <rect width="151" height="20" x="470" y="966" style="fill:none;stroke:black;"/>
-   <text width="151" height="20" x="475" y="980" style="fill:black;" font-family="Arial" font-size="16px">evreg_linksent</text>
-   <rect width="159" height="20" x="470" y="1043" style="fill:#007;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1057" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_enrollment</text>
-   <rect width="159" height="20" x="470" y="1063" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1077" style="fill:black;" font-family="Arial" font-size="16px">enroll_id</text>
-   <rect width="159" height="20" x="470" y="1083" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1097" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
-   <rect width="159" height="20" x="470" y="1103" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1117" style="fill:black;" font-family="Arial" font-size="16px">course_id</text>
-   <rect width="159" height="20" x="470" y="1123" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1137" style="fill:black;" font-family="Arial" font-size="16px">enroll_date</text>
-   <rect width="159" height="20" x="470" y="1143" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1157" style="fill:black;" font-family="Arial" font-size="16px">enroll_status</text>
-   <rect width="159" height="20" x="470" y="1163" style="fill:none;stroke:black;"/>
-   <text width="159" height="20" x="475" y="1177" style="fill:black;" font-family="Arial" font-size="16px">enroll_accessgranted</text>
+   <rect width="106" height="20" x="470" y="266" style="fill:#007;stroke:black;"/>
+   <text width="106" height="20" x="475" y="280" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_contenttag</text>
+   <rect width="106" height="20" x="470" y="286" style="fill:none;stroke:black;"/>
+   <text width="106" height="20" x="475" y="300" style="fill:black;" font-family="Arial" font-size="16px">ctag_id</text>
+   <rect width="106" height="20" x="470" y="306" style="fill:none;stroke:black;"/>
+   <text width="106" height="20" x="475" y="320" style="fill:black;" font-family="Arial" font-size="16px">cont_id</text>
+   <rect width="106" height="20" x="470" y="326" style="fill:none;stroke:black;"/>
+   <text width="106" height="20" x="475" y="340" style="fill:black;" font-family="Arial" font-size="16px">ctag_name</text>
+   <rect width="95" height="20" x="470" y="397" style="fill:#007;stroke:black;"/>
+   <text width="95" height="20" x="475" y="411" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_feedback</text>
+   <rect width="95" height="20" x="470" y="417" style="fill:none;stroke:black;"/>
+   <text width="95" height="20" x="475" y="431" style="fill:black;" font-family="Arial" font-size="16px">fb_id</text>
+   <rect width="95" height="20" x="470" y="437" style="fill:none;stroke:black;"/>
+   <text width="95" height="20" x="475" y="451" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
+   <rect width="95" height="20" x="470" y="457" style="fill:none;stroke:black;"/>
+   <text width="95" height="20" x="475" y="471" style="fill:black;" font-family="Arial" font-size="16px">cont_id</text>
+   <rect width="95" height="20" x="470" y="477" style="fill:none;stroke:black;"/>
+   <text width="95" height="20" x="475" y="491" style="fill:black;" font-family="Arial" font-size="16px">fb_message</text>
+   <rect width="95" height="20" x="470" y="497" style="fill:none;stroke:black;"/>
+   <text width="95" height="20" x="475" y="511" style="fill:black;" font-family="Arial" font-size="16px">fb_createdat</text>
+   <rect width="107" height="20" x="470" y="574" style="fill:#007;stroke:black;"/>
+   <text width="107" height="20" x="475" y="588" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_subscriber</text>
+   <rect width="107" height="20" x="470" y="594" style="fill:none;stroke:black;"/>
+   <text width="107" height="20" x="475" y="608" style="fill:black;" font-family="Arial" font-size="16px">sub_id</text>
+   <rect width="107" height="20" x="470" y="614" style="fill:none;stroke:black;"/>
+   <text width="107" height="20" x="475" y="628" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
+   <rect width="107" height="20" x="470" y="634" style="fill:none;stroke:black;"/>
+   <text width="107" height="20" x="475" y="648" style="fill:black;" font-family="Arial" font-size="16px">sub_status</text>
+   <rect width="107" height="20" x="470" y="654" style="fill:none;stroke:black;"/>
+   <text width="107" height="20" x="475" y="668" style="fill:black;" font-family="Arial" font-size="16px">sub_createdat</text>
+   <rect width="121" height="20" x="470" y="728" style="fill:#007;stroke:black;"/>
+   <text width="121" height="20" x="475" y="742" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_event</text>
+   <rect width="121" height="20" x="470" y="748" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="762" style="fill:black;" font-family="Arial" font-size="16px">event_id</text>
+   <rect width="121" height="20" x="470" y="768" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="782" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
+   <rect width="121" height="20" x="470" y="788" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="802" style="fill:black;" font-family="Arial" font-size="16px">event_name</text>
+   <rect width="121" height="20" x="470" y="808" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="822" style="fill:black;" font-family="Arial" font-size="16px">event_desc</text>
+   <rect width="121" height="20" x="470" y="828" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="842" style="fill:black;" font-family="Arial" font-size="16px">event_date</text>
+   <rect width="121" height="20" x="470" y="848" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="862" style="fill:black;" font-family="Arial" font-size="16px">event_time</text>
+   <rect width="121" height="20" x="470" y="868" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="882" style="fill:black;" font-family="Arial" font-size="16px">event_capacity</text>
+   <rect width="121" height="20" x="470" y="888" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="902" style="fill:black;" font-family="Arial" font-size="16px">event_link</text>
+   <rect width="121" height="20" x="470" y="908" style="fill:none;stroke:black;"/>
+   <text width="121" height="20" x="475" y="922" style="fill:black;" font-family="Arial" font-size="16px">event_createdat</text>
+   <rect width="151" height="20" x="470" y="997" style="fill:#007;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1011" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_eventregistration</text>
+   <rect width="151" height="20" x="470" y="1017" style="fill:none;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1031" style="fill:black;" font-family="Arial" font-size="16px">evreg_id</text>
+   <rect width="151" height="20" x="470" y="1037" style="fill:none;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1051" style="fill:black;" font-family="Arial" font-size="16px">event_id</text>
+   <rect width="151" height="20" x="470" y="1057" style="fill:none;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1071" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
+   <rect width="151" height="20" x="470" y="1077" style="fill:none;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1091" style="fill:black;" font-family="Arial" font-size="16px">evreg_date</text>
+   <rect width="151" height="20" x="470" y="1097" style="fill:none;stroke:black;"/>
+   <text width="151" height="20" x="475" y="1111" style="fill:black;" font-family="Arial" font-size="16px">evreg_linksent</text>
+   <rect width="159" height="20" x="470" y="1174" style="fill:#007;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1188" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_enrollment</text>
+   <rect width="159" height="20" x="470" y="1194" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1208" style="fill:black;" font-family="Arial" font-size="16px">enroll_id</text>
+   <rect width="159" height="20" x="470" y="1214" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1228" style="fill:black;" font-family="Arial" font-size="16px">user_id</text>
+   <rect width="159" height="20" x="470" y="1234" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1248" style="fill:black;" font-family="Arial" font-size="16px">course_id</text>
+   <rect width="159" height="20" x="470" y="1254" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1268" style="fill:black;" font-family="Arial" font-size="16px">enroll_date</text>
+   <rect width="159" height="20" x="470" y="1274" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1288" style="fill:black;" font-family="Arial" font-size="16px">enroll_status</text>
+   <rect width="159" height="20" x="470" y="1294" style="fill:none;stroke:black;"/>
+   <text width="159" height="20" x="475" y="1308" style="fill:black;" font-family="Arial" font-size="16px">enroll_accessgranted</text>
    <rect width="147" height="20" x="842" y="20" style="fill:#007;stroke:black;"/>
    <text width="147" height="20" x="847" y="34" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_user</text>
    <rect width="147" height="20" x="842" y="40" style="fill:none;stroke:black;"/>
@@ -421,7 +436,7 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
    <rect width="147" height="20" x="842" y="200" style="fill:none;stroke:black;"/>
    <text width="147" height="20" x="847" y="214" style="fill:black;" font-family="Arial" font-size="16px">user_status</text>
    <rect width="147" height="20" x="842" y="220" style="fill:none;stroke:black;"/>
-   <text width="147" height="20" x="847" y="234" style="fill:black;" font-family="Arial" font-size="16px">user_resettoken</text>
+   <text width="147" height="20" x="847" y="234" style="fill:black;" font-family="Arial" font-size="16px">user_resetcode</text>
    <rect width="147" height="20" x="842" y="240" style="fill:none;stroke:black;"/>
    <text width="147" height="20" x="847" y="254" style="fill:black;" font-family="Arial" font-size="16px">user_resetexpiresat</text>
    <rect width="147" height="20" x="842" y="260" style="fill:none;stroke:black;"/>

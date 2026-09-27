@@ -38,7 +38,8 @@ const byGroup = (g: string) =>
  */
 const CHANGES: { table: string; change: string; why: string }[] = [
   { table: "tbl_user", change: "+ user_status", why: "Account Access checks whether an account is active, and User Account Management deactivates. Deleting instead would be refused by the payments pointing at the user, and would lose their history if it were not." },
-  { table: "tbl_user", change: "+ user_resettoken, user_resetexpiresat", why: "Forgot password, for every role. Only a hash of the emailed token is kept; asking again replaces it, using it clears it." },
+  { table: "tbl_user", change: "+ user_resetcode, user_resetexpiresat", why: "Forgot password, for every role, as the Register and Login activity diagram draws it: a verification code is emailed, entered and validated until it is right. Only a hash of the code is kept, looked up with the email; asking again replaces it, using it clears it." },
+  { table: "tbl_contenttag", change: "new table", why: "Newsletter posts carry topic tags, typed under the body or picked from suggestions, up to ten each. A post has several, so each tag is a row of its own — a list in one column could not be searched tag by tag." },
   { table: "tbl_subscriber", change: "user_id NOT NULL, UNIQUE;  − sub_email", why: "Subscribing is one click from a signed-in account. Every subscriber is a user, so the name and address the admin sees are read from tbl_user instead of copied." },
   { table: "tbl_event", change: "+ event_time, event_capacity;  event_link VARCHAR(255)", why: "Every event is a free webinar that archives itself once it starts or fills, which needs the start time and the seat count. No type or price column: there is only one kind." },
   { table: "tbl_feedback", change: "fb_message VARCHAR(2000)", why: "Newsletter comments accept up to 2,000 characters; a 300-character column would reject a long comment on save." },

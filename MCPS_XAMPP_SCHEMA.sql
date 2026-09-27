@@ -24,6 +24,12 @@
 --    * tbl_payment     which instalment a payment settles; a reference number
 --                      for online payments only, since cash has none
 --    * longer meeting links, rejection reasons and newsletter comments
+--
+--  And to the fifth round, and the activity diagrams of 27 September:
+--    * tbl_user        the Forgot password step is a verification code sent
+--                      by email and typed back in, so the reset columns hold
+--                      a code, looked up with the email — not a unique link
+--    * tbl_contenttag  a newsletter post's topic tags, one row per tag
 -- ============================================================================
 
 DROP DATABASE IF EXISTS mcps_consulting;
@@ -47,9 +53,12 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- take their history with it if it were not; deactivating keeps the history
 -- and closes the door. Sign-in checks it after the password.
 --
--- The reset token is the Forgot password link, for every role. Only a hash is
--- stored, so a copy of the database cannot be used to reset anyone's password.
--- One outstanding reset per account: asking again replaces the token, using
+-- The reset code is the Forgot password step, for every role: a verification
+-- code is emailed, typed back in, and checked here until it is right. Only its
+-- hash is stored, so a copy of the database cannot be used to reset anyone's
+-- password. It is looked up together with the email the user typed, never on
+-- its own — six digits repeat across accounts, which is why it is not unique.
+-- One outstanding reset per account: asking again replaces the code, and using
 -- it clears both columns.
 CREATE TABLE tbl_user (
   user_id             INT(15)      NOT NULL AUTO_INCREMENT,
@@ -61,12 +70,11 @@ CREATE TABLE tbl_user (
   user_role           ENUM('customer','admin','accountant') NOT NULL DEFAULT 'customer',
   user_isverified     TINYINT(1)   NOT NULL DEFAULT 0,
   user_status         ENUM('active','deactivated') NOT NULL DEFAULT 'active',
-  user_resettoken     CHAR(64)         NULL,
+  user_resetcode      CHAR(64)         NULL,
   user_resetexpiresat DATETIME         NULL,
   user_createdat      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id),
-  UNIQUE KEY uq_user_email (user_email),
-  UNIQUE KEY uq_user_resettoken (user_resettoken)
+  UNIQUE KEY uq_user_email (user_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
@@ -101,6 +109,23 @@ CREATE TABLE tbl_content (
   KEY ix_content_user (user_id),
   CONSTRAINT fk_content_user FOREIGN KEY (user_id)
     REFERENCES tbl_user (user_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- A post's topic tags, as the composer takes them: typed under the body or
+-- picked from the suggestions, stored lower case without the "#", at most
+-- ten to a post. A post has several, so each is a row of its own rather than
+-- a list in one column of tbl_content: a list cannot be searched or counted
+-- tag by tag, and it would break first normal form. The unique key stops the
+-- same tag being put on the same post twice.
+CREATE TABLE tbl_contenttag (
+  ctag_id   INT(15)     NOT NULL AUTO_INCREMENT,
+  cont_id   INT(15)     NOT NULL,
+  ctag_name VARCHAR(40) NOT NULL,
+  PRIMARY KEY (ctag_id),
+  UNIQUE KEY uq_contenttag_pair (cont_id, ctag_name),
+  KEY ix_contenttag_name (ctag_name),
+  CONSTRAINT fk_contenttag_content FOREIGN KEY (cont_id)
+    REFERENCES tbl_content (cont_id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- A scheduled webinar. Every event is a free webinar, so there is no type
@@ -670,11 +695,11 @@ VALUES
   -- Someone who has left: the account is kept, and it cannot sign in.
   ('Ana',   NULL,'Cruz',      'ana.cruz@example.test',       '$2y$10$placeholderhashplaceholderhashplaceholderhashEEE', 'customer',   1, 'deactivated');
 
--- Jose asked for a password reset an hour ago. The column holds the SHA-256
--- of the token in the emailed link, never the token itself.
+-- Jose asked for a password reset a few minutes ago. The column holds the
+-- SHA-256 of the six-digit code in the email, never the code itself.
 UPDATE tbl_user
-   SET user_resettoken     = SHA2('sample-reset-token-for-jose', 256),
-       user_resetexpiresat = NOW() + INTERVAL 1 HOUR
+   SET user_resetcode      = SHA2('482913', 256),
+       user_resetexpiresat = NOW() + INTERVAL 15 MINUTE
  WHERE user_id = 4;
 
 INSERT INTO tbl_category (cat_name) VALUES
@@ -719,6 +744,14 @@ VALUES
 INSERT INTO tbl_subscriber (user_id, sub_status) VALUES
   (3, 'active'),
   (4, 'unsubscribed');
+
+-- Tags on the two published posts; the draft has none yet.
+INSERT INTO tbl_contenttag (cont_id, ctag_name) VALUES
+  (1, 'retention'),
+  (1, 'leadership'),
+  (1, 'team building'),
+  (2, 'org design'),
+  (2, 'leadership');   -- one tag, two posts
 
 INSERT INTO tbl_feedback (user_id, cont_id, fb_message) VALUES
   (3, 1, 'This matched exactly what we are seeing in our team.'),

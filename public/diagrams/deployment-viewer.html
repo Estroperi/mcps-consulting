@@ -101,12 +101,14 @@
   @media (max-width: 640px) { .card dl { grid-template-columns:1fr; } .card dt { white-space:normal; } .cols { grid-template-columns:1fr; } }
   @media (prefers-reduced-motion: no-preference) { .slide:not([hidden]) { animation:in .18s ease-out; } }
   @keyframes in { from { opacity:.4; } to { opacity:1; } }
+
 </style>
 
 <header class="bar">
   <div class="brand"><span class="kicker">MCPS Consulting · Chapter 5</span><h1>Deployment Diagram</h1></div>
   <nav class="tabs" role="tablist" aria-label="Deployment Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="6 nodes · 6 communication paths · 3 actors" title="Deployment Diagram" aria-label="Deployment Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-how" aria-controls="how" aria-selected="false" data-caption="How the System Works" data-detail="7 steps, in the order the diagram reads" title="How the System Works" aria-label="How the System Works">How It Works</button><button class="tab word" type="button" role="tab" id="tab-parts" aria-controls="parts" aria-selected="false" data-caption="What Each Part Does" data-detail="Every node on the diagram, and the network between them" title="What Each Part Does" aria-label="What Each Part Does">Each Part</button><button class="tab word" type="button" role="tab" id="tab-components" aria-controls="components" aria-selected="false" data-caption="Components on the Application Server" data-detail="12 components, one for each major process" title="Application Server Components" aria-label="Application Server Components">Components</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
+  
   
   <div class="nav">
     <button type="button" id="prev" aria-label="Previous">&larr;</button>
@@ -201,3 +203,4 @@
   show(start < 0 ? 0 : start);
 })();
 </script>
+
