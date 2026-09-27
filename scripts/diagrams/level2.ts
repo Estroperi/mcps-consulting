@@ -6,7 +6,18 @@
  * says nothing the level-1 box did not already say, and a panel will ask
  * why it is there.
  *
- * ── What changed from the old level 2 ────────────────────────────────
+ * ── The user-point-of-view revision (27 September) ───────────────────
+ *
+ * Every bubble is now a step the customer, the admin or the accountant
+ * performs, named exactly as it is on the team's activity diagrams. What
+ * the system does on the way — validating, saving, notifying, working out
+ * a balance — happens inside the user's step it serves, so a sheet reads
+ * as the user's side of the process. Steps that move no data ("Open the
+ * Web System", "Manage Content") are not bubbles. Everything below still
+ * balances against level 1 except the password reset on 1.0, which level
+ * 1 leaves off on purpose.
+ *
+ * ── What changed from the old level 2 (13 September) ─────────────────
  *
  * Sub-process names are kept from the old sheets wherever the step still
  * exists, so the two can be read side by side. What moved:
@@ -75,69 +86,74 @@ export const LEVEL2: Level2[] = [
     parent: "1.0",
     title: "Log In Process",
     note:
-      "Old 2.1–2.5 renumbered, names untouched. 1.6 is new: registering is " +
-      "an <<extend>> of logging in now, so it has to live somewhere, and " +
-      "this is the only process it belongs to.",
+      "The user's six steps from Register and Login. Validating the " +
+      "details, creating the account, checking the password and opening " +
+      "the right console all happen inside them. Opening the web system " +
+      "is not a bubble: it moves no data. The password reset (1.4–1.6) is " +
+      "drawn here only — level 1 leaves the reset path off on purpose, so " +
+      "those arrows are the one place the two levels do not balance.",
     subs: [
       {
         num: "1.1",
-        name: "INPUT CREDENTIALS",
-        left: [
-          { with: "customer", dir: "in", label: "Login Credentials" },
-          { with: "admin", dir: "in", label: "Login Credentials" },
-          { with: "accountant", dir: "in", label: "Login Credentials" },
-        ],
-        down: [{ to: "1.2", label: "Entered Account Details" }],
-      },
-      {
-        num: "1.2",
-        name: "CHECK ACCOUNT",
-        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
-        down: [
-          { to: "1.3", label: "Correct Account Details" },
-          { to: "1.4", label: "Incorrect Account Details" },
-        ],
-      },
-      {
-        num: "1.3",
-        name: "AUTHENTICATE USER ROLES",
-        left: [
-          { with: "customer", dir: "out", label: "Account Confirmation" },
-          { with: "admin", dir: "out", label: "Account Confirmation" },
-          { with: "accountant", dir: "out", label: "Account Confirmation" },
-        ],
-      },
-      {
-        num: "1.4",
-        name: "SHOW LOGIN ERROR",
-        left: [
-          { with: "customer", dir: "out", label: "Login Error Message" },
-          { with: "admin", dir: "out", label: "Login Error Message" },
-          { with: "accountant", dir: "out", label: "Login Error Message" },
-        ],
-        down: [{ to: "1.5", label: "Reset Link" }],
-      },
-      {
-        num: "1.5",
-        name: "RESET PASSWORD",
-        left: [
-          { with: "customer", dir: "in", label: "Reset Request" },
-          { with: "admin", dir: "in", label: "Reset Request" },
-          { with: "accountant", dir: "in", label: "Reset Request" },
-        ],
-        right: [{ with: "D1", dir: "out", label: "Updated Password" }],
-      },
-      {
-        num: "1.6",
-        name: "REGISTER NEW ACCOUNT",
+        name: "ENTER REGISTRATION DETAILS",
         left: [
           { with: "customer", dir: "in", label: "Registration Details" },
           { with: "customer", dir: "out", label: "Account Confirmation" },
         ],
-        right: [
-          { with: "D1", dir: "in", label: "Stored User Records" },
-          { with: "D1", dir: "out", label: "New Account Data" },
+        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
+        down: [{ to: "1.2", label: "Pending Account Details" }],
+      },
+      {
+        num: "1.2",
+        name: "CONFIRM EMAIL ADDRESS",
+        right: [{ with: "D1", dir: "out", label: "New Account Data" }],
+      },
+      {
+        num: "1.3",
+        name: "ENTER LOGIN CREDENTIALS",
+        left: [
+          { with: "customer", dir: "in", label: "Login Credentials" },
+          { with: "admin", dir: "in", label: "Login Credentials" },
+          { with: "accountant", dir: "in", label: "Login Credentials" },
+          { with: "customer", dir: "out", label: "Account Confirmation" },
+          { with: "admin", dir: "out", label: "Account Confirmation" },
+          { with: "accountant", dir: "out", label: "Account Confirmation" },
         ],
+        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
+      },
+      {
+        num: "1.4",
+        name: "REQUEST PASSWORD RESET",
+        left: [
+          { with: "customer", dir: "in", label: "Reset Request" },
+          { with: "admin", dir: "in", label: "Reset Request" },
+          { with: "accountant", dir: "in", label: "Reset Request" },
+          { with: "customer", dir: "out", label: "Verification Code" },
+          { with: "admin", dir: "out", label: "Verification Code" },
+          { with: "accountant", dir: "out", label: "Verification Code" },
+        ],
+        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
+        down: [{ to: "1.5", label: "Issued Verification Code" }],
+      },
+      {
+        num: "1.5",
+        name: "ENTER VERIFICATION CODE",
+        left: [
+          { with: "customer", dir: "in", label: "Verification Code" },
+          { with: "admin", dir: "in", label: "Verification Code" },
+          { with: "accountant", dir: "in", label: "Verification Code" },
+        ],
+        down: [{ to: "1.6", label: "Verified Reset Request" }],
+      },
+      {
+        num: "1.6",
+        name: "SET NEW PASSWORD",
+        left: [
+          { with: "customer", dir: "in", label: "New Password" },
+          { with: "admin", dir: "in", label: "New Password" },
+          { with: "accountant", dir: "in", label: "New Password" },
+        ],
+        right: [{ with: "D1", dir: "out", label: "Updated Password" }],
       },
     ],
   },
@@ -147,8 +163,9 @@ export const LEVEL2: Level2[] = [
     parent: "2.0",
     title: "View Services Content Process",
     note:
-      "New sheet — the old level 2 had none for this. 2.3 is where " +
-      "subscribing went when it stopped being a process of its own.",
+      "The customer's three steps from View Services Content, already the " +
+      "shape this sheet had. Loading the published content happens inside " +
+      "2.1 and 2.2.",
     subs: [
       {
         num: "2.1",
@@ -182,9 +199,10 @@ export const LEVEL2: Level2[] = [
     parent: "3.0",
     title: "Submit Feedback Process",
     primitive:
-      "One input, one write, no decision in between. Decomposing it " +
-      "would produce two bubbles that restate the level-1 box, and a " +
-      "panel is entitled to ask what the second level added.",
+      "The customer does one thing here, Submit Feedback. Saving it and " +
+      "showing it under the post are the system's work inside that one " +
+      "step, so a level 2 would be a single bubble restating the level-1 " +
+      "box.",
     subs: [],
   },
 
@@ -193,39 +211,30 @@ export const LEVEL2: Level2[] = [
     parent: "4.0",
     title: "Utilize AI Assistance and Send Inquiry Process",
     note:
-      "Old 4.1–4.3 kept. 4.4 is the merge the panel asked for: when the " +
-      "assistant cannot answer, the same thread becomes a formal inquiry " +
-      "instead of the customer starting again somewhere else.",
+      "The customer's three steps. Reading the question, searching the " +
+      "published content and answering are the assistant's work inside " +
+      "4.1; recording the inquiry is the system's work inside 4.3.",
     subs: [
       {
         num: "4.1",
-        name: "READ INQUIRY",
-        left: [{ with: "customer", dir: "in", label: "Chatbot Inquiry" }],
-        down: [{ to: "4.2", label: "Search Keywords" }],
+        name: "ASK AI ASSISTANCE",
+        left: [
+          { with: "customer", dir: "in", label: "Chatbot Inquiry" },
+          { with: "customer", dir: "out", label: "Chatbot Recommendation" },
+        ],
+        right: [{ with: "D2", dir: "in", label: "Published Content" }],
+        down: [{ to: "4.2", label: "Unanswered Inquiry" }],
       },
       {
         num: "4.2",
-        name: "SEARCH ANSWER",
-        right: [{ with: "D2", dir: "in", label: "Published Content" }],
-        down: [
-          { to: "4.3", label: "Found Answer" },
-          { to: "4.4", label: "Unanswered Inquiry" },
-        ],
+        name: "FILL IN INQUIRY FORM",
+        left: [{ with: "customer", dir: "in", label: "Inquiry Message" }],
+        down: [{ to: "4.3", label: "Inquiry Form Details" }],
       },
       {
         num: "4.3",
-        name: "SEND RECOMMENDATION",
-        left: [
-          { with: "customer", dir: "out", label: "Chatbot Recommendation" },
-        ],
-      },
-      {
-        num: "4.4",
-        name: "SEND INQUIRY",
-        left: [
-          { with: "customer", dir: "in", label: "Inquiry Message" },
-          { with: "customer", dir: "out", label: "Inquiry Confirmation" },
-        ],
+        name: "SEND INQUIRY TO ADMIN",
+        left: [{ with: "customer", dir: "out", label: "Inquiry Confirmation" }],
         right: [{ with: "D3", dir: "out", label: "Inquiry Details" }],
       },
     ],
@@ -236,25 +245,27 @@ export const LEVEL2: Level2[] = [
     parent: "5.0",
     title: "Register Event Process",
     note:
-      "Names unchanged from old 5.1–5.3. The only edit is the store: " +
-      "event details and registrants both sit in D4 now.",
+      "The customer's three steps from Register Event. Validating the " +
+      "registration, saving the registrant and sending the confirmation " +
+      "happen inside 5.3. The admin's two steps — viewing the registrants " +
+      "and sending the meeting link — are 11.3 and 11.4.",
     subs: [
       {
         num: "5.1",
-        name: "VIEW EVENT",
+        name: "VIEW EVENTS",
         right: [{ with: "D4", dir: "in", label: "Event Details" }],
         down: [{ to: "5.2", label: "Event List" }],
       },
       {
         num: "5.2",
-        name: "VALIDATE EVENT REGISTRATION",
-        left: [{ with: "customer", dir: "in", label: "Event Registration" }],
-        down: [{ to: "5.3", label: "New Registrant Details" }],
+        name: "SELECT EVENT",
+        down: [{ to: "5.3", label: "Selected Event" }],
       },
       {
         num: "5.3",
-        name: "SAVE REGISTRANT",
+        name: "SUBMIT EVENT REGISTRATION",
         left: [
+          { with: "customer", dir: "in", label: "Event Registration" },
           { with: "customer", dir: "out", label: "Registration Confirmation" },
         ],
         right: [{ with: "D4", dir: "out", label: "Event Registrant Details" }],
@@ -267,10 +278,9 @@ export const LEVEL2: Level2[] = [
     parent: "6.0",
     title: "Enroll Course Process",
     note:
-      "Old 6.6 SEND PAYMENT is deleted — that is 7.0's work, and it was " +
-      "in two places. 6.4 hands the amount to the customer, who pays " +
-      "through 7.0; 6.5 opens the course when D5 shows the payment " +
-      "confirmed. Everything else keeps its old name.",
+      "The customer's five steps from Enroll Course. Granting access and " +
+      "saving the enrollee happen inside 6.4 and 6.5. Checking the amount " +
+      "and paying are 7.0's.",
     subs: [
       {
         num: "6.1",
@@ -280,34 +290,32 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "6.2",
-        name: "CHECK COURSE TIER",
-        left: [{ with: "customer", dir: "in", label: "Course Selection" }],
-        down: [
-          { to: "6.3", label: "Free Enrollment" },
-          { to: "6.4", label: "Premium Enrollment" },
-        ],
+        name: "SEARCH PUBLISHED CONTENT",
+        down: [{ to: "6.3", label: "Matching Courses" }],
       },
       {
         num: "6.3",
-        name: "ENROLL FREE COURSE",
-        down: [{ to: "6.5", label: "Confirmed Enrollment" }],
+        name: "SELECT COURSE",
+        left: [{ with: "customer", dir: "in", label: "Course Selection" }],
+        down: [
+          { to: "6.4", label: "Free Course" },
+          { to: "6.5", label: "Premium Course" },
+        ],
       },
       {
         num: "6.4",
-        name: "ENROLL PREMIUM COURSE",
-        right: [{ with: "D5", dir: "in", label: "Confirmed Payment" }],
-        down: [{ to: "6.5", label: "Paid Enrollment" }],
+        name: "ENROLL FREE COURSE",
+        left: [{ with: "customer", dir: "out", label: "Course Access" }],
+        right: [{ with: "D4", dir: "out", label: "Enrollee Details" }],
       },
       {
         num: "6.5",
-        name: "GRANT ACCESS",
+        name: "ENROLL PREMIUM COURSE",
         left: [{ with: "customer", dir: "out", label: "Course Access" }],
-        down: [{ to: "6.6", label: "New Enrollee" }],
-      },
-      {
-        num: "6.6",
-        name: "SAVE ENROLLMENT",
-        right: [{ with: "D4", dir: "out", label: "Enrollee Details" }],
+        right: [
+          { with: "D5", dir: "in", label: "Confirmed Payment" },
+          { with: "D4", dir: "out", label: "Enrollee Details" },
+        ],
       },
     ],
   },
@@ -317,27 +325,21 @@ export const LEVEL2: Level2[] = [
     parent: "7.0",
     title: "Send Payment Process",
     note:
-      "Old 7.1–7.3 kept. Two edits: the store is D5, and the arrow that " +
-      "used to run from 7.3 to the ACCOUNTANT is gone. Nobody approves " +
-      "the payment — it is recorded, and 14.4 reads the list.",
+      "The customer's two steps from Enroll Course. The gateway's " +
+      "confirmation is recorded inside 7.2. Send Payment in Manage Invoice " +
+      "is this same process — the customer pays an instalment the way they " +
+      "pay for a course.",
     subs: [
       {
         num: "7.1",
-        name: "CHECK AMOUNT",
+        name: "CHECK PAYMENT AMOUNT",
         left: [{ with: "customer", dir: "in", label: "Payment Details" }],
-        down: [{ to: "7.2", label: "Final Amount" }],
+        down: [{ to: "7.2", label: "Payment Amount" }],
       },
       {
         num: "7.2",
-        name: "SELECT PAYMENT METHOD",
-        down: [{ to: "7.3", label: "Reference Number" }],
-      },
-      {
-        num: "7.3",
-        name: "CONFIRM PAYMENT",
-        left: [
-          { with: "customer", dir: "out", label: "Payment Confirmation" },
-        ],
+        name: "PAY ONLINE",
+        left: [{ with: "customer", dir: "out", label: "Payment Confirmation" }],
         right: [{ with: "D5", dir: "out", label: "Customer Payment" }],
       },
     ],
@@ -347,24 +349,23 @@ export const LEVEL2: Level2[] = [
   {
     parent: "8.0",
     title: "Book an Appointment Process",
-    note: "Old 8.1–8.4 unchanged apart from the store, which is D6 now.",
+    note: "The customer's four steps from Book an Appointment.",
     subs: [
       {
         num: "8.1",
         name: "CHECK AVAILABILITY",
-        left: [{ with: "customer", dir: "in", label: "Preferred Slot" }],
         right: [{ with: "D6", dir: "in", label: "Available Slots" }],
         down: [{ to: "8.2", label: "Available Slots" }],
       },
       {
         num: "8.2",
-        name: "SELECT SLOT",
+        name: "SELECT DATE AND TIME",
         left: [{ with: "customer", dir: "in", label: "Preferred Slot" }],
-        down: [{ to: "8.3", label: "Chosen Appointment" }],
+        down: [{ to: "8.3", label: "Chosen Date and Time" }],
       },
       {
         num: "8.3",
-        name: "REQUEST BOOKING",
+        name: "SUBMIT BOOKING REQUEST",
         right: [{ with: "D6", dir: "out", label: "Appointment Details" }],
       },
       {
@@ -381,23 +382,18 @@ export const LEVEL2: Level2[] = [
     parent: "9.0",
     title: "Manage Project Lead Process",
     note:
-      "The sheet that changed most, because the system did. Old 10.x " +
-      "and 15.x are one diagram now: 9.1–9.5 are the admin's side, " +
-      "9.8–9.10 are what the customer reads. A contract is attached when " +
-      "the lead is opened (9.2), the meeting plan sets how many sessions " +
-      "were contracted (9.3), attendance is taken per meeting (9.4), and " +
-      "progress is a percentage derived from the two (9.7) rather than a " +
-      "status somebody types. 9.6 is the AI summariser: it turns the " +
-      "minutes into an executive summary and suggests what the next " +
-      "session should cover, and stores both against the meeting they " +
-      "belong to — which is why level 1 does not change for it.",
+      "The admin's seven steps and the customer's two from Manage Project " +
+      "Lead, plus View Issued Invoice from Manage Invoice, which level 1 " +
+      "routes through here with the rest of what the customer reads. " +
+      "Updating the progress happens inside 9.4, and the AI summary inside " +
+      "9.7. The contract still reaches the accountant from 9.2.",
     subs: [
       {
         num: "9.1",
-        name: "ADD NEW PROJECT LEAD",
+        name: "ADD NEW PROJECT",
         left: [{ with: "admin", dir: "in", label: "New Project Lead" }],
         right: [{ with: "D7", dir: "out", label: "Project Details" }],
-        down: [{ to: "9.2", label: "Saved Project Lead" }],
+        down: [{ to: "9.2", label: "Saved Project" }],
       },
       {
         num: "9.2",
@@ -418,46 +414,49 @@ export const LEVEL2: Level2[] = [
         num: "9.4",
         name: "RECORD MEETING ATTENDANCE",
         left: [{ with: "admin", dir: "in", label: "Attendance Record" }],
-        right: [{ with: "D7", dir: "out", label: "Attendance Details" }],
-        down: [{ to: "9.7", label: "Recorded Attendance" }],
+        right: [
+          { with: "D7", dir: "out", label: "Attendance Details" },
+          { with: "D7", dir: "out", label: "Updated Project Status" },
+        ],
+        down: [{ to: "9.5", label: "Missed Session" }],
       },
       {
         num: "9.5",
-        name: "RECORD SESSION MINUTES",
-        left: [{ with: "admin", dir: "in", label: "Session Minutes" }],
-        right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
-        down: [{ to: "9.6", label: "Recorded Minutes" }],
+        name: "RESCHEDULE SESSION",
+        left: [{ with: "admin", dir: "in", label: "Meeting Plan Details" }],
+        right: [{ with: "D7", dir: "out", label: "Meeting Plan Records" }],
       },
       {
-        // The assistant writes the executive summary and suggests what
-        // the next session should cover. Level 1 does not change for it:
-        // the summary is stored against the meeting it summarises, on
-        // the same flow the minutes themselves went out on.
         num: "9.6",
-        name: "SUMMARIZE SESSION MINUTES",
-        right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
+        name: "SHARE PROJECT DOCUMENT",
+        left: [{ with: "admin", dir: "in", label: "Attached Project Document" }],
+        right: [{ with: "D7", dir: "out", label: "Document Details" }],
       },
       {
         num: "9.7",
-        name: "UPDATE PROJECT PROGRESS",
-        left: [{ with: "customer", dir: "out", label: "Project Progress" }],
-        right: [{ with: "D7", dir: "out", label: "Updated Project Status" }],
+        name: "RECORD SESSION MINUTES",
+        left: [{ with: "admin", dir: "in", label: "Session Minutes" }],
+        right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
       },
       {
         num: "9.8",
         name: "VIEW PROJECT LIST",
-        left: [{ with: "customer", dir: "in", label: "Selected Project" }],
+        left: [{ with: "customer", dir: "out", label: "Project Progress" }],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
+        down: [{ to: "9.9", label: "Project List" }],
       },
       {
         num: "9.9",
         name: "VIEW PROJECT DOCUMENT",
-        left: [{ with: "customer", dir: "out", label: "Document List" }],
+        left: [
+          { with: "customer", dir: "in", label: "Selected Project" },
+          { with: "customer", dir: "out", label: "Document List" },
+        ],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
       },
       {
         num: "9.10",
-        name: "VIEW INVOICE",
+        name: "VIEW ISSUED INVOICE",
         left: [{ with: "customer", dir: "out", label: "Issued Invoice" }],
         right: [{ with: "D8", dir: "in", label: "Invoice Details" }],
       },
@@ -468,28 +467,45 @@ export const LEVEL2: Level2[] = [
   {
     parent: "10.0",
     title: "Manage User Account Process",
-    note: "Old 11.1–11.4, renumbered only.",
+    note:
+      "The admin's six steps from Manage User Account. Displaying the list, " +
+      "validating, creating, revoking sign-in and saving to the user " +
+      "records all happen inside them.",
     subs: [
       {
         num: "10.1",
-        name: "VIEW USER ACCOUNT",
+        name: "MANAGE USER ACCOUNT",
         left: [{ with: "admin", dir: "out", label: "User Account List" }],
         right: [{ with: "D1", dir: "in", label: "User Records" }],
+        down: [{ to: "10.3", label: "Account List" }],
       },
       {
         num: "10.2",
-        name: "ADD USER ACCOUNT",
+        name: "ENTER NEW ACCOUNT DETAILS",
         left: [{ with: "admin", dir: "in", label: "New Account Details" }],
         right: [{ with: "D1", dir: "out", label: "New User Account" }],
       },
       {
         num: "10.3",
-        name: "EDIT USER ACCOUNT",
-        left: [{ with: "admin", dir: "in", label: "Account Update" }],
-        right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
+        name: "SELECT USER ACCOUNT",
+        down: [
+          { to: "10.4", label: "Selected Account" },
+          { to: "10.6", label: "Account to Deactivate" },
+        ],
       },
       {
         num: "10.4",
+        name: "EDIT ACCOUNT DETAILS",
+        left: [{ with: "admin", dir: "in", label: "Account Update" }],
+        down: [{ to: "10.5", label: "Edited Account Details" }],
+      },
+      {
+        num: "10.5",
+        name: "UPDATE ROLE AND ACCESS",
+        right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
+      },
+      {
+        num: "10.6",
         name: "DEACTIVATE USER ACCOUNT",
         left: [{ with: "admin", dir: "in", label: "Deactivation Request" }],
         right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
@@ -502,56 +518,36 @@ export const LEVEL2: Level2[] = [
     parent: "11.0",
     title: "Manage Services Content Process",
     note:
-      "Old 12.4 SEND MEETING LINK is back as 11.6, fed by the registrant " +
-      "list from 11.5, because the list is what decides who the link " +
-      "goes to. Email Service stays off the boundary — it is the " +
-      "channel, not a party — so the arrow runs to the Customer and the " +
-      "channel is named in the process. Old 12.2 NOTIFY SUBSCRIBER stays " +
-      "gone: nothing in the backlog asks for it. 11.5 and 11.7 read D4, " +
-      "which is where 5.0 and 6.0 wrote the registrants and enrollees.",
+      "The admin's steps from Manage Content, plus the two from Register " +
+      "Event that finish a registration: viewing the registrants (11.3) " +
+      "and sending them the meeting link (11.4). Publishing, tagging a post " +
+      "new and saving a draft happen inside 11.5. Manage Content itself is " +
+      "not a bubble: it opens the console and moves no data.",
     subs: [
       {
         num: "11.1",
-        name: "PUBLISH CONTENT",
-        left: [{ with: "admin", dir: "in", label: "New Content Details" }],
-        right: [{ with: "D2", dir: "out", label: "Content Details" }],
+        name: "VIEW COURSE ENROLLEE",
+        left: [{ with: "admin", dir: "out", label: "Enrollee List" }],
+        right: [{ with: "D4", dir: "in", label: "Enrollee Details" }],
       },
       {
         num: "11.2",
-        name: "EDIT CONTENT",
-        left: [{ with: "admin", dir: "in", label: "Selected Content" }],
-        right: [{ with: "D2", dir: "out", label: "Updated Content Details" }],
+        name: "VIEW SUBSCRIBER AND FEEDBACK",
+        left: [{ with: "admin", dir: "out", label: "Subscriber/Feedback List" }],
+        right: [{ with: "D2", dir: "in", label: "Subscriber/Feedback Details" }],
       },
       {
         num: "11.3",
-        name: "DELETE CONTENT",
-        left: [{ with: "admin", dir: "in", label: "Selected Content" }],
-        right: [{ with: "D2", dir: "out", label: "Updated Content Details" }],
-      },
-      {
-        num: "11.4",
-        name: "VIEW SUBSCRIBER AND FEEDBACK",
-        left: [
-          { with: "admin", dir: "out", label: "Subscriber/Feedback List" },
-        ],
-        right: [
-          { with: "D2", dir: "in", label: "Subscriber/Feedback Details" },
-        ],
-      },
-      {
-        num: "11.5",
         name: "VIEW EVENT REGISTRANT",
         left: [{ with: "admin", dir: "out", label: "Registrant List" }],
         right: [{ with: "D4", dir: "in", label: "Registrant Details" }],
-        down: [{ to: "11.6", label: "Registrant List" }],
+        down: [{ to: "11.4", label: "Registrant List" }],
       },
       {
         // Email named in the process rather than drawn as a box on the
-        // boundary. The panel's objection was to Email Service standing
-        // there as though it were a party to the system; sending is a
-        // step the admin performs, and the party that receives it is the
-        // Customer, who is already an entity.
-        num: "11.6",
+        // boundary: it is how the link travels, and the Customer is who
+        // receives it.
+        num: "11.4",
         name: "SEND MEETING LINK BY EMAIL",
         left: [
           { with: "admin", dir: "in", label: "Meeting Link Details" },
@@ -559,10 +555,16 @@ export const LEVEL2: Level2[] = [
         ],
       },
       {
-        num: "11.7",
-        name: "VIEW ENROLLEE",
-        left: [{ with: "admin", dir: "out", label: "Enrollee List" }],
-        right: [{ with: "D4", dir: "in", label: "Enrollee Details" }],
+        num: "11.5",
+        name: "COMPOSE NEWSLETTER, EVENT, OR COURSE",
+        left: [{ with: "admin", dir: "in", label: "New Content Details" }],
+        right: [{ with: "D2", dir: "out", label: "Content Details" }],
+      },
+      {
+        num: "11.6",
+        name: "EDIT OR DELETE EVENT",
+        left: [{ with: "admin", dir: "in", label: "Selected Content" }],
+        right: [{ with: "D2", dir: "out", label: "Updated Content Details" }],
       },
     ],
   },
@@ -572,30 +574,24 @@ export const LEVEL2: Level2[] = [
     parent: "12.0",
     title: "Manage Inquiry Process",
     note:
-      "Old 14.1 and 14.2 kept. Old 14.3 SEND EMAIL survives as 12.3 SEND " +
-      "EMAIL RESPONSE, with the arrow running to the Customer rather " +
-      "than to a service box: email is how the reply travels, and the " +
-      "Customer is who receives it. It carries the close as well — an " +
-      "inquiry leaves the open list when the answer goes out, not at " +
-      "some later moment nobody performs.",
+      "The admin's two steps from Utilize AI Assistance and send Inquiry. " +
+      "The email response goes out inside 12.2, and that is also where " +
+      "the inquiry is closed.",
     subs: [
       {
         num: "12.1",
         name: "VIEW INQUIRY",
         left: [{ with: "admin", dir: "out", label: "Inquiry List" }],
         right: [{ with: "D3", dir: "in", label: "Inquiry Details" }],
+        down: [{ to: "12.2", label: "Selected Inquiry" }],
       },
       {
         num: "12.2",
-        name: "SAVE RESPONSE",
-        left: [{ with: "admin", dir: "in", label: "Addressed Inquiry" }],
-        right: [{ with: "D3", dir: "out", label: "Inquiry Response" }],
-        down: [{ to: "12.3", label: "Addressed Inquiry" }],
-      },
-      {
-        num: "12.3",
-        name: "SEND EMAIL RESPONSE",
-        left: [{ with: "customer", dir: "out", label: "Inquiry Response" }],
+        name: "SEND INQUIRY RESPONSE",
+        left: [
+          { with: "admin", dir: "in", label: "Addressed Inquiry" },
+          { with: "customer", dir: "out", label: "Inquiry Response" },
+        ],
         right: [{ with: "D3", dir: "out", label: "Inquiry Response" }],
       },
     ],
@@ -606,53 +602,60 @@ export const LEVEL2: Level2[] = [
     parent: "13.0",
     title: "Manage Appointment Process",
     note:
-      "Old 13.1–13.3 kept, store renumbered to D6, and 13.3 SEND " +
-      "MEETING LINK BY EMAIL added between the approval and the block. " +
-      "Two things reach the customer and they are not the same thing: " +
-      "13.2 sends the Booking Decision either way, carrying the reason " +
-      "when the booking is turned down, and 13.3 sends the link only " +
-      "after an approval. 8.4 View Appointment Status still reads the " +
-      "status from D6 — the email tells the customer to go and look, it " +
-      "does not replace looking.",
+      "The admin's six steps from Book an Appointment. Sending the decision " +
+      "by email happens inside 13.4 and 13.6. 13.7 Block Schedule is the " +
+      "one bubble not on the activity diagram: blocking a date is not part " +
+      "of answering a booking, but level 1 has the admin doing it here.",
     subs: [
       {
         num: "13.1",
-        name: "VIEW BOOKING REQUESTS",
+        name: "VIEW BOOKING REQUEST",
         left: [{ with: "admin", dir: "out", label: "Appointment List" }],
         right: [{ with: "D6", dir: "in", label: "Appointment Details" }],
+        down: [
+          { to: "13.2", label: "Request to Approve" },
+          { to: "13.5", label: "Request to Reject" },
+        ],
       },
       {
         num: "13.2",
-        name: "REJECT OR APPROVE APPOINTMENT",
-        left: [
-          { with: "admin", dir: "in", label: "Approval Decision" },
-          { with: "customer", dir: "out", label: "Booking Decision" },
-        ],
-        right: [
-          { with: "D6", dir: "out", label: "Updated Appointment Details" },
-        ],
-        down: [{ to: "13.3", label: "Approved Appointment" }],
+        name: "MARK REQUEST APPROVED",
+        left: [{ with: "admin", dir: "in", label: "Approval Decision" }],
+        right: [{ with: "D6", dir: "out", label: "Updated Appointment Details" }],
+        down: [{ to: "13.3", label: "Approved Request" }],
       },
       {
-        // Email named in the process rather than drawn as a box on the
-        // boundary. The panel's objection was to Email Service standing
-        // there as though it were a party to the system; sending is a
-        // step the admin performs, and the party that receives it is the
-        // Customer.
         num: "13.3",
-        name: "SEND MEETING LINK BY EMAIL",
-        left: [
-          { with: "admin", dir: "in", label: "Meeting Link Details" },
-          { with: "customer", dir: "out", label: "Meeting Link" },
-        ],
+        name: "SCHEDULE VIRTUAL MEETING",
+        left: [{ with: "admin", dir: "in", label: "Meeting Link Details" }],
+        down: [{ to: "13.4", label: "Meeting Schedule" }],
       },
       {
         num: "13.4",
+        name: "PICK PREFERRED TIME",
+        left: [
+          { with: "customer", dir: "out", label: "Booking Decision" },
+          { with: "customer", dir: "out", label: "Meeting Link" },
+        ],
+        right: [{ with: "D6", dir: "out", label: "Updated Appointment Details" }],
+      },
+      {
+        num: "13.5",
+        name: "MARK REQUEST REJECTED",
+        left: [{ with: "admin", dir: "in", label: "Approval Decision" }],
+        right: [{ with: "D6", dir: "out", label: "Updated Appointment Details" }],
+        down: [{ to: "13.6", label: "Rejected Request" }],
+      },
+      {
+        num: "13.6",
+        name: "ENTER REJECTION REASON",
+        left: [{ with: "customer", dir: "out", label: "Booking Decision" }],
+      },
+      {
+        num: "13.7",
         name: "BLOCK SCHEDULE",
         left: [{ with: "admin", dir: "in", label: "Blocked Slot" }],
-        right: [
-          { with: "D6", dir: "out", label: "Updated Appointment Details" },
-        ],
+        right: [{ with: "D6", dir: "out", label: "Updated Appointment Details" }],
       },
     ],
   },
@@ -662,19 +665,23 @@ export const LEVEL2: Level2[] = [
     parent: "14.0",
     title: "Manage Invoice and Payment Process",
     note:
-      "Old 17.2, 17.3, 17.4 and 17.6 kept. 17.1 VIEW CONTRACT is gone — " +
-      "the accountant gets the contract through 9.2, not by reaching " +
-      "into D7 from the ledger. 17.5 ENCODE CASH AND ONLINE PAYMENT is " +
-      "replaced by 14.4 VIEW PAYMENT LIST, which is the whole of the " +
-      "change: the accountant reads what came in rather than approving " +
-      "it. 17.7 VIEW INVOICE moved to 9.8, where the customer already is.",
+      "The accountant's steps from Manage Invoice. Notifying the customer " +
+      "happens inside 14.3; the receipt, marking the invoice paid and " +
+      "updating the balance inside 14.5 and 14.6. Viewing the project " +
+      "document is not a bubble here: the contract reaches the accountant " +
+      "from 9.2, and reading it moves nothing into this process. The " +
+      "customer's two steps are 9.10 View Issued Invoice and 7.0 Send " +
+      "Payment.",
     subs: [
       {
         num: "14.1",
         name: "ENCODE INVOICE",
         left: [{ with: "accountant", dir: "in", label: "Encoded Invoice" }],
         right: [{ with: "D8", dir: "out", label: "Invoice Details" }],
-        down: [{ to: "14.2", label: "Draft Invoice" }],
+        down: [
+          { to: "14.2", label: "Draft Invoice" },
+          { to: "14.3", label: "Draft Invoice" },
+        ],
       },
       {
         num: "14.2",
@@ -693,11 +700,19 @@ export const LEVEL2: Level2[] = [
         name: "VIEW PAYMENT LIST",
         left: [{ with: "accountant", dir: "out", label: "Payment List" }],
         right: [{ with: "D5", dir: "in", label: "Submitted Payment" }],
-        down: [{ to: "14.5", label: "Recorded Payment" }],
+        down: [
+          { to: "14.5", label: "Online Payment" },
+          { to: "14.6", label: "Cash Payment" },
+        ],
       },
       {
         num: "14.5",
-        name: "UPDATE INVOICE BALANCE",
+        name: "ENCODE ONLINE PAYMENT",
+        right: [{ with: "D8", dir: "out", label: "Updated Invoice Balance" }],
+      },
+      {
+        num: "14.6",
+        name: "ENCODE CASH PAYMENT",
         right: [{ with: "D8", dir: "out", label: "Updated Invoice Balance" }],
       },
     ],
@@ -708,32 +723,25 @@ export const LEVEL2: Level2[] = [
     parent: "15.0",
     title: "Generate Sales Report Process",
     note:
-      "New sheet — the old level 2 had none. 15.2 reads D4 as well as " +
-      "the two money stores, because a sales line has to be able to name " +
-      "what was sold, and the course or event a payment settled lives in " +
-      "D4. The report is not written back to a store: it is produced and " +
-      "handed over, which is what makes it a transformation rather than " +
-      "a view.",
+      "The accountant's two steps from Generate Report. Compiling the data " +
+      "and generating the report happen inside 15.1, which is why it reads " +
+      "all three stores. The report is not written back: it is produced " +
+      "and handed over.",
     subs: [
       {
         num: "15.1",
         name: "SELECT REPORT PERIOD",
         left: [{ with: "accountant", dir: "in", label: "Report Period" }],
-        down: [{ to: "15.2", label: "Selected Date Range" }],
-      },
-      {
-        num: "15.2",
-        name: "COMPILE SALES DATA",
         right: [
           { with: "D5", dir: "in", label: "Payment Records" },
           { with: "D8", dir: "in", label: "Invoice Details" },
           { with: "D4", dir: "in", label: "Enrollment Details" },
         ],
-        down: [{ to: "15.3", label: "Compiled Sales Totals" }],
+        down: [{ to: "15.2", label: "Compiled Sales Report" }],
       },
       {
-        num: "15.3",
-        name: "GENERATE SALES REPORT",
+        num: "15.2",
+        name: "PRINT SALES REPORT",
         left: [{ with: "accountant", dir: "out", label: "Sales Report" }],
       },
     ],

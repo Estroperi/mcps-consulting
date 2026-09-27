@@ -4,6 +4,7 @@
  *   public/diagrams/sequence-viewer.html     the eleven sequence diagrams
  *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
  *                                            out as the lecture slides are
+ *   public/diagrams/level2-viewer.html       the level-2 data flow diagrams
  *
  *   npx tsx scripts/diagrams/viewer-page.ts   (run major-render.ts first)
  *
@@ -24,6 +25,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { MAJORS, SEQUENCE_SHEETS } from "./major";
 import { DEPLOYMENT } from "./deployment";
+import { LEVEL2 } from "./level2";
+import { PROCESSES } from "./model";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const esc = (s: string) =>
@@ -369,6 +372,50 @@ const dep = page({
   ] satisfies Slide[],
 });
 
+/* ─── Level 2 ─────────────────────────────────────────────────────── */
+
+/* Every level-1 process gets a tab, the one left undecomposed included:
+   a number missing from the row reads as a diagram missing from the set,
+   so 3.0 says why it has no sheet instead of leaving a gap. */
+const lvl2 = page({
+  set: "level2",
+  title: "MCPS Level 2 DFD",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "Level 2 Data Flow Diagrams",
+  slides: LEVEL2.map((d): Slide => {
+    const name = PROCESSES.find((p) => p.num === d.parent)?.name ?? "";
+    const flows = d.subs.reduce(
+      (n, x) => n + (x.left ?? []).length + (x.right ?? []).length + (x.down ?? []).length,
+      0,
+    );
+    const id = "p" + d.parent.replace(".", "-");
+    if (!d.subs.length) {
+      return {
+        id,
+        tab: d.parent,
+        name: `${d.parent} ${d.title}`,
+        caption: `${d.parent} · ${d.title}`,
+        detail: "No level 2 — the reason is on the page",
+        body: {
+          kind: "html",
+          html: `<h2>${esc(d.parent)} ${esc(name)} has no level 2</h2>
+<p class="sub">${esc(d.title)}</p>
+<p>${esc(d.primitive ?? "")}</p>`,
+        },
+      };
+    }
+    return {
+      id,
+      tab: d.parent,
+      name: `${d.parent} ${d.title}`,
+      caption: `${d.parent} · ${d.title}`,
+      detail: `${d.subs.length} sub-processes · ${flows} data flows`,
+      body: { kind: "svg", file: `dfd-level2-${d.parent.replace(".", "-")}.svg` },
+    };
+  }),
+});
+
+fs.writeFileSync(path.join(dir, "level2-viewer.html"), lvl2);
 fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
 console.log(

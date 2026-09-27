@@ -538,7 +538,11 @@ export function renderSheet(
       [tap, dst.top],
     ];
     parts.push(drawPath(pts));
-    labels.push(text(tap + 10, yOut - 5, r.label));
+    /* Written to the left of the tap, over the run out to the gutter.
+       To the right it ran into the neighbour link's label, which sits
+       just right of the column's centre line whenever the same box also
+       feeds the box below it. */
+    labels.push(text(tap - 6, yOut - 5, r.label, { anchor: "end" }));
   }
 
   // Labels last, so their white plates break the lines rather than
@@ -633,6 +637,45 @@ export function checkSheet(d: Sheet, name: string, o: SheetOpts = {}): string[] 
       if (lastL === undefined) continue;
       if (g.procX - M.labelPad - textW(w.label) < lastL + 4) {
         out.push(`${name}: ${b.sub.num} label "${w.label}" runs into the gutter`);
+      }
+    }
+  }
+
+  /* The labels on flows between the boxes — straight down, or round
+     through the gutter — must not print over each other or over an
+     entity flow's label. The straight-down label and a gutter route's
+     label from the same box used to share a line. */
+  type R = { x: number; y: number; w: number; h: number; s: string; flow?: boolean };
+  const boxes: R[] = [];
+  const idx = new Map(d.subs.map((s, i) => [s.num, i]));
+  const cx = g.procX + M.procW / 2;
+  const tall = M.labelSize + 2;
+  d.subs.forEach((s, i) => {
+    for (const link of s.down ?? []) {
+      if (idx.get(link.to) !== i + 1) continue;
+      const mid = (g.bands[i].bottom + g.bands[i + 1].top) / 2 + 3;
+      boxes.push({ x: cx + 6, y: mid - M.labelSize, w: textW(link.label), h: tall, s: link.label });
+    }
+  });
+  for (const r of g.routes) {
+    const yOut = g.bands[r.from].bottom + 18;
+    const w = textW(r.label);
+    boxes.push({ x: cx - 70 - 6 - w, y: yOut - 5 - M.labelSize, w, h: tall, s: r.label });
+  }
+  for (const b of g.bands) {
+    for (const w of b.left) {
+      const lw = textW(w.label);
+      boxes.push({ x: g.procX - M.labelPad - lw, y: w.py - 3 - M.labelSize, w: lw, h: tall, s: w.label, flow: true });
+    }
+  }
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      // Two entity-flow labels are the stacked check above.
+      if (a.flow && b.flow) continue;
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
+        out.push(`${name}: labels "${a.s}" and "${b.s}" print over each other`);
       }
     }
   }

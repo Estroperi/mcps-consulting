@@ -94,7 +94,7 @@ const flowCount = PROCESSES.reduce((n, p) => n + p.left.length + p.right.length,
 const CORRECT = [
   "All eight level-1 edits are in.",
   "Shared Project Document now points out of the system, to the accountant.",
-  "Registrant Details and Enrollee Details read from D4, where 5.3 and 6.6 wrote them.",
+  "Registrant Details and Enrollee Details read from D4, where 5.3 and 6.4–6.5 wrote them.",
   "8.0 splits the D6 read into Available Slots and Current Status.",
   "9.0 writes five distinct things to D7 instead of Project Details five times.",
   "10.0 has three separate admin inputs, so 10.2 has something of its own to add.",
@@ -214,7 +214,7 @@ const L1_EDITS = [
   {
     p: "6.0 Enroll Course",
     change: "Add Confirmed Payment, read from D5.",
-    why: "A premium course opens when the money has landed. Without this read, 6.4 has no way to know, and the only alternative is a second till inside Enroll Course.",
+    why: "A premium course opens when the money has landed. Without this read, 6.5 has no way to know, and the only alternative is a second till inside Enroll Course.",
   },
   {
     p: "8.0 Book an Appointment",
@@ -261,31 +261,31 @@ const L1_EDITS = [
 ];
 
 const OLD_MAP = [
-  { old: "1.1–1.5 Register", now: "Folded into Log In as 1.6 Register New Account", kind: "moved" },
-  { old: "2.1–2.5 Login", now: "1.1–1.5, names unchanged", kind: "kept" },
-  { old: "4.1–4.3 Utilize AI Assistance", now: "4.1–4.3 kept, plus 4.4 Send Inquiry", kind: "kept" },
-  { old: "5.1–5.3 Register Event", now: "5.1–5.3, store now D4", kind: "kept" },
-  { old: "6.1–6.5, 6.7 Enroll Course", now: "6.1–6.6, renumbered", kind: "kept" },
+  { old: "1.1–1.5 Register", now: "1.1 Enter Registration Details and 1.2 Confirm Email Address, inside Log In", kind: "moved" },
+  { old: "2.1–2.5 Login", now: "1.3 Enter Login Credentials, with the reset as 1.4–1.6", kind: "kept" },
+  { old: "4.1–4.3 Utilize AI Assistance", now: "4.1 Ask AI Assistance — the assistant reads, searches and answers inside it", kind: "kept" },
+  { old: "5.1–5.3 Register Event", now: "5.1 View Events, 5.2 Select Event, 5.3 Submit Event Registration", kind: "kept" },
+  { old: "6.1–6.5, 6.7 Enroll Course", now: "6.1–6.5, the customer's five steps", kind: "kept" },
   { old: "6.6 Send Payment", now: "Deleted — that is 7.0's work", kind: "gone" },
-  { old: "7.1–7.3 Send Payment", now: "7.1–7.3, store now D5", kind: "kept" },
+  { old: "7.1–7.3 Send Payment", now: "7.1 Check Payment Amount, 7.2 Pay Online", kind: "kept" },
   { old: "7.3 → Accountant", now: "Deleted — nobody approves the payment", kind: "gone" },
-  { old: "8.1–8.4 Book an Appointment", now: "8.1–8.4, store now D6", kind: "kept" },
-  { old: "10.1–10.3 View Project Lead", now: "9.6–9.8, inside Manage Project Lead", kind: "moved" },
-  { old: "11.1–11.4 Manage User Account", now: "10.1–10.4, renumbered", kind: "kept" },
-  { old: "12.1, 12.6–12.9 Manage Services Content", now: "11.1–11.6, renumbered", kind: "kept" },
+  { old: "8.1–8.4 Book an Appointment", now: "8.1–8.4, named as the activity diagram names them", kind: "kept" },
+  { old: "10.1–10.3 View Project Lead", now: "9.8–9.10, inside Manage Project Lead", kind: "moved" },
+  { old: "11.1–11.4 Manage User Account", now: "10.1–10.6, the admin's six steps", kind: "kept" },
+  { old: "12.1, 12.6–12.9 Manage Services Content", now: "11.1–11.6", kind: "kept" },
   { old: "12.2 Notify Subscriber", now: "Deleted with the Email Service entity", kind: "gone" },
-  { old: "12.4 Send Meeting Link", now: "Deleted — the meeting belongs to the engagement now", kind: "gone" },
-  { old: "13.1–13.3 Manage Appointment", now: "13.1–13.3, store now D6", kind: "kept" },
-  { old: "13.2 → Customer", now: "Deleted — the customer reads the decision through 8.4", kind: "gone" },
-  { old: "14.1–14.2 Manage Inquiry", now: "12.1–12.2, plus 12.3 Close Inquiry", kind: "kept" },
-  { old: "14.3 Send Email", now: "Deleted with the Email Service entity", kind: "gone" },
-  { old: "15.1–15.3 Manage Project Lead", now: "9.1–9.5, rebuilt around the meeting plan", kind: "moved" },
+  { old: "12.4 Send Meeting Link", now: "11.4 Send Meeting Link by Email", kind: "kept" },
+  { old: "13.1–13.3 Manage Appointment", now: "13.1–13.7, the admin's six steps and Block Schedule", kind: "kept" },
+  { old: "13.2 → Customer", now: "13.4 and 13.6 email the decision; 8.4 still shows it", kind: "kept" },
+  { old: "14.1–14.2 Manage Inquiry", now: "12.1 View Inquiry, 12.2 Send Inquiry Response", kind: "kept" },
+  { old: "14.3 Send Email", now: "Inside 12.2 — the reply goes out by email", kind: "moved" },
+  { old: "15.1–15.3 Manage Project Lead", now: "9.1–9.7, the admin's steps around the meeting plan", kind: "moved" },
   { old: "17.1 View Contract", now: "Deleted — the contract arrives through 9.2", kind: "gone" },
-  { old: "17.2, 17.3, 17.4, 17.6", now: "14.1, 14.2, 14.3, 14.5", kind: "kept" },
-  { old: "17.5 Encode Cash and Online Payment", now: "Replaced by 14.4 View Payment List", kind: "gone" },
-  { old: "17.7 View Invoice", now: "Moved to 9.8, where the customer already is", kind: "moved" },
+  { old: "17.2, 17.3, 17.4, 17.6", now: "14.1, 14.2, 14.3, 14.4", kind: "kept" },
+  { old: "17.5 Encode Cash and Online Payment", now: "14.5 and 14.6, the accountant's two encode steps", kind: "kept" },
+  { old: "17.7 View Invoice", now: "9.10 View Issued Invoice, where the customer already is", kind: "moved" },
   { old: "— (none)", now: "2.1–2.3 View Services Content, new sheet", kind: "new" },
-  { old: "— (none)", now: "15.1–15.3 Generate Sales Report, new sheet", kind: "new" },
+  { old: "— (none)", now: "15.1–15.2 Generate Sales Report, new sheet", kind: "new" },
 ];
 
 /* ─── The page ───────────────────────────────────────────────────────── */
@@ -491,13 +491,21 @@ const html = `<title>MCPS Level 2 Processes</title>
 <div class="wrap">
 
   <header class="mast">
-    <p class="eyebrow">MCPS Consulting &middot; paper diagrams &middot; revision 2</p>
+    <p class="eyebrow">MCPS Consulting &middot; paper diagrams &middot; revision 3</p>
     <h1>Level 2, rebuilt and <em>walked through</em>.</h1>
     <p class="standfirst">
       Every level-1 process decomposed or explicitly left alone, with the old
       sub-process names kept wherever the step survived &mdash; and every sheet
       read out step by step: who types what, which arrow it becomes, and what
       the box on the other end does with it.
+    </p>
+    <p class="standfirst">
+      <b>Revised 27 September, from the user's point of view.</b> Every bubble
+      is now a step the customer, the admin or the accountant performs, named
+      as it is on the team's activity diagrams; the system's validating and
+      saving happen inside the step they serve. The sheets and walkthroughs
+      below are this revision. The markings further down are the September
+      review of the sheets sent back then, kept as they were.
     </p>
     <dl class="facts">
       <div class="fact"><dt>Level-1 processes</dt><dd>${PROCESSES.length}</dd></div>
@@ -546,8 +554,8 @@ const html = `<title>MCPS Level 2 Processes</title>
         though it were a party to the system. It is not one &mdash; it is a
         channel the system uses, the same way the database is. Sending the
         reply, on the other hand, is a real step that really happens, and a
-        step is a process. It belongs at level 2 for the same reason 1.4 Show
-        Login Error does: level 1 is too coarse to carry it.
+        step is a process. It belongs at level 2 for the same reason the password
+        reset does: level 1 is too coarse to carry it.
       </p>
       <p>
         <b>What is wrong with the version you drew.</b> 12.3 Send Email takes
