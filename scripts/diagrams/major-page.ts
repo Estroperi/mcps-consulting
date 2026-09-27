@@ -303,7 +303,7 @@ const sections = MAJORS.map((mp) => {
           <tr>
             <td class="mono" style="font-weight:700">${fr.kind}</td>
             <td style="color:var(--ink-soft)">[${esc(fr.guard)}]${
-              fr.elseFrom ? ` &middot; else [${esc(fr.elseGuard ?? "else")}] from ${fr.elseFrom}` : ""
+              (fr.elses ?? []).map((b) => ` &middot; [${esc(b.guard)}] from ${b.from}`).join("")
             }</td>
             <td class="mono">${fr.from}&ndash;${fr.to}</td>
           </tr>`,

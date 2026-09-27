@@ -143,7 +143,7 @@ const row = (m: SequenceSheet) => {
               .map(
                 (fr) =>
                   `<span class="frag"><b>${fr.kind}</b> [${esc(fr.guard)}] ${fr.from}&ndash;${fr.to}${
-                    fr.elseFrom ? ` &middot; else [${esc(fr.elseGuard ?? "else")}] from ${fr.elseFrom}` : ""
+                    (fr.elses ?? []).map((b) => ` &middot; [${esc(b.guard)}] from ${b.from}`).join("")
                   }</span>`,
               )
               .join(" ")}</p>`

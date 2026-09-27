@@ -105,9 +105,18 @@ const A = {
 
 type Placed = { node: ANode; x: number; y: number; w: number; h: number };
 
-export function drawActivity(mp: Major): { svg: string; width: number; height: number; problems: string[] } {
+/**
+ * `performers: false` leaves out the italic line naming who does each
+ * step. The team draws the eleven without it; the MP-10 review sheet,
+ * which argues about who does what, keeps it.
+ */
+export function drawActivity(
+  mp: Major,
+  opts: { performers?: boolean } = {},
+): { svg: string; width: number; height: number; problems: string[] } {
   const problems: string[] = [];
   const nodes = mp.activity.nodes;
+  const by = (n: ANode) => (opts.performers === false ? undefined : n.by);
 
   const cols = nodes.map((n) => n.col);
   const minCol = Math.min(...cols);
@@ -120,7 +129,7 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
       ? Math.max(
           A.actionH,
           wrap(n.text!, A.actionW - 16, A.size).length * (A.size + 2.5) +
-            (n.by ? A.bySize + 5 : 0) +
+            (by(n) ? A.bySize + 5 : 0) +
             18,
         )
       : n.kind === "decision"
@@ -362,15 +371,15 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
          to say otherwise. */
       const names = wrap(n.text!, A.actionW - 16, A.size);
       const lead = A.size + 2.5;
-      const block = names.length * lead + (n.by ? A.bySize + 5 : 0);
+      const block = names.length * lead + (by(n) ? A.bySize + 5 : 0);
       let ty = p.y - block / 2 + A.size / 1.6;
       for (const ln of names) {
         parts.push(text(p.x, ty, ln, { size: A.size, anchor: "middle", weight: "bold" }));
         ty += lead;
       }
-      if (n.by) {
+      if (by(n)) {
         parts.push(
-          text(p.x, ty + 2, n.by, { size: A.bySize, anchor: "middle", style: "italic" }),
+          text(p.x, ty + 2, by(n)!, { size: A.bySize, anchor: "middle", style: "italic" }),
         );
       }
     }
@@ -460,11 +469,19 @@ function drawSequence(
     if (fr.from < 1 || fr.to > messages.length || fr.from > fr.to) {
       problems.push(`${where} covers messages ${fr.from}-${fr.to}, which is outside 1-${messages.length}`);
     }
-    if (fr.elseFrom !== undefined && (fr.elseFrom <= fr.from || fr.elseFrom > fr.to)) {
-      problems.push(`${where} has its else at ${fr.elseFrom}, outside its own range`);
+    // Each further branch starts after the one before it, inside the box.
+    let prev = fr.from;
+    for (const x of fr.elses ?? []) {
+      if (x.from <= prev || x.from > fr.to) {
+        problems.push(`${where} has its [${x.guard}] branch at ${x.from}, out of order or outside its own range`);
+      }
+      prev = x.from;
     }
-    if (fr.kind === "alt" && fr.elseFrom === undefined) {
+    if (fr.kind === "alt" && !(fr.elses ?? []).length) {
       problems.push(`${where} is an alt with no second branch`);
+    }
+    if (fr.kind !== "alt" && (fr.elses ?? []).length) {
+      problems.push(`${where} is not an alt, so it cannot have branches`);
     }
   }
   for (const a of fragments) {
@@ -474,6 +491,14 @@ function drawSequence(
       const nested = (a.from <= b.from && b.to <= a.to) || (b.from <= a.from && a.to <= b.to);
       if (overlaps && !nested) {
         problems.push(`${mp.num}: ${a.kind} [${a.guard}] and ${b.kind} [${b.guard}] overlap without nesting`);
+      }
+      // A box inside an alt sits inside one of its branches, never across
+      // the dashed line between two.
+      const inside = a.from <= b.from && b.to <= a.to;
+      for (const x of inside ? a.elses ?? [] : []) {
+        if (b.from < x.from && x.from <= b.to) {
+          problems.push(`${mp.num}: ${b.kind} [${b.guard}] runs across the [${x.guard}] line of ${a.kind} [${a.guard}]`);
+        }
       }
     }
   }
@@ -537,8 +562,11 @@ function drawSequence(
     fragments.filter((o) => o !== fr && o.from <= fr.from && fr.to <= o.to).length;
   const startsAt = (n: number) =>
     fragments.filter((f) => f.from === n).sort((p, q) => depth(p) - depth(q));
+  /** The branch lines drawn just above message n, outermost first. */
   const elsesAt = (n: number) =>
-    fragments.filter((f) => f.elseFrom === n).sort((p, q) => depth(p) - depth(q));
+    fragments
+      .flatMap((f) => (f.elses ?? []).filter((x) => x.from === n).map((x) => ({ fr: f, guard: x.guard })))
+      .sort((p, q) => depth(p.fr) - depth(q.fr));
   /** Innermost first: the innermost box closes nearest its last arrow. */
   const endsAt = (n: number) =>
     fragments.filter((f) => f.to === n).sort((p, q) => depth(q) - depth(p));
@@ -587,7 +615,7 @@ function drawSequence(
     x1 = Math.max(
       x1,
       x0 + tabW(fr) + textW(`[${fr.guard}]`, S.size) + 16,
-      fr.elseFrom !== undefined ? x0 + textW(`[${fr.elseGuard ?? "else"}]`, S.size) + 16 : 0,
+      ...(fr.elses ?? []).map((x) => x0 + textW(`[${x.guard}]`, S.size) + 16),
     );
     for (const child of fragments) {
       const e = extent.get(child);
@@ -665,17 +693,18 @@ function drawSequence(
     guards.push(text(x0 + tw + 8, y0 + 11, `[${fr.guard}]`, { size: S.size }));
     texts.push({ x: x0, y: y0, w: tw + 5 + gw + 6, h: 15, what: `${fr.kind} [${fr.guard}]` });
 
-    if (fr.elseFrom !== undefined) {
-      const el = elsesAt(fr.elseFrom);
+    for (const branch of fr.elses ?? []) {
+      const el = elsesAt(branch.from);
+      const k = el.findIndex((q) => q.fr === fr && q.guard === branch.guard);
       const ey =
-        labelTop(fr.elseFrom) -
-        startsAt(fr.elseFrom).length * S.fragHead -
-        S.fragElse * (el.length - el.indexOf(fr)) +
+        labelTop(branch.from) -
+        startsAt(branch.from).length * S.fragHead -
+        S.fragElse * (el.length - k) +
         1;
       parts.push(
         `<line x1="${x0}" y1="${ey}" x2="${x1}" y2="${ey}" stroke="#000" stroke-width="1" stroke-dasharray="5 3"/>`,
       );
-      const eg = `[${fr.elseGuard ?? "else"}]`;
+      const eg = `[${branch.guard}]`;
       const ew = textW(eg, S.size);
       guards.push(`<rect x="${x0 + 4}" y="${ey + 2}" width="${ew + 6}" height="12" fill="#fff"/>`);
       guards.push(text(x0 + 7, ey + 12, eg, { size: S.size }));
@@ -886,7 +915,7 @@ for (const mp of MAJORS) {
   report(checkActivity(mp));
 
   const slug = mp.num.toLowerCase().replace("mp-", "mp-");
-  const act = drawActivity(mp);
+  const act = drawActivity(mp, { performers: false });
   report(act.problems);
   fs.writeFileSync(path.join(outDir, `activity-${slug}.svg`), act.svg);
 

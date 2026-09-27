@@ -125,17 +125,17 @@ export const DEPLOYMENT: {
           /* One component per major process, in the same order, plus the
              session and role check every request passes through first. */
           components: [
-            { name: "Account Access", mp: "MP-01" },
-            { name: "Content and Feedback", mp: "MP-02" },
-            { name: "AI Assistant and Inquiries", mp: "MP-03" },
+            { name: "Registration and Login", mp: "MP-01" },
+            { name: "Services Content", mp: "MP-02" },
+            { name: "AI Assistance and Inquiry", mp: "MP-03" },
             { name: "Event Registration", mp: "MP-04" },
             { name: "Course Enrollment", mp: "MP-05" },
             { name: "Appointment Booking", mp: "MP-06" },
             { name: "Project Lead Management", mp: "MP-07" },
             { name: "Content Management", mp: "MP-08" },
             { name: "User Account Management", mp: "MP-09" },
-            { name: "Invoicing and Payment", mp: "MP-10" },
-            { name: "Sales Reporting", mp: "MP-11" },
+            { name: "Invoice Management", mp: "MP-10" },
+            { name: "Report Generation", mp: "MP-11" },
             { name: "Session and Role Check" },
           ],
         },
