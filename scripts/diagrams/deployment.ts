@@ -1,105 +1,142 @@
 /**
  * The deployment diagram: where the system runs.
  *
- * Drawn to the shape the subject's own slides set out, because that is
- * what it will be marked against:
+ * Drawn to the subject's own slides, symbol for symbol, because that is
+ * what it is marked against — and the first version was sent back for
+ * using symbols the slides never taught («external service», clouds, an
+ * envelope, a bank card) and for "artifacts" that were emails and API
+ * replies rather than files. Everything on the sheet is now one of these,
+ * each defined the way the lecture defines it:
  *
- *   Node                   a physical or virtual computing resource
- *                          where software is deployed — drawn as a 3D box
- *   Execution environment  the software platform hosting the application,
- *                          nested inside its node
- *   Artifact               the physical software file deployed on it,
- *                          drawn with a folded corner
- *   Communication path     a line between two nodes, labelled with what
- *                          travels along it and over which protocol
+ *   Node                   a physical or virtual computing resource where
+ *                          software is deployed — a 3D box, «device»
+ *   Execution environment  a software platform that hosts and executes
+ *                          applications — a rectangle inside its node
+ *   Artifact               a physical software file or deployable
+ *                          component — a document with its corner folded
+ *   Component              a modular part of the system that encapsulates
+ *                          behaviour and data — a box with the component
+ *                          icon, as in the slides' Credit Card example
+ *   Communication path     a network connection between nodes — a line,
+ *                          labelled with its protocol
+ *   Actor                  a person, with a dotted arrow to the device
+ *                          they use, as in the slides' Credit Card User
  *
- * The spine the requirement names, left to right:
- *   Client Device → Internet → Web Application Server → Database Server
- * with the external services the processes talk to hanging off the
- * application server, because that is the only thing that calls them.
+ * The spine is the slides' Sample Deployment Architecture, left to right:
+ *   Client Device → HTTPS / Internet → Application Server
+ *                 → Database Connection (TCP/IP) → Database Server
+ * with the three outside services the processes call drawn as plain
+ * nodes underneath, the way the slides draw "Payment Portal (Paypal)".
  *
- * One diagram for the whole system, not one per process. Nothing here is
- * derived from the DFDs — a deployment diagram answers a different
- * question — but it has to stay consistent with them, and checks() below
- * fails the build if a node is unreachable, an artifact is homeless, or
- * a path names a node that isn't on the sheet.
+ * Every node, path and service here is one the sequence diagrams use: the
+ * lifelines : Web System, : Database, : Email Service, : AI Service and
+ * : Payment Gateway are these nodes, and the application server's
+ * components are the eleven major processes. File storage is not a node —
+ * documents are kept in the database, and no process sends anything to a
+ * separate store.
  */
 
 /** A file deployed on a node: «artifact», with a folded corner. */
 export type DArtifact = {
   name: string;
-  /** The file itself, as it exists on disk: ".js", "(MySQL)". */
+  /** The file itself, as it exists on disk: "(.js)", "(MySQL)". */
   detail?: string;
+};
+
+/** A module of the application: a box with the component icon. */
+export type DComponent = {
+  name: string;
+  /** The major process it carries out, for the pages that explain it. */
+  mp?: string;
 };
 
 /** «executionEnvironment» — the platform the artifacts run inside. */
 export type DEnv = {
   name: string;
   artifacts: DArtifact[];
+  components?: DComponent[];
 };
 
-export type DIcon = "laptop" | "server" | "database" | "cloud" | "mail" | "card";
+/** Only the three pictures the slides themselves put inside a node. */
+export type DIcon = "laptop" | "server" | "database";
 
 export type DNode = {
   id: string;
   name: string;
-  /** «device», «executionEnvironment», «external service». */
-  stereotype: string;
-  col: number;
-  row: number;
-  /** Platforms inside the node, each with the files deployed on it. */
+  /**
+   * «device» for a machine the system is deployed on. A service run by
+   * another company has no stereotype: the slides draw one as a plain
+   * node with its name, "Payment Portal (Paypal)".
+   */
+  stereotype?: "device";
+  /** On the spine, left to right, or in the row of outside services. */
+  place: "spine" | "below";
   envs?: DEnv[];
   /** Files deployed straight onto the node, with no platform between. */
   artifacts?: DArtifact[];
   icon?: DIcon;
 };
 
+/** A person, drawn beside the device they use. */
+export type DActor = { id: string; name: string; uses: string };
+
 export type DLink = {
   from: string;
   to: string;
-  /** What travels along it, in plain words. */
-  label: string;
-  /** The protocol, written as a «stereotype» under the label. */
+  /** What travels along it, in plain words. Left off where the protocol says it. */
+  label?: string;
+  /** The protocol. */
   protocol: string;
-  /** The little drawing on the path: the internet, or a database. */
+  /** The picture on the path, as on the slides: the internet, or a database. */
   icon?: "globe" | "db";
 };
 
 export const DEPLOYMENT: {
   nodes: DNode[];
   links: DLink[];
+  actors: DActor[];
   steps: string[];
+  roles: { part: string; does: string }[];
 } = {
   nodes: [
     {
       id: "client",
       name: "Client Device",
       stereotype: "device",
-      col: 0,
-      row: 1,
+      place: "spine",
       icon: "laptop",
       envs: [
         {
           name: "Web Browser / OS",
-          artifacts: [
-            { name: "MCPS Consulting Web Client", detail: "(.html / .css / .js)" },
-          ],
+          artifacts: [{ name: "MCPS Consulting Web Pages", detail: "(.html / .css / .js)" }],
         },
       ],
     },
     {
       id: "app",
-      name: "Web Application Server",
+      name: "Application Server",
       stereotype: "device",
-      col: 1,
-      row: 1,
+      place: "spine",
       icon: "server",
       envs: [
         {
-          name: "Node.js Runtime (Next.js)",
-          artifacts: [
-            { name: "MCPS Consulting Web Application", detail: "(.js server bundle)" },
-            { name: "Session and Role Authentication", detail: "(middleware)" },
+          name: "Web Server / Node.js Runtime (Next.js)",
+          artifacts: [{ name: "MCPS Consulting Web Application", detail: "(.js)" }],
+          /* One component per major process, in the same order, plus the
+             session and role check every request passes through first. */
+          components: [
+            { name: "Account Access", mp: "MP-01" },
+            { name: "Content and Feedback", mp: "MP-02" },
+            { name: "AI Assistant and Inquiries", mp: "MP-03" },
+            { name: "Event Registration", mp: "MP-04" },
+            { name: "Course Enrollment", mp: "MP-05" },
+            { name: "Appointment Booking", mp: "MP-06" },
+            { name: "Project Lead Management", mp: "MP-07" },
+            { name: "Content Management", mp: "MP-08" },
+            { name: "User Account Management", mp: "MP-09" },
+            { name: "Invoicing and Payment", mp: "MP-10" },
+            { name: "Sales Reporting", mp: "MP-11" },
+            { name: "Session and Role Check" },
           ],
         },
       ],
@@ -108,8 +145,7 @@ export const DEPLOYMENT: {
       id: "db",
       name: "Database Server",
       stereotype: "device",
-      col: 2,
-      row: 1,
+      place: "spine",
       icon: "database",
       envs: [
         {
@@ -118,121 +154,121 @@ export const DEPLOYMENT: {
         },
       ],
     },
-    {
-      id: "files",
-      name: "File Storage",
-      stereotype: "device",
-      col: 2,
-      row: 0,
-      icon: "cloud",
-      artifacts: [
-        { name: "Contracts and project documents", detail: "(.pdf / .docx)" },
-        { name: "Course media and payment proofs", detail: "(.mp4 / .jpg)" },
-      ],
-    },
-    {
-      id: "mail",
-      name: "Email Service",
-      stereotype: "external service",
-      col: 0,
-      row: 0,
-      icon: "mail",
-      artifacts: [
-        { name: "Account and password reset mail", detail: "(SMTP relay)" },
-        { name: "Meeting link and booking decision", detail: "(SMTP relay)" },
-      ],
-    },
-    {
-      id: "pay",
-      name: "Payment Gateway",
-      stereotype: "external service",
-      col: 0,
-      row: 2,
-      icon: "card",
-      artifacts: [{ name: "GCash / Maya payment confirmation", detail: "(REST API)" }],
-    },
-    {
-      id: "ai",
-      name: "AI Service",
-      stereotype: "external service",
-      col: 2,
-      row: 2,
-      icon: "cloud",
-      artifacts: [
-        { name: "Clairéa assistant replies", detail: "(REST API)" },
-        { name: "Session minutes summariser", detail: "(REST API)" },
-      ],
-    },
+    // Left to right under the application server. The payment gateway is
+    // nearest the client device, because the customer pays there too.
+    { id: "pay", name: "Payment Gateway (GCash / Maya)", place: "below" },
+    { id: "mail", name: "Email Service (SMTP Server)", place: "below" },
+    { id: "ai", name: "AI Service (Claude API)", place: "below" },
+  ],
+
+  actors: [
+    { id: "customer", name: "Customer", uses: "client" },
+    { id: "admin", name: "Admin", uses: "client" },
+    { id: "accountant", name: "Accountant", uses: "client" },
   ],
 
   links: [
-    {
-      from: "client",
-      to: "app",
-      label: "Request and response",
-      protocol: "HTTPS / Internet",
-      icon: "globe",
-    },
-    {
-      from: "app",
-      to: "db",
-      label: "Database Connection",
-      protocol: "TCP/IP",
-      icon: "db",
-    },
-    { from: "app", to: "files", label: "Upload and download files", protocol: "HTTPS" },
-    { from: "app", to: "mail", label: "Send email", protocol: "SMTP / API" },
-    { from: "app", to: "pay", label: "Confirm payment", protocol: "HTTPS / REST" },
-    { from: "app", to: "ai", label: "Prompt and reply", protocol: "HTTPS / REST" },
+    { from: "client", to: "app", protocol: "HTTPS / Internet", icon: "globe" },
+    { from: "app", to: "db", label: "Database Connection", protocol: "TCP/IP", icon: "db" },
+    { from: "client", to: "pay", label: "Customer pays", protocol: "HTTPS" },
+    { from: "app", to: "pay", label: "Payment confirmation", protocol: "HTTPS / REST API" },
+    { from: "app", to: "mail", label: "Sends email", protocol: "SMTP" },
+    { from: "app", to: "ai", label: "Prompt and reply", protocol: "HTTPS / REST API" },
   ],
 
-  /* The walkthrough the slides ask for beside the diagram: the same
-     path, in sentences, so the drawing can be read out loud. */
+  /* "How the System Works", as the slides lay it out: numbered, in the
+     order the diagram reads, one sentence each. */
   steps: [
-    "The customer, admin or accountant opens the MCPS Consulting web client in a browser on their own device.",
-    "The browser sends the request over the internet to the web application server, encrypted with HTTPS.",
-    "The application server runs the web application on its Node.js runtime and checks the session cookie and role before anything else.",
-    "The application server reads from and writes to the database server over a TCP/IP database connection — it is the only node that may.",
-    "Where the work needs something outside the system, the application server calls it: file storage for a contract, the email service for a meeting link, the payment gateway for a GCash or Maya confirmation, the AI service for an assistant reply or a session summary.",
-    "The database returns the records, the application server renders the page, and the result goes back down the same HTTPS path to the device that asked for it.",
+    "The customer, the admin or the accountant opens the MCPS Consulting web system in a browser on their device.",
+    "The browser sends the request over the internet to the application server, encrypted with HTTPS.",
+    "The web application runs on the application server. It checks the user's session and role first, then processes the request in the component for that task.",
+    "The application server communicates with the database server over a TCP/IP database connection.",
+    "The database retrieves or stores the records: accounts, bookings, projects, invoices, payments, courses, events and posts.",
+    "When a task needs an outside service, the application server calls it: the email service for confirmations and meeting links, the AI service for Clairéa's replies and session summaries, and the payment gateway to confirm a GCash or Maya payment.",
+    "The result is returned to the user's device.",
+  ],
+
+  /* The slides' "Example: Online Enrollment System" page: each part of
+     the diagram, and what it does. */
+  roles: [
+    {
+      part: "Client Device",
+      does: "Opens the MCPS Consulting web pages in a browser and sends the user's requests. The customer, the admin and the accountant each use one.",
+    },
+    {
+      part: "Application Server",
+      does: "Hosts the MCPS Consulting web application, checks every user's session and role, and processes their requests in its components — one per major process.",
+    },
+    {
+      part: "Database Server",
+      does: "Stores the system's records in the mcps_consulting database: accounts, bookings, projects, invoices, payments, courses, events and posts.",
+    },
+    {
+      part: "Payment Gateway",
+      does: "Takes the customer's GCash or Maya payment and confirms it to the system.",
+    },
+    {
+      part: "Email Service",
+      does: "Delivers the mail the system sends: account confirmations, verification codes, meeting links and booking decisions.",
+    },
+    {
+      part: "AI Service",
+      does: "Answers the questions customers ask Clairéa, and summarises the admin's session minutes.",
+    },
+    {
+      part: "Network",
+      does: "The internet, over HTTPS, connects each device to the application server and the payment gateway. A TCP/IP database connection links the application server to the database server.",
+    },
   ],
 };
 
-/** The legend that sits beside the diagram, as the subject defines them. */
+/** "UML Symbols Used", worded as the slides word them. */
 export const DEPLOYMENT_LEGEND: { title: string; text: string }[] = [
   {
     title: "Node (Device / Server)",
-    text: "A physical or virtual computing resource where software is deployed.",
+    text: "Represents a physical or virtual computing resource where software is deployed.",
   },
   {
     title: "Execution Environment",
-    text: "A software platform that hosts and executes applications — an OS, a web server, a runtime.",
+    text: "Represents a software platform that hosts and executes applications (e.g., OS, web server, runtime).",
   },
   {
     title: "Artifact",
-    text: "A physical software file or deployable component, deployed on a node.",
+    text: "Represents a physical software file or deployable component.",
+  },
+  {
+    title: "Component",
+    text: "A modular part of the system that encapsulates behavior and data.",
   },
   {
     title: "Communication Path",
-    text: "A network connection between nodes: Internet, LAN, HTTPS, TCP/IP.",
+    text: "Represents a network connection between nodes (e.g., Internet, LAN, HTTPS).",
+  },
+  {
+    title: "Actor",
+    text: "A person who uses the system. The dotted arrow points to the device they use.",
   },
 ];
 
 /** What the drawing has to satisfy before it is worth drawing. */
 export function checkDeployment(): string[] {
   const problems: string[] = [];
-  const { nodes, links } = DEPLOYMENT;
+  const { nodes, links, actors } = DEPLOYMENT;
   const ids = new Set(nodes.map((n) => n.id));
 
   for (const l of links) {
     if (!ids.has(l.from)) problems.push(`path from "${l.from}", which is not a node`);
     if (!ids.has(l.to)) problems.push(`path to "${l.to}", which is not a node`);
   }
+  for (const a of actors) {
+    if (!ids.has(a.uses)) problems.push(`${a.name} uses "${a.uses}", which is not a node`);
+  }
 
-  // A node with nothing deployed on it says a machine exists and not what
-  // it is for, which is the only reason to draw it.
-  for (const n of nodes) {
-    const count = (n.artifacts?.length ?? 0) + (n.envs ?? []).reduce((a, e) => a + e.artifacts.length, 0);
+  // A device the system is deployed on, with nothing deployed on it, says
+  // a machine exists and not what it is for — the only reason to draw it.
+  for (const n of nodes.filter((q) => q.stereotype === "device")) {
+    const count =
+      (n.artifacts?.length ?? 0) + (n.envs ?? []).reduce((a, e) => a + e.artifacts.length, 0);
     if (count === 0) problems.push(`${n.name} has no artifact deployed on it`);
   }
 
@@ -243,23 +279,18 @@ export function checkDeployment(): string[] {
     }
   }
 
-  // Two nodes cannot sit in the same cell.
-  const cells = new Map<string, string>();
-  for (const n of nodes) {
-    const k = `${n.col},${n.row}`;
-    if (cells.has(k)) problems.push(`${n.name} and ${cells.get(k)} are both at ${k}`);
-    cells.set(k, n.name);
+  // Every symbol on the sheet has to be in the legend beside it — that is
+  // the whole reason the legend is there.
+  const used = new Set(["Node (Device / Server)", "Communication Path"]);
+  if (nodes.some((n) => n.envs?.length)) used.add("Execution Environment");
+  if (nodes.some((n) => n.artifacts?.length || n.envs?.some((e) => e.artifacts.length))) used.add("Artifact");
+  if (nodes.some((n) => n.envs?.some((e) => e.components?.length))) used.add("Component");
+  if (actors.length) used.add("Actor");
+  for (const u of used) {
+    if (!DEPLOYMENT_LEGEND.some((l) => l.title === u)) problems.push(`"${u}" is drawn but not in the legend`);
   }
-
-  // Everything the external services do must be something the system
-  // actually asks them for, which is what the spine is for: only the
-  // application server talks to them.
-  for (const n of nodes) {
-    if (n.stereotype !== "external service") continue;
-    const callers = links.filter((l) => l.to === n.id).map((l) => l.from);
-    if (callers.some((c) => c !== "app")) {
-      problems.push(`${n.name} is called by something other than the application server`);
-    }
+  for (const l of DEPLOYMENT_LEGEND) {
+    if (!used.has(l.title)) problems.push(`the legend explains "${l.title}", which is not drawn`);
   }
   return problems;
 }

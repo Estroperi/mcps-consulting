@@ -1,0 +1,377 @@
+/**
+ * Build the two one-screen viewers the team shares:
+ *
+ *   public/diagrams/sequence-viewer.html     the eleven sequence diagrams
+ *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
+ *                                            out as the lecture slides are
+ *
+ *   npx tsx scripts/diagrams/viewer-page.ts   (run major-render.ts first)
+ *
+ * The brief for both is one sentence: every diagram seen whole, without
+ * scrolling. The long pages the set used to live on drew each sheet at
+ * full size inside a frame, so a tall one had to be scrolled, and it was
+ * read — and screenshotted into the paper — in pieces. Here the page never
+ * scrolls. Each diagram is scaled to the window by CSS alone (container
+ * units), and clicking one zooms it for close reading; that is the only
+ * time anything scrolls, and only because it was asked for.
+ *
+ * The diagrams are spliced in from public/diagrams, so a viewer cannot
+ * drift from the model the sheets were drawn from. They stay black on
+ * white in Arial whatever the page's theme: they go into the paper.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { MAJORS, SEQUENCE_SHEETS } from "./major";
+import { DEPLOYMENT } from "./deployment";
+
+const dir = path.join(process.cwd(), "public", "diagrams");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** A drawn sheet, with its own size read off it for the fit. */
+function sheet(file: string): { svg: string; w: number; h: number } {
+  const raw = fs.readFileSync(path.join(dir, file), "utf8").replace(/^<\?xml[^>]*\?>/, "");
+  const w = Number(/<svg[^>]*\bwidth="(\d+(?:\.\d+)?)"/.exec(raw)?.[1] ?? 0);
+  const h = Number(/<svg[^>]*\bheight="(\d+(?:\.\d+)?)"/.exec(raw)?.[1] ?? 0);
+  if (!w || !h) throw new Error(`${file} has no width and height`);
+  // The drawing gives its own title to screen readers; the size is left
+  // to the stylesheet, which fits it to the window.
+  const svg = raw.replace(/<svg /, `<svg role="img" preserveAspectRatio="xMidYMid meet" `);
+  return { svg, w, h };
+}
+
+type Slide = {
+  id: string;
+  /** What the tab says: "01", "Diagram". */
+  tab: string;
+  /** The tab's full name, for its tooltip and for screen readers. */
+  name: string;
+  /** Beside the tabs, while the slide is showing. */
+  caption: string;
+  detail?: string;
+  body: { kind: "svg"; file: string } | { kind: "html"; html: string };
+};
+
+function page(o: {
+  set: string;
+  title: string;
+  kicker: string;
+  heading: string;
+  key?: string;
+  slides: Slide[];
+}): string {
+  const slides = o.slides
+    .map((s, i) => {
+      if (s.body.kind === "svg") {
+        const d = sheet(s.body.file);
+        return `<section class="slide" role="tabpanel" id="${s.id}" data-kind="svg" aria-label="${esc(s.name)}"${i ? " hidden" : ""}>
+  <div class="plate" style="--w:${d.w};--h:${d.h}" title="Click to zoom in">${d.svg}</div>
+</section>`;
+      }
+      return `<section class="slide" role="tabpanel" id="${s.id}" data-kind="html" aria-label="${esc(s.name)}"${i ? " hidden" : ""}>
+  <div class="card">${s.body.html}</div>
+</section>`;
+    })
+    .join("\n");
+
+  const tabs = o.slides
+    .map(
+      (s, i) =>
+        `<button class="tab${/^d+$/.test(s.tab) ? "" : " word"}" type="button" role="tab" id="tab-${s.id}" aria-controls="${s.id}" aria-selected="${i === 0}" data-caption="${esc(s.caption)}" data-detail="${esc(s.detail ?? "")}" title="${esc(s.name)}" aria-label="${esc(s.name)}">${esc(s.tab)}</button>`,
+    )
+    .join("");
+
+  return `<title>${esc(o.title)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  :root {
+    --stage:#e9e4e2; --bar:#faf8f7; --ink:#1f1819; --muted:#6c5f60; --line:#d8cfcd;
+    --accent:#7a1f2e; --accent-ink:#ffffff; --tab:#f1ecea; --shadow:rgba(40,20,24,.16);
+    --sans:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --stage:#141011; --bar:#1d1718; --ink:#f3eceb; --muted:#ab9d9e; --line:#3a2f31;
+      --accent:#dd8f9c; --accent-ink:#1c0f12; --tab:#271f21; --shadow:rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --stage:#141011; --bar:#1d1718; --ink:#f3eceb; --muted:#ab9d9e; --line:#3a2f31;
+    --accent:#dd8f9c; --accent-ink:#1c0f12; --tab:#271f21; --shadow:rgba(0,0,0,.5);
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body {
+    margin:0; background:var(--stage); color:var(--ink); font:14px/1.45 var(--sans);
+    display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden;
+  }
+
+  /* ── The bar: which diagram, and how to get to the others ── */
+  .bar {
+    background:var(--bar); border-bottom:1px solid var(--line);
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px;
+    padding:8px 16px;
+  }
+  .brand { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
+  .kicker { font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+  .brand h1 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; white-space:nowrap; }
+  .tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:100%; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab {
+    font:500 .8rem/1 var(--mono); color:var(--ink); background:var(--tab);
+    border:1px solid var(--line); border-radius:6px; padding:7px 9px; cursor:pointer;
+    white-space:nowrap; flex:0 0 auto;
+  }
+  .tab.word { font:600 .8rem/1 var(--sans); padding:7px 11px; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .tab:focus-visible, .nav button:focus-visible, .plate:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .now { flex:1 1 220px; min-width:0; display:flex; flex-direction:column; line-height:1.2; }
+  .now b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .now span { font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nav { display:flex; gap:4px; align-items:center; }
+  .nav button {
+    font:600 .8rem/1 var(--sans); color:var(--ink); background:transparent;
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer;
+  }
+  .nav button:hover { border-color:var(--accent); }
+  .nav button[aria-pressed="true"] { background:var(--ink); color:var(--bar); border-color:var(--ink); }
+  .key { font-size:.74rem; color:var(--muted); white-space:nowrap; }
+  .key b { font-family:var(--mono); font-weight:500; color:var(--ink); }
+  @media (max-width: 1180px) { .key { display:none; } }
+  @media (max-width: 640px) { .now span { display:none; } .tabs { order:5; flex-basis:100%; } }
+
+  /* ── The stage: the whole diagram, fitted, never scrolled ── */
+  main { position:relative; min-height:0; }
+  .slide { position:absolute; inset:0; padding:12px; display:flex; align-items:center; justify-content:center; container-type:size; }
+  .plate {
+    /* As wide as fits the width, as tall as fits the height, and never
+       blown up past half again its drawn size. */
+    width:min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 1.5px);
+    aspect-ratio:var(--w) / var(--h);
+    background:#fff; border:1px solid #cfc7c5; border-radius:3px;
+    box-shadow:0 1px 2px var(--shadow), 0 8px 28px -12px var(--shadow);
+    cursor:zoom-in; flex:0 0 auto;
+  }
+  .plate svg { display:block; width:100%; height:100%; }
+  body.zoomed .slide { display:block; overflow:auto; padding:16px; }
+  body.zoomed .plate { width:calc(var(--w) * var(--z, 1.25) * 1px); cursor:zoom-out; margin:0 auto; }
+
+  /* ── Text slides, written the way the lecture writes them ── */
+  .slide[data-kind="html"] { overflow:auto; }
+  .card {
+    background:var(--bar); border:1px solid var(--line); border-radius:6px;
+    width:min(100%, 1040px); max-height:100%; overflow:auto;
+    padding:clamp(18px, 3.2cqh, 40px) clamp(18px, 4cqw, 52px);
+    font-size:clamp(14px, 2.3cqh, 19px); box-shadow:0 8px 28px -14px var(--shadow);
+  }
+  .card h2 { margin:0 0 .2em; font-size:1.55em; line-height:1.15; letter-spacing:-.012em; text-wrap:balance; }
+  .card .sub { margin:0 0 1em; color:var(--muted); font-size:.86em; }
+  .card ol, .card ul { margin:0; padding-left:1.4em; display:grid; gap:.5em; }
+  .card li { padding-left:.2em; max-width:74ch; }
+  .card li::marker { color:var(--accent); font-weight:600; font-family:var(--mono); }
+  .card dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:.55em 1.2em; }
+  .card dt { font-weight:600; white-space:nowrap; }
+  .card dd { margin:0; color:var(--ink); max-width:72ch; }
+  .card .mono { font-family:var(--mono); font-size:.86em; color:var(--muted); }
+  .cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.45em 2em; }
+  @media (max-width: 640px) { .card dl { grid-template-columns:1fr; } .card dt { white-space:normal; } .cols { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: no-preference) { .slide:not([hidden]) { animation:in .18s ease-out; } }
+  @keyframes in { from { opacity:.4; } to { opacity:1; } }
+</style>
+
+<header class="bar">
+  <div class="brand"><span class="kicker">${esc(o.kicker)}</span><h1>${esc(o.heading)}</h1></div>
+  <nav class="tabs" role="tablist" aria-label="${esc(o.heading)}">${tabs}</nav>
+  <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
+  ${o.key ? `<div class="key">${o.key}</div>` : ""}
+  <div class="nav">
+    <button type="button" id="prev" aria-label="Previous">&larr;</button>
+    <button type="button" id="next" aria-label="Next">&rarr;</button>
+    <button type="button" id="zoom" aria-pressed="false">Zoom</button>
+  </div>
+</header>
+<main>
+${slides}
+</main>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const tabs = [...document.querySelectorAll(".tab")];
+  const cap = document.getElementById("cap");
+  const det = document.getElementById("det");
+  const zoomBtn = document.getElementById("zoom");
+  const store = "mcps-viewer-${o.set}";
+  let cur = 0;
+
+  function setZoom(on) {
+    const plate = slides[cur].querySelector(".plate");
+    if (!plate) on = false;
+    if (on) {
+      // Bigger than it fits, and never smaller than it is drawn.
+      const w = parseFloat(plate.style.getPropertyValue("--w"));
+      const fit = plate.getBoundingClientRect().width / w;
+      plate.style.setProperty("--z", String(Math.max(1.25, fit * 1.8)));
+    }
+    document.body.classList.toggle("zoomed", on);
+    zoomBtn.setAttribute("aria-pressed", String(on));
+    zoomBtn.textContent = on ? "Fit" : "Zoom";
+    zoomBtn.disabled = !plate;
+  }
+
+  function show(i, focus) {
+    cur = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => { s.hidden = k !== cur; });
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === cur)); t.tabIndex = k === cur ? 0 : -1; });
+    cap.textContent = tabs[cur].dataset.caption;
+    det.textContent = tabs[cur].dataset.detail;
+    setZoom(false);
+    tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (focus) tabs[cur].focus();
+    try { history.replaceState(null, "", "#" + slides[cur].id); } catch (e) {}
+    try { localStorage.setItem(store, slides[cur].id); } catch (e) {}
+  }
+
+  tabs.forEach((t, k) => t.addEventListener("click", () => show(k)));
+  document.getElementById("prev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("next").addEventListener("click", () => show(cur + 1));
+  zoomBtn.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+  document.querySelectorAll(".plate").forEach((p) => {
+    p.tabIndex = 0;
+    p.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+    p.addEventListener("keydown", (e) => { if (e.key === "Enter") setZoom(!document.body.classList.contains("zoomed")); });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // Zoomed in, the arrows pan the diagram; otherwise they turn the page.
+    const zoomed = document.body.classList.contains("zoomed");
+    if (zoomed && e.key.startsWith("Arrow")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
+    else if (e.key === "z" || e.key === "Z") setZoom(!document.body.classList.contains("zoomed"));
+    else if (e.key === "Escape") setZoom(false);
+  });
+
+  const wanted = (location.hash || "").slice(1);
+  let start = slides.findIndex((s) => s.id === wanted);
+  if (start < 0) {
+    try { start = slides.findIndex((s) => s.id === localStorage.getItem(store)); } catch (e) {}
+  }
+  show(start < 0 ? 0 : start);
+})();
+</script>
+`;
+}
+
+/* ─── The sequence diagrams ──────────────────────────────────────────── */
+
+const seq = page({
+  set: "sequence",
+  title: "MCPS Sequence Diagrams",
+  kicker: "MCPS Consulting · Chapter 5",
+  heading: "Sequence Diagrams",
+  key: "<b>alt</b> one way or the other &middot; <b>opt</b> only if &middot; <b>loop</b> repeats",
+  slides: SEQUENCE_SHEETS.map((s) => {
+    const actors = s.sequence.lifelines.filter((l) => l.actor).length;
+    const parts = s.sequence.lifelines.length - actors;
+    const frags = (s.sequence.fragments ?? []).length;
+    return {
+      id: s.key,
+      tab: s.num.replace("MP-", ""),
+      name: `${s.num} ${s.name}`,
+      caption: `${s.num} · ${s.name}`,
+      detail: [
+        `${s.sequence.messages.length} messages`,
+        `${actors} ${actors === 1 ? "actor" : "actors"}, ${parts} ${parts === 1 ? "object" : "objects"}`,
+        frags ? `${frags} ${frags === 1 ? "fragment" : "fragments"}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      body: { kind: "svg" as const, file: `sequence-${s.key}.svg` },
+    };
+  }),
+});
+
+/* ─── The deployment diagram, as the slides present one ─────────────── */
+
+const app = DEPLOYMENT.nodes.find((n) => n.id === "app")!;
+const components = (app.envs ?? []).flatMap((e) => e.components ?? []);
+const mpName = (num?: string) => MAJORS.find((m) => m.num === num)?.name;
+
+const dep = page({
+  set: "deployment",
+  title: "MCPS Deployment Diagram",
+  kicker: "MCPS Consulting · Chapter 5",
+  heading: "Deployment Diagram",
+  slides: [
+    {
+      id: "diagram",
+      tab: "Diagram",
+      name: "Deployment Diagram",
+      caption: "MCPS Consulting Web System",
+      detail: `${DEPLOYMENT.nodes.length} nodes · ${DEPLOYMENT.links.length} communication paths · ${DEPLOYMENT.actors.length} actors`,
+      body: { kind: "svg", file: "deployment.svg" },
+    },
+    {
+      id: "how",
+      tab: "How It Works",
+      name: "How the System Works",
+      caption: "How the System Works",
+      detail: `${DEPLOYMENT.steps.length} steps, in the order the diagram reads`,
+      body: {
+        kind: "html",
+        html: `<h2>How the System Works</h2>
+<p class="sub">MCPS Consulting Web System, following the diagram from the device to the database and back.</p>
+<ol>${DEPLOYMENT.steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>`,
+      },
+    },
+    {
+      id: "parts",
+      tab: "Each Part",
+      name: "What Each Part Does",
+      caption: "What Each Part Does",
+      detail: "Every node on the diagram, and the network between them",
+      body: {
+        kind: "html",
+        html: `<h2>Example: MCPS Consulting Web System</h2>
+<p class="sub">Every node on the diagram, and what it does.</p>
+<dl>${DEPLOYMENT.roles.map((r) => `<dt>${esc(r.part)}</dt><dd>${esc(r.does)}</dd>`).join("")}</dl>`,
+      },
+    },
+    {
+      id: "components",
+      tab: "Components",
+      name: "Application Server Components",
+      caption: "Components on the Application Server",
+      detail: `${components.length} components, one for each major process`,
+      body: {
+        kind: "html",
+        html: `<h2>Components on the Application Server</h2>
+<p class="sub">Each component carries out one major process, so it has an activity diagram and a sequence diagram of the same number.</p>
+<ul class="cols">${components
+          .map(
+            (c) =>
+              `<li><b>${esc(c.name)}</b><br><span class="mono">${
+                c.mp ? `${esc(c.mp)} ${esc(mpName(c.mp) ?? "")}` : "checks every request's session and role first"
+              }</span></li>`,
+          )
+          .join("")}</ul>`,
+      },
+    },
+  ] satisfies Slide[],
+});
+
+fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
+fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
+console.log(
+  `sequence-viewer.html    ${Math.round(seq.length / 1024)} KB   ${SEQUENCE_SHEETS.length} sheets\n` +
+    `deployment-viewer.html  ${Math.round(dep.length / 1024)} KB   diagram + 3 slides`,
+);

@@ -6,8 +6,8 @@
  * Three families, all from scripts/diagrams/major.ts:
  *
  *   activity-mp-XX.svg   one plain activity diagram per major process
- *   sequence-mp-XX.svg   one per sequence sheet — a major process, or two
- *                        drawn together (MP-01 + MP-09)
+ *   sequence-mp-XX.svg   one per sequence sheet — one per major process,
+ *                        unless one is set to ride on another's sheet
  *   deployment.svg       one, for the whole system
  *
  * Black on white, Arial, same as every other diagram in the chapter, so
@@ -25,7 +25,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, SEQUENCE_SHEETS, type Major, type ANode } from "./major";
+import { MAJORS, SEQUENCE_SHEETS, type Major, type ANode, type SMessage, type SFragment } from "./major";
 import { drawDeployment } from "./deployment-render";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
@@ -390,23 +390,59 @@ export function drawActivity(mp: Major): { svg: string; width: number; height: n
 
 /* ─── Sequence ───────────────────────────────────────────────────────── */
 
+/*
+ * A sheet has to be seen whole. The set is read on a screen and pasted
+ * into the paper from a screenshot, and a sheet that scrolls is read in
+ * pieces — the piece with the answer in it is always the one off-screen.
+ * So nothing here is spaced for comfort: every row is exactly as tall as
+ * what is stacked in it, and nothing is taller.
+ *
+ * What is stacked above a message's arrow, top to bottom:
+ *
+ *   an alt's dashed divider and its [else] guard, if the else starts here
+ *   the header of each fragment that starts here — tab and [guard] —
+ *     outermost highest
+ *   the message's label, one line or more
+ *   the arrow
+ *
+ * Each of those is a band of known height, so no two of them can be drawn
+ * on top of each other, and the checks at the end prove it anyway.
+ */
 const S = {
   pad: 24,
-  /** Room above a fragment's first message for its label tab. */
-  fragHead: 34,
-  /** Room below its last message, so the box closes clear of the arrow. */
-  fragTail: 12,
-  /** Room above the message an alt's second branch starts at. */
-  fragElse: 20,
-  headH: 38,
-  actorH: 46,
-  colW: 200,
-  rowH: 36,
+  titleH: 24,
+  headH: 36,
+  actorH: 44,
+  /** From the bottom of the lifeline heads to the first arrow. */
   top: 32,
+  /** Arrow to arrow, for a one-line label with nothing between them. */
+  rowH: 27,
+  /** Each extra line of a wrapped label. */
+  lineH: 12,
+  /** One fragment header — the tab and its guard. */
+  fragHead: 18,
+  /** An alt's divider and its else guard. */
+  fragElse: 16,
+  /** Below a fragment's last message, so the box closes clear of it. */
+  fragTail: 8,
+  /** The widest a sheet may be: wider than a screen is not whole. Six
+      lifelines at this width still fit writeProjectDocumentDetails() on
+      one arrow — a method name cannot be wrapped. */
+  maxW: 1320,
+  /** The narrowest a column may be, however short its messages. */
+  colMin: 150,
   bar: 9,
   size: 10,
-  titleH: 26,
 };
+
+/** A self-call's label starts this far right of its lifeline, past the
+    loop, and has to end this far short of the next lifeline's bar. */
+const SELF_INDENT = 56;
+
+type Rect = { x: number; y: number; w: number; h: number; what: string };
+
+const overlap = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function drawSequence(
   mp: Pick<Major, "num" | "name" | "sequence">,
@@ -441,62 +477,148 @@ function drawSequence(
       }
     }
   }
-
   for (const m of messages) {
     if (idx(m.from) < 0) problems.push(`${mp.num}: message from unknown lifeline ${m.from}`);
     if (idx(m.to) < 0) problems.push(`${mp.num}: message to unknown lifeline ${m.to}`);
   }
+  if (problems.length) return { svg: "", width: 0, height: 0, problems };
 
-  /* Columns are sized from the longest message rather than fixed: a
-     label that does not fit between two lifelines has nowhere else to go
-     — it either overlaps the next label or overlaps a lifeline. */
-  const widest = Math.max(
+  /* ── Columns ──────────────────────────────────────────────────────────
+     Sized from the longest message where there is room for it, and capped
+     so the sheet stays one screen wide. A label too long for its arrow is
+     wrapped onto a second line rather than allowed to widen the sheet. */
+  const maxColW = Math.floor((S.maxW - S.pad * 2) / lifelines.length);
+  /* A self-call's label runs out to the right of its lifeline and has to
+     stop short of the next one, so it needs a column of its own width. */
+  const needed = Math.max(
     0,
-    ...messages
-      .filter((m) => m.kind !== "self")
-      .map((m, i) => textW(`${i + 1}: ${m.text}`, S.size) / Math.max(1, Math.abs(idx(m.to) - idx(m.from)))),
+    ...messages.map((m, i) => {
+      const w = textW(`${i + 1}: ${m.text}`, S.size);
+      return m.kind === "self" ? w + SELF_INDENT : w / Math.max(1, Math.abs(idx(m.to) - idx(m.from))) + 36;
+    }),
   );
-  const colW = Math.max(S.colW, Math.ceil(widest) + 36);
+  const colW = Math.max(S.colMin, Math.min(maxColW, Math.ceil(needed)));
   const x = new Map(lifelines.map((l, i) => [l.id, S.pad + colW / 2 + i * colW]));
+
+  /** Break a label into lines that fit, at spaces or after commas. The
+      message number is never left on a line by itself. */
+  function wrapLabel(label: string, room: number): string[] {
+    if (textW(label, S.size) <= room) return [label];
+    const words = label.split(/\s+/);
+    if (words.length > 1 && /^\d+:$/.test(words[0])) words.splice(0, 2, `${words[0]} ${words[1]}`);
+    const out: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (cur && textW(next, S.size) > room) {
+        out.push(cur);
+        cur = w;
+      } else cur = next;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  /* Every label, wrapped once: the rows are spaced from these, and the
+     label drawn is the label measured. */
+  const room = (m: SMessage) =>
+    m.kind === "self" ? colW - SELF_INDENT : Math.abs(idx(m.to) - idx(m.from)) * colW - S.bar - 12;
+  const lines = messages.map((m, i) => wrapLabel(`${i + 1}: ${m.text}`, room(m)));
+  const labelW = (n: number) => Math.max(...lines[n - 1].map((l) => textW(l, S.size)));
+  const extra = (n: number) => (lines[n - 1].length - 1) * S.lineH;
+  messages.forEach((m, i) => {
+    if (labelW(i + 1) > room(m)) {
+      problems.push(`${mp.num}: message ${i + 1} "${m.text}" has a word too long for its arrow`);
+    }
+  });
+
+  /* ── Rows ──────────────────────────────────────────────────────────── */
+  const depth = (fr: SFragment) =>
+    fragments.filter((o) => o !== fr && o.from <= fr.from && fr.to <= o.to).length;
+  const startsAt = (n: number) =>
+    fragments.filter((f) => f.from === n).sort((p, q) => depth(p) - depth(q));
+  const elsesAt = (n: number) =>
+    fragments.filter((f) => f.elseFrom === n).sort((p, q) => depth(p) - depth(q));
+  /** Innermost first: the innermost box closes nearest its last arrow. */
+  const endsAt = (n: number) =>
+    fragments.filter((f) => f.to === n).sort((p, q) => depth(q) - depth(p));
 
   const headTop = S.pad + S.titleH;
   const headBottom = headTop + S.actorH;
 
-  /* Rows are not evenly spaced once there are fragments: a fragment's
-     header needs a band above its first message, an else divider needs
-     one above the message it introduces, and the box needs to close
-     below its last. */
-  const before = new Array(messages.length + 2).fill(0);
-  const after = new Array(messages.length + 2).fill(0);
-  for (const fr of fragments) {
-    if (fr.from < 1 || fr.to > messages.length) continue;
-    before[fr.from] += S.fragHead;
-    after[fr.to] += S.fragTail;
-    if (fr.elseFrom !== undefined && fr.elseFrom >= 1) before[fr.elseFrom] += S.fragElse;
-  }
   const rowY: number[] = [];
-  let acc = headBottom + S.top;
+  let prev = headBottom + S.top - S.rowH;
   for (let n = 1; n <= messages.length; n++) {
-    acc += before[n];
-    rowY[n] = acc;
-    acc += S.rowH + after[n];
+    const bands = startsAt(n).length * S.fragHead + elsesAt(n).length * S.fragElse;
+    const tails = n > 1 ? endsAt(n - 1).length * S.fragTail : 0;
+    rowY[n] = prev + S.rowH + extra(n) + bands + tails;
+    prev = rowY[n];
   }
-  const y = (n: number) => rowY[n] ?? headBottom + S.top;
-  const height = acc + 34;
-  const width = S.pad * 2 + lifelines.length * colW;
+  const y = (n: number) => rowY[n];
+  const labelTop = (n: number) => y(n) - 14 - extra(n);
+  const last = messages.length;
+  const height = Math.ceil(y(last) + 10 + endsAt(last).length * S.fragTail + 26);
+
+  /* ── Fragment boxes ────────────────────────────────────────────────────
+     Wide enough for the lifelines they cover, for any self-message label
+     that runs out to the right inside them, for their own guard, and for
+     every fragment nested inside — children are sized first. */
+  const selfLabelRight = (n: number) => x.get(messages[n - 1].from)! + S.bar / 2 + 32 + labelW(n);
+  /** A box edge that would run down a lifeline, or along its activation
+      bar, is moved out past it: the two lines read as one. */
+  const clearOf = (edgeX: number, dir: 1 | -1) => {
+    for (const l of lifelines) {
+      const lx = x.get(l.id)!;
+      if (Math.abs(edgeX - lx) < S.bar / 2 + 6) return lx + dir * (S.bar / 2 + 9);
+    }
+    return edgeX;
+  };
+  const tabW = (fr: SFragment) => textW(fr.kind, 10) + 16;
+  const extent = new Map<SFragment, { x0: number; x1: number }>();
+  for (const fr of [...fragments].sort((p, q) => p.to - p.from - (q.to - q.from))) {
+    const inside = messages.slice(fr.from - 1, fr.to);
+    const cols = inside.flatMap((m) => [idx(m.from), idx(m.to)]);
+    const inset = 16 + depth(fr) * 9;
+    let x0 = x.get(lifelines[Math.min(...cols)].id)! - colW / 2 + inset;
+    let x1 = x.get(lifelines[Math.max(...cols)].id)! + colW / 2 - inset;
+    for (let n = fr.from; n <= fr.to; n++) {
+      if (messages[n - 1].kind === "self") x1 = Math.max(x1, selfLabelRight(n) + 10);
+    }
+    x1 = Math.max(
+      x1,
+      x0 + tabW(fr) + textW(`[${fr.guard}]`, S.size) + 16,
+      fr.elseFrom !== undefined ? x0 + textW(`[${fr.elseGuard ?? "else"}]`, S.size) + 16 : 0,
+    );
+    for (const child of fragments) {
+      const e = extent.get(child);
+      if (!e || child === fr || !(fr.from <= child.from && child.to <= fr.to)) continue;
+      x0 = Math.min(x0, e.x0 - 9);
+      x1 = Math.max(x1, e.x1 + 9);
+    }
+    extent.set(fr, { x0: clearOf(x0, -1), x1: clearOf(x1, 1) });
+  }
+
+  const rightmost = Math.max(
+    S.pad + lifelines.length * colW,
+    ...[...extent.values()].map((e) => e.x1),
+    ...messages.map((m, i) => (m.kind === "self" ? selfLabelRight(i + 1) : 0)),
+  );
+  const width = Math.ceil(rightmost + S.pad);
 
   const parts: string[] = [];
   const labels: string[] = [];
   /* Fragment guards go on last: a message label must never cover the
      condition the box is drawn for. */
   const guards: string[] = [];
+  /** Every piece of text on the sheet, for the collision check at the end. */
+  const texts: Rect[] = [];
 
   /* Activation bars: first message a lifeline touches, to the last. */
   const span = new Map<string, { a: number; b: number }>();
   messages.forEach((m, i) => {
     for (const id of [m.from, m.to]) {
-      const prev = span.get(id) ?? { a: i + 1, b: i + 1 };
-      span.set(id, { a: Math.min(prev.a, i + 1), b: Math.max(prev.b, i + 1) });
+      const p = span.get(id) ?? { a: i + 1, b: i + 1 };
+      span.set(id, { a: Math.min(p.a, i + 1), b: Math.max(p.b, i + 1) });
     }
   });
 
@@ -509,66 +631,55 @@ function drawSequence(
       parts.push(line(lx - 8, cy + 11, lx + 8, cy + 11));
       parts.push(line(lx, cy + 19, lx - 7, cy + 29));
       parts.push(line(lx, cy + 19, lx + 7, cy + 29));
-      parts.push(text(lx, headBottom + 11, l.name, { size: 11, anchor: "middle", weight: "bold" }));
+      parts.push(text(lx, headBottom + 9, l.name, { size: 11, anchor: "middle", weight: "bold" }));
     } else {
       const w = Math.min(colW - 26, Math.max(100, textW(l.name, 9.5) + 22));
       parts.push(box(lx - w / 2, headTop, w, S.headH));
       parts.push(centred(lx, headTop + S.headH / 2, l.name, w - 10, 9.5, "bold"));
     }
-    const top = l.actor ? headBottom + 15 : headTop + S.headH;
-    parts.push(line(lx, top, lx, height - S.pad, "4 3"));
+    const top = l.actor ? headBottom + 13 : headTop + S.headH;
+    parts.push(line(lx, top, lx, height - S.pad + 6, "4 3"));
 
     const sp = span.get(l.id);
     if (sp) parts.push(box(lx - S.bar / 2, y(sp.a) - 9, S.bar, y(sp.b) - y(sp.a) + 18));
   }
 
   /* The boxes, outermost first, so a nested one draws inside its parent. */
-  const nesting = (fr: (typeof fragments)[number]) =>
-    fragments.filter((o) => o !== fr && o.from <= fr.from && fr.to <= o.to).length;
-  for (const fr of [...fragments].sort((a, b) => nesting(a) - nesting(b))) {
-    if (fr.from < 1 || fr.to > messages.length || fr.from > fr.to) continue;
-    const inside = messages.slice(fr.from - 1, fr.to);
-    const cols = inside.flatMap((m) => [idx(m.from), idx(m.to)]).filter((i) => i >= 0);
-    const lo = Math.min(...cols);
-    const hi = Math.max(...cols);
-    const inset = 16 + nesting(fr) * 9;
-    const x0 = x.get(lifelines[lo].id)! - colW / 2 + inset;
-    const x1 = x.get(lifelines[hi].id)! + colW / 2 - inset;
-    /* Fragments that start on the same message stack their headers,
-       outermost highest; ones that end on the same message stack their
-       bottom edges, innermost highest. Without this, two boxes share a
-       line and read as one. */
-    const starters = fragments
-      .filter((o) => o.from === fr.from)
-      .sort((p, q) => nesting(p) - nesting(q));
-    const enders = fragments
-      .filter((o) => o.to === fr.to)
-      .sort((p, q) => nesting(q) - nesting(p));
-    const y0 = y(fr.from) - starters.length * S.fragHead + 6 + starters.indexOf(fr) * S.fragHead;
-    const y1 = y(fr.to) + 10 + enders.indexOf(fr) * (S.fragTail - 2);
+  for (const fr of [...fragments].sort((a, b) => depth(a) - depth(b))) {
+    const { x0, x1 } = extent.get(fr)!;
+    const st = startsAt(fr.from);
+    const y0 = labelTop(fr.from) - S.fragHead * (st.length - st.indexOf(fr)) + 1;
+    const y1 = y(fr.to) + 10 + endsAt(fr.to).indexOf(fr) * S.fragTail;
 
     parts.push(
       `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#000" stroke-width="1"/>`,
     );
     // The label tab: a rectangle with its bottom-right corner cut off.
-    const tw = textW(fr.kind, 10) + 16;
-    const th = 15;
+    const tw = tabW(fr);
     parts.push(
-      `<path d="M ${x0} ${y0} L ${x0 + tw} ${y0} L ${x0 + tw} ${y0 + th - 5} L ${x0 + tw - 5} ${y0 + th} L ${x0} ${y0 + th} Z" fill="#fff" stroke="#000" stroke-width="1"/>`,
+      `<path d="M ${x0} ${y0} L ${x0 + tw} ${y0} L ${x0 + tw} ${y0 + 10} L ${x0 + tw - 5} ${y0 + 15} L ${x0} ${y0 + 15} Z" fill="#fff" stroke="#000" stroke-width="1"/>`,
     );
     guards.push(text(x0 + 7, y0 + 11, fr.kind, { size: 10, weight: "bold" }));
     const gw = textW(`[${fr.guard}]`, S.size);
     guards.push(`<rect x="${x0 + tw + 5}" y="${y0 + 2}" width="${gw + 6}" height="12" fill="#fff"/>`);
     guards.push(text(x0 + tw + 8, y0 + 11, `[${fr.guard}]`, { size: S.size }));
+    texts.push({ x: x0, y: y0, w: tw + 5 + gw + 6, h: 15, what: `${fr.kind} [${fr.guard}]` });
 
     if (fr.elseFrom !== undefined) {
-      const ey = y(fr.elseFrom) - S.fragElse + 4;
+      const el = elsesAt(fr.elseFrom);
+      const ey =
+        labelTop(fr.elseFrom) -
+        startsAt(fr.elseFrom).length * S.fragHead -
+        S.fragElse * (el.length - el.indexOf(fr)) +
+        1;
       parts.push(
         `<line x1="${x0}" y1="${ey}" x2="${x1}" y2="${ey}" stroke="#000" stroke-width="1" stroke-dasharray="5 3"/>`,
       );
-      const ew = textW(`[${fr.elseGuard ?? "else"}]`, S.size);
-      guards.push(`<rect x="${x0 + 4}" y="${ey + 3}" width="${ew + 6}" height="12" fill="#fff"/>`);
-      guards.push(text(x0 + 7, ey + 13, `[${fr.elseGuard ?? "else"}]`, { size: S.size }));
+      const eg = `[${fr.elseGuard ?? "else"}]`;
+      const ew = textW(eg, S.size);
+      guards.push(`<rect x="${x0 + 4}" y="${ey + 2}" width="${ew + 6}" height="12" fill="#fff"/>`);
+      guards.push(text(x0 + 7, ey + 12, eg, { size: S.size }));
+      texts.push({ x: x0 + 4, y: ey + 2, w: ew + 6, h: 12, what: `else ${eg}` });
     }
   }
 
@@ -578,7 +689,8 @@ function drawSequence(
     const fx = x.get(m.from)!;
     const tx = x.get(m.to)!;
     const dash = m.kind === "return" ? "5 3" : "";
-    const label = `${n}: ${m.text}`;
+    const ls = lines[i];
+    const w = labelW(n);
 
     if (m.kind === "self") {
       const r = 24;
@@ -589,7 +701,13 @@ function drawSequence(
         [fx + S.bar / 2 + 1, my + 8],
       ];
       parts.push(edge(pts, dash));
-      labels.push(text(fx + S.bar / 2 + r + 8, my + 1, label, { size: S.size }));
+      const lx = fx + S.bar / 2 + r + 8;
+      const top = my - 8 - extra(n);
+      labels.push(`<rect x="${lx - 2}" y="${top}" width="${w + 4}" height="${11 + extra(n)}" fill="#fff"/>`);
+      ls.forEach((t, k) =>
+        labels.push(text(lx, my + 1 - (ls.length - 1 - k) * S.lineH, t, { size: S.size })),
+      );
+      texts.push({ x: lx - 2, y: top, w: w + 4, h: 11 + extra(n), what: `message ${n}` });
       return;
     }
 
@@ -598,14 +716,43 @@ function drawSequence(
     const to: Pt = [tx - dir * (S.bar / 2), my];
     parts.push(edge([from, to], dash));
 
-    const mid = (from[0] + to[0]) / 2;
-    const w = textW(label, S.size);
-    if (w > Math.abs(to[0] - from[0]) - 8) {
-      problems.push(`${mp.num}: message ${n} "${m.text}" is wider than its arrow`);
+    /* An arrow that passes other lifelines on its way has its label put in
+       the gap between two of them, the one nearest the middle, when the
+       label fits there — so it does not sit on a lifeline it is only
+       passing. Nearer the sender on a tie, which is where reading starts.
+       If it fits no gap, it is centred on the arrow. */
+    let mid = (from[0] + to[0]) / 2;
+    const [lo, hi] = [Math.min(idx(m.from), idx(m.to)), Math.max(idx(m.from), idx(m.to))];
+    if (hi - lo > 1 && w <= colW - S.bar - 16) {
+      const centre = mid;
+      let best = Infinity;
+      for (let g = lo; g < hi; g++) {
+        const c = S.pad + colW * (g + 1);
+        const better =
+          Math.abs(c - centre) < Math.abs(best - centre) - 0.5 ||
+          (Math.abs(Math.abs(c - centre) - Math.abs(best - centre)) <= 0.5 && Math.abs(c - fx) < Math.abs(best - fx));
+        if (better) best = c;
+      }
+      mid = best;
     }
-    labels.push(`<rect x="${mid - w / 2 - 4}" y="${my - 14}" width="${w + 8}" height="12" fill="#fff"/>`);
-    labels.push(text(mid, my - 5, label, { size: S.size, anchor: "middle" }));
+    const top = labelTop(n);
+    labels.push(`<rect x="${mid - w / 2 - 4}" y="${top}" width="${w + 8}" height="${12 + extra(n)}" fill="#fff"/>`);
+    ls.forEach((t, k) =>
+      labels.push(text(mid, my - 5 - (ls.length - 1 - k) * S.lineH, t, { size: S.size, anchor: "middle" })),
+    );
+    texts.push({ x: mid - w / 2 - 4, y: top, w: w + 8, h: 12 + extra(n), what: `message ${n}` });
   });
+
+  /* Nothing written on the sheet may sit on anything else written on it:
+     a guard over a label, or one label over the next, is the fault a
+     generated diagram makes without anyone noticing until it is printed. */
+  for (let i = 0; i < texts.length; i++) {
+    for (let j = i + 1; j < texts.length; j++) {
+      if (overlap(texts[i], texts[j])) {
+        problems.push(`${mp.num}: ${texts[i].what} is drawn over ${texts[j].what}`);
+      }
+    }
+  }
 
   parts.unshift(text(S.pad, S.pad + 12, `${mp.num}  ${mp.name.toUpperCase()}`, { size: 13, weight: "bold" }));
 
@@ -749,8 +896,8 @@ for (const mp of MAJORS) {
 }
 
 /* Sequences are drawn per sheet, not per major process: a sheet can
-   carry more than one (MP-01 + MP-09). A process that rides on another
-   sheet has no file of its own, so a stale one is removed. */
+   carry more than one, when a process is set to ride on another's. A
+   process that does has no file of its own, so a stale one is removed. */
 for (const sheet of SEQUENCE_SHEETS) {
   const seq = drawSequence(sheet);
   report(seq.problems);

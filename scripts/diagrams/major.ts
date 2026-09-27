@@ -840,13 +840,12 @@ export const MAJORS: Major[] = [
     name: "User Account Management",
     covers: ["10.0"],
     what: "Deciding who can sign in, and stopping the people who have left.",
-    /* Its own activity diagram, but its interactions are drawn on the
-       same sequence diagram as MP-01: the account the admin creates is
-       the account that signs in, and deactivating it is what stops the
-       sign-in. See SEQUENCE_SHEETS below. */
-    sequenceOn: "MP-01",
-    sequenceWhy:
-      "One account's life, in the order it happens: it is created — by the customer registering or the admin adding a staff member — it signs in, and the admin edits it or deactivates it, which is what the sign-in checks. Book an Appointment and Manage Appointment are paired the same way.",
+    /* Its own sequence diagram again. It rode on MP-01's sheet for a
+       while, as one account's life, and the set then ran MP-01 to MP-11
+       with no sheet 9 — which read as a diagram missing, and made MP-01
+       the one sheet too tall to see whole. The admin's work here starts
+       and ends in the console; nothing in it waits on a sign-in. */
+    why: "The admin's own workflow, started and finished in the console: it does not wait on anyone signing in, so it is not the next step of Account Access. The account it creates is the one that signs in on MP-01, and the deactivation is what that sign-in is refused by.",
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -1088,11 +1087,10 @@ export const MAJORS: Major[] = [
 /* ─── Sequence sheets ────────────────────────────────────────────────── */
 
 /**
- * One sequence diagram per major process — except where two are one
- * lifecycle, and the team asked for them on one sheet. MP-09 (User
- * Account Management) is drawn on MP-01's (Account Access), the way
- * Book an Appointment and Manage Appointment share MP-06's. The activity
- * diagrams stay one per major process, with their numbers unchanged.
+ * One sequence diagram per major process, numbered to match: MP-01 to
+ * MP-11, eleven sheets, no gaps. A major process can still be drawn on
+ * another's sheet by setting `sequenceOn` — MP-09 was, on MP-01's, until
+ * the missing sheet 9 was the first thing anyone noticed about the set.
  */
 export type SequenceSheet = {
   /** File slug: sequence-<key>.svg */

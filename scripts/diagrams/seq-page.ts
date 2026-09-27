@@ -44,8 +44,8 @@ function plate(file: string) {
   return { svg: raw.replace(/<svg /, `<svg style="${style}" `), wide: w > FIT };
 }
 
-// Sheets, not major processes: Account Access and User Account
-// Management share one (MP-01 + MP-09), so there is one sheet fewer.
+// Sheets, not major processes. Today there is one sheet per major
+// process, but a process can still be set to ride on another's sheet.
 const SHEETS = SEQUENCE_SHEETS;
 const combined = SHEETS.filter((m) => m.covers.length > 1);
 const single = SHEETS.filter((m) => m.covers.length === 1);
@@ -69,7 +69,7 @@ const parts = (m: SequenceSheet) => ({
 const RULES: { rule: string; answer: string }[] = [
   {
     rule: "Create sequence diagrams based on the identified major processes.",
-    answer: `${MAJORS.length} major processes, ${SHEETS.length} sequence diagrams: one per process, except Account Access and User Account Management, which are one account's life and share a sheet. Each is drawn from the same model as its activity diagram, and follows it step for step — a step renamed in one is renamed in the other.`,
+    answer: `${MAJORS.length} major processes, ${SHEETS.length} sequence diagrams: one per process, numbered to match. Each is drawn from the same model as its activity diagram, and follows it step for step — a step renamed in one is renamed in the other.`,
   },
   {
     rule: "Two or more major processes that are closely related and form one continuous workflow may be combined into one sequence diagram.",
@@ -105,8 +105,8 @@ const DEFENCE: { q: string; a: string }[] = [
     a: "Because reading and writing are the interactions that decide whether a process is finished. An appointment that is not written is not booked. Folding the database into the system would hide the one message on each sheet that makes the workflow permanent.",
   },
   {
-    q: "Why are there ten sequence diagrams for fifteen processes?",
-    a: "Fifteen level-1 processes, eleven workflows somebody actually sits down to do — eleven activity diagrams. Five of the ten sequence sheets carry two level-1 processes that are one continuous piece of work: four with a handover in the middle, and Account Access with User Account Management, which is one account's life from creation to sign-in to deactivation. The rest are one sheet each.",
+    q: "Why are there eleven sequence diagrams for fifteen processes?",
+    a: "Fifteen level-1 processes, eleven workflows somebody actually sits down to do — eleven activity diagrams and eleven sequence diagrams, numbered MP-01 to MP-11. Four of them carry two level-1 processes that are one continuous piece of work, each with a handover in the middle. The rest are one process each.",
   },
   {
     q: "Why are invoicing and sales reporting separate when both belong to the accountant?",

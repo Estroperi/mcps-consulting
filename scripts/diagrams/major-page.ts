@@ -83,7 +83,7 @@ const BRIEF = [
   },
   {
     ask: "Create Sequence Diagrams based on the identified major processes",
-    done: `${SEQUENCE_SHEETS.length} sequence diagrams for ${MAJORS.length} major processes: one each, except Account Access and User Account Management, which share one sheet as a single account lifecycle. Messages follow the activity diagram beside them, step for step.`,
+    done: `${SEQUENCE_SHEETS.length} sequence diagrams for ${MAJORS.length} major processes: one each, numbered to match, ${MAJORS[0].num} to ${MAJORS[MAJORS.length - 1].num}. Messages follow the activity diagram beside them, step for step.`,
   },
   {
     ask: "Related or continuous workflows may be combined; unrelated or independent ones must be separate",
@@ -174,47 +174,57 @@ const DEPLOY_NEEDS = [
   {
     need: "Nodes — the devices and servers",
     why: "A node is a physical or virtual computing resource where software is deployed, and it is drawn as a box with depth. The depth is what stops it being read as an activity or a class.",
-    here: `${DEPLOYMENT.nodes.length} nodes: the client device, the application server, the database server, file storage, and the three external services.`,
+    here: `${DEPLOYMENT.nodes.length} nodes: the client device, the application server and the database server on the spine, and the payment gateway, the email service and the AI service under it.`,
   },
   {
-    need: "A stereotype on each node",
-    why: "«device» and «external service» are what tell a reader which machines the team runs and which belong to somebody else.",
-    here: "Each node carries its stereotype above its name.",
+    need: "A stereotype on each device",
+    why: "«device» marks a machine the system is deployed on. The outside services carry none, the way the slides draw Payment Portal (Paypal): they are nodes, but nothing of ours is deployed on them.",
+    here: "«device» on the client device, the application server and the database server.",
   },
   {
     need: "Execution environments inside the nodes",
     why: "The platform that hosts and executes the software — a browser, a runtime, a database management system — sits inside the node it runs on. Drawn beside it, it would say nothing about where it runs.",
-    here: "Web Browser / OS, Node.js Runtime (Next.js), and the Database Management System, each nested in its own node.",
+    here: "Web Browser / OS, Web Server / Node.js Runtime (Next.js), and the Database Management System, each nested in its own node.",
   },
   {
     need: "Artifacts, with the file they are",
     why: "An artifact is the physical software file deployed on a node, and it is drawn with its corner turned down. A node with no artifact says a machine exists but not what is on it.",
-    here: "The web client (.html / .css / .js), the application bundle and its authentication middleware, the mcps_consulting database, and the documents and media in file storage.",
+    here: "The web pages (.html / .css / .js), the web application (.js) and the mcps_consulting database (MySQL / MariaDB), each written on three lines as the slides write them.",
+  },
+  {
+    need: "Components inside the application server",
+    why: "A component is a modular part of the system that encapsulates behaviour and data, drawn with the component icon, as in the slides' Credit Card example. Without them the application server is a box that says nothing about what it does.",
+    here: "Twelve: one for each major process, MP-01 to MP-11, and the session and role check every request passes first.",
+  },
+  {
+    need: "Actors, and the device they use",
+    why: "The slides' Credit Card User has a dotted arrow to the Client PC. It says who is at the far end of the client device.",
+    here: "The customer, the admin and the accountant, each with a dotted arrow to the client device.",
   },
   {
     need: "Communication paths between the nodes",
     why: "The lines are the point: they say what can reach what. A node with no path is unreachable, and a missing path is a missing integration.",
-    here: `${DEPLOYMENT.links.length} paths, each labelled with what travels along it.`,
+    here: `${DEPLOYMENT.links.length} paths, each labelled with its protocol.`,
   },
   {
     need: "A protocol on every path",
     why: "Without one, the reader cannot tell a database connection from a web request, and the panel will ask.",
-    here: "HTTPS / Internet, TCP/IP, SMTP / API and HTTPS / REST, written as a «stereotype» under each label.",
+    here: "HTTPS / Internet with the globe and Database Connection (TCP/IP) with the drum, as the slides draw them; SMTP, HTTPS and HTTPS / REST API to the outside services.",
   },
   {
     need: "The client, the internet, the application server and the database server",
     why: "This is the shape the requirement names: Client Device → Internet → Web / Application Server → Database Server. It is the spine of the diagram, and everything else hangs off it.",
-    here: "Drawn as the centre row, left to right, in that order. The internet is the path between the first two, not a box — a network is a connection, not a machine software is deployed on.",
+    here: "One row of equal, tall nodes, left to right in that order, each with its picture at its foot, as in the slides' sample. The internet is the path between the first two, not a box — a network is a connection, not a machine software is deployed on.",
   },
   {
-    need: "External services, shown as separate nodes",
+    need: "Outside services, shown as separate nodes",
     why: "Email, payment and the AI service are not inside the application. Drawing them inside would claim the team runs them; drawing them outside, connected, says what is true — the system depends on them and can fail when they do.",
-    here: "Three external services and one storage node, each connected only to the application server, which is the only thing that calls them. The build fails if anything else calls one.",
+    here: "Three, under the application server, which calls all of them. The payment gateway is also reached from the client device, because that is where the customer pays.",
   },
   {
-    need: "Consistency with the data flow diagrams",
-    why: "If a process sends an email and the deployment diagram has no email service, one of the two is wrong.",
-    here: "Every external service here is one a level-2 process talks to: email, the payment gateway, and the AI service that answers inquiries and summarises session minutes.",
+    need: "Consistency with the sequence diagrams",
+    why: "If a sequence diagram has an : Email Service lifeline and the deployment diagram has no email service, one of the two is wrong.",
+    here: "Every lifeline in the sequence set is a node here: : Web System is the application server, : Database the database server, and : Email Service, : AI Service and : Payment Gateway the three outside services. There is no file storage node: documents are kept in the database.",
   },
 ];
 
@@ -243,7 +253,7 @@ const sections = MAJORS.map((mp) => {
       ${shared ? `<div><span>Borrows from</span><b>${esc(shared)}</b></div>` : ""}
       <div><span>Sub-processes behind it</span><b>${subs.length}</b></div>
     </div>
-    ${mp.why ? `<p class="note"><b>Why it is one diagram, not two.</b> ${esc(mp.why)}</p>` : ""}
+    ${mp.why ? `<p class="note"><b>${mp.covers.length > 1 ? "Why it is one diagram, not two." : "Why it is a diagram of its own."}</b> ${esc(mp.why)}</p>` : ""}
 
     <figure>
       <div class="plate">${act}</div>
@@ -521,10 +531,11 @@ const html = `<title>Major Process Diagrams</title>
   <section id="deployment">
     <h2>The Deployment Diagram</h2>
     <p class="lede">
-      One, for the entire system. The centre row is the spine the requirement
-      names — Client Device, then the network, then the application server,
-      then the database server. Everything else is an external service, drawn
-      outside because that is what it is.
+      One, for the entire system, drawn in the notation of the lecture slides.
+      The top row is the spine the requirement names — Client Device, then the
+      network, then the application server, then the database server — with
+      the people who use it on the left and the outside services it calls
+      underneath.
     </p>
     <figure>
       <div class="plate">${inline(read("deployment.svg"))}</div>
@@ -584,7 +595,7 @@ const html = `<title>Major Process Diagrams</title>
             return `
           <tr>
             <td style="font-weight:600;white-space:nowrap">${esc(n.name)}</td>
-            <td class="mono">&laquo;${esc(n.stereotype)}&raquo;</td>
+            <td class="mono">${n.stereotype ? `&laquo;${esc(n.stereotype)}&raquo;` : "none (outside service)"}</td>
             <td style="color:var(--ink-soft)">${esc(envs)}</td>
             <td style="color:var(--ink-faint)">${arts.map(esc).join(" &middot; ")}</td>
           </tr>`;
@@ -599,11 +610,13 @@ const html = `<title>Major Process Diagrams</title>
     </ol>
 
     <p class="note">
-      One thing to be ready for at the defence: the application server is the
-      only node that talks to anything but the client. Nothing reaches the
-      database, the AI service, the payment gateway or the email service
-      except through it. That is deliberate, and it is the answer to
-      &ldquo;how is the data protected&rdquo; — there is one door.
+      One thing to be ready for at the defence: nothing reaches the database,
+      the AI service or the email service except through the application
+      server. That is deliberate, and it is the answer to &ldquo;how is the data
+      protected&rdquo; — there is one door. The one path that does not go through
+      it is the customer paying the gateway from their own device, and even
+      then the payment counts only once the gateway confirms it to the
+      application server.
     </p>
   </section>
 
