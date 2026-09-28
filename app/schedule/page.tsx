@@ -14,6 +14,8 @@ export default function SchedulePage() {
   const [taken, setTaken] = React.useState<string[]>([]);
   const [blocked, setBlocked] = React.useState<string[]>([]);
   const [fullDay, setFullDay] = React.useState(false);
+  /** Times on the chosen day that have already gone, by Manila's clock. */
+  const [past, setPast] = React.useState<string[]>([]);
   const [closedDays, setClosedDays] = React.useState<Set<string>>(new Set());
   const [loadingSlots, setLoadingSlots] = React.useState(false);
   const [version, setVersion] = React.useState(0); // bumps to refetch after a booking
@@ -46,6 +48,7 @@ export default function SchedulePage() {
       setTaken([]);
       setBlocked([]);
       setFullDay(false);
+      setPast([]);
       return;
     }
     let cancelled = false;
@@ -59,10 +62,12 @@ export default function SchedulePage() {
           setTaken(j.taken ?? []);
           setBlocked(j.blocked ?? []);
           setFullDay(Boolean(j.fullDay));
+          setPast(j.past ?? []);
         } else {
           setTaken([]);
           setBlocked([]);
           setFullDay(false);
+          setPast([]);
         }
       })
       .catch(() => {
@@ -70,6 +75,7 @@ export default function SchedulePage() {
         setTaken([]);
         setBlocked([]);
         setFullDay(false);
+        setPast([]);
       })
       .finally(() => !cancelled && setLoadingSlots(false));
     return () => {
@@ -126,6 +132,7 @@ export default function SchedulePage() {
               taken={taken}
               blocked={blocked}
               fullDay={fullDay}
+              past={past}
               loading={loadingSlots}
               max={MAX_PICKS}
             />

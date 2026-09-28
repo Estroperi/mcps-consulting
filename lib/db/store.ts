@@ -20,6 +20,7 @@ import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { noStoreFetch } from "@/lib/supabase/no-store";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
+import { addDays, manilaHHMM, manilaInstant, manilaYmd } from "@/lib/time/manila";
 
 /* ─── Public types ───────────────────────────────────────────────────── */
 
@@ -2006,9 +2007,9 @@ function ymd(d: Date): string {
 }
 
 export const ScheduleBlocks = {
-  /** Every block from today forward, soonest first. */
+  /** Every block from today (in Manila) forward, soonest first. */
   async listUpcoming(): Promise<ScheduleBlock[]> {
-    const today = ymd(new Date());
+    const today = manilaYmd();
     const sb = getSupabaseAdmin();
     if (sb) {
       const { data, error } = await sb
@@ -2143,15 +2144,15 @@ export const ScheduleBlocks = {
 export const Bookings = {
   /**
    * Every held slot from `from` (inclusive) to `to` (exclusive), grouped by
-   * local YYYY-MM-DD. One query for the whole range, so the month grid can
+   * Manila YYYY-MM-DD. One query for the whole range, so the month grid can
    * tell which days are fully booked without asking about each day in turn.
    */
   async takenSlotsInRange(from: Date, to: Date): Promise<Map<string, string[]>> {
     const byDay = new Map<string, string[]>();
     const add = (iso: string) => {
-      const key = ymd(new Date(iso));
+      const key = manilaYmd(iso);
       const list = byDay.get(key) ?? [];
-      list.push(isoToLocalHHMM(iso));
+      list.push(manilaHHMM(iso));
       byDay.set(key, list);
     };
 
@@ -2178,12 +2179,11 @@ export const Bookings = {
     return byDay;
   },
 
-  /** Returns ISO date strings for slots that are taken on a given local date. */
-  async takenSlotsOn(localDate: Date): Promise<string[]> {
-    const start = new Date(localDate);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(start);
-    end.setDate(end.getDate() + 1);
+  /** The "HH:MM" slots held on a Manila date ("YYYY-MM-DD"). */
+  async takenSlotsOn(day: string): Promise<string[]> {
+    const start = manilaInstant(day);
+    const end = manilaInstant(addDays(day, 1));
+    if (!start || !end) return [];
 
     const sb = getSupabaseAdmin();
     if (sb) {
@@ -2194,7 +2194,7 @@ export const Bookings = {
         .lt("scheduled_at", end.toISOString())
         .in("status", ["pending", "confirmed"]);
       if (error) throw error;
-      return (data ?? []).map((r) => isoToLocalHHMM(r.scheduled_at as string));
+      return (data ?? []).map((r) => manilaHHMM(r.scheduled_at as string));
     }
 
     const file = await readFileStore();
@@ -2207,12 +2207,13 @@ export const Bookings = {
           (b.status === "pending" || b.status === "confirmed")
         );
       })
-      .map((b) => isoToLocalHHMM(b.scheduled_at));
+      .map((b) => manilaHHMM(b.scheduled_at));
   },
 
   async create(input: {
-    date: Date;
-    time: string; // "HH:MM"
+    /** The Manila date asked for, "YYYY-MM-DD". */
+    day: string;
+    time: string; // "HH:MM", Manila
     type: Booking["type"];
     name: string;
     email: string;
@@ -2224,12 +2225,12 @@ export const Bookings = {
   }): Promise<
     { ok: true; id: string } | { ok: false; reason: "conflict" | "invalid" | "blocked" }
   > {
-    const scheduled_at = combineDateTime(input.date, input.time);
+    const scheduled_at = manilaInstant(input.day, input.time);
     if (!scheduled_at) return { ok: false, reason: "invalid" };
 
     // Time the team has taken off the calendar isn't bookable, whatever
     // the UI happens to be showing. Checked here so no caller can skip it.
-    if (await ScheduleBlocks.isBlocked(ymd(scheduled_at), input.time)) {
+    if (await ScheduleBlocks.isBlocked(input.day, input.time)) {
       return { ok: false, reason: "blocked" };
     }
 
@@ -2334,12 +2335,17 @@ export const Bookings = {
     const booking = await this.byId(id);
     if (!booking) return { ok: false, reason: "not_found" };
 
-    const next = combineDateTime(new Date(booking.scheduled_at), time);
+    const day = manilaYmd(booking.scheduled_at);
+    const next = manilaInstant(day, time);
     if (!next) return { ok: false, reason: "invalid" };
     const iso = next.toISOString();
-    if (iso === booking.scheduled_at) return { ok: true, scheduled_at: iso };
+    // Compared as instants: the database writes "+00:00" where
+    // toISOString() writes ".000Z", so the strings never matched.
+    if (next.getTime() === new Date(booking.scheduled_at).getTime()) {
+      return { ok: true, scheduled_at: iso };
+    }
 
-    if (await ScheduleBlocks.isBlocked(ymd(next), time)) {
+    if (await ScheduleBlocks.isBlocked(day, time)) {
       return { ok: false, reason: "blocked" };
     }
 
@@ -2622,6 +2628,36 @@ export async function namesForUsers(ids: string[]): Promise<Map<string, string>>
     if (unique.includes(u.id) && u.name) out.set(u.id, u.name);
   }
   return out;
+}
+
+/**
+ * The newest customer accounts, newest first — for the admin's activity
+ * feed. Staff accounts are left out: the team joining isn't news to it.
+ */
+export async function recentAccounts(
+  limit = 25,
+): Promise<{ id: string; name: string | null; created_at: string }[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from("profiles")
+      .select("id, full_name, created_at")
+      .eq("role", "client")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      name: (r.full_name as string | null) || null,
+      created_at: r.created_at as string,
+    }));
+  }
+  const file = await readFileStore();
+  return file.users
+    .filter((u) => u.role === "client")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
+    .map((u) => ({ id: u.id, name: u.name || null, created_at: u.created_at }));
 }
 
 /* ─── API: Payments ──────────────────────────────────────────────────── */
@@ -5406,17 +5442,6 @@ export const Users = {
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
-function combineDateTime(date: Date, hhmm: string): Date | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const mi = Number(m[2]);
-  if (h < 0 || h > 23 || mi < 0 || mi > 59) return null;
-  const d = new Date(date);
-  d.setHours(h, mi, 0, 0);
-  return d;
-}
-
 function hhmmTo12h(hhmm: string): string {
   const [h, m] = hhmm.split(":").map(Number);
   const period = h >= 12 ? "PM" : "AM";
@@ -5433,11 +5458,4 @@ function isMissingColumn(error: unknown, column: string): boolean {
     (e.code === "42703" || e.code === "PGRST204") &&
     (e.message ?? "").includes(column)
   );
-}
-
-function isoToLocalHHMM(iso: string): string {
-  const d = new Date(iso);
-  const h = d.getHours().toString().padStart(2, "0");
-  const m = d.getMinutes().toString().padStart(2, "0");
-  return `${h}:${m}`;
 }

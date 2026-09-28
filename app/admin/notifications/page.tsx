@@ -7,18 +7,23 @@ import {
   IconBell,
   IconBookOpen,
   IconCalendar,
+  IconChat,
+  IconHeart,
   IconMail,
+  IconSparkle,
   IconUsers,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { formatManila } from "@/lib/time/manila";
 
 export const metadata: Metadata = { title: "Admin · Notifications" };
 export const dynamic = "force-dynamic";
 
 /**
- * "See all" from the bell. The same four kinds of activity — newsletter
- * subscriptions, event registrations, booking requests, course
- * enrolments — further back than the dropdown has room for.
+ * "See all" from the bell. Everything the bell shows — new accounts,
+ * newsletter subscriptions, event registrations, booking requests, course
+ * enrolments, inquiries and feedback on posts — further back than the
+ * dropdown has room for.
  *
  * This page used to list the notices sent *to* customers (confirmations,
  * payment receipts). Those are the customer's, on their own dashboard;
@@ -26,10 +31,13 @@ export const dynamic = "force-dynamic";
  */
 
 const KIND: Record<Activity["kind"], { label: string; icon: typeof IconBell; tone: string }> = {
+  signed_up: { label: "New account", icon: IconSparkle, tone: "bg-gold-500/20 text-cocoa-900" },
   subscribed: { label: "Newsletter", icon: IconMail, tone: "bg-maroon-50 text-maroon-800" },
   event_registered: { label: "Event registration", icon: IconUsers, tone: "bg-gold-500/20 text-cocoa-900" },
   booking_requested: { label: "Booking request", icon: IconCalendar, tone: "bg-bone-100 text-cocoa-700" },
   enrolled: { label: "Enrollment", icon: IconBookOpen, tone: "bg-maroon-100 text-maroon-800" },
+  inquiry: { label: "Inquiry", icon: IconChat, tone: "bg-maroon-50 text-maroon-800" },
+  commented: { label: "Post feedback", icon: IconHeart, tone: "bg-bone-100 text-cocoa-700" },
 };
 
 function initials(s: string): string {
@@ -58,9 +66,10 @@ export default async function AdminNotificationsPage() {
             Notifications.
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Who subscribed, registered, asked for an appointment or enrolled —
-            newest first. The bell in the top bar shows the latest of these and
-            marks what you haven&rsquo;t opened.
+            Who made an account, subscribed, registered, asked for an
+            appointment, enrolled, sent an inquiry or left feedback — newest
+            first. The bell in the top bar shows the latest of these and marks
+            what you haven&rsquo;t opened.
           </p>
         </header>
       </Reveal>
@@ -71,15 +80,15 @@ export default async function AdminNotificationsPage() {
             <IconBell className="mx-auto h-6 w-6 text-maroon-700/50" />
             <p className="mt-3 font-script text-2xl text-maroon-700/80 -rotate-2">all quiet</p>
             <p className="mt-2 text-sm text-ink-400">
-              Nothing yet. The first subscription, registration, booking or
-              enrolment will show here.
+              Nothing yet. The first account, subscription, registration,
+              booking, enrolment, inquiry or feedback will show here.
             </p>
           </div>
         </Reveal>
       ) : (
         <ul className="space-y-3">
           {list.map((a) => {
-            const k = KIND[a.kind];
+            const k = KIND[a.kind] ?? { label: "Activity", icon: IconBell, tone: "bg-bone-100 text-cocoa-700" };
             const Icon = k.icon;
             return (
               <li key={a.id}>
@@ -106,7 +115,7 @@ export default async function AdminNotificationsPage() {
                       </span>
                       <span className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
                         {a.meta ? `${a.meta} · ` : ""}
-                        {new Date(a.at).toLocaleString("en-US", {
+                        {formatManila(a.at, {
                           month: "short",
                           day: "numeric",
                           hour: "numeric",

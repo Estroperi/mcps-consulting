@@ -3,13 +3,17 @@
 import * as React from "react";
 import type { Booking } from "@/lib/db/store";
 import { BookingRow } from "@/components/admin/BookingRow";
+import { hasLapsed } from "@/lib/schedule/preferred";
 import { cn } from "@/lib/utils";
 
 type Tab = "all" | "pending" | "approved" | "rejected";
 
+/** Waiting on an answer — an expired request isn't: its date has gone by. */
+const waiting = (b: Booking) => b.status === "pending" && !hasLapsed(b);
+
 const TABS: { id: Tab; label: string; match: (b: Booking) => boolean }[] = [
   { id: "all", label: "All", match: () => true },
-  { id: "pending", label: "Pending", match: (b) => b.status === "pending" },
+  { id: "pending", label: "Pending", match: waiting },
   // Completed sessions were approved first; they belong with the approved.
   { id: "approved", label: "Approved", match: (b) => b.status === "confirmed" || b.status === "completed" },
   { id: "rejected", label: "Rejected", match: (b) => b.status === "rejected" },
@@ -25,15 +29,15 @@ const TABS: { id: Tab; label: string; match: (b: Booking) => boolean }[] = [
  * record, newest first.
  */
 export function BookingsList({ bookings }: { bookings: Booking[] }) {
-  const pendingCount = bookings.filter((b) => b.status === "pending").length;
+  const pendingCount = bookings.filter(waiting).length;
   const [tab, setTab] = React.useState<Tab>(pendingCount > 0 ? "pending" : "all");
 
   const active = TABS.find((t) => t.id === tab)!;
   const at = (b: Booking) => new Date(b.scheduled_at).getTime();
   const list = bookings.filter(active.match).sort((a, b) => {
     // Waiting requests first, soonest first; everything else newest first.
-    const ap = a.status === "pending" ? 0 : 1;
-    const bp = b.status === "pending" ? 0 : 1;
+    const ap = waiting(a) ? 0 : 1;
+    const bp = waiting(b) ? 0 : 1;
     if (ap !== bp) return ap - bp;
     return ap === 0 ? at(a) - at(b) : at(b) - at(a);
   });

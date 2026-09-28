@@ -8,6 +8,7 @@ import {
   type Payment,
 } from "@/lib/db/store";
 import type { CurrentUser } from "@/lib/auth";
+import { hasLapsed } from "@/lib/schedule/preferred";
 import {
   invoiceBalance,
   paymentsByInvoice,
@@ -67,7 +68,8 @@ export async function getCustomerContext(
     bookings,
     invoices,
     payments,
-    pendingAppointments: bookings.filter((b) => b.status === "pending").length,
+    // An expired request — its date went by unanswered — isn't waiting on anyone.
+    pendingAppointments: bookings.filter((b) => b.status === "pending" && !hasLapsed(b)).length,
     openInvoices,
     outstanding,
     receiptNos: receiptNumbers(allPayments),

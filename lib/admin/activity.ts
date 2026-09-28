@@ -4,19 +4,30 @@ import {
   EventRegistrations,
   Bookings,
   Enrollments,
+  ContactRequests,
+  NewsletterComments,
   namesForUsers,
+  recentAccounts,
 } from "@/lib/db/store";
 import { getEvent } from "@/data/events";
 import { fullCatalog } from "@/lib/catalog";
+import { allPosts } from "@/lib/newsletter";
+import { bookingStatus } from "@/lib/appointments";
+import { formatManila } from "@/lib/time/manila";
 
 /**
- * What the admin's bell shows.
+ * What the admin's bell shows: everything a customer does that the admin
+ * looks after. Somebody made an account, subscribed, registered for an
+ * event, asked for an appointment, enrolled in a course, sent an inquiry
+ * (from the contact page or through Clairéa), or left feedback on a post.
  *
- * Four things and only four, the client's list: somebody subscribed,
- * somebody registered for an event, somebody asked for an appointment,
- * somebody enrolled in a course (free or premium). Payments are
- * deliberately not here — a premium enrolment already says the money
- * came in, and the accountant has the ledger.
+ * It began as the client's list of four. Their review of 29 September 2026
+ * asked for all of it — "like when someone sends an inquiry" — so the
+ * inquiries, the feedback and the new accounts came in beside them.
+ *
+ * Payments are still not here. They are the accountant's: the admin can't
+ * open the finance console, so a payment line would lead nowhere, and a
+ * premium enrolment already says the money came in.
  *
  * Nothing is written to make this feed. Each item is read from the table
  * the thing already lives in, so the bell can never disagree with the
@@ -24,7 +35,14 @@ import { fullCatalog } from "@/lib/catalog";
  * because nobody remembered to push a notification for it.
  */
 
-export type ActivityKind = "subscribed" | "event_registered" | "booking_requested" | "enrolled";
+export type ActivityKind =
+  | "signed_up"
+  | "subscribed"
+  | "event_registered"
+  | "booking_requested"
+  | "enrolled"
+  | "inquiry"
+  | "commented";
 
 export type Activity = {
   /** Stable across reads — the read/unread state is kept against it. */
@@ -48,25 +66,67 @@ function fromEmail(email: string): string {
   return email.split("@")[0] || email;
 }
 
+/** The inquiry reasons as the Inquiries page words them. */
+const REASON: Record<string, string> = {
+  consult: "Consulting",
+  training: "Training",
+  speaking: "Speaking",
+  media: "Media",
+  other: "Other",
+};
+
+/** A booking's state in the console's words — "approved", never "confirmed". */
+const BOOKING_WORD: Record<string, string> = {
+  pending: "pending",
+  confirmed: "approved",
+  rejected: "rejected",
+  cancelled: "cancelled",
+  completed: "completed",
+  expired: "expired",
+};
+
+/** Compared as instants: the tables write "+00:00" and the file store "Z". */
+const time = (iso: string) => new Date(iso).getTime();
+
+const newest = <T>(list: T[], at: (x: T) => string) =>
+  [...list].sort((a, b) => time(at(b)) - time(at(a))).slice(0, PER_SOURCE);
+
 export async function adminActivity(limit = 40): Promise<Activity[]> {
-  const [subs, regs, bookings, enrolments, catalog] = await Promise.all([
-    Subscribers.list().catch(() => []),
-    EventRegistrations.listRecent(PER_SOURCE).catch(() => []),
-    Bookings.listAll().catch(() => []),
-    Enrollments.listRecent(PER_SOURCE).catch(() => []),
-    fullCatalog().catch(() => []),
-  ]);
+  const [accounts, subs, regs, bookings, enrolments, inquiries, comments, catalog, posts] =
+    await Promise.all([
+      recentAccounts(PER_SOURCE).catch(() => []),
+      Subscribers.list().catch(() => []),
+      EventRegistrations.listRecent(PER_SOURCE).catch(() => []),
+      Bookings.listAll().catch(() => []),
+      Enrollments.listRecent(PER_SOURCE).catch(() => []),
+      ContactRequests.list().catch(() => []),
+      NewsletterComments.listAll().catch(() => []),
+      fullCatalog().catch(() => []),
+      allPosts().catch(() => []),
+    ]);
 
   const names = await namesForUsers(enrolments.map((e) => e.user_id)).catch(
     () => new Map<string, string>(),
   );
   const courseById = new Map(catalog.map((c) => [c.id, c]));
+  const postTitle = new Map(posts.map((p) => [p.slug, p.title]));
+  const now = Date.now();
 
   const items: Activity[] = [];
 
-  for (const s of [...subs]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, PER_SOURCE)) {
+  for (const a of accounts) {
+    items.push({
+      id: `acct:${a.id}`,
+      kind: "signed_up",
+      name: a.name ?? "A new customer",
+      text: "created an account",
+      // No console page lists accounts, so the line opens the full list.
+      href: "/admin/notifications",
+      at: a.created_at,
+    });
+  }
+
+  for (const s of newest(subs, (x) => x.created_at)) {
     items.push({
       id: `sub:${s.id}`,
       kind: "subscribed",
@@ -91,25 +151,25 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
     });
   }
 
-  for (const b of [...bookings]
-    .filter((b) => Boolean(b.created_at))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, PER_SOURCE)) {
-    const when = new Date(b.scheduled_at).toLocaleString("en-US", {
-      timeZone: "Asia/Manila",
+  for (const b of newest(
+    bookings.filter((b) => Boolean(b.created_at)),
+    (x) => x.created_at,
+  )) {
+    const when = formatManila(b.scheduled_at, {
       weekday: "short",
       month: "short",
       day: "numeric",
       hour: "numeric",
       minute: "2-digit",
     });
+    const status = bookingStatus(b, now);
     items.push({
       id: `bkg:${b.id}`,
       kind: "booking_requested",
       name: b.name || fromEmail(b.email),
       email: b.email,
       text: "requested an appointment",
-      meta: `${when} · ${b.status}`,
+      meta: `${when} · ${BOOKING_WORD[status] ?? status}`,
       href: "/admin/bookings",
       at: b.created_at,
     });
@@ -128,8 +188,33 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
     });
   }
 
+  for (const c of newest(inquiries, (x) => x.created_at)) {
+    items.push({
+      id: `inq:${c.id}`,
+      kind: "inquiry",
+      name: c.name || fromEmail(c.email),
+      email: c.email,
+      text: c.source === "clairea" ? "sent an inquiry through Clairéa" : "sent an inquiry",
+      meta: REASON[c.reason] ?? undefined,
+      href: "/admin/contacts",
+      at: c.created_at,
+    });
+  }
+
+  for (const c of newest(comments, (x) => x.created_at)) {
+    items.push({
+      id: `cmt:${c.id}`,
+      kind: "commented",
+      name: c.author_name || (c.author_email ? fromEmail(c.author_email) : "A reader"),
+      email: c.author_email,
+      text: `left feedback on “${postTitle.get(c.post_slug) ?? c.post_slug}”`,
+      href: `/admin/newsletter/${c.post_slug}#feedback`,
+      at: c.created_at,
+    });
+  }
+
   return items
-    .filter((i) => !Number.isNaN(new Date(i.at).getTime()))
-    .sort((a, b) => b.at.localeCompare(a.at))
+    .filter((i) => !Number.isNaN(time(i.at)))
+    .sort((a, b) => time(b.at) - time(a.at))
     .slice(0, limit);
 }

@@ -364,6 +364,7 @@ function MeetingRow({
               month: "short",
               day: "numeric",
               year: "numeric",
+              timeZone: "Asia/Manila",
             })
           : <span className="text-ink-400">—</span>}
       </td>
@@ -372,6 +373,7 @@ function MeetingRow({
           ? when.toLocaleTimeString("en-PH", {
               hour: "numeric",
               minute: "2-digit",
+              timeZone: "Asia/Manila",
             })
           : <span className="text-ink-400">—</span>}
       </td>

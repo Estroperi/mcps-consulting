@@ -6,13 +6,18 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-/** Format a date as "Mon DD, YYYY" — small, no extra deps for typical use. */
+/**
+ * Format a date as "Mon DD, YYYY" — small, no extra deps for typical use.
+ * On Manila's calendar: the pages render on a server in UTC, where anything
+ * from midnight to 8:00 AM in Manila read as the day before.
+ */
 export function formatDate(input: string | Date): string {
   const d = typeof input === "string" ? new Date(input) : input;
   return d.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "Asia/Manila",
   });
 }
 

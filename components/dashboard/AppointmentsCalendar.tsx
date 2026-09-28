@@ -12,7 +12,14 @@ import {
   IconClock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
-import { appointmentStatus } from "@/lib/appointments";
+import { appointmentStatus, bookingStatus } from "@/lib/appointments";
+import {
+  cellYmd,
+  formatManila,
+  manilaInstant,
+  manilaMonthStart,
+  manilaYmd,
+} from "@/lib/time/manila";
 
 /**
  * The customer's own booking calendar.
@@ -61,17 +68,14 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
           new Date(a.scheduled_at).getTime() -
           new Date(b.scheduled_at).getTime(),
       )[0];
-    const d = upcoming ? new Date(upcoming.scheduled_at) : new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d;
+    return manilaMonthStart(upcoming ? upcoming.scheduled_at : Date.now());
   });
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
 
   const byDay = React.useMemo(() => {
     const map = new Map<string, Booking[]>();
     for (const b of bookings) {
-      const key = dayKey(new Date(b.scheduled_at));
+      const key = manilaYmd(b.scheduled_at);
       const arr = map.get(key) ?? [];
       arr.push(b);
       map.set(key, arr);
@@ -91,7 +95,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
     month: "long",
     year: "numeric",
   });
-  const todayKey = dayKey(new Date());
+  const todayKey = manilaYmd();
   const selected = selectedKey ? (byDay.get(selectedKey) ?? []) : null;
 
   function move(months: number) {
@@ -125,10 +129,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
           <button
             type="button"
             onClick={() => {
-              const d = new Date();
-              d.setDate(1);
-              d.setHours(0, 0, 0, 0);
-              setCursor(d);
+              setCursor(manilaMonthStart());
               setSelectedKey(null);
             }}
             className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
@@ -153,12 +154,15 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
           </div>
         ))}
         {grid.map((cell, i) => {
-          const dKey = dayKey(cell.date);
+          const dKey = cellYmd(cell.date);
           const dayBookings = byDay.get(dKey) ?? [];
           const isCurrentMonth = cell.date.getMonth() === cursor.getMonth();
           const isToday = dKey === todayKey;
           const isSelected = dKey === selectedKey;
           const hasBookings = dayBookings.length > 0;
+          // Days already gone read like the neighbouring months' — greyed,
+          // so the dates still ahead stand out.
+          const muted = !isCurrentMonth || dKey < todayKey;
 
           return (
             <button
@@ -168,7 +172,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               onClick={() => setSelectedKey(isSelected ? null : dKey)}
               className={cn(
                 "relative min-h-[5.5rem] bg-cream-50 p-2 text-left transition",
-                !isCurrentMonth && "bg-bone-50/40",
+                muted && "bg-bone-50/40",
                 hasBookings
                   ? "cursor-pointer hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                   : "cursor-default",
@@ -178,7 +182,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               <span
                 className={cn(
                   "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
-                  isCurrentMonth ? "text-ink-900" : "text-ink-400/60",
+                  muted ? "text-ink-400/60" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
@@ -192,7 +196,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
                       key={b.id}
                       className={cn(
                         "block truncate rounded-md px-1.5 py-0.5 text-[0.62rem] font-medium",
-                        appointmentStatus(b.status).chip,
+                        appointmentStatus(bookingStatus(b)).chip,
                       )}
                     >
                       {formatTime(b.scheduled_at)} · {b.type}
@@ -222,7 +226,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               <div className="inline-flex items-center gap-2">
                 <IconCalendar className="h-4 w-4 text-maroon-800" />
                 <p className="font-display text-base text-ink-900">
-                  {new Date(selectedKey).toLocaleDateString("en-US", {
+                  {formatManila(manilaInstant(selectedKey) ?? selectedKey, {
                     weekday: "long",
                     month: "long",
                     day: "numeric",
@@ -247,7 +251,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
                         <p className="font-medium capitalize text-ink-900">
                           {b.type}
                         </p>
-                        <AppointmentStatusPill status={b.status} />
+                        <AppointmentStatusPill status={bookingStatus(b)} />
                       </div>
                       <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-ink-400">
                         <IconClock className="h-3.5 w-3.5" />
@@ -255,7 +259,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
                         {b.duration_minutes} min
                       </p>
                       <p className="mt-1 text-xs text-ink-400">
-                        {appointmentStatus(b.status).blurb}
+                        {appointmentStatus(bookingStatus(b)).blurb}
                       </p>
                       {b.status === "rejected" && b.rejection_reason ? (
                         <p className="mt-2 rounded-xl bg-cocoa-900/5 px-3 py-2 text-xs text-cocoa-700">
@@ -299,16 +303,7 @@ function buildMonthGrid(cursor: Date) {
   return cells;
 }
 
-function dayKey(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
+/** A booking's time on Manila's clock — the "PHT" printed beside it. */
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatManila(iso, { hour: "numeric", minute: "2-digit" });
 }

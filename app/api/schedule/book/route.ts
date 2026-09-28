@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Bookings, Notifications } from "@/lib/db/store";
 import { getCurrentUser } from "@/lib/auth";
 import { sessionOption } from "@/lib/pricing";
+import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
+import { to12h } from "@/lib/schedule/preferred";
 
 /**
  * Request a session. No money changes hands here — see lib/pricing.ts.
@@ -11,7 +13,9 @@ import { sessionOption } from "@/lib/pricing";
 const HHMM = /^\d{1,2}:\d{2}$/;
 
 const Body = z.object({
-  date: z.string(),                                  // ISO date (any time within target day)
+  /** The day picked, "YYYY-MM-DD" in Manila. An ISO timestamp from an
+   *  older page is still taken, and read as the Manila day it falls on. */
+  date: z.string(),
   time: z.string().regex(HHMM),                      // "HH:MM" — the slot the request holds
   /** Every pick, in order; the first must be `time`. */
   times: z.array(z.string().regex(HHMM)).min(1).max(3).optional(),
@@ -57,8 +61,15 @@ export async function POST(req: Request) {
   const user_id = user.id;
   const email = user.email;
 
-  const date = new Date(parsed.data.date);
-  if (Number.isNaN(date.getTime())) {
+  // The day in Manila, where the slots are. Building it from the server's
+  // own clock put every booking on UTC time — 8:30 AM saved as 4:30 PM.
+  const raw = parsed.data.date;
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? raw
+    : Number.isNaN(new Date(raw).getTime())
+      ? null
+      : manilaYmd(raw);
+  if (!day || !manilaInstant(day)) {
     return NextResponse.json({ ok: false, error: "Invalid date" }, { status: 400 });
   }
 
@@ -70,8 +81,24 @@ export async function POST(req: Request) {
     ...new Set([parsed.data.time, ...(parsed.data.times ?? [])]),
   ].slice(0, 3);
 
+  // A time that has already gone can't be asked for. The picker greys
+  // those out; this holds for a page left open past them.
+  const now = Date.now();
+  const gone = preferred_times.find(
+    (t) => (manilaInstant(day, t)?.getTime() ?? 0) <= now,
+  );
+  if (gone) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `${to12h(gone)} on that day has already passed — please pick a later time.`,
+      },
+      { status: 400 },
+    );
+  }
+
   const result = await Bookings.create({
-    date,
+    day,
     time: parsed.data.time,
     type: parsed.data.type,
     name: parsed.data.name,
@@ -101,7 +128,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
   }
 
-  const when = date.toLocaleDateString("en-US", {
+  const when = formatManila(manilaInstant(day)!, {
     month: "short",
     day: "numeric",
   });
@@ -114,7 +141,7 @@ export async function POST(req: Request) {
     email,
     kind: "booking_requested",
     title: "Appointment request received",
-    body: `Your ${session.label.toLowerCase()} for ${when}, ${parsed.data.time} is pending confirmation. We'll email you the moment it's approved.`,
+    body: `Your ${session.label.toLowerCase()} for ${when}, ${to12h(parsed.data.time)} is pending confirmation. We'll email you the moment it's approved.`,
     ref_kind: "booking",
     ref_id: result.id,
     href: "/dashboard/appointments",

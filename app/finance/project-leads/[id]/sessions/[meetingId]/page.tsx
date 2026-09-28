@@ -39,6 +39,7 @@ export default async function FinanceSessionPage({
         year: "numeric",
         hour: "numeric",
         minute: "2-digit",
+        timeZone: "Asia/Manila",
       })
     : null;
 

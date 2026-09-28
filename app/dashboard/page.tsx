@@ -26,6 +26,8 @@ import {
   IconBell,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { formatManila, manilaYmd } from "@/lib/time/manila";
+import { bookingStatus } from "@/lib/appointments";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -189,7 +191,7 @@ export default async function DashboardPage() {
               ctx.pendingAppointments > 0
                 ? `${ctx.pendingAppointments} awaiting confirmation`
                 : upcoming[0]
-                  ? `Next: ${new Date(upcoming[0].scheduled_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                  ? `Next: ${formatManila(upcoming[0].scheduled_at, { month: "short", day: "numeric" })}`
                   : "Nothing booked"
             }
             highlight={ctx.pendingAppointments > 0}
@@ -258,10 +260,10 @@ export default async function DashboardPage() {
                         )}
                       >
                         <span className="text-[0.55rem] font-bold uppercase tracking-[0.18em]">
-                          {r.at.toLocaleDateString("en-US", { month: "short" })}
+                          {formatManila(r.at, { month: "short" })}
                         </span>
                         <span className="font-display text-lg leading-none">
-                          {r.at.getDate()}
+                          {Number(manilaYmd(r.at).slice(8))}
                         </span>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -322,14 +324,14 @@ export default async function DashboardPage() {
                         {b.type} · {b.duration_minutes} min
                       </p>
                       <p className="mt-2 font-display text-xl text-ink-900">
-                        {new Date(b.scheduled_at).toLocaleString("en-US", {
+                        {formatManila(b.scheduled_at, {
                           weekday: "long",
                           month: "long",
                           day: "numeric",
                         })}
                       </p>
                       <p className="mt-1 text-sm text-ink-400">
-                        {new Date(b.scheduled_at).toLocaleTimeString("en-US", {
+                        {formatManila(b.scheduled_at, {
                           hour: "numeric",
                           minute: "2-digit",
                         })}{" "}
@@ -378,7 +380,7 @@ export default async function DashboardPage() {
                 >
                   <div>
                     <p className="text-sm font-medium text-ink-900">
-                      {new Date(b.scheduled_at).toLocaleString("en-US", {
+                      {formatManila(b.scheduled_at, {
                         month: "short",
                         day: "numeric",
                         year: "numeric",
@@ -390,7 +392,7 @@ export default async function DashboardPage() {
                       {b.type} · {b.duration_minutes} min
                     </p>
                   </div>
-                  <AppointmentStatusPill status={b.status} />
+                  <AppointmentStatusPill status={bookingStatus(b)} />
                 </li>
               ))}
             </ul>
@@ -445,7 +447,7 @@ function countdown(at: Date, now: number): string {
   if (days === 1) return "tomorrow";
   if (days < 7) return `in ${days} days`;
   if (days < 30) return `in ${Math.round(days / 7)} week${days < 14 ? "" : "s"}`;
-  return at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return formatManila(at, { month: "short", day: "numeric" });
 }
 
 function StatCard({

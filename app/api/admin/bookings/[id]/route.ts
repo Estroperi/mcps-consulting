@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Bookings, Notifications } from "@/lib/db/store";
 import { requireAdmin } from "@/lib/auth";
-import { preferredTimesOf, localHHMM, to12h } from "@/lib/schedule/preferred";
+import {
+  preferredTimesOf,
+  localHHMM,
+  to12h,
+  hasLapsed,
+  slotInstant,
+} from "@/lib/schedule/preferred";
+import { formatManila } from "@/lib/time/manila";
 
 const Body = z.object({
   status: z
@@ -60,6 +67,35 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       { status: 409 },
     );
   }
+
+  // A request whose date has gone by is nobody's to decide any more —
+  // approving a meeting that can no longer happen, or rejecting one, tells
+  // the customer nothing. The team asked for this on 29 September 2026;
+  // the console shows such a request as expired and offers no decision.
+  const now = Date.now();
+  const deciding =
+    patch.status === "confirmed" || patch.status === "rejected" || Boolean(time);
+  if (booking.status === "pending" && deciding && hasLapsed(booking, now)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "This request's date has passed, so it can't be approved or rejected any more.",
+      },
+      { status: 409 },
+    );
+  }
+  // Still today, but the time picked has already gone.
+  const approvingAt = time ?? localHHMM(booking.scheduled_at);
+  if (
+    booking.status === "pending" &&
+    patch.status === "confirmed" &&
+    (slotInstant(booking, approvingAt)?.getTime() ?? 0) <= now
+  ) {
+    return NextResponse.json(
+      { ok: false, error: `${to12h(approvingAt)} has already passed — pick a later time.` },
+      { status: 409 },
+    );
+  }
   if (patch.status === "confirmed" && booking.status === "pending" && !patch.meeting_link) {
     return NextResponse.json(
       { ok: false, error: "Add the meeting link — sending it is what approves the request." },
@@ -113,13 +149,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     user_id: booking.user_id ?? null,
     email: booking.email,
   };
-  const when = new Date(scheduledAt).toLocaleString("en-PH", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  // Manila's clock: on the server's own, 8:30 AM went out as 12:30 AM.
+  const when = formatManila(
+    scheduledAt,
+    { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" },
+    "en-PH",
+  );
 
   // Fire a notification when status changes meaningfully
   if (parsed.data.status === "confirmed") {

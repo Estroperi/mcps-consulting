@@ -16,6 +16,14 @@ import {
   IconChevronRight,
   IconClock,
 } from "@/components/icons/Icon";
+import {
+  cellYmd,
+  formatManila,
+  manilaHHMM,
+  manilaInstant,
+  manilaMonthStart,
+  manilaYmd,
+} from "@/lib/time/manila";
 
 type Props = {
   leadId: string;
@@ -35,15 +43,13 @@ const HOURS = [8, 9, 10, 11, 13, 14, 15, 16];
  * delivery, which is what a project lead is actually tracking. The two
  * views share their dates and nothing else, so a no-show never leaks into
  * the booking calendar as a status it has no concept of.
+ *
+ * Days already gone are greyed like the neighbouring months' days, so it
+ * is plain which dates a session can still be set on.
  */
 export function LeadCalendar({ leadId, meetings }: Props) {
   const router = useRouter();
-  const [cursor, setCursor] = React.useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
+  const [cursor, setCursor] = React.useState(() => manilaMonthStart());
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
   /* A time is picked first and saved on Confirm. Saving on the click
      itself turned a stray tap on the wrong hour into a booked session. */
@@ -55,14 +61,14 @@ export function LeadCalendar({ leadId, meetings }: Props) {
     const map = new Map<string, Meeting[]>();
     for (const m of meetings) {
       if (!m.scheduledAt) continue;
-      const k = dayKey(new Date(m.scheduledAt));
+      const k = manilaYmd(m.scheduledAt);
       map.set(k, [...(map.get(k) ?? []), m]);
     }
     return map;
   }, [meetings]);
 
   const grid = React.useMemo(() => buildMonthGrid(cursor), [cursor]);
-  const todayKey = dayKey(new Date());
+  const todayKey = manilaYmd();
   const monthLabel = cursor.toLocaleString("en-US", {
     month: "long",
     year: "numeric",
@@ -124,7 +130,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
   const takenOnSelected = new Set(
     selectedMeetings
       .filter((m) => m.scheduledAt)
-      .map((m) => new Date(m.scheduledAt!).getHours()),
+      .map((m) => Number(manilaHHMM(m.scheduledAt!).slice(0, 2))),
   );
 
   return (
@@ -151,10 +157,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
           <button
             type="button"
             onClick={() => {
-              const d = new Date();
-              d.setDate(1);
-              d.setHours(0, 0, 0, 0);
-              setCursor(d);
+              setCursor(manilaMonthStart());
               setSelectedKey(null);
             }}
             className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
@@ -184,16 +187,18 @@ export function LeadCalendar({ leadId, meetings }: Props) {
         ))}
 
         {grid.map((cell, i) => {
-          const k = dayKey(cell.date);
+          const k = cellYmd(cell.date);
           const dayMeetings = byDay.get(k) ?? [];
           const isCurrentMonth = cell.date.getMonth() === cursor.getMonth();
           const isToday = k === todayKey;
           const isSelected = k === selectedKey;
-          const past = cell.date < startOfToday();
+          const past = k < todayKey;
           // An empty past day can't be booked — a session cannot be
           // scheduled for a date that has already gone.
           const bookable = Boolean(nextToBook) && !past;
           const clickable = dayMeetings.length > 0 || bookable;
+          // Gone days are greyed like the neighbouring months' days.
+          const muted = !isCurrentMonth || past;
 
           return (
             <button
@@ -203,7 +208,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
               onClick={() => setSelectedKey(isSelected ? null : k)}
               className={cn(
                 "relative min-h-[5.5rem] bg-cream-50 p-2 text-left transition",
-                !isCurrentMonth && "bg-bone-50/40",
+                muted && "bg-bone-50/40",
                 clickable
                   ? "cursor-pointer hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                   : "cursor-default",
@@ -213,7 +218,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
               <span
                 className={cn(
                   "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
-                  isCurrentMonth ? "text-ink-900" : "text-ink-400/60",
+                  muted ? "text-ink-400/60" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
@@ -290,7 +295,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
               {/* Booking offers the next unscheduled session by name rather
                   than asking which one — the plan is ordered, so there is
                   only ever one right answer. */}
-              {nextToBook && new Date(`${selectedKey}T23:59:59`) >= startOfToday() ? (
+              {nextToBook && selectedKey >= todayKey ? (
                 <div className="mt-4 border-t border-cocoa-700/10 pt-4">
                   <p className="text-sm text-ink-900">
                     Set a time for{" "}
@@ -299,17 +304,24 @@ export function LeadCalendar({ leadId, meetings }: Props) {
                     </span>
                   </p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {HOURS.map((h) => (
+                    {HOURS.map((h) => {
+                      // Earlier today — a session can't be set in the past.
+                      const gone =
+                        (manilaInstant(selectedKey, `${h}:00`)?.getTime() ?? 0) <= Date.now();
+                      return (
                       <button
                         key={h}
                         type="button"
                         aria-pressed={pickedHour === h}
-                        disabled={busy || takenOnSelected.has(h)}
+                        disabled={busy || takenOnSelected.has(h) || gone}
                         onClick={() => setPickedHour(pickedHour === h ? null : h)}
+                        title={gone ? "This time has already passed" : undefined}
                         className={cn(
                           "rounded-full border px-3 py-1.5 text-xs transition",
                           takenOnSelected.has(h)
                             ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50 line-through"
+                            : gone
+                            ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50"
                             : pickedHour === h
                               ? "border-maroon-800 bg-maroon-800 text-cream-50"
                               : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
@@ -318,7 +330,8 @@ export function LeadCalendar({ leadId, meetings }: Props) {
                       >
                         {hourLabel(h)}
                       </button>
-                    ))}
+                      );
+                    })}
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
                     {pickedHour !== null ? (
@@ -411,28 +424,13 @@ function buildMonthGrid(cursor: Date) {
   return cells;
 }
 
-function dayKey(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function startOfToday() {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
 function hourLabel(h: number) {
   return h > 12 ? `${h - 12}:00 PM` : h === 12 ? "12:00 PM" : `${h}:00 AM`;
 }
 
+/** A session's time on Manila's clock, the day it was booked in. */
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-PH", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatManila(iso, { hour: "numeric", minute: "2-digit" }, "en-PH");
 }
 
 /** Calendar cells are narrow — "3rd" reads where "3rd meeting" truncates. */

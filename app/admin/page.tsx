@@ -29,6 +29,8 @@ import {
 } from "@/components/icons/Icon";
 import { formatEventDate } from "@/data/events";
 import { cn, formatDate } from "@/lib/utils";
+import { formatManila } from "@/lib/time/manila";
+import { hasLapsed } from "@/lib/schedule/preferred";
 
 export const metadata: Metadata = { title: "Admin · Your performance" };
 
@@ -68,7 +70,8 @@ export default async function AdminOverviewPage() {
     )
     .slice(0, 5);
 
-  const pendingCount = allBookings.filter((b) => b.status === "pending").length;
+  // Expired requests (their date went by unanswered) aren't awaiting a reply.
+  const pendingCount = allBookings.filter((b) => b.status === "pending" && !hasLapsed(b)).length;
   const completedCount = allBookings.filter((b) => b.status === "completed").length;
   const upcoming = upcomingEvents();
   const activeLeads = projectLeads.filter((l) => l.status === "active").length;
@@ -224,7 +227,7 @@ export default async function AdminOverviewPage() {
                     <p className="font-medium text-ink-900">{b.name}</p>
                     <p className="text-xs text-ink-400">{b.email}</p>
                     <p className="mt-1 text-sm text-maroon-800">
-                      {new Date(b.scheduled_at).toLocaleString("en-US", {
+                      {formatManila(b.scheduled_at, {
                         weekday: "short",
                         month: "short",
                         day: "numeric",
@@ -327,8 +330,9 @@ export default async function AdminOverviewPage() {
             empty="Nothing yet."
             isEmpty={notifs.length === 0}
           >
-            {/* The bell's feed, first five: subscriptions, event
-                registrations, booking requests, enrolments. */}
+            {/* The bell's feed, first five: new accounts, subscriptions,
+                event registrations, booking requests, enrolments,
+                inquiries and feedback on posts. */}
             <ul className="divide-y divide-cocoa-700/5">
               {notifs.map((n) => (
                 <li key={n.id} className="py-3">
@@ -339,7 +343,7 @@ export default async function AdminOverviewPage() {
                     </p>
                     <p className="mt-1 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
                       {n.meta ? `${n.meta} · ` : ""}
-                      {new Date(n.at).toLocaleString("en-US", {
+                      {formatManila(n.at, {
                         month: "short",
                         day: "numeric",
                         hour: "numeric",

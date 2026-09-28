@@ -5,16 +5,23 @@
 -- the live database on 27 September 2026, so nothing else is touched and
 -- running it twice does nothing the second time.
 --
--- 1. Project leads — every one except XYZ Company (Trisha Balbuena). Their
+-- 1. Project leads — the five the team named on 29 September 2026: sas,
+--    sda, mariposa, Testing123 and Altavista Capital. "The rest stay": XYZ
+--    Company, and the Aboitiz, Mariposa Group and Tessera Tech engagements.
+--    (The first version of this file, 27 September, took every lead but
+--    XYZ Company; it was never run, and the newer list replaces it.) Their
 --    documents and sessions go with them: those foreign keys cascade.
 --
--- 2. The invoices raised on those leads, and the one payment made against
---    them. An invoice's lead link is "on delete set null", so without this
---    the accountant's pages would keep them and link to engagements that
---    no longer exist. XYZ Company's INV-2026-0006 stays.
+-- 2. The invoices raised on those leads — Testing123's and sas's — and
+--    any payment made against them. An invoice's lead link is "on delete
+--    set null", so without this the accountant's pages would keep them and
+--    link to engagements that no longer exist. Mariposa Group's three
+--    invoices and XYZ Company's INV-2026-0006 stay.
 --
--- 3. Inquiries — only Trisha Balbuena's three stay, dated into June–July
---    2026 in the order she sent them.
+-- 3. Inquiries — the five sample ones named below go, and Trisha
+--    Balbuena's first three are dated into June–July 2026 in the order she
+--    sent them. The two sent through Clairéa on 28 September stay as they
+--    are.
 --
 -- 4. The test booking "ewsaewf" (affsda@gmai.com), and the notification
 --    it sent.
@@ -24,18 +31,12 @@ begin;
 -- ─── 2. Invoices on the leads being removed (before the leads) ──────────
 delete from public.payments
  where invoice_id in (
-   '1d94df4c-ef6d-4730-9836-2a0473a17013',     -- INV-2026-0001 · Mariposa Group
-   'cb8407e8-1dd7-4505-be93-cacdd444f4c7',     -- INV-2026-0002 · Mariposa Group
-   'inv-aa39b488-8c73-4d57-a094-049b2ecd917f', -- INV-2026-0003 · Mariposa Group
    'inv-23f7fc34-2f8a-45ac-9129-201859c66fce', -- INV-2026-0004 · Testing123
    'inv-1c08783a-6fa6-4c4f-9097-7fc28f0e9b9c'  -- INV-2026-0005 · sas
  );
 
 delete from public.invoices
  where id in (
-   '1d94df4c-ef6d-4730-9836-2a0473a17013',
-   'cb8407e8-1dd7-4505-be93-cacdd444f4c7',
-   'inv-aa39b488-8c73-4d57-a094-049b2ecd917f',
    'inv-23f7fc34-2f8a-45ac-9129-201859c66fce',
    'inv-1c08783a-6fa6-4c4f-9097-7fc28f0e9b9c'
  );
@@ -43,9 +44,6 @@ delete from public.invoices
 -- ─── 1. Project leads ────────────────────────────────────────────────────
 delete from public.project_leads
  where id in (
-   'lead-aboitiz-coaching-circle',               -- Aboitiz · Senior leaders coaching circle
-   'lead-mariposa-leadership',                   -- Mariposa Group · Leadership academy rollout
-   'lead-tessera-culture',                       -- Tessera Tech · Culture diagnostic
    'lead-altavista-feedback',                    -- Altavista Capital · Feedback fluency workshops
    'lead-9e46079a-6a67-435f-bc60-f22bbb71e184',  -- Testing123
    'lead-349889ee-e60b-4861-a611-bac84e3ceb96',  -- mariposa
@@ -81,7 +79,7 @@ delete from public.bookings
 commit;
 
 -- To check afterwards (each should return what the comment says):
---   select title from public.project_leads;                  -- XYZ Company
---   select number from public.invoices;                      -- INV-2026-0006
+--   select title from public.project_leads;   -- XYZ Company, Aboitiz, Mariposa Group, Tessera Tech
+--   select number from public.invoices;       -- INV-2026-0001, -0002, -0003, -0006
 --   select name, created_at from public.contact_requests;    -- Trisha ×3, Jun–Jul 2026
 --   select count(*) from public.bookings where name = 'ewsaewf';  -- 0

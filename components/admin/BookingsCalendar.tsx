@@ -5,6 +5,14 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { BlockTimeForm, reopenBlock, to12h } from "@/components/admin/ScheduleBlocker";
 import type { Booking, ScheduleBlock } from "@/lib/db/store";
+import { hasLapsed, requestsOn } from "@/lib/schedule/preferred";
+import {
+  cellYmd,
+  formatManila,
+  manilaInstant,
+  manilaMonthStart,
+  manilaYmd,
+} from "@/lib/time/manila";
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -71,6 +79,10 @@ interface Props {
  * time lives in here: the Block time button opens the form inside this
  * card, and clicking a day shows what's closed on it with a way to
  * reopen it — there is no separate list of blocked dates any more.
+ *
+ * Days before today are greyed like the neighbouring months' days, so the
+ * dates still open to act on stand out. Every day and time is Manila's,
+ * whatever the admin's device is set to.
  */
 export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   const blocksByDay = React.useMemo(() => {
@@ -83,12 +95,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
     return map;
   }, [blocks]);
 
-  const [cursor, setCursor] = React.useState(() => {
-    const d = new Date();
-    d.setDate(1);
-    d.setHours(0, 0, 0, 0);
-    return d;
-  });
+  const [cursor, setCursor] = React.useState(() => manilaMonthStart());
   const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
   const router = useRouter();
   const [blocking, setBlocking] = React.useState(false);
@@ -108,7 +115,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   const byDay = React.useMemo(() => {
     const map = new Map<string, Booking[]>();
     for (const b of bookings) {
-      const key = dayKey(new Date(b.scheduled_at));
+      const key = manilaYmd(b.scheduled_at);
       const arr = map.get(key) ?? [];
       arr.push(b);
       map.set(key, arr);
@@ -129,9 +136,12 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
     month: "long",
     year: "numeric",
   });
-  const todayKey = dayKey(new Date());
+  const todayKey = manilaYmd();
 
   const selected = selectedKey ? byDay.get(selectedKey) ?? [] : null;
+  const selectedIsPast = selectedKey !== null && selectedKey < todayKey;
+  const selectedHasRequests =
+    selectedKey !== null && requestsOn(bookings, selectedKey).length > 0;
 
   function move(months: number) {
     const next = new Date(cursor);
@@ -165,10 +175,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           <button
             type="button"
             onClick={() => {
-              const d = new Date();
-              d.setDate(1);
-              d.setHours(0, 0, 0, 0);
-              setCursor(d);
+              setCursor(manilaMonthStart());
               setSelectedKey(null);
             }}
             className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
@@ -211,6 +218,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
             <div className="pt-4">
               <BlockTimeForm
                 initialDate={blockDate}
+                bookings={bookings}
                 onDone={(m) => {
                   setBlocking(false);
                   setFlash(m);
@@ -239,7 +247,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           </div>
         ))}
         {grid.map((cell, i) => {
-          const dKey = dayKey(cell.date);
+          const dKey = cellYmd(cell.date);
           const dayBookings = byDay.get(dKey) ?? [];
           const isCurrentMonth = cell.date.getMonth() === cursor.getMonth();
           const isToday = dKey === todayKey;
@@ -250,14 +258,18 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           const confirmedCount = dayBookings.filter(
             (b) => b.status === "confirmed",
           ).length;
+          // An expired request is nobody's to answer, so it gets no dot.
           const pendingCount = dayBookings.filter(
-            (b) => b.status === "pending",
+            (b) => b.status === "pending" && !hasLapsed(b),
           ).length;
           // Any day from today on can be opened — to see its bookings, or
           // to block or reopen time on it. Past days only if something
           // happened on them.
           const isPast = dKey < todayKey;
           const openable = hasBookings || dayBlocks.length > 0 || !isPast;
+          // Gone days read like the neighbouring months' — greyed, so the
+          // dates still open to act on stand out.
+          const muted = !isCurrentMonth || isPast;
 
           return (
             <button
@@ -267,7 +279,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               onClick={() => setSelectedKey(isSelected ? null : dKey)}
               className={cn(
                 "relative min-h-[4.75rem] cursor-pointer bg-cream-50 p-2 text-left transition",
-                !isCurrentMonth && "bg-bone-50/40",
+                muted && "bg-bone-50/40",
                 closedAllDay && "bg-cocoa-900/[0.06]",
                 openable
                   ? "hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
@@ -278,7 +290,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               <span
                 className={cn(
                   "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
-                  isCurrentMonth ? "text-ink-900" : "text-ink-400/60",
+                  muted ? "text-ink-400/60" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
@@ -302,7 +314,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                         "block truncate rounded-md px-1.5 py-0.5 text-[0.62rem] font-medium",
                         b.status === "confirmed"
                           ? "bg-emerald-100 text-emerald-900"
-                          : b.status === "pending"
+                          : b.status === "pending" && !hasLapsed(b)
                           ? "bg-amber-100 text-amber-900"
                           : "bg-bone-100 text-ink-400",
                       )}
@@ -346,7 +358,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               <div className="inline-flex items-center gap-2">
                 <IconCalendar className="h-4 w-4 text-maroon-800" />
                 <p className="font-display text-base text-ink-900">
-                  {new Date(selectedKey).toLocaleDateString("en-US", {
+                  {formatManila(manilaInstant(selectedKey) ?? selectedKey, {
                     weekday: "long",
                     month: "long",
                     day: "numeric",
@@ -356,14 +368,21 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                   {selected.length} booking{selected.length === 1 ? "" : "s"}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => startBlocking(selectedKey)}
-                className="ml-auto mr-2 inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 px-3 py-1 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
-              >
-                <IconPlus className="h-3 w-3" />
-                Block this day
-              </button>
+              {/* Nothing is left to block on a day that has gone; a day
+                  with requests on it can only have its other times
+                  blocked — the form locks the requested ones. */}
+              {!selectedIsPast ? (
+                <button
+                  type="button"
+                  onClick={() => startBlocking(selectedKey)}
+                  className="ml-auto mr-2 inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 px-3 py-1 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+                >
+                  <IconPlus className="h-3 w-3" />
+                  {selectedHasRequests ? "Block other times" : "Block this day"}
+                </button>
+              ) : (
+                <span className="ml-auto" />
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedKey(null)}
@@ -389,7 +408,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-ink-900">{b.name}</p>
-                      <StatusChip status={b.status} />
+                      <StatusChip status={hasLapsed(b) ? "expired" : b.status} />
                       <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
                         {b.type} · {b.duration_minutes} min
                       </span>
@@ -413,6 +432,10 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                       {b.status === "confirmed" ? (
                         <p className="mt-0.5 text-emerald-700">
                           Approved by associate
+                        </p>
+                      ) : hasLapsed(b) ? (
+                        <p className="mt-0.5 text-ink-400">
+                          Date passed unanswered
                         </p>
                       ) : b.status === "pending" ? (
                         <p className="mt-0.5 text-amber-700">
@@ -511,6 +534,7 @@ function StatusChip({ status }: { status: string }) {
     rejected: "bg-cocoa-900 text-cream-50",
     cancelled: "bg-bone-100 text-ink-400",
     completed: "bg-bone-100 text-cocoa-700",
+    expired: "bg-bone-100 text-ink-400",
   };
   return (
     <span
@@ -538,18 +562,9 @@ function buildMonthGrid(cursor: Date) {
   return cells;
 }
 
-function dayKey(d: Date) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
+/** A booking's time on Manila's clock, whatever the admin's device is set to. */
 function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatManila(iso, { hour: "numeric", minute: "2-digit" });
 }
 
 function firstName(s: string) {

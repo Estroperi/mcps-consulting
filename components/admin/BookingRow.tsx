@@ -9,7 +9,10 @@ import {
   localHHMM,
   notesWithoutPreferred,
   to12h,
+  hasLapsed,
+  openTimesOf,
 } from "@/lib/schedule/preferred";
+import { formatManila } from "@/lib/time/manila";
 import { IconArrowRight, IconClose, IconSend } from "@/components/icons/Icon";
 
 type Row = Booking & {
@@ -35,6 +38,9 @@ const STATUS_STYLE: Record<Booking["status"], string> = {
   completed: "bg-bone-100 text-cocoa-700 ring-cocoa-700/10",
 };
 
+/** A pending request whose date went by unanswered — see hasLapsed. */
+const EXPIRED_STYLE = "bg-bone-100 text-ink-400 ring-cocoa-700/10";
+
 const PROVIDERS = [
   { id: "meet", label: "Google Meet" },
   { id: "zoom", label: "Zoom" },
@@ -57,10 +63,16 @@ type Provider = (typeof PROVIDERS)[number]["id"];
  * with a link typed in disables Reject. And a decision stands — once
  * sent, the row shows what was decided and offers nothing to change it.
  * The endpoint refuses to change a rejection too, whatever the page does.
+ *
+ * Time decides too. A time that has already gone today can't be picked,
+ * and a request whose date went by unanswered shows as expired with no
+ * decision to make — there is nothing left to approve or reject.
  */
 export function BookingRow({ booking }: { booking: Row }) {
   const router = useRouter();
   const picks = preferredTimesOf(booking);
+  const open = new Set(openTimesOf(booking));
+  const lapsed = hasLapsed(booking);
   const held = localHHMM(booking.scheduled_at);
   const notes = notesWithoutPreferred(booking.notes);
 
@@ -73,17 +85,17 @@ export function BookingRow({ booking }: { booking: Row }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const pending = booking.status === "pending";
+  const pending = booking.status === "pending" && !lapsed;
   const rejecting = choice === "reject";
   const timeChosen = choice !== null && choice !== "reject";
   const linkOk = /^https:\/\/\S+\.\S+/.test(link.trim());
 
-  const day = new Date(booking.scheduled_at).toLocaleDateString("en-US", {
+  const day = formatManila(booking.scheduled_at, {
     weekday: "short",
     month: "short",
     day: "numeric",
   });
-  const when = new Date(booking.scheduled_at).toLocaleString("en-US", {
+  const when = formatManila(booking.scheduled_at, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -145,10 +157,10 @@ export function BookingRow({ booking }: { booking: Row }) {
           <span
             className={cn(
               "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] ring-1",
-              STATUS_STYLE[booking.status],
+              lapsed ? EXPIRED_STYLE : STATUS_STYLE[booking.status],
             )}
           >
-            {STATUS_LABEL[booking.status]}
+            {lapsed ? "Expired" : STATUS_LABEL[booking.status]}
           </span>
         </div>
       </div>
@@ -167,13 +179,16 @@ export function BookingRow({ booking }: { booking: Row }) {
           <div className="mt-2 flex flex-wrap gap-2">
             {picks.map((t, i) => {
               const on = choice === t;
+              // Already gone today — it can't be the time they meet.
+              const gone = !open.has(t);
               return (
                 <button
                   key={t}
                   type="button"
-                  disabled={busy || rejecting}
+                  disabled={busy || rejecting || gone}
                   onClick={() => setChoice(on ? null : t)}
                   aria-pressed={on}
+                  title={gone ? "This time has already passed" : undefined}
                   className={cn(
                     "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
                     on
@@ -190,7 +205,11 @@ export function BookingRow({ booking }: { booking: Row }) {
                     {i + 1}
                   </span>
                   {to12h(t)}
-                  {t === held ? <span className="opacity-60">· first choice</span> : null}
+                  {gone ? (
+                    <span className="opacity-60">· passed</span>
+                  ) : t === held ? (
+                    <span className="opacity-60">· first choice</span>
+                  ) : null}
                 </button>
               );
             })}
@@ -289,6 +308,13 @@ export function BookingRow({ booking }: { booking: Row }) {
 
           {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
         </div>
+      ) : lapsed ? (
+        <p className="mt-3 text-xs text-ink-700">
+          <span className="text-ink-400">Expired · </span>
+          The date passed before this request was answered, so there&rsquo;s
+          nothing left to approve or reject. The customer sees it as expired
+          and can book another time.
+        </p>
       ) : booking.status === "confirmed" || booking.status === "completed" ? (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-700">
           <span>

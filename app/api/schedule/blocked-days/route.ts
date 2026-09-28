@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Bookings, ScheduleBlocks } from "@/lib/db/store";
 import { isDayFull } from "@/lib/schedule/slots";
+import { addDays, manilaInstant, manilaYmd } from "@/lib/time/manila";
 
 // Takes no parameters, so Next would otherwise try to prerender it at
 // build time — where there's no store to read.
@@ -26,10 +27,10 @@ const HORIZON_DAYS = 183;
  * sees the same faded days. Nothing about who holds a slot is returned.
  */
 export async function GET() {
-  const from = new Date();
-  from.setHours(0, 0, 0, 0);
-  const to = new Date(from);
-  to.setDate(to.getDate() + HORIZON_DAYS);
+  // From the start of today in Manila, not in the server's own timezone.
+  const today = manilaYmd();
+  const from = manilaInstant(today)!;
+  const to = manilaInstant(addDays(today, HORIZON_DAYS))!;
 
   const [blocks, taken] = await Promise.all([
     ScheduleBlocks.listUpcoming(),

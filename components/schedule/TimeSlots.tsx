@@ -15,6 +15,8 @@ interface TimeSlotsProps {
   blocked?: string[];
   /** True when the whole date is closed. */
   fullDay?: boolean;
+  /** "HH:MM" slots that have already gone today, by Manila's clock. */
+  past?: string[];
   loading?: boolean;
   /** Maximum number of choices the user can pick. */
   max?: number;
@@ -29,6 +31,7 @@ export function TimeSlots({
   taken = [],
   blocked = [],
   fullDay = false,
+  past = [],
   loading = false,
   max = 3,
 }: TimeSlotsProps) {
@@ -51,7 +54,9 @@ export function TimeSlots({
      booking or a block the team put in — both are simply gone. */
   const openCount = fullDay
     ? 0
-    : DEFAULT_SLOTS.filter((s) => !taken.includes(s) && !blocked.includes(s)).length;
+    : DEFAULT_SLOTS.filter(
+        (s) => !taken.includes(s) && !blocked.includes(s) && !past.includes(s),
+      ).length;
 
   return (
     <div className="rounded-3xl border border-ink-900/8 bg-blush-50 p-5 shadow-warm-glow sm:p-7">
@@ -84,9 +89,11 @@ export function TimeSlots({
           // aren't the same thing — "booked" leaks that someone else has
           // the slot, "unavailable" doesn't. Blocked wins the label.
           const isBlocked = fullDay || blocked.includes(s);
+          // Earlier today — a time that has gone can't be asked for.
+          const isPast = past.includes(s);
           const pickIndex = selected.indexOf(s);
           const isSelected = pickIndex !== -1;
-          const off = isTaken || isBlocked;
+          const off = isTaken || isBlocked || isPast;
           const disabled = off || loading || (!isSelected && atCap);
           return (
             <motion.button
@@ -97,7 +104,13 @@ export function TimeSlots({
               onClick={() => onToggle(s)}
               whileTap={{ scale: disabled ? 1 : 0.97 }}
               title={
-                isBlocked ? "Unavailable" : isTaken ? "Already booked" : undefined
+                isBlocked
+                  ? "Unavailable"
+                  : isPast
+                    ? "This time has already passed"
+                    : isTaken
+                      ? "Already booked"
+                      : undefined
               }
               // Open times are bold and full-strength; taken or blocked
               // ones fade to grey. The calendar is public, so this is

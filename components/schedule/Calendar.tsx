@@ -4,6 +4,7 @@ import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { IconChevronLeft, IconChevronRight } from "@/components/icons/Icon";
+import { cellYmd, manilaMonthStart, manilaYmd } from "@/lib/time/manila";
 
 interface CalendarProps {
   selected: Date | null;
@@ -18,9 +19,13 @@ interface CalendarProps {
  * can supply additional `isDisabled` rules (e.g. weekends, fully-booked days).
  */
 export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
-  const [view, setView] = React.useState(() => startOfMonth(selected ?? new Date()));
+  const [view, setView] = React.useState(() =>
+    selected ? startOfMonth(selected) : manilaMonthStart(),
+  );
 
-  const today = stripTime(new Date());
+  // Today in Manila, where the sessions happen — not wherever the
+  // customer's device happens to be set.
+  const todayKey = manilaYmd();
   const firstWeekday = view.getDay(); // 0 = Sunday
   const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
 
@@ -53,7 +58,7 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
   }
 
   function defaultIsDisabled(d: Date): boolean {
-    if (stripTime(d) < today) return true;
+    if (cellYmd(d) < todayKey) return true;
     if (isDisabled?.(d)) return true;
     return false;
   }
@@ -103,7 +108,7 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
           className="grid grid-cols-7 gap-1"
         >
           {cells.map(({ date, outside }, i) => {
-            const isToday = sameDay(date, today);
+            const isToday = cellYmd(date) === todayKey;
             const isSelected = selected ? sameDay(date, selected) : false;
             const disabled = defaultIsDisabled(date);
 
@@ -160,9 +165,6 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
 /* ─── helpers ────────────────────────────────────────────────────────────── */
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-function stripTime(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 function sameDay(a: Date, b: Date) {
   return (

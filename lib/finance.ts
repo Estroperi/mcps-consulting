@@ -156,6 +156,8 @@ export function pesoCompact(n: number): string {
   return peso(n);
 }
 
+/* Manila's clock and calendar: these pages render on a server in UTC,
+   where a payment made at 7:00 AM read as the day before. */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-PH", {
     month: "short",
@@ -163,6 +165,7 @@ export function formatDateTime(iso: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Asia/Manila",
   });
 }
 
@@ -171,6 +174,7 @@ export function formatDateShort(iso: string): string {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "Asia/Manila",
   });
 }
 

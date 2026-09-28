@@ -77,6 +77,7 @@ export default async function MeetingDetailPage({
                 ? new Date(meeting.scheduledAt).toLocaleString("en-PH", {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: "Asia/Manila",
                   })
                 : undefined
             }

@@ -12,6 +12,8 @@
  * "approved", not "confirmed", and "declined", not "rejected".
  */
 
+import { hasLapsed } from "@/lib/schedule/preferred";
+
 export type AppointmentTone = {
   label: string;
   /** Background + text, for chips and cells. */
@@ -52,8 +54,27 @@ export const APPOINTMENT_STATUS: Record<string, AppointmentTone> = {
     dot: "bg-maroon-700",
     blurb: "This session already happened",
   },
+  // Not a stored status: a pending request whose date went by before
+  // anyone answered it. See hasLapsed in lib/schedule/preferred.ts.
+  expired: {
+    label: "Expired",
+    chip: "bg-bone-100 text-ink-400",
+    dot: "bg-cocoa-400",
+    blurb: "The date passed before it was answered — book another time",
+  },
 };
 
 export function appointmentStatus(status: string): AppointmentTone {
   return APPOINTMENT_STATUS[status] ?? APPOINTMENT_STATUS.pending!;
+}
+
+/**
+ * The status to show for a booking: its own, except that a pending request
+ * whose date has gone by reads "expired" — nobody is still deciding it.
+ */
+export function bookingStatus(
+  b: { status: string; scheduled_at: string; preferred_times?: string[] | null; notes?: string | null },
+  now: number = Date.now(),
+): string {
+  return hasLapsed(b, now) ? "expired" : b.status;
 }

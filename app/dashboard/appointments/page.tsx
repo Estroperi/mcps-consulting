@@ -14,7 +14,8 @@ import {
   AppointmentsCalendar,
   AppointmentStatusPill,
 } from "@/components/dashboard/AppointmentsCalendar";
-import { appointmentStatus } from "@/lib/appointments";
+import { appointmentStatus, bookingStatus } from "@/lib/appointments";
+import { formatManila } from "@/lib/time/manila";
 import {
   IconArrowRight,
   IconArrowUpRight,
@@ -36,9 +37,11 @@ export default async function AppointmentsPage() {
   const ctx = await getCustomerContext(user);
   const upcoming = upcomingBookings(ctx.bookings);
   const past = pastBookings(ctx.bookings);
-  const pending = ctx.bookings.filter((b) => b.status === "pending");
+  // An expired request (its date went by unanswered) isn't waiting on anyone.
+  const pending = ctx.bookings.filter((b) => bookingStatus(b) === "pending");
   const approved = ctx.bookings.filter((b) => b.status === "confirmed");
   const declined = ctx.bookings.filter((b) => b.status === "rejected");
+  const nextApproved = upcoming.find((b) => b.status === "confirmed");
 
   return (
     <>
@@ -78,9 +81,9 @@ export default async function AppointmentsPage() {
             label="Approved"
             value={approved.length}
             sub={
-              upcoming[0]
-                ? `Next on ${formatDay(upcoming[0].scheduled_at)}`
-                : "Nothing on the calendar"
+              nextApproved
+                ? `Next on ${formatDay(nextApproved.scheduled_at)}`
+                : "Nothing coming up"
             }
             tone="confirmed"
           />
@@ -156,17 +159,17 @@ export default async function AppointmentsPage() {
                             {b.type} · {b.duration_minutes} min
                           </p>
                           <p className="mt-2 font-display text-xl text-ink-900">
-                            {new Date(b.scheduled_at).toLocaleString("en-US", {
+                            {formatManila(b.scheduled_at, {
                               weekday: "long",
                               month: "long",
                               day: "numeric",
                             })}
                           </p>
                           <p className="mt-1 text-sm text-ink-400">
-                            {new Date(b.scheduled_at).toLocaleTimeString(
-                              "en-US",
-                              { hour: "numeric", minute: "2-digit" },
-                            )}{" "}
+                            {formatManila(b.scheduled_at, {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}{" "}
                             PHT
                           </p>
                         </div>
@@ -215,7 +218,7 @@ export default async function AppointmentsPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-ink-900">
-                            {new Date(b.scheduled_at).toLocaleString("en-US", {
+                            {formatManila(b.scheduled_at, {
                               month: "short",
                               day: "numeric",
                               year: "numeric",
@@ -227,7 +230,7 @@ export default async function AppointmentsPage() {
                             {b.type} · {b.duration_minutes} min
                           </p>
                         </div>
-                        <AppointmentStatusPill status={b.status} />
+                        <AppointmentStatusPill status={bookingStatus(b)} />
                       </div>
                       {b.status === "rejected" && b.rejection_reason ? (
                         <p className="mt-2 rounded-xl bg-cocoa-900/5 px-3 py-2 text-xs text-cocoa-700">
@@ -246,11 +249,9 @@ export default async function AppointmentsPage() {
   );
 }
 
+/** A date on Manila's calendar — the page renders on a server in UTC. */
 function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+  return formatManila(iso, { month: "short", day: "numeric" });
 }
 
 function CountCard({

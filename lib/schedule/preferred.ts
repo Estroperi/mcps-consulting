@@ -13,6 +13,8 @@
  * whichever way a booking was saved.
  */
 
+import { manilaHHMM, manilaInstant, manilaYmd } from "@/lib/time/manila";
+
 const ALSO_OK = /^Also OK:\s*(.+?)\.\s*(?:\n+|$)/i;
 
 /** "9:00 AM" → "09:00". Returns null for anything that isn't a time. */
@@ -24,10 +26,13 @@ function from12h(s: string): string | null {
   return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
-/** "HH:MM" of an ISO timestamp, in the viewer's local time. */
+/**
+ * "HH:MM" of an ISO timestamp, on Manila's clock — the one the slots are
+ * in. Read off the viewer's own clock, a server in UTC saw 8:30 AM as
+ * "00:30" and lost the slot from the customer's list of times.
+ */
 export function localHHMM(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return manilaHHMM(iso);
 }
 
 export function to12h(hhmm: string): string {
@@ -60,6 +65,59 @@ export function preferredTimesOf(b: {
 
   if (!picks.includes(current)) picks.unshift(current);
   return [...new Set(picks)].slice(0, 3);
+}
+
+type Timed = { scheduled_at: string; preferred_times?: string[] | null; notes?: string | null };
+
+/** When one of a booking's times falls — every pick is on the booking's own day. */
+export function slotInstant(b: Timed, hhmm: string): Date | null {
+  return manilaInstant(manilaYmd(b.scheduled_at), hhmm);
+}
+
+/** The customer's times that haven't come round yet — the only ones still worth answering with. */
+export function openTimesOf(b: Timed, now: number = Date.now()): string[] {
+  return preferredTimesOf(b).filter((t) => (slotInstant(b, t)?.getTime() ?? 0) > now);
+}
+
+/**
+ * A request nobody answered before its date went by. There is nothing left
+ * to decide — approving a meeting that can no longer happen, or rejecting
+ * one, tells the customer nothing — so it is shown as expired and the
+ * console offers no decision on it.
+ */
+export function hasLapsed(
+  b: Timed & { status: string },
+  now: number = Date.now(),
+): boolean {
+  return b.status === "pending" && openTimesOf(b, now).length === 0;
+}
+
+/**
+ * The booking requests on a Manila date, each with the times it is using:
+ * every time a pending request offered — any of them may be the one the
+ * admin approves — and the one time an approved booking holds. Requests
+ * whose date has gone by are left out; nobody is deciding them any more.
+ *
+ * Time with a request on it can't be blocked. The team asked for that on
+ * 29 September 2026: blocking used to decline the request by itself,
+ * which answered the customer before anyone had looked at it.
+ */
+export function requestsOn<B extends Timed & { status: string }>(
+  bookings: B[],
+  day: string,
+  now: number = Date.now(),
+): { booking: B; times: string[] }[] {
+  return bookings
+    .filter(
+      (b) =>
+        (b.status === "pending" || b.status === "confirmed") &&
+        manilaYmd(b.scheduled_at) === day &&
+        !hasLapsed(b, now),
+    )
+    .map((b) => ({
+      booking: b,
+      times: b.status === "pending" ? preferredTimesOf(b) : [manilaHHMM(b.scheduled_at)],
+    }));
 }
 
 /** The notes as the customer wrote them, without the "Also OK" line. */

@@ -118,6 +118,7 @@ export function MeetingWriteUp({
       ? new Date(meeting.scheduledAt).toLocaleString("en-PH", {
           dateStyle: "long",
           timeStyle: "short",
+          timeZone: "Asia/Manila",
         })
       : "Date not set";
 
@@ -161,6 +162,7 @@ export function MeetingWriteUp({
             ? new Date(meeting.scheduledAt).toLocaleString("en-PH", {
                 dateStyle: "long",
                 timeStyle: "short",
+                timeZone: "Asia/Manila",
               })
             : "No date set"}
           {meeting.attendance ? (

@@ -11,9 +11,20 @@ import {
   IconCalendar,
   IconBookOpen,
   IconUsers,
+  IconChat,
+  IconHeart,
+  IconSparkle,
 } from "@/components/icons/Icon";
 
-type ActivityKind = "subscribed" | "event_registered" | "booking_requested" | "enrolled";
+/** Mirrors lib/admin/activity.ts, which is server-only. */
+type ActivityKind =
+  | "signed_up"
+  | "subscribed"
+  | "event_registered"
+  | "booking_requested"
+  | "enrolled"
+  | "inquiry"
+  | "commented";
 
 type Activity = {
   id: string;
@@ -61,10 +72,13 @@ function saveRead(s: ReadState) {
 }
 
 const KIND: Record<ActivityKind, { icon: typeof IconBell; tone: string }> = {
+  signed_up: { icon: IconSparkle, tone: "bg-gold-500" },
   subscribed: { icon: IconMail, tone: "bg-maroon-700" },
   event_registered: { icon: IconUsers, tone: "bg-gold-500" },
   booking_requested: { icon: IconCalendar, tone: "bg-cocoa-700" },
   enrolled: { icon: IconBookOpen, tone: "bg-maroon-900" },
+  inquiry: { icon: IconChat, tone: "bg-maroon-800" },
+  commented: { icon: IconHeart, tone: "bg-cocoa-700" },
 };
 
 function initials(s: string): string {
@@ -233,7 +247,7 @@ export function AdminBell() {
                 </li>
               ) : (
                 shown.map((a) => {
-                  const k = KIND[a.kind];
+                  const k = KIND[a.kind] ?? { icon: IconBell, tone: "bg-cocoa-700" };
                   const Icon = k.icon;
                   const fresh = isUnread(a);
                   return (

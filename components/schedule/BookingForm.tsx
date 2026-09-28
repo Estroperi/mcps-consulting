@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { IconArrowRight, IconCalendar, IconClock, IconLock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { cellYmd } from "@/lib/time/manila";
 
 interface BookingFormProps {
   date: Date | null;
@@ -89,7 +90,9 @@ export function BookingForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          date: date.toISOString(),
+          // The day as the calendar shows it. A timestamp of the device's
+          // midnight left the server to guess which day that was.
+          date: cellYmd(date),
           time: primary,
           times,
           name,
