@@ -1,7 +1,8 @@
 /**
  * A tidy arrangement of the team's ERD in Supabase's Schema Visualizer.
  *
- *   npx tsx scripts/diagrams/team-erd-layout.ts
+ *   npx tsx scripts/diagrams/team-erd-layout-search.ts   finds the positions
+ *   npx tsx scripts/diagrams/team-erd-layout.ts          writes the query
  *
  * The Visualizer keeps where each table sits in the viewer's browser, under
  * schema-visualizer-positions-<project ref>-<schema oid>, as JSON keyed by
@@ -9,84 +10,42 @@
  * tables and schemas by oid). Those oids exist only in the live database,
  * so this writes a read-only query instead: run in the SQL editor, it looks
  * them up and answers with one line to paste in the browser console, which
- * stores the positions below and reloads the page.
+ * stores the positions and reloads the page.
  *
- * The arrangement follows how the Visualizer draws: a link always leaves
- * the right side of the table holding the foreign key and enters the left
- * side of the table it points at. So every table sits left of the tables
- * it points at, and the lines run left to right. Three cannot, because a
- * chain of seven tables (payment → installment → invoice → projectdocument
- * → meeting → project → user) would need seven columns; five keep it small
- * enough to screenshot for the paper.
- *
- * Sizes are Supabase's: a table is 160 wide, and 22 high per row with the
- * name as the first row. The build fails if two tables would touch.
+ * The positions come from team-erd-layout.json, found by searching against
+ * the Visualizer's own line rules (supabase-visualizer-sim.ts). The build
+ * fails unless, drawn by those rules, no two tables come within 20px, no
+ * line lies on another (lines into the same key always join, and do not
+ * count), and the only line under a table is tbl_meeting's link to itself,
+ * which the Visualizer always draws behind it.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import { score, tableHeight, type Pos, type SimTable } from "./supabase-visualizer-sim";
 
 const REF = "mmngskjjhkazythzwnsy";
 const SCHEMA = "mcps_consulting";
-const W = 160;
-const ROW = 22;
-const GAP_X = 100;
-const GAP_Y = 24;
-
-/* Left to right; top to bottom inside each column. */
-const COLUMNS: { tables: string[]; y?: Record<string, number> }[] = [
-  { tables: ["tbl_sectionoption", "tbl_subscriber", "tbl_inquiry", "tbl_invoiceitem", "tbl_installment", "tbl_payment"] },
-  { tables: ["tbl_coursesection", "tbl_contenttag", "tbl_feedback", "tbl_projectdocument", "tbl_invoice"] },
-  { tables: ["tbl_courselesson", "tbl_content", "tbl_enrollment", "tbl_meeting", "tbl_eventregistration", "tbl_blockedschedule"] },
-  { tables: ["tbl_course", "tbl_project", "tbl_event", "tbl_appointment"] },
-  // The three every other table points at, each level with the tables that
-  // point at it most: category by course, newsletter by content, and the
-  // user in the middle of everything.
-  { tables: ["tbl_category", "tbl_newsletter", "tbl_user"], y: { tbl_category: 0, tbl_newsletter: 110, tbl_user: 400 } },
-];
 
 const root = process.cwd();
-const exportSql = fs.readFileSync(path.join(root, "scripts", "diagrams", "team-erd-xampp.sql"), "utf8").replace(/\r\n/g, "\n");
-const columnCount = new Map<string, number>();
-for (const m of exportSql.matchAll(/CREATE TABLE `(\w+)` \(([\s\S]*?)\n\)/g)) {
-  columnCount.set(m[1], [...m[2].matchAll(/^\s*`\w+`/gm)].length);
-}
+const schema: { tables: SimTable[] } = JSON.parse(fs.readFileSync(path.join(root, "scripts", "diagrams", "team-erd-schema.json"), "utf8"));
+const pos: Pos = JSON.parse(fs.readFileSync(path.join(root, "scripts", "diagrams", "team-erd-layout.json"), "utf8"));
 
 const problems: string[] = [];
-type Box = { name: string; x: number; y: number; h: number };
-const boxes: Box[] = [];
-COLUMNS.forEach((col, i) => {
-  let y = 0;
-  for (const name of col.tables) {
-    const n = columnCount.get(name);
-    if (n === undefined) {
-      problems.push(`${name} is not in the team's export`);
-      continue;
-    }
-    const h = ROW * (n + 1) + 2;
-    const top = col.y?.[name] ?? y;
-    boxes.push({ name, x: i * (W + GAP_X), y: top, h });
-    y = top + h + GAP_Y;
-  }
-});
-
-for (const name of columnCount.keys()) {
-  const placed = boxes.filter((b) => b.name === name).length;
-  if (placed !== 1) problems.push(`${name} is placed ${placed} times`);
-}
-for (let i = 0; i < boxes.length; i++) {
-  for (let j = i + 1; j < boxes.length; j++) {
-    const a = boxes[i];
-    const b = boxes[j];
-    const apart = a.x + W + 20 <= b.x || b.x + W + 20 <= a.x || a.y + a.h + 20 <= b.y || b.y + b.h + 20 <= a.y;
-    if (!apart) problems.push(`${a.name} and ${b.name} are closer than 20px`);
-  }
+for (const t of schema.tables) if (!pos[t.name]) problems.push(`${t.name} has no position`);
+for (const name of Object.keys(pos)) if (!schema.tables.some((t) => t.name === name)) problems.push(`${name} is not in the schema`);
+const s = problems.length ? null : score(schema.tables, pos, 20);
+if (s) {
+  for (const o of s.overlapping) problems.push(`tables too close: ${o}`);
+  for (const o of s.onTop) problems.push(`line on line: ${o}`);
+  for (const b of s.behind) if (b !== "tbl_meeting.mee_replaced → tbl_meeting behind tbl_meeting") problems.push(`line under a table: ${b}`);
 }
 if (problems.length) {
   for (const p of problems) console.log(`  x ${p}`);
   process.exit(1);
 }
 
+const boxes = schema.tables.map((t) => ({ name: t.name, x: pos[t.name].x, y: pos[t.name].y, h: tableHeight(t) }));
 const values = boxes.map((b) => `    ('${b.name}', ${b.x}, ${b.y})`).join(",\n");
 const sql = `-- ============================================================================
 --  Arrange the team's ERD in Supabase's Schema Visualizer
@@ -122,7 +81,6 @@ having count(*) = ${boxes.length};
 
 const out = path.join(root, "scripts", "diagrams", "team-erd-layout.sql");
 fs.writeFileSync(out, sql);
-const width = Math.max(...boxes.map((b) => b.x + W));
-const height = Math.max(...boxes.map((b) => b.y + b.h));
 console.log(path.relative(root, out));
-console.log(`${boxes.length} tables in ${COLUMNS.length} columns, ${width} x ${height}; no two tables closer than 20px`);
+console.log(`${boxes.length} tables, ${s!.width} x ${s!.height}: no tables within 20px, no line on another, ${s!.joins} joins into shared keys, ${s!.crossings} crossings`);
+console.log(`only line under a table: tbl_meeting's link to itself`);
