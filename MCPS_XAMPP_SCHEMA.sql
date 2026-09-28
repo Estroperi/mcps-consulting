@@ -7,7 +7,7 @@
 --
 --  Every table is created whole, in dependency order, so each foreign key has
 --  its parent already present and the Structure tab in phpMyAdmin shows the
---  same columns the ERD does. Section 8 is sample data — delete it if you
+--  same columns the ERD does. Section 7 is sample data — delete it if you
 --  want an empty database.
 --
 --  Brought up to the fourth round of client revisions:
@@ -619,23 +619,7 @@ CREATE TABLE tbl_payment (
 
 
 -- ============================================================================
---  SECTION 6 — RUNTIME SWITCHES
--- ============================================================================
-
--- One row per thing an admin can turn on or off without a redeploy. Today
--- that is the optional AI layer, which ships off.
-CREATE TABLE tbl_setting (
-  setting_key       VARCHAR(60)  NOT NULL,
-  setting_value     VARCHAR(255) NOT NULL,
-  setting_updatedat DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
-                                 ON UPDATE CURRENT_TIMESTAMP,
-  setting_updatedby VARCHAR(120)     NULL,
-  PRIMARY KEY (setting_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-
--- ============================================================================
---  SECTION 7 — SALES
+--  SECTION 6 — SALES
 --
 --  A VIEW, not a table, and that is the modelling decision worth defending.
 --
@@ -684,7 +668,7 @@ WHERE p.pay_status = 'verified';
 
 
 -- ============================================================================
---  SECTION 8 — SAMPLE DATA
+--  SECTION 7 — SAMPLE DATA
 --  Delete everything below this line if you want an empty database.
 --  Passwords are placeholder hashes, not real credentials.
 -- ============================================================================
@@ -929,9 +913,6 @@ INSERT INTO tbl_coursesection
 VALUES
   (@lesson2, 'Opening', 'description',
    'Say what you saw before you say what you thought.', 1);
-
-INSERT INTO tbl_setting (setting_key, setting_value)
-VALUES ('ai_enabled', 'false');
 
 
 -- ============================================================================

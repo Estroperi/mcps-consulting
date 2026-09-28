@@ -198,9 +198,9 @@
       and the database is there.
     </p>
     <dl class="counts">
-      <div class="count"><dt>Tables</dt><dd>24</dd></div>
+      <div class="count"><dt>Tables</dt><dd>23</dd></div>
       <div class="count"><dt>Views</dt><dd>1</dd></div>
-      <div class="count"><dt>Lines of SQL</dt><dd>1013</dd></div>
+      <div class="count"><dt>Lines of SQL</dt><dd>994</dd></div>
     </dl>
   </header>
 
@@ -236,7 +236,7 @@
         <div>
           <strong>Check it worked</strong>
           <p>
-            <code>SHOW TABLES;</code> should list 24, and
+            <code>SHOW TABLES;</code> should list 23, and
             <code>SELECT * FROM vw_sales;</code> should return a row.
           </p>
         </div>
@@ -272,7 +272,7 @@
 --
 --  Every table is created whole, in dependency order, so each foreign key has
 --  its parent already present and the Structure tab in phpMyAdmin shows the
---  same columns the ERD does. Section 8 is sample data — delete it if you
+--  same columns the ERD does. Section 7 is sample data — delete it if you
 --  want an empty database.
 --
 --  Brought up to the fourth round of client revisions:
@@ -884,23 +884,7 @@ CREATE TABLE tbl_payment (
 
 
 -- ============================================================================
---  SECTION 6 — RUNTIME SWITCHES
--- ============================================================================
-
--- One row per thing an admin can turn on or off without a redeploy. Today
--- that is the optional AI layer, which ships off.
-CREATE TABLE tbl_setting (
-  setting_key       VARCHAR(60)  NOT NULL,
-  setting_value     VARCHAR(255) NOT NULL,
-  setting_updatedat DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
-                                 ON UPDATE CURRENT_TIMESTAMP,
-  setting_updatedby VARCHAR(120)     NULL,
-  PRIMARY KEY (setting_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
-
--- ============================================================================
---  SECTION 7 — SALES
+--  SECTION 6 — SALES
 --
 --  A VIEW, not a table, and that is the modelling decision worth defending.
 --
@@ -949,7 +933,7 @@ WHERE p.pay_status = 'verified';
 
 
 -- ============================================================================
---  SECTION 8 — SAMPLE DATA
+--  SECTION 7 — SAMPLE DATA
 --  Delete everything below this line if you want an empty database.
 --  Passwords are placeholder hashes, not real credentials.
 -- ============================================================================
@@ -1195,9 +1179,6 @@ VALUES
   (@lesson2, 'Opening', 'description',
    'Say what you saw before you say what you thought.', 1);
 
-INSERT INTO tbl_setting (setting_key, setting_value)
-VALUES ('ai_enabled', 'false');
-
 
 -- ============================================================================
 --  Quick checks — paste these into the SQL tab to see the model working.
@@ -1330,7 +1311,6 @@ VALUES
   ('mcps_consulting', 'tbl_appointment', @page, 842, 358),
   ('mcps_consulting', 'tbl_blockedschedule', @page, 842, 673),
   ('mcps_consulting', 'tbl_inquiry', @page, 842, 896),
-  ('mcps_consulting', 'tbl_setting', @page, 842, 1119),
   ('mcps_consulting', 'tbl_project', @page, 1424, 20),
   ('mcps_consulting', 'tbl_meeting', @page, 1424, 289),
   ('mcps_consulting', 'tbl_projectdocument', @page, 1424, 650),
@@ -1362,12 +1342,12 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON phpmyadmin.* TO 'pma'@'localhost';
     <h2>What is in it</h2>
     <p class="lede">
       The sixteen tables of the original ERD, and the
-      8 the system has grown since, tagged <i>added</i>.
+      7 the system has grown since, tagged <i>added</i>.
     </p>
     <table class="inv">
       <thead><tr><th>Object</th><th>What it holds</th></tr></thead>
       <tbody>
-        <tr><td>tbl_user</td><td>Everyone with credentials, their role, and whether the account is active</td></tr><tr><td>tbl_category</td><td>Content and course categories</td></tr><tr><td>tbl_content</td><td>Newsletter posts; a draft until it has a publication date</td></tr><tr><td>tbl_contenttag<span class="tag new">added</span></td><td></td></tr><tr><td>tbl_event</td><td>Free webinars, open until they start or fill</td></tr><tr><td>tbl_course</td><td>The Learning Hub catalog</td></tr><tr><td>tbl_courselesson<span class="tag new">added</span></td><td>A page of a course</td></tr><tr><td>tbl_coursesection<span class="tag new">added</span></td><td>One block in a lesson — text, file, or question</td></tr><tr><td>tbl_sectionoption<span class="tag new">added</span></td><td>One choice under a multiple-choice question</td></tr><tr><td>tbl_feedback</td><td>Comments under a newsletter post, signed-in only</td></tr><tr><td>tbl_subscriber</td><td>Newsletter list, one signed-in account each</td></tr><tr><td>tbl_eventregistration</td><td>One seat at one event</td></tr><tr><td>tbl_enrollment</td><td>One learner on one course</td></tr><tr><td>tbl_appointment</td><td>Consultation requests, answered once</td></tr><tr><td>tbl_blockedschedule</td><td>Time the coach is unavailable</td></tr><tr><td>tbl_inquiry</td><td>Contact-form messages</td></tr><tr><td>tbl_project</td><td>A consulting engagement</td></tr><tr><td>tbl_meeting<span class="tag new">added</span></td><td>The session plan an engagement is delivered through</td></tr><tr><td>tbl_projectdocument</td><td>Files attached to an engagement</td></tr><tr><td>tbl_invoice</td><td>Billed against an engagement's signed contract</td></tr><tr><td>tbl_invoiceitem<span class="tag new">added</span></td><td>One line of an invoice, per item or per hour</td></tr><tr><td>tbl_installment<span class="tag new">added</span></td><td>One due date of an invoice's payment plan</td></tr><tr><td>tbl_payment</td><td>Money in, against an enrollment or an invoice instalment</td></tr><tr><td>tbl_setting<span class="tag new">added</span></td><td>Switches an admin can flip without a redeploy</td></tr><tr><td>vw_sales<span class="tag view">view</span></td><td>Verified payments, as sales — a view, not a table</td></tr>
+        <tr><td>tbl_user</td><td>Everyone with credentials, their role, and whether the account is active</td></tr><tr><td>tbl_category</td><td>Content and course categories</td></tr><tr><td>tbl_content</td><td>Newsletter posts; a draft until it has a publication date</td></tr><tr><td>tbl_contenttag<span class="tag new">added</span></td><td></td></tr><tr><td>tbl_event</td><td>Free webinars, open until they start or fill</td></tr><tr><td>tbl_course</td><td>The Learning Hub catalog</td></tr><tr><td>tbl_courselesson<span class="tag new">added</span></td><td>A page of a course</td></tr><tr><td>tbl_coursesection<span class="tag new">added</span></td><td>One block in a lesson — text, file, or question</td></tr><tr><td>tbl_sectionoption<span class="tag new">added</span></td><td>One choice under a multiple-choice question</td></tr><tr><td>tbl_feedback</td><td>Comments under a newsletter post, signed-in only</td></tr><tr><td>tbl_subscriber</td><td>Newsletter list, one signed-in account each</td></tr><tr><td>tbl_eventregistration</td><td>One seat at one event</td></tr><tr><td>tbl_enrollment</td><td>One learner on one course</td></tr><tr><td>tbl_appointment</td><td>Consultation requests, answered once</td></tr><tr><td>tbl_blockedschedule</td><td>Time the coach is unavailable</td></tr><tr><td>tbl_inquiry</td><td>Contact-form messages</td></tr><tr><td>tbl_project</td><td>A consulting engagement</td></tr><tr><td>tbl_meeting<span class="tag new">added</span></td><td>The session plan an engagement is delivered through</td></tr><tr><td>tbl_projectdocument</td><td>Files attached to an engagement</td></tr><tr><td>tbl_invoice</td><td>Billed against an engagement's signed contract</td></tr><tr><td>tbl_invoiceitem<span class="tag new">added</span></td><td>One line of an invoice, per item or per hour</td></tr><tr><td>tbl_installment<span class="tag new">added</span></td><td>One due date of an invoice's payment plan</td></tr><tr><td>tbl_payment</td><td>Money in, against an enrollment or an invoice instalment</td></tr><tr><td>vw_sales<span class="tag view">view</span></td><td>Verified payments, as sales — a view, not a table</td></tr>
       </tbody>
     </table>
 
@@ -1384,7 +1364,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON phpmyadmin.* TO 'pma'@'localhost';
   <footer>
     <p>
       Verified by importing it into MariaDB 10.4 under XAMPP before this page
-      was made &mdash; 24 tables and 1 view
+      was made &mdash; 23 tables and 1 view
       created, and <code>vw_sales</code> returning rows.
     </p>
   </footer>

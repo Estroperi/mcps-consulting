@@ -17,6 +17,9 @@
  *   Component              a modular part of the system that encapsulates
  *                          behaviour and data — a box with the component
  *                          icon, as in the slides' Credit Card example
+ *   Deployment             the settings the application runs under —
+ *   specification          <<Deployment Specification>> Authentication,
+ *                          exactly as the Credit Card example draws it
  *   Communication path     a network connection between nodes — a line,
  *                          labelled with its protocol
  *   Actor                  a person, with a dotted arrow to the device
@@ -48,13 +51,23 @@ export type DComponent = {
   name: string;
   /** The major process it carries out, for the pages that explain it. */
   mp?: string;
+  /** That process as the paper names it, so the two documents agree. */
+  process?: string;
 };
 
-/** «executionEnvironment» — the platform the artifacts run inside. */
+/**
+ * <<Deployment Specification>>: the settings the application is deployed
+ * and run under. The slides' Credit Card example has one, Authentication,
+ * drawn as a plain box with its stereotype over its name.
+ */
+export type DSpec = { name: string; does: string };
+
+/** <<executionEnvironment>> — the platform the artifacts run inside. */
 export type DEnv = {
   name: string;
   artifacts: DArtifact[];
   components?: DComponent[];
+  specs?: DSpec[];
 };
 
 /** Only the three pictures the slides themselves put inside a node. */
@@ -122,23 +135,32 @@ export const DEPLOYMENT: {
         {
           name: "Web Server / Node.js Runtime (Next.js)",
           artifacts: [{ name: "MCPS Consulting Web Application", detail: "(.js)" }],
-          /* One component per major process, in the same order, plus the
-             session and role check every request passes through first. */
+          /* One component per major process, in the same order, named
+             for the process as the paper names it (IT244_SAY_1120 —
+             Manage Project Progress, Manage Services Content, Generate
+             Sales Report). */
           components: [
-            { name: "Registration", mp: "MP-01" },
-            { name: "Login", mp: "MP-02" },
-            { name: "Services Content", mp: "MP-03" },
-            { name: "AI Assistance and Inquiry", mp: "MP-04" },
-            { name: "Event Registration", mp: "MP-05" },
-            { name: "Course Enrollment", mp: "MP-06" },
-            { name: "Payment", mp: "MP-07" },
-            { name: "Appointment Booking", mp: "MP-08" },
-            { name: "Project Lead Management", mp: "MP-09" },
-            { name: "Content Management", mp: "MP-10" },
-            { name: "User Account Management", mp: "MP-11" },
-            { name: "Invoice Management", mp: "MP-12" },
-            { name: "Report Generation", mp: "MP-13" },
-            { name: "Session and Role Check" },
+            { name: "Registration", mp: "MP-01", process: "Register" },
+            { name: "Login", mp: "MP-02", process: "Login" },
+            { name: "Services Content", mp: "MP-03", process: "View Services Content" },
+            { name: "AI Assistance and Inquiry", mp: "MP-04", process: "Utilize AI Assistance and Send Inquiry" },
+            { name: "Event Registration", mp: "MP-05", process: "Register Event" },
+            { name: "Course Enrollment", mp: "MP-06", process: "Enroll Course" },
+            { name: "Payment", mp: "MP-07", process: "Send Payment" },
+            { name: "Appointment Booking", mp: "MP-08", process: "Book an Appointment" },
+            { name: "Project Progress Management", mp: "MP-09", process: "Manage Project Progress" },
+            { name: "Services Content Management", mp: "MP-10", process: "Manage Services Content" },
+            { name: "User Account Management", mp: "MP-11", process: "Manage User Account" },
+            { name: "Invoice Management", mp: "MP-12", process: "Manage Invoice and Payment" },
+            { name: "Sales Report Generation", mp: "MP-13", process: "Generate Sales Report" },
+          ],
+          /* The one rule every request passes first: who is signing in,
+             and which console their role opens. */
+          specs: [
+            {
+              name: "Authentication",
+              does: "Checks who is signing in and what their role allows: a customer reaches the customer dashboard, the admin the admin console, and the accountant the finance console. Every request passes it before any component runs.",
+            },
           ],
         },
       ],
@@ -157,7 +179,8 @@ export const DEPLOYMENT: {
       ],
     },
     // Left to right under the application server. The payment gateway is
-    // nearest the client device, because the customer pays there too.
+    // nearest the client device, because that is the only thing it talks
+    // to: the customer pays in GCash or Maya and brings the reference back.
     { id: "pay", name: "Payment Gateway (GCash / Maya)", place: "below" },
     { id: "mail", name: "Email Service (SMTP Server)", place: "below" },
     { id: "ai", name: "AI Service (Claude API)", place: "below" },
@@ -172,8 +195,11 @@ export const DEPLOYMENT: {
   links: [
     { from: "client", to: "app", protocol: "HTTPS / Internet", icon: "globe" },
     { from: "app", to: "db", label: "Database Connection", protocol: "TCP/IP", icon: "db" },
+    /* The customer pays GCash or Maya directly and is given a reference
+       number, which they submit to the system — the paper's Enroll Course
+       sequence, and what the code does. The application server has no
+       connection to the payment gateway, so none is drawn. */
     { from: "client", to: "pay", label: "Customer pays", protocol: "HTTPS" },
-    { from: "app", to: "pay", label: "Payment confirmation", protocol: "HTTPS / REST API" },
     { from: "app", to: "mail", label: "Sends email", protocol: "SMTP" },
     { from: "app", to: "ai", label: "Prompt and reply", protocol: "HTTPS / REST API" },
   ],
@@ -181,12 +207,12 @@ export const DEPLOYMENT: {
   /* "How the System Works", as the slides lay it out: numbered, in the
      order the diagram reads, one sentence each. */
   steps: [
-    "The customer, the admin or the accountant opens the MCPS Consulting web system in a browser on their device.",
-    "The browser sends the request over the internet to the application server, encrypted with HTTPS.",
-    "The web application runs on the application server. It checks the user's session and role first, then processes the request in the component for that task.",
-    "The application server communicates with the database server over a TCP/IP database connection.",
-    "The database retrieves or stores the records: accounts, bookings, projects, invoices, payments, courses, events and posts.",
-    "When a task needs an outside service, the application server calls it: the email service for confirmations and meeting links, the AI service for Clairéa's replies and session summaries, and the payment gateway to confirm a GCash or Maya payment.",
+    "The customer, the admin or the accountant accesses the MCPS Consulting web system through a device, in a web browser.",
+    "The request travels over the internet, secured with HTTPS, to the application server, where the web application runs.",
+    "The server processes the user's request. Authentication first checks who the user is and what their role allows; then the component for that task does the work.",
+    "The application server communicates with the database server over the database connection (TCP/IP).",
+    "The database retrieves or stores the system's information: accounts, appointments, projects, courses, events, invoices and payments.",
+    "When a task needs an outside service, the application server uses it: the email service for confirmations and meeting links, and the AI service for Clairéa's answers and session summaries. Payments are made by the customer through the payment gateway (GCash or Maya), and the reference number it gives them is submitted to the system and recorded.",
     "The result is returned to the user's device.",
   ],
 
@@ -199,7 +225,11 @@ export const DEPLOYMENT: {
     },
     {
       part: "Application Server",
-      does: "Hosts the MCPS Consulting web application, checks every user's session and role, and processes their requests in its components — one per major process.",
+      does: "Hosts the MCPS Consulting web application and processes every request in its components — one per major process — after Authentication has checked the user.",
+    },
+    {
+      part: "Authentication",
+      does: "The deployment specification on the application server: it checks who is signing in and what their role allows before any component runs, so each person reaches only their own console.",
     },
     {
       part: "Database Server",
@@ -207,7 +237,7 @@ export const DEPLOYMENT: {
     },
     {
       part: "Payment Gateway",
-      does: "Takes the customer's GCash or Maya payment and confirms it to the system.",
+      does: "Takes the customer's GCash or Maya payment and gives them a reference number, which they submit to the system to record the payment. The system itself never connects to it.",
     },
     {
       part: "Email Service",
@@ -219,36 +249,44 @@ export const DEPLOYMENT: {
     },
     {
       part: "Network",
-      does: "The internet, over HTTPS, connects each device to the application server and the payment gateway. A TCP/IP database connection links the application server to the database server.",
+      does: "The internet, over HTTPS, connects each device to the application server, and the customer's device to the payment gateway. A TCP/IP database connection links the application server to the database server.",
     },
   ],
 };
 
-/** "UML Symbols Used", worded as the slides word them. */
+/**
+ * "UML Symbols Used". The first four are the slide's own legend, in its
+ * order and word for word; the rest are the Credit Card example's symbols
+ * that the slide's legend does not list, worded the same way.
+ */
 export const DEPLOYMENT_LEGEND: { title: string; text: string }[] = [
   {
-    title: "Node (Device / Server)",
+    title: "Node (Device/Server)",
     text: "Represents a physical or virtual computing resource where software is deployed.",
-  },
-  {
-    title: "Execution Environment",
-    text: "Represents a software platform that hosts and executes applications (e.g., OS, web server, runtime).",
   },
   {
     title: "Artifact",
     text: "Represents a physical software file or deployable component.",
   },
   {
-    title: "Component",
-    text: "A modular part of the system that encapsulates behavior and data.",
+    title: "Communication Path",
+    text: "Represents a network connection between nodes (e.g., Internet, LAN, Wi-Fi, HTTPS).",
   },
   {
-    title: "Communication Path",
-    text: "Represents a network connection between nodes (e.g., Internet, LAN, HTTPS).",
+    title: "Execution Environment",
+    text: "Represents a software platform that hosts and executes applications (e.g., OS, web server, JVM).",
+  },
+  {
+    title: "Component",
+    text: "Represents a modular part of the system that encapsulates behavior and data.",
+  },
+  {
+    title: "Deployment Specification",
+    text: "Represents the settings an application is deployed and runs under (e.g., authentication).",
   },
   {
     title: "Actor",
-    text: "A person who uses the system. The dotted arrow points to the device they use.",
+    text: "Represents a person who uses the system. The dotted arrow points to the device they use.",
   },
 ];
 
@@ -283,10 +321,11 @@ export function checkDeployment(): string[] {
 
   // Every symbol on the sheet has to be in the legend beside it — that is
   // the whole reason the legend is there.
-  const used = new Set(["Node (Device / Server)", "Communication Path"]);
+  const used = new Set(["Node (Device/Server)", "Communication Path"]);
   if (nodes.some((n) => n.envs?.length)) used.add("Execution Environment");
   if (nodes.some((n) => n.artifacts?.length || n.envs?.some((e) => e.artifacts.length))) used.add("Artifact");
   if (nodes.some((n) => n.envs?.some((e) => e.components?.length))) used.add("Component");
+  if (nodes.some((n) => n.envs?.some((e) => e.specs?.length))) used.add("Deployment Specification");
   if (actors.length) used.add("Actor");
   for (const u of used) {
     if (!DEPLOYMENT_LEGEND.some((l) => l.title === u)) problems.push(`"${u}" is drawn but not in the legend`);

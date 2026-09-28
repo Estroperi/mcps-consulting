@@ -27,6 +27,7 @@ import { MAJORS, SEQUENCE_SHEETS } from "./major";
 import { DEPLOYMENT } from "./deployment";
 import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
+import { TABLES, RELATIONSHIPS } from "./erd";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const esc = (s: string) =>
@@ -322,6 +323,7 @@ const seq = page({
 
 const app = DEPLOYMENT.nodes.find((n) => n.id === "app")!;
 const components = (app.envs ?? []).flatMap((e) => e.components ?? []);
+const specs = (app.envs ?? []).flatMap((e) => e.specs ?? []);
 const mpName = (num?: string) => MAJORS.find((m) => m.num === num)?.name;
 
 const dep = page({
@@ -369,19 +371,23 @@ const dep = page({
       tab: "Components",
       name: "Application Server Components",
       caption: "Components on the Application Server",
-      detail: `${components.length} components, one for each major process`,
+      detail: `${components.length} components, one for each major process, and ${specs.length} deployment specification`,
       body: {
         kind: "html",
         html: `<h2>Components on the Application Server</h2>
-<p class="sub">Each component carries out one major process, so it has an activity diagram and a sequence diagram of the same number.</p>
+<p class="sub">Each component carries out one major process, named as the paper names it, so it has an activity diagram and a sequence diagram of the same number.</p>
 <ul class="cols">${components
           .map(
             (c) =>
-              `<li><b>${esc(c.name)}</b><br><span class="mono">${
-                c.mp ? `${esc(c.mp)} ${esc(mpName(c.mp) ?? "")}` : "checks every request's session and role first"
-              }</span></li>`,
+              `<li><b>${esc(c.name)}</b><br><span class="mono">${esc(c.mp ?? "")} ${esc(c.process ?? mpName(c.mp) ?? "")}</span></li>`,
           )
-          .join("")}</ul>`,
+          .join("")}</ul>
+${specs
+          .map(
+            (q) =>
+              `<p><b>&lt;&lt;Deployment Specification&gt;&gt; ${esc(q.name)}</b><br>${esc(q.does)}</p>`,
+          )
+          .join("")}`,
       },
     },
   ] satisfies Slide[],
@@ -484,7 +490,7 @@ const erd = page({
       tab: "ERD",
       name: "ERD as phpMyAdmin draws it",
       caption: "mcps_consulting · phpMyAdmin Designer",
-      detail: "24 tables · 182 columns · 34 foreign keys, checked against XAMPP",
+      detail: `${TABLES.length} tables · ${TABLES.reduce((n, t) => n + t.columns.length, 0)} columns · ${RELATIONSHIPS.length} foreign keys, checked against XAMPP`,
       body: { kind: "svg", file: "erd-phpmyadmin.svg" },
     },
     {

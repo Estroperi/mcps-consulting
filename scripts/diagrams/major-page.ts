@@ -178,8 +178,8 @@ const DEPLOY_NEEDS = [
   },
   {
     need: "A stereotype on each device",
-    why: "«device» marks a machine the system is deployed on. The outside services carry none, the way the slides draw Payment Portal (Paypal): they are nodes, but nothing of ours is deployed on them.",
-    here: "«device» on the client device, the application server and the database server.",
+    why: "<<device>> marks a machine the system is deployed on. The outside services carry none, the way the slides draw Payment Portal (Paypal): they are nodes, but nothing of ours is deployed on them.",
+    here: "<<device>> on the client device, the application server and the database server, written in double angle brackets as the slides write it.",
   },
   {
     need: "Execution environments inside the nodes",
@@ -194,7 +194,7 @@ const DEPLOY_NEEDS = [
   {
     need: "Components inside the application server",
     why: "A component is a modular part of the system that encapsulates behaviour and data, drawn with the component icon, as in the slides' Credit Card example. Without them the application server is a box that says nothing about what it does.",
-    here: "Fourteen: one for each major process, MP-01 to MP-13, and the session and role check every request passes first.",
+    here: "Thirteen, one for each major process, MP-01 to MP-13, named as the paper names the processes — and under them <<Deployment Specification>> Authentication, as in the Credit Card example, which every request passes first.",
   },
   {
     need: "Actors, and the device they use",
@@ -209,7 +209,7 @@ const DEPLOY_NEEDS = [
   {
     need: "A protocol on every path",
     why: "Without one, the reader cannot tell a database connection from a web request, and the panel will ask.",
-    here: "HTTPS / Internet with the globe and Database Connection (TCP/IP) with the drum, as the slides draw them; SMTP, HTTPS and HTTPS / REST API to the outside services.",
+    here: "HTTPS / Internet with the globe and Database Connection (TCP/IP) with the drum, as the slides draw them; SMTP and HTTPS / REST API from the application server to the email and AI services, and HTTPS from the client device to the payment gateway.",
   },
   {
     need: "The client, the internet, the application server and the database server",
@@ -219,7 +219,7 @@ const DEPLOY_NEEDS = [
   {
     need: "Outside services, shown as separate nodes",
     why: "Email, payment and the AI service are not inside the application. Drawing them inside would claim the team runs them; drawing them outside, connected, says what is true — the system depends on them and can fail when they do.",
-    here: "Three, under the application server, which calls all of them. The payment gateway is also reached from the client device, because that is where the customer pays.",
+    here: "Three, under the application server. It calls the email service and the AI service. The payment gateway is reached only from the client device: the customer pays GCash or Maya there and submits the reference number to the system, so the server never connects to it — as in the paper's Enroll Course sequence and the code.",
   },
   {
     need: "Consistency with the sequence diagrams",

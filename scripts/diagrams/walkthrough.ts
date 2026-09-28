@@ -261,7 +261,7 @@ export const WALK: Record<string, Walk> = {
       {
         from: "7.2 Pay Online",
         flow: "Customer Payment",
-        does: "The gateway confirms it, and the payment is recorded in D5.",
+        does: "They pay through GCash or Maya and submit the reference number it gives them; the payment is recorded in D5.",
       },
       {
         from: "7.2 Pay Online",

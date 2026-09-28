@@ -36,7 +36,7 @@ const byGroup = (g: string) =>
  * parsed. Every table named here is checked against the schema below, so a
  * renamed table cannot leave a stale row behind.
  */
-const CHANGES: { table: string; change: string; why: string }[] = [
+const CHANGES: { table: string; change: string; why: string; removed?: boolean }[] = [
   { table: "tbl_user", change: "+ user_status", why: "Account Access checks whether an account is active, and User Account Management deactivates. Deleting instead would be refused by the payments pointing at the user, and would lose their history if it were not." },
   { table: "tbl_user", change: "+ user_resetcode, user_resetexpiresat", why: "Forgot password, for every role, as the Login activity diagram (MP-02) draws it: a verification code is emailed, entered and validated until it is right. Only a hash of the code is kept, looked up with the email; asking again replaces it, using it clears it." },
   { table: "tbl_contenttag", change: "new table", why: "Newsletter posts carry topic tags, typed under the body or picked from suggestions, up to ten each. A post has several, so each tag is a row of its own — a list in one column could not be searched tag by tag." },
@@ -44,6 +44,7 @@ const CHANGES: { table: string; change: string; why: string }[] = [
   { table: "tbl_event", change: "+ event_time, event_capacity;  event_link VARCHAR(255)", why: "Every event is a free webinar that archives itself once it starts or fills, which needs the start time and the seat count. No type or price column: there is only one kind." },
   { table: "tbl_feedback", change: "fb_message VARCHAR(2000)", why: "Newsletter comments accept up to 2,000 characters; a 300-character column would reject a long comment on save." },
   { table: "tbl_appointment", change: "app_meetinglink VARCHAR(255), app_rejectionreason VARCHAR(500);  + chk_app_decision", why: "A request is answered once: approved with a time and a link, or rejected with a reason, both final. The check refuses an approval without a link or a rejection without a reason. Meeting links run past 60 characters." },
+  { table: "tbl_setting", removed: true, change: "table removed", why: "Taken off the ERD at the team's request: it held one runtime switch for the optional AI layer and no other table points at it." },
   { table: "tbl_project", change: "+ proj_datestarted", why: "A project shows the day its contract was signed as its date started, in place of the owner. The system reads the date off the contract when it can; when it cannot, it says so and the admin enters it. A column of its own, because proj_createdat is only when the record was typed in." },
   { table: "tbl_invoice", change: "+ doc_id, inv_subtotal, inv_vatrate;  status 'draft'", why: "The accountant reads the signed contract before encoding the invoice, so the invoice points at it. VAT is stored per invoice so a rate change cannot rewrite an issued one." },
   { table: "tbl_invoiceitem", change: "new table", why: "encodeInvoice(lineItems, amount) in the invoicing sequence: an invoice has several lines, charged per item or per hour." },
@@ -52,7 +53,7 @@ const CHANGES: { table: string; change: string; why: string }[] = [
   { table: "all tables", change: "created whole; no ALTER TABLE", why: "Three columns added with ALTER TABLE were in phpMyAdmin but missing from the old ERD. Every table is now one CREATE TABLE, and the generator refuses the file if a column is added any other way." },
 ];
 for (const c of CHANGES) {
-  if (c.table !== "all tables" && !TABLES.some((t) => t.name === c.table)) {
+  if (c.table !== "all tables" && !c.removed && !TABLES.some((t) => t.name === c.table)) {
     throw new Error(`CHANGES names ${c.table}, which is not in the schema`);
   }
 }

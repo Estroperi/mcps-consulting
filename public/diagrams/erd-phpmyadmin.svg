@@ -497,16 +497,6 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
    <text width="128" height="20" x="847" y="1030" style="fill:black;" font-family="Arial" font-size="16px">inq_status</text>
    <rect width="128" height="20" x="842" y="1036" style="fill:none;stroke:black;"/>
    <text width="128" height="20" x="847" y="1050" style="fill:black;" font-family="Arial" font-size="16px">inq_datereceived</text>
-   <rect width="137" height="20" x="842" y="1119" style="fill:#007;stroke:black;"/>
-   <text width="137" height="20" x="847" y="1133" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_setting</text>
-   <rect width="137" height="20" x="842" y="1139" style="fill:none;stroke:black;"/>
-   <text width="137" height="20" x="847" y="1153" style="fill:black;" font-family="Arial" font-size="16px">setting_key</text>
-   <rect width="137" height="20" x="842" y="1159" style="fill:none;stroke:black;"/>
-   <text width="137" height="20" x="847" y="1173" style="fill:black;" font-family="Arial" font-size="16px">setting_value</text>
-   <rect width="137" height="20" x="842" y="1179" style="fill:none;stroke:black;"/>
-   <text width="137" height="20" x="847" y="1193" style="fill:black;" font-family="Arial" font-size="16px">setting_updatedat</text>
-   <rect width="137" height="20" x="842" y="1199" style="fill:none;stroke:black;"/>
-   <text width="137" height="20" x="847" y="1213" style="fill:black;" font-family="Arial" font-size="16px">setting_updatedby</text>
    <rect width="182" height="20" x="1424" y="20" style="fill:#007;stroke:black;"/>
    <text width="182" height="20" x="1429" y="34" style="fill:#fff;" font-family="Arial" font-size="16px"> tbl_project</text>
    <rect width="182" height="20" x="1424" y="40" style="fill:none;stroke:black;"/>

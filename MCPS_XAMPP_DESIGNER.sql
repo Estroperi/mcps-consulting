@@ -36,7 +36,6 @@ VALUES
   ('mcps_consulting', 'tbl_appointment', @page, 842, 358),
   ('mcps_consulting', 'tbl_blockedschedule', @page, 842, 673),
   ('mcps_consulting', 'tbl_inquiry', @page, 842, 896),
-  ('mcps_consulting', 'tbl_setting', @page, 842, 1119),
   ('mcps_consulting', 'tbl_project', @page, 1424, 20),
   ('mcps_consulting', 'tbl_meeting', @page, 1424, 289),
   ('mcps_consulting', 'tbl_projectdocument', @page, 1424, 650),

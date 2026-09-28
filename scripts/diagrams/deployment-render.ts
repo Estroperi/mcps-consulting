@@ -32,9 +32,13 @@ import {
   checkDeployment,
   type DArtifact,
   type DNode,
+  type DSpec,
 } from "./deployment";
 
 const FONT = "Arial, Helvetica, sans-serif";
+
+/** A stereotype as the slides write it, in double angle brackets: <<device>>. */
+const st = (name: string) => `<<${name}>>`;
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -53,6 +57,8 @@ const M = {
   compGapY: 6,
   /** The narrowest a component box may be. */
   compMinW: 160,
+  /** A <<Deployment Specification>> box: its stereotype over its name. */
+  specH: 32,
   iconH: 30,
   /** Between two spine nodes: room for the path's picture and its label. */
   gapPath: 124,
@@ -185,7 +191,7 @@ type Box = { n: DNode; x: number; y: number; w: number; h: number };
 type Rect = { x: number; y: number; w: number; h: number; what: string };
 type Seg = { x1: number; y1: number; x2: number; y2: number; what: string; from: string; to: string };
 
-/** An artifact is written as the slides write it: «artifact», the name in
+/** An artifact is written as the slides write it: <<artifact>>, the name in
     bold, and the file under it — three lines, so the node stays narrow. */
 const artH = (a: DArtifact) => (a.detail ? 44 : 32);
 const artW = (a: DArtifact) => Math.max(boldW(a.name, M.size), textW(a.detail ?? "", 9.5)) + 30;
@@ -194,7 +200,7 @@ const boldW = (s: string, size: number) => textW(s, size) * 1.08;
 function drawArtifact(a: DArtifact, x: number, y: number, w: number): string {
   return (
     artifactShape(x, y, w, artH(a)) +
-    text(x + w / 2, y + 11, "«artifact»", { size: M.stereoSize, anchor: "middle", style: "italic" }) +
+    text(x + w / 2, y + 11, st("artifact"), { size: M.stereoSize, anchor: "middle", style: "italic" }) +
     text(x + w / 2, y + 24, a.name, { size: M.size, anchor: "middle", weight: "bold" }) +
     (a.detail ? text(x + w / 2, y + 37, a.detail, { size: 9.5, anchor: "middle" }) : "")
   );
@@ -204,19 +210,21 @@ function measure(n: DNode): { w: number; h: number } {
   if (n.place === "below") {
     return { w: Math.ceil(Math.max(M.belowMinW, textW(n.name, M.nameSize) + 34)), h: M.belowH };
   }
-  let w = Math.max(boldW(n.name, M.nameSize), n.stereotype ? textW(`«${n.stereotype}»`, M.stereoSize) : 0);
+  let w = Math.max(boldW(n.name, M.nameSize), n.stereotype ? textW(st(n.stereotype), M.stereoSize) : 0);
   let h = M.nodeHeadH;
   for (const env of n.envs ?? []) {
     const comps = env.components ?? [];
+    const specs = env.specs ?? [];
     const compW = Math.max(M.compMinW, ...comps.map((c) => textW(c.name, 9.5) + 30));
     const inner = Math.max(
       boldW(env.name, M.size + 0.5) + 10,
-      textW("«executionEnvironment»", M.stereoSize),
+      textW(st("executionEnvironment"), M.stereoSize),
       ...env.artifacts.map(artW),
       comps.length ? compW * 2 + M.compGapX : 0,
+      ...specs.map((q) => Math.max(textW(st("Deployment Specification"), M.stereoSize), boldW(q.name, M.size)) + 20),
     );
     w = Math.max(w, inner + M.envPad * 2);
-    h += envHeight(comps.length, env.artifacts) + 6;
+    h += envHeight(comps.length, env.artifacts, specs) + 6;
   }
   for (const a of n.artifacts ?? []) {
     w = Math.max(w, artW(a));
@@ -226,12 +234,14 @@ function measure(n: DNode): { w: number; h: number } {
   return { w: Math.ceil(w + M.nodePadX * 2), h: Math.ceil(h + 6) };
 }
 
-function envHeight(components: number, artifacts: DArtifact[]): number {
+function envHeight(components: number, artifacts: DArtifact[], specs: DSpec[] = []): number {
   const rows = Math.ceil(components / 2);
   return (
     M.envHeadH +
     artifacts.reduce((h, a) => h + artH(a) + M.artGap, 0) +
-    (rows ? rows * (M.compH + M.compGapY) + 2 : 0) +
+    rows * (M.compH + M.compGapY) +
+    specs.length * (M.specH + M.compGapY) +
+    (rows || specs.length ? 2 : 0) +
     M.envPad
   );
 }
@@ -379,18 +389,19 @@ export function drawDeployment(): {
     }
 
     if (n.stereotype) {
-      parts.push(text(b.x + b.w / 2, b.y + 15, `«${n.stereotype}»`, { size: M.stereoSize, anchor: "middle", style: "italic" }));
+      parts.push(text(b.x + b.w / 2, b.y + 15, st(n.stereotype), { size: M.stereoSize, anchor: "middle", style: "italic" }));
     }
     parts.push(text(b.x + b.w / 2, b.y + 30, n.name, { size: M.nameSize, anchor: "middle", weight: "bold" }));
 
     let cy = b.y + M.nodeHeadH;
     for (const env of n.envs ?? []) {
       const comps = env.components ?? [];
+      const specs = env.specs ?? [];
       const envX = b.x + M.nodePadX;
       const envW = b.w - M.nodePadX * 2;
-      const envH = envHeight(comps.length, env.artifacts);
+      const envH = envHeight(comps.length, env.artifacts, specs);
       parts.push(rect(envX, cy, envW, envH));
-      parts.push(text(envX + envW / 2, cy + 11, "«executionEnvironment»", { size: M.stereoSize, anchor: "middle", style: "italic" }));
+      parts.push(text(envX + envW / 2, cy + 11, st("executionEnvironment"), { size: M.stereoSize, anchor: "middle", style: "italic" }));
       parts.push(text(envX + envW / 2, cy + 23, env.name, { size: M.size + 0.5, anchor: "middle", weight: "bold" }));
 
       let ay = cy + M.envHeadH;
@@ -412,6 +423,16 @@ export function drawDeployment(): {
         parts.push(text(x + (cw - 16) / 2, y + M.compH / 2 + 3.5, c.name, { size: 9.5, anchor: "middle" }));
         if (textW(c.name, 9.5) > cw - 24) problems.push(`deployment: component "${c.name}" is wider than its box`);
       });
+
+      // The deployment specifications under the components, full width, as
+      // the Credit Card example stacks Authentication under its components.
+      let sy = ay + Math.ceil(comps.length / 2) * (M.compH + M.compGapY);
+      for (const q of specs) {
+        parts.push(rect(aX, sy, aW, M.specH));
+        parts.push(text(aX + aW / 2, sy + 13, st("Deployment Specification"), { size: M.stereoSize, anchor: "middle", style: "italic" }));
+        parts.push(text(aX + aW / 2, sy + 26, q.name, { size: M.size, anchor: "middle", weight: "bold" }));
+        sy += M.specH + M.compGapY;
+      }
       cy += envH + 6;
     }
 
@@ -454,7 +475,7 @@ export function drawDeployment(): {
   let ly = legendY + 40;
   const sample = (kind: string, sx: number, sy: number): string => {
     switch (kind) {
-      case "Node (Device / Server)":
+      case "Node (Device/Server)":
         return nodeShape(sx + 2, sy + 12, 38, 26);
       case "Execution Environment":
         return rect(sx, sy + 6, 46, 30);
@@ -464,6 +485,12 @@ export function drawDeployment(): {
         return componentShape(sx, sy + 8, 46, 26);
       case "Communication Path":
         return line(sx, sy + 20, sx + 46, sy + 20, 1.4);
+      case "Deployment Specification":
+        return (
+          rect(sx, sy + 6, 46, 30) +
+          text(sx + 23, sy + 18, "<<  >>", { size: 8, anchor: "middle", style: "italic" }) +
+          line(sx + 11, sy + 27, sx + 35, sy + 27, 2)
+        );
       default:
         return (
           actorShape(sx + 9, sy + 24) +

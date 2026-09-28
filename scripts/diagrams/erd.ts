@@ -199,7 +199,6 @@ export const LAYOUT: Record<string, { group: string; col: number; order: number 
   tbl_appointment: { group: "people", col: 2, order: 1 },
   tbl_blockedschedule: { group: "people", col: 2, order: 2 },
   tbl_inquiry: { group: "people", col: 2, order: 3 },
-  tbl_setting: { group: "people", col: 2, order: 4 },
 
   tbl_project: { group: "projects", col: 3, order: 0 },
   tbl_meeting: { group: "projects", col: 3, order: 1 },
@@ -236,5 +235,4 @@ export const WHAT: Record<string, string> = {
   tbl_invoiceitem: "One line of an invoice",
   tbl_installment: "One due date of an invoice's payment plan",
   tbl_payment: "Money received, against an instalment or an enrolment",
-  tbl_setting: "System settings",
 };

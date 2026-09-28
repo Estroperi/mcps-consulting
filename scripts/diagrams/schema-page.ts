@@ -55,7 +55,6 @@ const WHAT: Record<string, string> = {
   tbl_courselesson: "A page of a course",
   tbl_coursesection: "One block in a lesson — text, file, or question",
   tbl_sectionoption: "One choice under a multiple-choice question",
-  tbl_setting: "Switches an admin can flip without a redeploy",
   vw_sales: "Verified payments, as sales — a view, not a table",
 };
 
