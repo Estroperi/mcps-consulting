@@ -9,9 +9,9 @@
  * Laid out the way the slides lay out their Sample Deployment
  * Architecture, and placed by hand rather than on a grid:
  *
- *   actors  →  Client Device  —globe—  Application Server  —drum—  Database Server    UML Symbols Used
- *                   │                  │        │        │
- *                   └──── Payment Gateway   Email Service   AI Service
+ *   Client Device  —globe—  Application Server  —drum—  Database Server    UML Symbols Used
+ *         │                  │        │        │
+ *         └──── Payment Gateway   Email Service   AI Service
  *
  * The spine is one row, every node centred on the same line, so the two
  * paths along it are straight. The outside services hang under the
@@ -62,9 +62,6 @@ const M = {
   iconH: 30,
   /** Between two spine nodes: room for the path's picture and its label. */
   gapPath: 124,
-  /** The actors' column, and the gap from it to the client device. */
-  actorW: 84,
-  actorGap: 36,
   /** Spine bottom to the row of outside services: room for two label lines. */
   belowGap: 92,
   belowMinW: 200,
@@ -126,17 +123,6 @@ function componentIcon(x: number, y: number): string {
 /** A component: a box, with the component icon in its top-right corner. */
 function componentShape(x: number, y: number, w: number, h: number): string {
   return rect(x, y, w, h) + componentIcon(x + w - 15, y + (h - 13) / 2);
-}
-
-/** A stick figure, centred on (cx, cy) at the waist. */
-function actorShape(cx: number, cy: number): string {
-  return (
-    `<circle cx="${cx}" cy="${cy - 21}" r="6.5" fill="#fff" stroke="#000" stroke-width="1"/>` +
-    line(cx, cy - 14.5, cx, cy + 4) +
-    line(cx - 11, cy - 8, cx + 11, cy - 8) +
-    line(cx, cy + 4, cx - 8, cy + 17) +
-    line(cx, cy + 4, cx + 8, cy + 17)
-  );
 }
 
 /* ─── Pictures, only the ones the slides use ─────────────────────────── */
@@ -255,7 +241,7 @@ export function drawDeployment(): {
   problems: string[];
 } {
   const problems = checkDeployment();
-  const { nodes, links, actors } = DEPLOYMENT;
+  const { nodes, links } = DEPLOYMENT;
   const sizes = new Map(nodes.map((n) => [n.id, measure(n)] as const));
 
   /* ── Placing ─────────────────────────────────────────────────────── */
@@ -269,7 +255,7 @@ export function drawDeployment(): {
      boxes, with each node's picture at its foot. So every spine node
      takes the tallest one's height, and its contents stay at the top. */
   const boxes = new Map<string, Box>();
-  let cx = M.pad + M.actorW + M.actorGap;
+  let cx = M.pad;
   for (const n of spine) {
     const s = sizes.get(n.id)!;
     boxes.set(n.id, { n, x: cx, y: top, w: s.w, h: spineH });
@@ -444,31 +430,6 @@ export function drawDeployment(): {
     if (n.icon) parts.push(icon(n.icon, b.x + b.w / 2, b.y + b.h - M.iconH - 8));
   }
 
-  /* ── The actors, each with a dotted arrow to the device they use ──── */
-  const byDevice = new Map<string, typeof actors>();
-  for (const a of actors) byDevice.set(a.uses, [...(byDevice.get(a.uses) ?? []), a]);
-  for (const [dev, group] of byDevice) {
-    const d = boxes.get(dev)!;
-    const ax = M.pad + M.actorW / 2;
-    const step = Math.min(84, (d.h - 36) / Math.max(1, group.length - 1));
-    const mid = d.y + d.h / 2;
-    group.forEach((a, i) => {
-      const cy = Math.round(mid + (i - (group.length - 1) / 2) * step);
-      parts.push(actorShape(ax, cy));
-      const nw = textW(a.name, 10.5);
-      parts.push(text(ax, cy + 31, a.name, { size: 10.5, anchor: "middle", weight: "bold" }));
-      texts.push({ x: ax - nw / 2, y: cy + 22, w: nw, h: 12, what: `actor ${a.name}` });
-      const ay = cy - 6;
-      if (ay < d.y + 6 || ay > d.y + d.h - 6) problems.push(`deployment: ${a.name}'s arrow misses ${d.n.name}`);
-      parts.push(line(ax + 15, ay, d.x - 2, ay, 1, "4 3"));
-      // An open arrowhead, as the slides draw it.
-      parts.push(
-        `<path d="M ${d.x - 9} ${ay - 4.5} L ${d.x - 1} ${ay} L ${d.x - 9} ${ay + 4.5}" fill="none" stroke="#000" stroke-width="1"/>`,
-      );
-      segs.push({ x1: ax + 15, y1: ay, x2: d.x - 2, y2: ay, what: `${a.name} → ${d.n.name}`, from: `actor:${a.id}`, to: dev });
-    });
-  }
-
   /* ── UML Symbols Used ────────────────────────────────────────────── */
   const legendY = M.pad + M.titleH + 2;
   const legend: string[] = [];
@@ -492,11 +453,7 @@ export function drawDeployment(): {
           line(sx + 11, sy + 27, sx + 35, sy + 27, 2)
         );
       default:
-        return (
-          actorShape(sx + 9, sy + 24) +
-          line(sx + 22, sy + 18, sx + 44, sy + 18, 1, "4 3") +
-          `<path d="M ${sx + 39} ${sy + 14} L ${sx + 46} ${sy + 18} L ${sx + 39} ${sy + 22}" fill="none" stroke="#000" stroke-width="1"/>`
-        );
+        return "";
     }
   };
   for (const item of DEPLOYMENT_LEGEND) {
@@ -593,7 +550,7 @@ if (process.argv[1] && path.basename(process.argv[1]).startsWith("deployment-ren
   fs.writeFileSync(path.join(out, "deployment.svg"), d.svg);
   for (const p of d.problems) console.log(`  x ${p}`);
   console.log(
-    `deployment  ${DEPLOYMENT.nodes.length} nodes  ${DEPLOYMENT.links.length} paths  ${DEPLOYMENT.actors.length} actors  ${d.width} x ${d.height}`,
+    `deployment  ${DEPLOYMENT.nodes.length} nodes  ${DEPLOYMENT.links.length} paths  ${d.width} x ${d.height}`,
   );
   console.log(d.problems.length === 0 ? "no overlap, every label clear" : `\n${d.problems.length} problem(s)`);
   process.exit(d.problems.length === 0 ? 0 : 1);

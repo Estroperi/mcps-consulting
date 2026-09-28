@@ -1,0 +1,1614 @@
+{
+  "takenAt": "2026-09-28T14:30:59.022Z",
+  "tables": [
+    {
+      "name": "app_settings",
+      "columns": [
+        {
+          "name": "key",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "value",
+          "type": "jsonb",
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "updated_by",
+          "type": "text",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "audit_log",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "actor_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "actor_email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "actor_role",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "entity_kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "amount_centavos",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "meta",
+          "type": "jsonb",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "bookings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "type",
+          "type": "public.session_type",
+          "pk": false
+        },
+        {
+          "name": "scheduled_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "duration_minutes",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "public.booking_status",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "meeting_link",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "meeting_provider",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "rescheduled_from",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "bookings",
+            "column": "id"
+          }
+        },
+        {
+          "name": "rejection_reason",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "preferred_times",
+          "type": "text[]",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "contact_requests",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "reason",
+          "type": "public.contact_reason",
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "ai_context",
+          "type": "jsonb",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "contracts",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "projects",
+            "column": "id"
+          }
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "storage_path",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "signed_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "course_lessons",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "course_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "courses",
+            "column": "id"
+          }
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "sequence",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "course_materials",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "course_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "courses",
+            "column": "id"
+          }
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "sort_order",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "file_size",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "mime_type",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "file_data",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "published",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "course_sections",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "lesson_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "course_lessons",
+            "column": "id"
+          }
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "type",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "file_type",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "file_size",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "file_data",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "sequence",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "courses",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "tagline",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "tier",
+          "type": "public.course_tier",
+          "pk": false
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "duration",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "lessons",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "rating",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "ratings_count",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "enrolled",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "price",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "cover_gradient",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "instructor",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "highlights",
+          "type": "jsonb",
+          "pk": false
+        },
+        {
+          "name": "published",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "cover_image",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "documents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "projects",
+            "column": "id"
+          }
+        },
+        {
+          "name": "storage_path",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "filename",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "uploaded_by",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "enrollments",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "course_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "courses",
+            "column": "id"
+          }
+        },
+        {
+          "name": "progress",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "enrolled_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "event_registrations",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "event_slug",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "attended",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "invoices",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "number",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "project_leads",
+            "column": "id"
+          }
+        },
+        {
+          "name": "lead_title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "customer_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "customer_email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "items",
+          "type": "jsonb",
+          "pk": false
+        },
+        {
+          "name": "amount_centavos",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "public.invoice_status",
+          "pk": false
+        },
+        {
+          "name": "issued_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "due_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "installments",
+          "type": "jsonb",
+          "pk": false
+        },
+        {
+          "name": "contract_doc_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "project_lead_docs",
+            "column": "id"
+          }
+        },
+        {
+          "name": "subtotal_centavos",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "vat_rate",
+          "type": "numeric",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "lead_meetings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "project_leads",
+            "column": "id"
+          }
+        },
+        {
+          "name": "seq",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "scheduled_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "attendance",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "attendance_marked_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "attendance_marked_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "replaces_meeting_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "lead_meetings",
+            "column": "id"
+          }
+        },
+        {
+          "name": "minutes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "ai_summary",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "minutes_locked",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "leads",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "newsletter_comments",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "post_slug",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "author_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "author_email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "href",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "ref_kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "ref_id",
+          "type": "uuid",
+          "pk": false
+        },
+        {
+          "name": "read_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "delivered_email_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "payments",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "booking_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "bookings",
+            "column": "id"
+          }
+        },
+        {
+          "name": "project_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "projects",
+            "column": "id"
+          }
+        },
+        {
+          "name": "course_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "courses",
+            "column": "id"
+          }
+        },
+        {
+          "name": "amount_centavos",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "method",
+          "type": "public.payment_method",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "public.payment_status",
+          "pk": false
+        },
+        {
+          "name": "external_ref",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "receipt_url",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "reference",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "payer_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "payer_email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "reviewed_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "invoice_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "invoices",
+            "column": "id"
+          }
+        },
+        {
+          "name": "installment_id",
+          "type": "text",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "posts",
+      "columns": [
+        {
+          "name": "slug",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "excerpt",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "read_minutes",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "author",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "tags",
+          "type": "jsonb",
+          "pk": false
+        },
+        {
+          "name": "featured",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "published_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "full_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "avatar_url",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "project_lead_docs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "project_leads",
+            "column": "id"
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "size",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "byte_size",
+          "type": "int8",
+          "pk": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "label",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "mime_type",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "data",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "uploaded_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "uploaded_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "meeting_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "lead_meetings",
+            "column": "id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "project_leads",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "customer_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "customer_email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "organization",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "owner",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "contracted_meetings",
+          "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "projects",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "client_name",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "pk": false,
+          "fk": {
+            "table": "auth.users",
+            "column": "id"
+          }
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "schedule_blocks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "time",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "section_options",
+      "columns": [
+        {
+          "name": "id",
+          "type": "text",
+          "pk": true
+        },
+        {
+          "name": "section_id",
+          "type": "text",
+          "pk": false,
+          "fk": {
+            "table": "course_sections",
+            "column": "id"
+          }
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "is_correct",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "sequence",
+          "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "subscribers",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "unsubscribed_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "pk": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "pk": false
+        }
+      ]
+    }
+  ],
+  "views": [
+    "payments_monthly"
+  ]
+}

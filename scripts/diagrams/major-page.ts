@@ -197,11 +197,6 @@ const DEPLOY_NEEDS = [
     here: "Thirteen, one for each major process, MP-01 to MP-13, named as the paper names the processes — and under them <<Deployment Specification>> Authentication, as in the Credit Card example, which every request passes first.",
   },
   {
-    need: "Actors, and the device they use",
-    why: "The slides' Credit Card User has a dotted arrow to the Client PC. It says who is at the far end of the client device.",
-    here: "The customer, the admin and the accountant, each with a dotted arrow to the client device.",
-  },
-  {
     need: "Communication paths between the nodes",
     why: "The lines are the point: they say what can reach what. A node with no path is unreachable, and a missing path is a missing integration.",
     here: `${DEPLOYMENT.links.length} paths, each labelled with its protocol.`,

@@ -22,8 +22,12 @@
  *                          exactly as the Credit Card example draws it
  *   Communication path     a network connection between nodes — a line,
  *                          labelled with its protocol
- *   Actor                  a person, with a dotted arrow to the device
- *                          they use, as in the slides' Credit Card User
+ *
+ * No actors. The slides' Credit Card User is drawn beside its Client PC,
+ * but a deployment diagram shows where the software runs; who uses it is
+ * the use case diagram's job, and the team asked for the stick figures to
+ * come off (28 September 2026). The steps and the parts still say who is
+ * at the client device.
  *
  * The spine is the slides' Sample Deployment Architecture, left to right:
  *   Client Device → HTTPS / Internet → Application Server
@@ -90,9 +94,6 @@ export type DNode = {
   icon?: DIcon;
 };
 
-/** A person, drawn beside the device they use. */
-export type DActor = { id: string; name: string; uses: string };
-
 export type DLink = {
   from: string;
   to: string;
@@ -107,7 +108,6 @@ export type DLink = {
 export const DEPLOYMENT: {
   nodes: DNode[];
   links: DLink[];
-  actors: DActor[];
   steps: string[];
   roles: { part: string; does: string }[];
 } = {
@@ -184,12 +184,6 @@ export const DEPLOYMENT: {
     { id: "pay", name: "Payment Gateway (GCash / Maya)", place: "below" },
     { id: "mail", name: "Email Service (SMTP Server)", place: "below" },
     { id: "ai", name: "AI Service (Claude API)", place: "below" },
-  ],
-
-  actors: [
-    { id: "customer", name: "Customer", uses: "client" },
-    { id: "admin", name: "Admin", uses: "client" },
-    { id: "accountant", name: "Accountant", uses: "client" },
   ],
 
   links: [
@@ -284,24 +278,17 @@ export const DEPLOYMENT_LEGEND: { title: string; text: string }[] = [
     title: "Deployment Specification",
     text: "Represents the settings an application is deployed and runs under (e.g., authentication).",
   },
-  {
-    title: "Actor",
-    text: "Represents a person who uses the system. The dotted arrow points to the device they use.",
-  },
 ];
 
 /** What the drawing has to satisfy before it is worth drawing. */
 export function checkDeployment(): string[] {
   const problems: string[] = [];
-  const { nodes, links, actors } = DEPLOYMENT;
+  const { nodes, links } = DEPLOYMENT;
   const ids = new Set(nodes.map((n) => n.id));
 
   for (const l of links) {
     if (!ids.has(l.from)) problems.push(`path from "${l.from}", which is not a node`);
     if (!ids.has(l.to)) problems.push(`path to "${l.to}", which is not a node`);
-  }
-  for (const a of actors) {
-    if (!ids.has(a.uses)) problems.push(`${a.name} uses "${a.uses}", which is not a node`);
   }
 
   // A device the system is deployed on, with nothing deployed on it, says
@@ -326,7 +313,6 @@ export function checkDeployment(): string[] {
   if (nodes.some((n) => n.artifacts?.length || n.envs?.some((e) => e.artifacts.length))) used.add("Artifact");
   if (nodes.some((n) => n.envs?.some((e) => e.components?.length))) used.add("Component");
   if (nodes.some((n) => n.envs?.some((e) => e.specs?.length))) used.add("Deployment Specification");
-  if (actors.length) used.add("Actor");
   for (const u of used) {
     if (!DEPLOYMENT_LEGEND.some((l) => l.title === u)) problems.push(`"${u}" is drawn but not in the legend`);
   }

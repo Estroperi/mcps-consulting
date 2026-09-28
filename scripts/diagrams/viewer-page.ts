@@ -1,10 +1,12 @@
 /**
- * Build the two one-screen viewers the team shares:
+ * Build the one-screen viewers the team shares:
  *
  *   public/diagrams/sequence-viewer.html     the thirteen sequence diagrams
  *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
  *                                            out as the lecture slides are
  *   public/diagrams/level2-viewer.html       the level-2 data flow diagrams
+ *   public/diagrams/erd-viewer.html          the ERD for XAMPP
+ *   public/diagrams/erd-supabase-viewer.html the ERD of the live database
  *
  *   npx tsx scripts/diagrams/viewer-page.ts   (run major-render.ts first)
  *
@@ -60,9 +62,10 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   sequence: { n: 5, date: "28 September 2026", what: "Payment through the reference number (MP-06, MP-07)" },
-  deployment: { n: 5, date: "28 September 2026", what: "Checked against the lecture slides, the paper and the system" },
+  deployment: { n: 6, date: "28 September 2026", what: "Actors removed" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
+  "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
 };
 
 type Slide = {
@@ -359,7 +362,7 @@ const dep = page({
       tab: "Diagram",
       name: "Deployment Diagram",
       caption: "MCPS Consulting Web System",
-      detail: `${DEPLOYMENT.nodes.length} nodes · ${DEPLOYMENT.links.length} communication paths · ${DEPLOYMENT.actors.length} actors`,
+      detail: `${DEPLOYMENT.nodes.length} nodes · ${DEPLOYMENT.links.length} communication paths`,
       body: { kind: "svg", file: "deployment.svg" },
     },
     {
@@ -585,9 +588,59 @@ fs.writeFileSync(
   path.join(dir, "erd-viewer.html"),
   erd + `\n<script type="text/plain" id="zip-b64">${zipB64}</script>\n`,
 );
+/* ─── The ERD of the live database, as Supabase holds it ─────────── */
+
+/* Drawn by erd-supabase.ts from the snapshot supabase-snapshot.ts reads,
+   so the counts here are the drawing's own. */
+type SbSnapshot = { takenAt: string; tables: { name: string; columns: { fk?: { table: string } }[] }[]; views: string[] };
+const sb: SbSnapshot = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "scripts", "diagrams", "supabase-schema.json"), "utf8"),
+);
+const sbFks = sb.tables.flatMap((t) => t.columns.filter((c) => c.fk));
+const sbAuth = sbFks.filter((c) => c.fk!.table === "auth.users").length;
+const sbRead = new Date(sb.takenAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Manila" });
+
+const sbErd = page({
+  set: "supabase-erd",
+  title: "MCPS Supabase ERD",
+  kicker: "MCPS Consulting · Live database",
+  heading: "ERD for Supabase",
+  slides: [
+    {
+      id: "erd",
+      tab: "ERD",
+      name: "ERD of the live Supabase database",
+      caption: "The database the website runs on",
+      detail: `${sb.tables.length + 1} tables · ${sbFks.length} relationships · read ${sbRead}`,
+      body: { kind: "svg", file: "erd-supabase.svg" },
+    },
+    {
+      id: "about",
+      tab: "About",
+      name: "What this sheet shows",
+      caption: "What this sheet shows",
+      detail: "Where it comes from, and the three kinds of table on it",
+      body: {
+        kind: "html",
+        html: `<h2>What this sheet shows</h2>
+<p class="sub">Every table, column, type and foreign key in the Supabase project the live website uses, read on ${esc(sbRead)}.</p>
+<dl>
+<dt>Six columns</dt><dd>The heading over each column says what its tables are for. ${sb.tables.length} of the tables are in the public schema, and the last is auth.users.</dd>
+<dt>auth.users (heavy border)</dt><dd>Supabase's own sign-in table: it holds each account's email and password. ${sbAuth} columns in other tables point at it, profiles.id among them — a profile shares its account's id.</dd>
+<dt>Old tables (dashed)</dt><dd>leads, projects, contracts, documents and course_materials are still in the database, but the system no longer reads or writes them.</dd>
+<dt>Not drawn</dt><dd>${sb.views.length ? `${esc(sb.views.join(", "))}, a view: it totals the payments by month and stores nothing of its own.` : "Nothing."}</dd>
+<dt>The ERD in the paper</dt><dd>The ERD for XAMPP (MySQL) is a separate sheet with its own viewer. This one is what is running now.</dd>
+</dl>`,
+      },
+    },
+  ],
+});
+
 fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
+fs.writeFileSync(path.join(dir, "erd-supabase-viewer.html"), sbErd);
 console.log(
-  `sequence-viewer.html    ${Math.round(seq.length / 1024)} KB   ${SEQUENCE_SHEETS.length} sheets\n` +
-    `deployment-viewer.html  ${Math.round(dep.length / 1024)} KB   diagram + 3 slides`,
+  `sequence-viewer.html      ${Math.round(seq.length / 1024)} KB   ${SEQUENCE_SHEETS.length} sheets\n` +
+    `deployment-viewer.html    ${Math.round(dep.length / 1024)} KB   diagram + 3 slides\n` +
+    `erd-supabase-viewer.html  ${Math.round(sbErd.length / 1024)} KB   ${sb.tables.length + 1} tables`,
 );
