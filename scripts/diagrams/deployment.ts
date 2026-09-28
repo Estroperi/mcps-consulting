@@ -35,6 +35,10 @@
  * with the three outside services the processes call drawn as plain
  * nodes underneath, the way the slides draw "Payment Portal (Paypal)".
  *
+ * Each server is named with its provider in brackets, as the slides name
+ * "Payment Portal (Paypal)": the application runs on Vercel (its responses
+ * carry Server: Vercel) and the database on Supabase.
+ *
  * The database server is the one the live system uses: PostgreSQL on
  * Supabase, reached through Supabase's REST API over HTTPS (the code has
  * no MySQL or PostgreSQL driver, only @supabase/supabase-js). The XAMPP
@@ -133,7 +137,7 @@ export const DEPLOYMENT: {
     },
     {
       id: "app",
-      name: "Application Server",
+      name: "Application Server (Vercel)",
       stereotype: "device",
       place: "spine",
       icon: "server",
@@ -208,7 +212,7 @@ export const DEPLOYMENT: {
      order the diagram reads, one sentence each. */
   steps: [
     "The customer, the admin or the accountant accesses the MCPS Consulting web system through a device, in a web browser.",
-    "The request travels over the internet, secured with HTTPS, to the application server, where the web application runs.",
+    "The request travels over the internet, secured with HTTPS, to the application server on Vercel, where the web application runs.",
     "The server processes the user's request. Authentication first checks who the user is and what their role allows; then the component for that task does the work.",
     "The application server communicates with the database server on Supabase through its REST API, secured with HTTPS.",
     "The database retrieves or stores the system's information: accounts, appointments, projects, courses, events, invoices and payments.",
@@ -225,7 +229,7 @@ export const DEPLOYMENT: {
     },
     {
       part: "Application Server",
-      does: "Hosts the MCPS Consulting web application and processes every request in its components — one per major process — after Authentication has checked the user.",
+      does: "Hosted on Vercel, it runs the MCPS Consulting web application and processes every request in its components — one per major process — after Authentication has checked the user.",
     },
     {
       part: "Authentication",

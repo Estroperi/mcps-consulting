@@ -62,7 +62,7 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   sequence: { n: 5, date: "28 September 2026", what: "Payment through the reference number (MP-06, MP-07)" },
-  deployment: { n: 7, date: "28 September 2026", what: "Database shown as PostgreSQL on Supabase" },
+  deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
