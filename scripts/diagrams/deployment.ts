@@ -31,9 +31,15 @@
  *
  * The spine is the slides' Sample Deployment Architecture, left to right:
  *   Client Device → HTTPS / Internet → Application Server
- *                 → Database Connection (TCP/IP) → Database Server
+ *                 → Database Connection (HTTPS / REST API) → Database Server
  * with the three outside services the processes call drawn as plain
  * nodes underneath, the way the slides draw "Payment Portal (Paypal)".
+ *
+ * The database server is the one the live system uses: PostgreSQL on
+ * Supabase, reached through Supabase's REST API over HTTPS (the code has
+ * no MySQL or PostgreSQL driver, only @supabase/supabase-js). The XAMPP
+ * ERD is the same design built in MySQL, as the subject requires, and the
+ * paper names no database software, so nothing here contradicts it.
  *
  * Every node, path and service here is one the sequence diagrams use: the
  * lifelines : Web System, : Database, : Email Service, : AI Service and
@@ -46,7 +52,7 @@
 /** A file deployed on a node: «artifact», with a folded corner. */
 export type DArtifact = {
   name: string;
-  /** The file itself, as it exists on disk: "(.js)", "(MySQL)". */
+  /** The file itself, as it exists on disk: "(.js)", "(PostgreSQL)". */
   detail?: string;
 };
 
@@ -167,14 +173,14 @@ export const DEPLOYMENT: {
     },
     {
       id: "db",
-      name: "Database Server",
+      name: "Database Server (Supabase)",
       stereotype: "device",
       place: "spine",
       icon: "database",
       envs: [
         {
           name: "Database Management System",
-          artifacts: [{ name: "mcps_consulting", detail: "(MySQL / MariaDB)" }],
+          artifacts: [{ name: "MCPS Consulting Database", detail: "(PostgreSQL)" }],
         },
       ],
     },
@@ -188,7 +194,7 @@ export const DEPLOYMENT: {
 
   links: [
     { from: "client", to: "app", protocol: "HTTPS / Internet", icon: "globe" },
-    { from: "app", to: "db", label: "Database Connection", protocol: "TCP/IP", icon: "db" },
+    { from: "app", to: "db", label: "Database Connection", protocol: "HTTPS / REST API", icon: "db" },
     /* The customer pays GCash or Maya directly and is given a reference
        number, which they submit to the system — the paper's Enroll Course
        sequence, and what the code does. The application server has no
@@ -204,7 +210,7 @@ export const DEPLOYMENT: {
     "The customer, the admin or the accountant accesses the MCPS Consulting web system through a device, in a web browser.",
     "The request travels over the internet, secured with HTTPS, to the application server, where the web application runs.",
     "The server processes the user's request. Authentication first checks who the user is and what their role allows; then the component for that task does the work.",
-    "The application server communicates with the database server over the database connection (TCP/IP).",
+    "The application server communicates with the database server on Supabase through its REST API, secured with HTTPS.",
     "The database retrieves or stores the system's information: accounts, appointments, projects, courses, events, invoices and payments.",
     "When a task needs an outside service, the application server uses it: the email service for confirmations and meeting links, and the AI service for Clairéa's answers and session summaries. Payments are made by the customer through the payment gateway (GCash or Maya), and the reference number it gives them is submitted to the system and recorded.",
     "The result is returned to the user's device.",
@@ -227,7 +233,7 @@ export const DEPLOYMENT: {
     },
     {
       part: "Database Server",
-      does: "Stores the system's records in the mcps_consulting database: accounts, bookings, projects, invoices, payments, courses, events and posts.",
+      does: "Hosted on Supabase, it stores the system's records in a PostgreSQL database: accounts, bookings, projects, invoices, payments, courses, events and posts.",
     },
     {
       part: "Payment Gateway",
@@ -243,7 +249,7 @@ export const DEPLOYMENT: {
     },
     {
       part: "Network",
-      does: "The internet, over HTTPS, connects each device to the application server, and the customer's device to the payment gateway. A TCP/IP database connection links the application server to the database server.",
+      does: "The internet, over HTTPS, connects each device to the application server, and the customer's device to the payment gateway. An HTTPS connection to Supabase's REST API links the application server to the database server.",
     },
   ],
 };

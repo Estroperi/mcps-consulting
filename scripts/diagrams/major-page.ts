@@ -189,7 +189,7 @@ const DEPLOY_NEEDS = [
   {
     need: "Artifacts, with the file they are",
     why: "An artifact is the physical software file deployed on a node, and it is drawn with its corner turned down. A node with no artifact says a machine exists but not what is on it.",
-    here: "The web pages (.html / .css / .js), the web application (.js) and the mcps_consulting database (MySQL / MariaDB), each written on three lines as the slides write them.",
+    here: "The web pages (.html / .css / .js), the web application (.js) and the MCPS Consulting database (PostgreSQL), each written on three lines as the slides write them.",
   },
   {
     need: "Components inside the application server",
@@ -204,7 +204,7 @@ const DEPLOY_NEEDS = [
   {
     need: "A protocol on every path",
     why: "Without one, the reader cannot tell a database connection from a web request, and the panel will ask.",
-    here: "HTTPS / Internet with the globe and Database Connection (TCP/IP) with the drum, as the slides draw them; SMTP and HTTPS / REST API from the application server to the email and AI services, and HTTPS from the client device to the payment gateway.",
+    here: "HTTPS / Internet with the globe and Database Connection with the drum, as the slides draw them, the database connection being HTTPS / REST API because that is how the application reaches Supabase; SMTP and HTTPS / REST API from the application server to the email and AI services, and HTTPS from the client device to the payment gateway.",
   },
   {
     need: "The client, the internet, the application server and the database server",
