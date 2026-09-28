@@ -271,6 +271,33 @@ if (problems.length) {
 }
 
 fs.writeFileSync(OUT, sql);
+
+/* The same design as data, for erd-team.ts to draw: each column with the
+   type name Supabase's Schema Visualizer shows for it. */
+const shown = (c: Col) =>
+  c.enumValues
+    ? c.name.toLowerCase()
+    : ({ integer: "int4", boolean: "bool", smallint: "int2", bigint: "int8" } as Record<string, string>)[c.pg] ??
+      c.pg.replace(/\(.*$/, "").replace(/^char$/, "bpchar");
+const fkOf = new Map(fks.map((f) => [`${f.table}.${f.cols[0]}`, f]));
+fs.writeFileSync(
+  path.join(root, "scripts", "diagrams", "team-erd-schema.json"),
+  JSON.stringify(
+    {
+      source: "scripts/diagrams/team-erd-xampp.sql",
+      schema: SCHEMA,
+      tables: all.map((t) => ({
+        name: t.name,
+        columns: t.cols.map((c) => {
+          const f = fkOf.get(`${t.name}.${c.name}`);
+          return { name: c.name, type: shown(c), pk: t.pk.includes(c.name), ...(f ? { fk: { table: f.refTable, column: f.refCols[0] } } : {}) };
+        }),
+      })),
+    },
+    null,
+    2,
+  ) + "\n",
+);
 const cols = all.reduce((n, t) => n + t.cols.length, 0);
 const keys = all.reduce((n, t) => n + t.keys.length, 0);
 console.log(`${path.relative(root, OUT)}`);

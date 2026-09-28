@@ -1,0 +1,1133 @@
+{
+  "source": "scripts/diagrams/team-erd-xampp.sql",
+  "schema": "mcps_consulting",
+  "tables": [
+    {
+      "name": "tbl_appointment",
+      "columns": [
+        {
+          "name": "app_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "app_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "app_timeslot1",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "app_timeslot2",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "app_timeslot3",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "app_approvedtime",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "app_status",
+          "type": "app_status",
+          "pk": false
+        },
+        {
+          "name": "app_meetinglink",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "app_rejectionreason",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "app_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_blockedschedule",
+      "columns": [
+        {
+          "name": "block_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "app_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_appointment",
+            "column": "app_id"
+          }
+        },
+        {
+          "name": "block_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "block_starttime",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "block_endtime",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "block_wholeday",
+          "type": "bool",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_category",
+      "columns": [
+        {
+          "name": "cat_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "cat_name",
+          "type": "varchar",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_content",
+      "columns": [
+        {
+          "name": "cont_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "nl_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_newsletter",
+            "column": "nl_id"
+          }
+        },
+        {
+          "name": "crs_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_event",
+            "column": "event_id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tbl_contenttag",
+      "columns": [
+        {
+          "name": "tag_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "cont_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_content",
+            "column": "cont_id"
+          }
+        },
+        {
+          "name": "tag_name",
+          "type": "varchar",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_course",
+      "columns": [
+        {
+          "name": "course_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "cat_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_category",
+            "column": "cat_id"
+          }
+        },
+        {
+          "name": "course_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "course_desc",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "course_duration",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "course_type",
+          "type": "course_type",
+          "pk": false
+        },
+        {
+          "name": "course_status",
+          "type": "course_status",
+          "pk": false
+        },
+        {
+          "name": "course_coverage",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "course_published",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "course_price",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "course_totalenrollee",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "course_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_courselesson",
+      "columns": [
+        {
+          "name": "lesson_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "course_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
+        },
+        {
+          "name": "lesson_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "lesson_sequence",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "lesson_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_coursesection",
+      "columns": [
+        {
+          "name": "sect_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "lesson_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_courselesson",
+            "column": "lesson_id"
+          }
+        },
+        {
+          "name": "sect_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "sect_type",
+          "type": "sect_type",
+          "pk": false
+        },
+        {
+          "name": "sect_body",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "sect_filename",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "sect_filetype",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "sect_filesize",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "sect_sequence",
+          "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_enrollment",
+      "columns": [
+        {
+          "name": "enroll_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "course_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
+        },
+        {
+          "name": "enroll_date",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "enroll_status",
+          "type": "enroll_status",
+          "pk": false
+        },
+        {
+          "name": "enroll_accessgranted",
+          "type": "bool",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_event",
+      "columns": [
+        {
+          "name": "event_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "event_name",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "event_desc",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "event_time",
+          "type": "time",
+          "pk": false
+        },
+        {
+          "name": "event_capacity",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "event_link",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "event_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_eventregistration",
+      "columns": [
+        {
+          "name": "evreg_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "event_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_event",
+            "column": "event_id"
+          }
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "evreg_date",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "evreg_linksent",
+          "type": "bool",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_feedback",
+      "columns": [
+        {
+          "name": "fb_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "cont_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_content",
+            "column": "cont_id"
+          }
+        },
+        {
+          "name": "fb_message",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "fb_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_inquiry",
+      "columns": [
+        {
+          "name": "inq_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "inq_reason",
+          "type": "inq_reason",
+          "pk": false
+        },
+        {
+          "name": "inq_message",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "inq_response",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "inq_status",
+          "type": "inq_status",
+          "pk": false
+        },
+        {
+          "name": "inq_datereceived",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_installment",
+      "columns": [
+        {
+          "name": "inst_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "inv_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_invoice",
+            "column": "inv_id"
+          }
+        },
+        {
+          "name": "inst_sequence",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "inst_label",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "inst_amount",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inst_duedate",
+          "type": "date",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_invoice",
+      "columns": [
+        {
+          "name": "inv_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_project",
+            "column": "proj_id"
+          }
+        },
+        {
+          "name": "do_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_projectdocument",
+            "column": "doc_id"
+          }
+        },
+        {
+          "name": "inv_duedate",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "inv_subtotal",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inv_vatrate",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inv_totalamount",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inv_settledamount",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inv_balanceamount",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "inv_status",
+          "type": "inv_status",
+          "pk": false
+        },
+        {
+          "name": "inv_description",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "inv_createdat",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "inv_createdby",
+          "type": "varchar",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_invoiceitem",
+      "columns": [
+        {
+          "name": "item_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "inv_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_invoice",
+            "column": "inv_id"
+          }
+        },
+        {
+          "name": "item_description",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "item_quantity",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "item_unit",
+          "type": "item_unit",
+          "pk": false
+        },
+        {
+          "name": "item_unitprice",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "item_sequence",
+          "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_meeting",
+      "columns": [
+        {
+          "name": "mee_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_project",
+            "column": "proj_id"
+          }
+        },
+        {
+          "name": "mee_sequence",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "mee_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "mee_scheduledat",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "mee_attendance",
+          "type": "mee_attendance",
+          "pk": false
+        },
+        {
+          "name": "mee_attendancemarkedat",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "mee_attendanceby",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "mee_replaced",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_meeting",
+            "column": "mee_id"
+          }
+        },
+        {
+          "name": "mee_minutes",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "mee_summary",
+          "type": "text",
+          "pk": false
+        },
+        {
+          "name": "mee_minuteslocked",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "mee_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_newsletter",
+      "columns": [
+        {
+          "name": "nl_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "nl_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "nl_desc",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "nl_body",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "nl_pubdate",
+          "type": "date",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_payment",
+      "columns": [
+        {
+          "name": "pay_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "enroll_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_enrollment",
+            "column": "enroll_id"
+          }
+        },
+        {
+          "name": "inv_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_invoice",
+            "column": "inv_id"
+          }
+        },
+        {
+          "name": "inst_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_installment",
+            "column": "inst_id"
+          }
+        },
+        {
+          "name": "pay_amount",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "pay_referencenumber",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "pay_proofFilename",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "pay_date",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "pay_paymentmethod",
+          "type": "pay_paymentmethod",
+          "pk": false
+        },
+        {
+          "name": "pay_status",
+          "type": "pay_status",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_project",
+      "columns": [
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "proj_title",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_summary",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_uploadedby",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_status",
+          "type": "proj_status",
+          "pk": false
+        },
+        {
+          "name": "proj_contractmeetings",
+          "type": "int4",
+          "pk": false
+        },
+        {
+          "name": "proj_datestarted",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "proj_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_projectdocument",
+      "columns": [
+        {
+          "name": "doc_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_project",
+            "column": "proj_id"
+          }
+        },
+        {
+          "name": "meet_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_meeting",
+            "column": "mee_id"
+          }
+        },
+        {
+          "name": "doc_filename",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "doc_type",
+          "type": "doc_type",
+          "pk": false
+        },
+        {
+          "name": "doc_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_sectionoption",
+      "columns": [
+        {
+          "name": "opt_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "sect_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_coursesection",
+            "column": "sect_id"
+          }
+        },
+        {
+          "name": "opt_text",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "opt_correct",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "opt_sequence",
+          "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_subscriber",
+      "columns": [
+        {
+          "name": "sub_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "sub_status",
+          "type": "sub_status",
+          "pk": false
+        },
+        {
+          "name": "sub_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_user",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "user_fname",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "user_sname",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "user_email",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "user_password",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "user_role",
+          "type": "user_role",
+          "pk": false
+        },
+        {
+          "name": "user_isverified",
+          "type": "bool",
+          "pk": false
+        },
+        {
+          "name": "user_status",
+          "type": "user_status",
+          "pk": false
+        },
+        {
+          "name": "user_resetcode",
+          "type": "bpchar",
+          "pk": false
+        },
+        {
+          "name": "user_resetexpireat",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "user_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    }
+  ]
+}

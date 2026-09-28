@@ -66,6 +66,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
+  "team-erd": { n: 1, date: "28 September 2026", what: "The team's design, drawn from the mcps_consulting schema in Supabase" },
 };
 
 type Slide = {
@@ -636,9 +637,52 @@ const sbErd = page({
   ],
 });
 
+/* ─── The team's ERD, drawn from its schema in Supabase ───────────── */
+
+/* erd-team.ts draws it from team-erd-schema.json, which is the design the
+   team presents and what migration 022 built in Supabase. */
+const team: { schema: string; tables: { columns: { fk?: unknown }[] }[] } = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), "scripts", "diagrams", "team-erd-schema.json"), "utf8"),
+);
+const teamFks = team.tables.reduce((n, t) => n + t.columns.filter((c) => c.fk).length, 0);
+const teamErd = page({
+  set: "team-erd",
+  title: "MCPS Team ERD",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "ERD (mcps_consulting)",
+  slides: [
+    {
+      id: "erd",
+      tab: "ERD",
+      name: "ERD of the mcps_consulting schema",
+      caption: "The team's ERD, as built in Supabase",
+      detail: `${team.tables.length} tables · ${teamFks} relationships · no line crosses a table or another line's path`,
+      body: { kind: "svg", file: "erd-team.svg" },
+    },
+    {
+      id: "about",
+      tab: "About",
+      name: "About this drawing",
+      caption: "About this drawing",
+      detail: "Where it comes from, and why it is drawn rather than screenshotted",
+      body: {
+        kind: "html",
+        html: `<h2>About this drawing</h2>
+<p class="sub">The same ${team.tables.length} tables, columns and ${teamFks} relationships as the ${esc(team.schema)} schema in Supabase, which Database → Schema Visualizer also shows.</p>
+<dl>
+<dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
+<dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
+<dt>For the paper</dt><dd>Use Downloads\\MCPS_ERD_Team.png, the same drawing at twice the size, or screenshot this page.</dd>
+</dl>`,
+      },
+    },
+  ],
+});
+
 fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
 fs.writeFileSync(path.join(dir, "erd-supabase-viewer.html"), sbErd);
+fs.writeFileSync(path.join(dir, "erd-team-viewer.html"), teamErd);
 console.log(
   `sequence-viewer.html      ${Math.round(seq.length / 1024)} KB   ${SEQUENCE_SHEETS.length} sheets\n` +
     `deployment-viewer.html    ${Math.round(dep.length / 1024)} KB   diagram + 3 slides\n` +
