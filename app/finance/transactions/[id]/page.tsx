@@ -13,7 +13,7 @@ import {
   type Payment,
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
-import { events as eventCatalog } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import { Reveal } from "@/components/ui/Reveal";
 import { ReceiptDocument } from "@/components/finance/ReceiptDocument";
 import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
@@ -115,7 +115,7 @@ export default async function TransactionDetailPage({
     isLearningHub && payerEmail
       ? (
           await Promise.all(
-            eventCatalog.map(async (e) => {
+            (await allEvents()).map(async (e) => {
               const list = await EventRegistrations.listForEvent(e.slug);
               const mine = list.find(
                 (r) => r.email.toLowerCase() === payerEmail.toLowerCase(),

@@ -17,9 +17,9 @@ interface ImagePickerProps {
 }
 
 /**
- * Client-side image picker with a live preview. Until the Supabase
- * migration ships, this just stages the file locally; on publish it
- * will upload to storage and persist the URL on the draft.
+ * Client-side image picker with a live preview. It only hands the file to
+ * the parent; the parent decides what happens to it — the event form
+ * shrinks it and posts it with the event.
  */
 export function ImagePicker({
   label,

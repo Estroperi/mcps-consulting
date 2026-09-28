@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { EventRegistrations } from "@/lib/db/store";
-import { events as eventCatalog, formatEventDate } from "@/data/events";
+import { formatEventDate, type Event } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import { getCustomerContext } from "@/lib/dashboard";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Events" };
 export const dynamic = "force-dynamic";
 
 type Registered = {
-  event: (typeof eventCatalog)[number];
+  event: Event;
   registration: { id: string; created_at: string };
 };
 
@@ -32,6 +33,8 @@ export default async function DashboardEventsPage() {
 
   const ctx = await getCustomerContext(user);
 
+  // Seeded and posted events alike.
+  const eventCatalog = await allEvents();
   const registered = (
     await Promise.all(
       eventCatalog.map(async (e) => {

@@ -40,6 +40,7 @@ export function EventCard({ event }: { event: Event }) {
               fill
               sizes="(min-width: 1024px) 33vw, 100vw"
               className="object-cover object-top"
+              unoptimized={event.cover_image.startsWith("/api/")}
             />
           ) : null}
           <div aria-hidden className="absolute inset-0 bg-grain opacity-25" />

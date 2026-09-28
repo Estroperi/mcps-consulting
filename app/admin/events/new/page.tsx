@@ -2,34 +2,95 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { ImagePicker } from "@/components/ui/ImagePicker";
+import { manilaHHMM, manilaYmd } from "@/lib/time/manila";
 import {
   IconChevronLeft,
-  IconSparkle,
   IconArrowRight,
   IconCheck,
   IconCalendar,
 } from "@/components/icons/Icon";
 
-// Every event is a free webinar, so there is no format or price to pick.
+/**
+ * Post a webinar. Every event is a free webinar, so there is no format or
+ * price to pick.
+ *
+ * This form used to show "Draft saved" after a pause and store nothing.
+ * It now posts to /api/admin/events: the event is on /events the moment
+ * it saves, open for registration until it starts or fills. The pubmat is
+ * shrunk here first (1600 px, JPEG) so a phone photo doesn't travel whole.
+ */
 export default function NewEventPage() {
+  const router = useRouter();
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [startsAt, setStartsAt] = React.useState("");
   const [duration, setDuration] = React.useState(75);
-  const [location, setLocation] = React.useState("");
+  const [location, setLocation] = React.useState("Online · Zoom");
   const [capacity, setCapacity] = React.useState("");
   const [host, setHost] = React.useState("Coach Tina Sioson");
   const [pubmat, setPubmat] = React.useState<File | null>(null);
   const [state, setState] = React.useState<"idle" | "saving" | "ok">("idle");
+  const [error, setError] = React.useState<string | null>(null);
+  const [posted, setPosted] = React.useState<string | null>(null);
 
-  function onSubmit(e: React.FormEvent) {
+  // The earliest start the form offers: now, in Manila. Set after the page
+  // loads, so the server's render and the browser's agree.
+  const [earliest, setEarliest] = React.useState<string | undefined>(undefined);
+  React.useEffect(() => setEarliest(`${manilaYmd()}T${manilaHHMM(Date.now())}`), []);
+
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState("saving");
-    setTimeout(() => setState("ok"), 600);
+    setError(null);
+    try {
+      const cover = pubmat ? await shrink(pubmat) : null;
+      const res = await fetch("/api/admin/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          tagline,
+          description,
+          starts_at: startsAt,
+          duration_minutes: duration,
+          location,
+          capacity: capacity.trim() ? Number(capacity) : null,
+          host,
+          cover,
+        }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; slug?: string; error?: string };
+      if (!res.ok || !j.ok || !j.slug) {
+        setState("idle");
+        setError(j.error ?? "Couldn't post the event. Try again.");
+        return;
+      }
+      setPosted(j.slug);
+      setState("ok");
+      router.refresh();
+    } catch {
+      setState("idle");
+      setError("Couldn't read that image, or the connection dropped. Try again.");
+    }
+  }
+
+  function reset() {
+    setTitle("");
+    setTagline("");
+    setDescription("");
+    setStartsAt("");
+    setDuration(75);
+    setLocation("Online · Zoom");
+    setCapacity("");
+    setPubmat(null);
+    setError(null);
+    setPosted(null);
+    setState("idle");
   }
 
   return (
@@ -43,30 +104,25 @@ export default function NewEventPage() {
           Back to events
         </Link>
 
-        <div className="mt-6 flex items-end justify-between gap-4">
-          <div>
-            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-              compose a,
-            </p>
-            <h1 className="mt-1 font-display text-display-md text-ink-900">
-              New <span className="accent-ital gradient-text">webinar</span>.
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-400">
-              Drafts publish to <code>/events</code> and email subscribers
-              once the Supabase migration ships. For now, the composer
-              saves locally so the editorial flow is testable.
-            </p>
-          </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
-            <IconSparkle className="h-3 w-3" /> Draft
-          </span>
+        <div className="mt-6">
+          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
+            compose a,
+          </p>
+          <h1 className="mt-1 font-display text-display-md text-ink-900">
+            New <span className="accent-ital gradient-text">webinar</span>.
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-ink-400">
+            Posting puts it on the Events page straight away. Customers can
+            register until it starts or every seat is taken; then it moves to
+            Archived on its own.
+          </p>
         </div>
       </Reveal>
 
       <Reveal>
         <div className="mt-8 card p-6 md:p-10">
           <AnimatePresence mode="wait">
-            {state === "ok" ? (
+            {state === "ok" && posted ? (
               <motion.div
                 key="ok"
                 initial={{ opacity: 0, y: 10 }}
@@ -76,28 +132,19 @@ export default function NewEventPage() {
                 <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-maroon-800 text-cream-50">
                   <IconCheck className="h-7 w-7" />
                 </div>
-                <h2 className="mt-5 font-display text-2xl text-ink-900">Draft saved.</h2>
+                <h2 className="mt-5 font-display text-2xl text-ink-900">Posted.</h2>
                 <p className="mt-2 text-ink-400">
-                  Your event draft is queued. Once Supabase is wired up,
-                  this will publish to <code>/events</code> and notify
-                  subscribers in one step.
+                  It&rsquo;s live on the Events page, and customers can register now.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTitle("");
-                    setTagline("");
-                    setDescription("");
-                    setStartsAt("");
-                    setLocation("");
-                    setCapacity("");
-                    setPubmat(null);
-                    setState("idle");
-                  }}
-                  className="btn-ghost mt-6"
-                >
-                  Compose another
-                </button>
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
+                  <Link href={`/admin/events/${posted}`} className="btn-primary">
+                    Open it
+                    <IconArrowRight />
+                  </Link>
+                  <button type="button" onClick={reset} className="btn-ghost">
+                    Post another
+                  </button>
+                </div>
               </motion.div>
             ) : (
               <motion.form
@@ -113,6 +160,7 @@ export default function NewEventPage() {
                   value={title}
                   onChange={setTitle}
                   required
+                  maxLength={140}
                   placeholder="Rest as Strategy: recovery & high performance"
                 />
                 <Field
@@ -120,15 +168,17 @@ export default function NewEventPage() {
                   value={tagline}
                   onChange={setTagline}
                   required
+                  maxLength={240}
                   placeholder="One sentence on what the event delivers."
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field
-                    label="Starts at"
+                    label="Starts at (Manila time)"
                     value={startsAt}
                     onChange={setStartsAt}
                     type="datetime-local"
+                    min={earliest}
                     required
                   />
                   <Field
@@ -136,6 +186,8 @@ export default function NewEventPage() {
                     value={String(duration)}
                     onChange={(v) => setDuration(Number(v) || 0)}
                     type="number"
+                    min="15"
+                    max="600"
                     required
                   />
                 </div>
@@ -145,7 +197,8 @@ export default function NewEventPage() {
                   value={location}
                   onChange={setLocation}
                   required
-                  placeholder="Online · YouTube Live  —  or a physical venue"
+                  maxLength={160}
+                  placeholder="Online · Zoom"
                 />
 
                 <Field
@@ -153,6 +206,7 @@ export default function NewEventPage() {
                   value={capacity}
                   onChange={setCapacity}
                   type="number"
+                  min="1"
                 />
 
                 <Field
@@ -162,13 +216,13 @@ export default function NewEventPage() {
                   multiline
                   rows={6}
                   required
-                  placeholder="One paragraph per double newline."
+                  maxLength={6000}
+                  placeholder="Leave a blank line between paragraphs."
                 />
 
                 <ImagePicker
                   label="Pubmat / cover image"
-                  hint="The poster registrants will see. PNG or JPG, up to 5 MB."
-                  required
+                  hint="The poster registrants will see. PNG or JPG. Optional — without one the event gets the maroon cover."
                   onChange={setPubmat}
                 />
 
@@ -177,21 +231,26 @@ export default function NewEventPage() {
                   value={host}
                   onChange={setHost}
                   required
+                  maxLength={120}
                 />
 
-                <div className="flex items-center justify-between border-t border-cocoa-700/10 pt-5">
+                {error ? (
+                  <p role="alert" className="text-sm font-medium text-maroon-800">
+                    {error}
+                  </p>
+                ) : null}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                     <IconCalendar className="h-4 w-4" />
-                    {pubmat
-                      ? `Pubmat staged · ${pubmat.name}`
-                      : "Subscribers get notified the moment the event publishes."}
+                    {pubmat ? `Pubmat · ${pubmat.name}` : "Goes live on the Events page when you post."}
                   </p>
                   <button
                     type="submit"
                     disabled={state === "saving"}
                     className="btn-primary"
                   >
-                    {state === "saving" ? "Saving…" : "Save draft"}
+                    {state === "saving" ? "Posting…" : "Post event"}
                     <IconArrowRight />
                   </button>
                 </div>
@@ -204,6 +263,37 @@ export default function NewEventPage() {
   );
 }
 
+/**
+ * A picked image, at most 1600 px on its long side, re-encoded as JPEG.
+ * Keeps a pubmat to a few hundred kilobytes however large the original.
+ */
+async function shrink(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new window.Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("unreadable image"));
+      i.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no canvas");
+    // A transparent PNG would turn black as a JPEG; give it white behind.
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function Field({
   label,
   value,
@@ -213,6 +303,9 @@ function Field({
   rows = 4,
   required,
   placeholder,
+  maxLength,
+  min,
+  max,
 }: {
   label: string;
   value: string;
@@ -222,6 +315,9 @@ function Field({
   rows?: number;
   required?: boolean;
   placeholder?: string;
+  maxLength?: number;
+  min?: string;
+  max?: string;
 }) {
   const id = React.useId();
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
@@ -238,6 +334,9 @@ function Field({
         rows={multiline ? rows : undefined}
         required={required}
         placeholder={placeholder}
+        maxLength={maxLength}
+        min={min}
+        max={max}
         className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
       />
     </label>

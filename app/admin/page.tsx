@@ -11,7 +11,7 @@ import {
   hasAiKey,
 } from "@/lib/db/store";
 import { AiLayerSwitch } from "@/components/admin/AiLayerSwitch";
-import { events as catalog, upcomingEvents } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
 import { adminActivity } from "@/lib/admin/activity";
@@ -54,6 +54,8 @@ export default async function AdminOverviewPage() {
     .filter((p) => p.status === "verified")
     .reduce((sum, p) => sum + p.amount, 0);
 
+  // Seeded and posted events alike.
+  const catalog = await allEvents();
   const eventStats = await Promise.all(
     catalog.map(async (e) => ({
       event: e,
@@ -73,7 +75,11 @@ export default async function AdminOverviewPage() {
   // Expired requests (their date went by unanswered) aren't awaiting a reply.
   const pendingCount = allBookings.filter((b) => b.status === "pending" && !hasLapsed(b)).length;
   const completedCount = allBookings.filter((b) => b.status === "completed").length;
-  const upcoming = upcomingEvents();
+  // Not yet started, soonest first — the same rule upcomingEvents() in
+  // data/events.ts applies, over the posted events too.
+  const upcoming = catalog
+    .filter((e) => e.status === "upcoming" && new Date(e.starts_at).getTime() > Date.now())
+    .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
   const activeLeads = projectLeads.filter((l) => l.status === "active").length;
 
   // Performance metrics — derived from current data

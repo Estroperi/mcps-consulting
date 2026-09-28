@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { composeReply } from "@/lib/clairea/engine";
+import { openEvents } from "@/lib/events-live";
 
 const Body = z.object({
   message: z.string().min(1).max(2000),
@@ -38,6 +39,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const reply = composeReply(parsed.data.message);
+  // The events open right now — posted from the console included — so a
+  // question about webinars is answered from what customers can register for.
+  const events = await openEvents().catch(() => undefined);
+  const reply = composeReply(parsed.data.message, { events });
   return NextResponse.json({ ok: true, reply });
 }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { EventRegistrations, Notifications } from "@/lib/db/store";
 import { getCurrentUser } from "@/lib/auth";
-import { getEvent } from "@/data/events";
+import { findEvent } from "@/lib/events-live";
 
 /**
  * Event registration needs an account, like booking an appointment and
@@ -58,7 +58,8 @@ export async function POST(req: Request) {
     );
   }
 
-  const event = getEvent(parsed.data.event_slug);
+  // Seeded or posted from the console — both take registrations.
+  const event = await findEvent(parsed.data.event_slug);
   if (!event) {
     return NextResponse.json({ ok: false, error: "Unknown event" }, { status: 404 });
   }

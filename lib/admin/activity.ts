@@ -9,7 +9,7 @@ import {
   namesForUsers,
   recentAccounts,
 } from "@/lib/db/store";
-import { getEvent } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import { fullCatalog } from "@/lib/catalog";
 import { allPosts } from "@/lib/newsletter";
 import { bookingStatus } from "@/lib/appointments";
@@ -92,7 +92,7 @@ const newest = <T>(list: T[], at: (x: T) => string) =>
   [...list].sort((a, b) => time(at(b)) - time(at(a))).slice(0, PER_SOURCE);
 
 export async function adminActivity(limit = 40): Promise<Activity[]> {
-  const [accounts, subs, regs, bookings, enrolments, inquiries, comments, catalog, posts] =
+  const [accounts, subs, regs, bookings, enrolments, inquiries, comments, catalog, posts, eventList] =
     await Promise.all([
       recentAccounts(PER_SOURCE).catch(() => []),
       Subscribers.list().catch(() => []),
@@ -103,6 +103,7 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
       NewsletterComments.listAll().catch(() => []),
       fullCatalog().catch(() => []),
       allPosts().catch(() => []),
+      allEvents().catch(() => []),
     ]);
 
   const names = await namesForUsers(enrolments.map((e) => e.user_id)).catch(
@@ -110,6 +111,8 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
   );
   const courseById = new Map(catalog.map((c) => [c.id, c]));
   const postTitle = new Map(posts.map((p) => [p.slug, p.title]));
+  // Seeded and posted events alike, so a registration names its event.
+  const eventTitle = new Map(eventList.map((e) => [e.slug, e.title]));
   const now = Date.now();
 
   const items: Activity[] = [];
@@ -139,13 +142,12 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
   }
 
   for (const r of regs) {
-    const event = getEvent(r.event_slug);
     items.push({
       id: `reg:${r.id}`,
       kind: "event_registered",
       name: r.name || fromEmail(r.email),
       email: r.email,
-      text: `registered for “${event?.title ?? r.event_slug}”`,
+      text: `registered for “${eventTitle.get(r.event_slug) ?? r.event_slug}”`,
       href: `/admin/events/${r.event_slug}`,
       at: r.created_at,
     });

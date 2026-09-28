@@ -44,6 +44,12 @@ export type Event = {
   tags: string[];
   /** External URL (Facebook event post) — for the demo, we link back. */
   source_url?: string;
+  /**
+   * Posted by the admin from the console and kept in the database, rather
+   * than one of the seeded sessions below. Only these can be deleted from
+   * the console. See lib/events-live.ts, which merges the two.
+   */
+  console?: boolean;
 };
 
 export const events: Event[] = [

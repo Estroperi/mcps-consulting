@@ -70,6 +70,7 @@ export default async function EventsPage() {
                     sizes="100vw"
                     priority
                     className="object-cover object-right opacity-25"
+                    unoptimized={featured.cover_image.startsWith("/api/")}
                   />
                 ) : null}
                 <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />

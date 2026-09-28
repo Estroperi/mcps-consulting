@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ImagePicker } from "@/components/ui/ImagePicker";
 import { IconArrowRight, IconCheck, IconClose, IconMail, IconPlus } from "@/components/icons/Icon";
 import { suggestTags } from "@/lib/newsletter-tags";
 import { cn } from "@/lib/utils";
@@ -45,7 +44,6 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
   const [body, setBody] = React.useState("");
   const [category, setCategory] = React.useState<(typeof categories)[number]>("Field Notes");
   const [tags, setTags] = React.useState<string[]>([]);
-  const [cover, setCover] = React.useState<File | null>(null);
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [posted, setPosted] = React.useState<{ slug: string; title: string } | null>(null);
@@ -61,7 +59,6 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
     setBody("");
     setCategory("Field Notes");
     setTags([]);
-    setCover(null);
     setError(null);
   }
 
@@ -233,19 +230,11 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
 
             <TopicTags tags={tags} setTags={setTags} suggested={suggested} />
 
-            <ImagePicker
-              label="Cover image"
-              hint="Appears at the top of the post and in the email. PNG or JPG, up to 5 MB."
-              onChange={setCover}
-            />
-
             {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-5">
               <p className="inline-flex items-center gap-2 text-xs text-ink-400">
                 <IconMail className="h-4 w-4" />
-                {cover
-                  ? `Cover staged · ${cover.name}`
-                  : "Goes on your Newsletter page and the customer’s newsletter, text justified."}
+                Goes on your Newsletter page and the customer&rsquo;s newsletter, text justified.
               </p>
               <button type="submit" disabled={state === "saving"} className="btn-primary">
                 {state === "saving" ? "Posting…" : "Post"}

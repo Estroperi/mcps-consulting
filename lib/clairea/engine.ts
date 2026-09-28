@@ -70,7 +70,15 @@ export type ClaireaReply = {
 
 /* ─── Dynamic matchers ───────────────────────────────────────────────── */
 
-type Matcher = (input: string, tokens: Set<string>) => ClaireaReply | null;
+/**
+ * What a reply can be grounded in beyond the static catalog. The route
+ * fills it from the store — the events that are open right now, posted
+ * from the console included — and anything left out falls back to the
+ * seeded data.
+ */
+export type ReplyContext = { events?: Event[] };
+
+type Matcher = (input: string, tokens: Set<string>, ctx: ReplyContext) => ClaireaReply | null;
 
 const matchFreeCourses: Matcher = (input, tokens) => {
   const free =
@@ -102,11 +110,11 @@ const matchPremiumCourses: Matcher = (input) => {
   );
 };
 
-const matchNextEvent: Matcher = (input) => {
+const matchNextEvent: Matcher = (input, _tokens, ctx) => {
   if (!/(next event|upcoming event|free event|free webinar|next webinar|when.*webinar|when.*workshop)/i.test(input)) {
     return null;
   }
-  const list = upcomingEvents();
+  const list = ctx.events ?? upcomingEvents();
   if (!list.length) return null;
 
   const headline = list[0];
@@ -125,14 +133,14 @@ const matchNextEvent: Matcher = (input) => {
   };
 };
 
-const matchAllEvents: Matcher = (input) => {
+const matchAllEvents: Matcher = (input, _tokens, ctx) => {
   if (!/(events|webinar|workshop|training|panel|register|rsvp)/i.test(input)) {
     return null;
   }
   // Avoid clobbering more specific matchers — return only if no course/post hint.
   if (/(course|masterclass|article|field note)/i.test(input)) return null;
 
-  const list = upcomingEvents();
+  const list = ctx.events ?? upcomingEvents();
   if (!list.length) return null;
 
   return {
@@ -286,7 +294,7 @@ function matchKnowledge(input: string): ClaireaReply | null {
 
 /* ─── Public API ─────────────────────────────────────────────────────── */
 
-export function composeReply(input: string): ClaireaReply {
+export function composeReply(input: string, ctx: ReplyContext = {}): ClaireaReply {
   const cleaned = input.trim();
   if (!cleaned) return fallbackReply();
 
@@ -294,7 +302,7 @@ export function composeReply(input: string): ClaireaReply {
 
   // 1) Dynamic: anything grounded in current site state.
   for (const m of dynamicMatchers) {
-    const r = m(cleaned, tokens);
+    const r = m(cleaned, tokens, ctx);
     if (r) return r;
   }
 

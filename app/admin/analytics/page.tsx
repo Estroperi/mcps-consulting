@@ -7,7 +7,7 @@ import {
 } from "@/lib/db/store";
 import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
-import { events as eventCatalog } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   IconBookOpen,
@@ -48,6 +48,7 @@ export default async function AnalyticsPage() {
   const maxScore = topPosts[0]?.score ?? 0;
 
   // ─── Most registered events ──────────────────────────────────────────
+  const eventCatalog = await allEvents();
   const eventStats = await Promise.all(
     eventCatalog.map(async (e) => {
       const live = await EventRegistrations.countForEvent(e.slug);

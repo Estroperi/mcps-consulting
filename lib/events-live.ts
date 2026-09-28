@@ -1,6 +1,6 @@
 import "server-only";
-import { events, type Event } from "@/data/events";
-import { EventRegistrations } from "@/lib/db/store";
+import { events as seeded, type Event } from "@/data/events";
+import { ConsoleEvents, EventRegistrations, type ConsoleEventRow } from "@/lib/db/store";
 
 /**
  * Whether an event can still be joined, read off the clock and the
@@ -26,6 +26,54 @@ export type LiveEvent = {
   state: EventState;
 };
 
+/** The look an event posted from the console gets when it has no pubmat. */
+const CONSOLE_GRADIENT = "from-maroon-800 via-ember-600 to-maroon-900";
+
+/** An event the admin posted, in the shape the seeded ones have. */
+function fromConsole(row: ConsoleEventRow): Event {
+  const location = row.location.trim() || "Online · Zoom";
+  return {
+    slug: row.slug,
+    title: row.title,
+    tagline: row.tagline,
+    description: row.description
+      .split(/\n\s*\n/)
+      .map((p) => p.replace(/\s*\n\s*/g, " ").trim())
+      .filter(Boolean),
+    kind: "webinar",
+    status: "upcoming",
+    starts_at: row.starts_at,
+    duration_minutes: row.duration_minutes,
+    location,
+    is_online: /online|zoom|meet|teams|youtube|webinar/i.test(location),
+    capacity: row.capacity,
+    // No borrowed social proof: the count is the real registrations.
+    registered: 0,
+    host: row.host,
+    cover_gradient: CONSOLE_GRADIENT,
+    cover_image: row.has_cover ? `/api/events/${row.slug}/cover` : undefined,
+    tags: ["free", "webinar"],
+    console: true,
+  };
+}
+
+/**
+ * Every event: the seeded sessions in data/events.ts and the ones the admin
+ * posted from the console. A console event can never take a seeded slug —
+ * ConsoleEvents.create reserves them — but if one ever did, the seeded
+ * event wins so its links keep working.
+ */
+export async function allEvents(): Promise<Event[]> {
+  const posted = await ConsoleEvents.list().catch(() => []);
+  const taken = new Set(seeded.map((e) => e.slug));
+  return [...seeded, ...posted.filter((r) => !taken.has(r.slug)).map(fromConsole)];
+}
+
+/** One event by slug, seeded or posted. */
+export async function findEvent(slug: string): Promise<Event | undefined> {
+  return (await allEvents()).find((e) => e.slug === slug);
+}
+
 export function stateOf(event: Event, live: number, now: Date = new Date()): EventState {
   if (event.status === "cancelled" || event.status === "completed") return "started";
   if (new Date(event.starts_at).getTime() <= now.getTime()) return "started";
@@ -34,8 +82,9 @@ export function stateOf(event: Event, live: number, now: Date = new Date()): Eve
 }
 
 export async function liveEvents(now: Date = new Date()): Promise<LiveEvent[]> {
+  const list = await allEvents();
   const rows = await Promise.all(
-    events.map(async (event) => {
+    list.map(async (event) => {
       const live = await EventRegistrations.countForEvent(event.slug);
       return { event, live, taken: event.registered + live, state: stateOf(event, live, now) };
     }),

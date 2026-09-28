@@ -554,6 +554,8 @@ type FileShape = {
    * that is about the courses Tina writes next.
    */
   managed_courses: ManagedCourse[];
+  /** Events the admin posted from the console — see ConsoleEvents. */
+  console_events: StoredConsoleEvent[];
 };
 
 /**
@@ -674,6 +676,7 @@ function emptyStore(): FileShape {
     // Nothing seeded: the console's job here is authoring new courses,
     // and a fixture pretending to be one Tina wrote would be in the way.
     managed_courses: [],
+    console_events: [],
   };
 }
 
@@ -1835,6 +1838,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     // instead of reading back as undefined.
     settings: { ...defaultSettings(), ...(s.settings ?? {}) },
     managed_courses: s.managed_courses ?? [],
+    console_events: s.console_events ?? [],
   };
 }
 
@@ -5175,6 +5179,152 @@ function slugify(s: string): string {
       .slice(0, 70) || "post"
   );
 }
+
+/* ─── API: Events posted from the console ────────────────────────────── */
+
+/** An event as the admin posted it. `cover` is left out of lists. */
+export type ConsoleEventRow = {
+  slug: string;
+  title: string;
+  tagline: string;
+  /** Paragraphs separated by a blank line. */
+  description: string;
+  starts_at: string;
+  duration_minutes: number;
+  location: string;
+  capacity: number | null;
+  host: string;
+  has_cover: boolean;
+  created_by: string;
+  created_at: string;
+};
+
+/** The demo store's copy, with the pubmat kept inline. */
+type StoredConsoleEvent = Omit<ConsoleEventRow, "has_cover"> & { cover: string | null };
+
+const CONSOLE_EVENT_COLUMNS =
+  "slug, title, tagline, description, starts_at, duration_minutes, location, capacity, host, has_cover, created_by, created_at";
+
+/**
+ * Events the admin posts from the console.
+ *
+ * The "New event" form used to show "Draft saved" after a pause and store
+ * nothing: every event on the site came from the list in data/events.ts,
+ * so a posted event could never appear. They now go into the `events`
+ * table (migration 024) and lib/events-live.ts shows them beside the
+ * seeded sessions. The pubmat is kept as a data URL — shrunk in the
+ * browser first — and served by /api/events/[slug]/cover, the way
+ * project documents already keep their files.
+ *
+ * Until migration 024 is run the table is missing: lists read as empty,
+ * so the site carries on, and posting says what to run.
+ */
+export const ConsoleEvents = {
+  async list(): Promise<ConsoleEventRow[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("events")
+        .select(CONSOLE_EVENT_COLUMNS)
+        .order("starts_at", { ascending: true });
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []).map((r) => ({
+        ...(r as unknown as ConsoleEventRow),
+        capacity: r.capacity == null ? null : Number(r.capacity),
+        duration_minutes: Number(r.duration_minutes),
+      }));
+    }
+    const file = await readFileStore();
+    return file.console_events
+      .map(({ cover, ...rest }) => ({ ...rest, has_cover: Boolean(cover) }))
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  },
+
+  async create(input: {
+    title: string;
+    tagline: string;
+    description: string;
+    starts_at: string;
+    duration_minutes: number;
+    location: string;
+    capacity: number | null;
+    host: string;
+    cover: string | null;
+    created_by: string;
+    /** Slugs already in use — the seeded events — so a new one can't shadow them. */
+    reserved: string[];
+  }): Promise<{ ok: true; slug: string } | { ok: false; reason: "not_set_up" }> {
+    const taken = new Set([...input.reserved, ...(await this.list()).map((e) => e.slug)]);
+    const base = slugify(input.title);
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+
+    const row = {
+      slug,
+      title: input.title,
+      tagline: input.tagline,
+      description: input.description,
+      starts_at: input.starts_at,
+      duration_minutes: input.duration_minutes,
+      location: input.location,
+      capacity: input.capacity,
+      host: input.host,
+      cover: input.cover,
+      created_by: input.created_by,
+      created_at: new Date().toISOString(),
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("events").insert(row);
+      if (error) {
+        if (isMissingTable(error)) return { ok: false, reason: "not_set_up" };
+        throw error;
+      }
+      return { ok: true, slug };
+    }
+    const file = await readFileStore();
+    file.console_events.push(row);
+    await writeFileStore(file);
+    return { ok: true, slug };
+  },
+
+  /** The pubmat as a data URL, or null. */
+  async cover(slug: string): Promise<string | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("events").select("cover").eq("slug", slug).maybeSingle();
+      if (error) {
+        if (isMissingTable(error)) return null;
+        throw error;
+      }
+      return (data?.cover as string | null) ?? null;
+    }
+    const file = await readFileStore();
+    return file.console_events.find((e) => e.slug === slug)?.cover ?? null;
+  },
+
+  async remove(slug: string): Promise<{ ok: boolean }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("events").delete().eq("slug", slug).select("slug");
+      if (error) {
+        if (isMissingTable(error)) return { ok: false };
+        throw error;
+      }
+      return { ok: (data ?? []).length > 0 };
+    }
+    const file = await readFileStore();
+    const before = file.console_events.length;
+    file.console_events = file.console_events.filter((e) => e.slug !== slug);
+    if (file.console_events.length === before) return { ok: false };
+    await writeFileStore(file);
+    return { ok: true };
+  },
+};
 
 /**
  * Newsletter posts written in the console.

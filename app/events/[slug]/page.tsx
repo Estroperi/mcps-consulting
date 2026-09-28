@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
-import { getEvent, formatEventDate } from "@/data/events";
-import { liveEvent, openEvents } from "@/lib/events-live";
+import { formatEventDate } from "@/data/events";
+import { findEvent, liveEvent, openEvents } from "@/lib/events-live";
 import { EventRegisterForm } from "@/components/events/EventRegisterForm";
 import { Reveal } from "@/components/ui/Reveal";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
@@ -26,8 +26,8 @@ interface RouteProps {
 // so it is decided per request.
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: RouteProps): Metadata {
-  const event = getEvent(params.slug);
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
+  const event = await findEvent(params.slug);
   if (!event) return { title: "Event not found" };
   return {
     title: event.title,
@@ -128,6 +128,9 @@ export default async function EventPage({ params }: RouteProps) {
                     sizes="(min-width: 1024px) 720px, 100vw"
                     className="object-cover"
                     priority
+                    // A pubmat posted from the console is already shrunk and
+                    // served by our own route (/api/events/[slug]/cover).
+                    unoptimized={event.cover_image.startsWith("/api/")}
                   />
                 </div>
                 <figcaption className="flex flex-wrap items-center gap-2 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">

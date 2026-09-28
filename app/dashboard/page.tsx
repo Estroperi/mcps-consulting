@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { Enrollments, EventRegistrations } from "@/lib/db/store";
 import { courses } from "@/data/courses";
-import { events as eventCatalog } from "@/data/events";
+import type { Event } from "@/data/events";
+import { allEvents } from "@/lib/events-live";
 import {
   getCustomerContext,
   upcomingBookings,
@@ -57,7 +58,8 @@ export default async function DashboardPage() {
     }))
     .filter((e) => e.course);
 
-  // Find events the user has registered for (by email)
+  // Find events the user has registered for (by email) — seeded or posted
+  const eventCatalog = await allEvents();
   const allEventRegs = (
     await Promise.all(
       eventCatalog.map(async (e) => {
@@ -69,7 +71,7 @@ export default async function DashboardPage() {
       }),
     )
   ).filter(Boolean) as Array<{
-    event: (typeof eventCatalog)[number];
+    event: Event;
     registration: { id: string; created_at: string };
   }>;
 

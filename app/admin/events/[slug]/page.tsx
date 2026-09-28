@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { events as catalog, getEvent, formatEventDate } from "@/data/events";
+import { formatEventDate } from "@/data/events";
 import { EventRegistrations } from "@/lib/db/store";
+import { findEvent } from "@/lib/events-live";
+import { DeleteEventButton } from "@/components/admin/DeleteEventButton";
 import { Reveal } from "@/components/ui/Reveal";
 import { MeetingLinkBlast } from "@/components/admin/MeetingLinkBlast";
 import {
@@ -14,14 +16,12 @@ import {
 } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
+// Events posted from the console live in the database, so the page is
+// found per request — there is no fixed list of slugs to build ahead.
 export const dynamic = "force-dynamic";
 
-export function generateStaticParams() {
-  return catalog.map((e) => ({ slug: e.slug }));
-}
-
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const event = getEvent(params.slug);
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+  const event = await findEvent(params.slug);
   return { title: event ? `Admin · ${event.title}` : "Event not found" };
 }
 
@@ -30,7 +30,7 @@ export default async function AdminEventDetailPage({
 }: {
   params: { slug: string };
 }) {
-  const event = getEvent(params.slug);
+  const event = await findEvent(params.slug);
   if (!event) notFound();
 
   const registrations = await EventRegistrations.listForEvent(event.slug);
@@ -66,6 +66,11 @@ export default async function AdminEventDetailPage({
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-ink-400">{event.tagline}</p>
           </div>
+          {/* Only events posted from the console, and only while nobody
+              holds a seat — see DELETE /api/admin/events/[slug]. */}
+          {event.console ? (
+            <DeleteEventButton slug={event.slug} title={event.title} registered={registrations.length} />
+          ) : null}
         </header>
       </Reveal>
 
@@ -81,6 +86,8 @@ export default async function AdminEventDetailPage({
                 sizes="(min-width: 1024px) 720px, 100vw"
                 className="object-cover"
                 priority
+                // A posted pubmat is already shrunk and served by our own route.
+                unoptimized={event.cover_image.startsWith("/api/")}
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
