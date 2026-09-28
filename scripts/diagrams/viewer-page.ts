@@ -52,6 +52,19 @@ function sheet(file: string): { svg: string; w: number; h: number } {
   return { svg, w, h };
 }
 
+/**
+ * What each page says at the top, so anyone opening a link can tell they
+ * have the newest one. The number is the artifact's own version — bump it
+ * here, with the date, every time a page is republished, so the label and
+ * the artifact's version history always agree.
+ */
+const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
+  sequence: { n: 5, date: "28 September 2026", what: "Payment through the reference number (MP-06, MP-07)" },
+  deployment: { n: 5, date: "28 September 2026", what: "Checked against the lecture slides, the paper and the system" },
+  level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
+  erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
+};
+
 type Slide = {
   id: string;
   /** What the tab says: "01", "Diagram". */
@@ -138,6 +151,11 @@ function page(o: {
   .brand { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
   .kicker { font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
   .brand h1 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; white-space:nowrap; }
+  .ver {
+    margin-top:4px; width:max-content; max-width:100%;
+    font:600 .68rem/1 var(--sans); color:var(--accent); font-variant-numeric:tabular-nums;
+    border:1px solid var(--accent); border-radius:999px; padding:3px 8px; white-space:nowrap;
+  }
   .tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:100%; }
   .tabs::-webkit-scrollbar { display:none; }
   .tab {
@@ -205,7 +223,11 @@ ${o.css ?? ""}
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">${esc(o.kicker)}</span><h1>${esc(o.heading)}</h1></div>
+  <div class="brand"><span class="kicker">${esc(o.kicker)}</span><h1>${esc(o.heading)}</h1>${
+    VERSIONS[o.set]
+      ? `<span class="ver" title="${esc(`Latest change: ${VERSIONS[o.set].what}`)}">Version ${VERSIONS[o.set].n} · Updated ${esc(VERSIONS[o.set].date)}</span>`
+      : ""
+  }</div>
   <nav class="tabs" role="tablist" aria-label="${esc(o.heading)}">${tabs}</nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   ${o.key ? `<div class="key">${o.key}</div>` : ""}

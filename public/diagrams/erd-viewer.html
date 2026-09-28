@@ -38,6 +38,11 @@
   .brand { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
   .kicker { font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
   .brand h1 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; white-space:nowrap; }
+  .ver {
+    margin-top:4px; width:max-content; max-width:100%;
+    font:600 .68rem/1 var(--sans); color:var(--accent); font-variant-numeric:tabular-nums;
+    border:1px solid var(--accent); border-radius:999px; padding:3px 8px; white-space:nowrap;
+  }
   .tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:100%; }
   .tabs::-webkit-scrollbar { display:none; }
   .tab {
@@ -115,7 +120,7 @@
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>ERD for XAMPP</h1></div>
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>ERD for XAMPP</h1><span class="ver" title="Latest change: tbl_setting removed; 23 tables">Version 4 · Updated 28 September 2026</span></div>
   <nav class="tabs" role="tablist" aria-label="ERD for XAMPP"><button class="tab word" type="button" role="tab" id="tab-erd" aria-controls="erd" aria-selected="true" data-caption="mcps_consulting · phpMyAdmin Designer" data-detail="23 tables · 179 columns · 34 foreign keys, checked against XAMPP" title="ERD as phpMyAdmin draws it" aria-label="ERD as phpMyAdmin draws it">ERD</button><button class="tab word" type="button" role="tab" id="tab-import" aria-controls="import" aria-selected="false" data-caption="Open it in XAMPP on another laptop" data-detail="Two imports in phpMyAdmin" title="Open it in XAMPP on another laptop" aria-label="Open it in XAMPP on another laptop">Open in XAMPP</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   

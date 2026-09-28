@@ -38,6 +38,11 @@
   .brand { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
   .kicker { font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
   .brand h1 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; white-space:nowrap; }
+  .ver {
+    margin-top:4px; width:max-content; max-width:100%;
+    font:600 .68rem/1 var(--sans); color:var(--accent); font-variant-numeric:tabular-nums;
+    border:1px solid var(--accent); border-radius:999px; padding:3px 8px; white-space:nowrap;
+  }
   .tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:100%; }
   .tabs::-webkit-scrollbar { display:none; }
   .tab {
@@ -105,7 +110,7 @@
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 5</span><h1>Deployment Diagram</h1></div>
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 5</span><h1>Deployment Diagram</h1><span class="ver" title="Latest change: Checked against the lecture slides, the paper and the system">Version 5 · Updated 28 September 2026</span></div>
   <nav class="tabs" role="tablist" aria-label="Deployment Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="6 nodes · 5 communication paths · 3 actors" title="Deployment Diagram" aria-label="Deployment Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-how" aria-controls="how" aria-selected="false" data-caption="How the System Works" data-detail="7 steps, in the order the diagram reads" title="How the System Works" aria-label="How the System Works">How It Works</button><button class="tab word" type="button" role="tab" id="tab-parts" aria-controls="parts" aria-selected="false" data-caption="What Each Part Does" data-detail="Every node on the diagram, and the network between them" title="What Each Part Does" aria-label="What Each Part Does">Each Part</button><button class="tab word" type="button" role="tab" id="tab-components" aria-controls="components" aria-selected="false" data-caption="Components on the Application Server" data-detail="13 components, one for each major process, and 1 deployment specification" title="Application Server Components" aria-label="Application Server Components">Components</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   
