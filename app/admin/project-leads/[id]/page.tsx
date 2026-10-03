@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectLeads } from "@/lib/db/store";
+import { ProjectLeads, ProjectAccess, accountEmails } from "@/lib/db/store";
+import { fullCatalog } from "@/lib/catalog";
+import { ProjectRoster, type RosterRow } from "@/components/admin/ProjectRoster";
 import { Reveal } from "@/components/ui/Reveal";
 import { ContractOnFile } from "@/components/admin/ContractOnFile";
 import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { LeadCalendar } from "@/components/admin/LeadCalendar";
 import {
+  IconArrowRight,
   IconChevronLeft,
   IconCalendar,
   IconMail,
@@ -22,6 +25,30 @@ export default async function ProjectLeadDetail({
 }) {
   const lead = await ProjectLeads.byId(params.id);
   if (!lead) notFound();
+
+  // The roster and the courses it opens (the client's review of
+  // 3 October 2026). Read loosely: until migration 025 runs both are empty.
+  const [participants, links, accounts, catalog] = await Promise.all([
+    ProjectAccess.participants(lead.id).catch(() => []),
+    ProjectAccess.links().catch(() => []),
+    accountEmails().catch(() => null),
+    fullCatalog().catch(() => []),
+  ]);
+  const roster: RosterRow[] = participants.map((p) => ({
+    id: p.id,
+    name: p.name,
+    email: p.email,
+    status:
+      lead.status !== "active"
+        ? "paused"
+        : accounts && !accounts.has(p.email)
+          ? "no_account"
+          : "active",
+  }));
+  const connected = links
+    .filter((l) => l.lead_id === lead.id)
+    .map((l) => catalog.find((c) => c.id === l.course_id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
 
   return (
     <>
@@ -47,8 +74,10 @@ export default async function ProjectLeadDetail({
         </div>
       </Reveal>
 
+      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="min-w-0">
       <Reveal>
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <InfoCard
             label="Customer"
             value={lead.customerName}
@@ -107,6 +136,46 @@ export default async function ProjectLeadDetail({
           <ContractOnFile leadId={lead.id} docs={lead.docs} />
         </div>
       </Reveal>
+      </div>
+
+      {/* The client's people and the courses they can open — beside the
+          engagement, as in the client's sketch. */}
+      <aside className="space-y-4 xl:sticky xl:top-28 xl:self-start">
+        <Reveal>
+          <ProjectRoster leadId={lead.id} rows={roster} />
+        </Reveal>
+        <Reveal>
+          <div className="card p-5">
+            <p className="font-display text-base text-ink-900">Connected courses</p>
+            <p className="text-[0.7rem] text-ink-400">Served with the Learning Hub</p>
+            {connected.length === 0 ? (
+              <p className="mt-3 text-xs text-ink-400">
+                None yet. Open a course in Courses and grant this company access.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {connected.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                      className="group flex items-center justify-between gap-2 rounded-xl border border-cocoa-700/10 bg-white px-3 py-2 transition hover:border-maroon-700/30"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-ink-900">{c.title}</span>
+                        <span className="block truncate text-[0.7rem] text-ink-400">{c.category}</span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-maroon-800">
+                        View <IconArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Reveal>
+      </aside>
+      </div>
     </>
   );
 }

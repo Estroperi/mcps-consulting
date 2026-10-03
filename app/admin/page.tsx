@@ -177,7 +177,7 @@ export default async function AdminOverviewPage() {
               <div key={c.id} className="rounded-2xl bg-bone-100 p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
-                    {c.tier}
+                    {c.category}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs text-cocoa-900">
                     <IconStar className="h-3.5 w-3.5 text-gold-500" />
@@ -317,7 +317,7 @@ export default async function AdminOverviewPage() {
                 Icon={IconBookOpen}
                 label="Courses live"
                 value={courses.length}
-                sub={`${courses.filter((c) => c.tier === "premium").length} premium`}
+                sub="Shared through client projects"
               />
               <MiniStat
                 Icon={IconStar}

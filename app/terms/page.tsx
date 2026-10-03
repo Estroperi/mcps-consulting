@@ -23,10 +23,10 @@ export default function TermsPage() {
 
           <h2 className="font-display text-2xl">Courses & masterclasses</h2>
           <p className="text-ink-400">
-            Premium courses grant lifetime, single-user access. Account sharing isn't allowed.
-            Course materials are copyrighted; you can use them in your own life and team but
-            can't republish or resell them. Refunds are available within 14 days of purchase
-            if you've completed less than 25% of the course.
+            Courses are shared with the people on a client company's project roster, for as long
+            as the project is active. Access is personal: account sharing isn't allowed. Course
+            materials are copyrighted; you can use them in your own life and team but can't
+            republish or resell them.
           </p>
 
           <h2 className="font-display text-2xl">Bookings</h2>

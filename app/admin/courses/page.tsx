@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { courses, isSeededCourse } from "@/data/courses";
-import { Courses } from "@/lib/db/store";
+import { Courses, ProjectAccess } from "@/lib/db/store";
 import { CourseAuthoring } from "@/components/admin/CourseAuthoring";
 import { Reveal } from "@/components/ui/Reveal";
-import {
-  IconBookOpen,
-  IconStar,
-} from "@/components/icons/Icon";
-import { cn, formatCompact } from "@/lib/utils";
+import { IconUsers } from "@/components/icons/Icon";
+import { cn } from "@/lib/utils";
 import { isNewlyPublished } from "@/lib/courses";
 import { NewSticker } from "@/components/learning/NewSticker";
 
 export const metadata: Metadata = { title: "Admin · Courses" };
+export const dynamic = "force-dynamic";
 
 export default async function AdminCoursesPage() {
   // Only what was written in the console. The seeded eight also live in
@@ -20,13 +19,14 @@ export default async function AdminCoursesPage() {
   // "published" copies with no lessons.
   const managed = (await Courses.list()).filter((c) => !isSeededCourse(c.id));
 
-  const free = courses.filter((c) => c.tier === "free");
-  const premium = courses.filter((c) => c.tier === "premium");
-  const totalEnrolled = courses.reduce((acc, c) => acc + c.enrolled, 0);
-  const totalRevenuePotential = premium.reduce(
-    (acc, c) => acc + (c.price ?? 0) * c.enrolled,
-    0,
-  );
+  // How many ongoing projects each course is connected to.
+  const [projects, links] = await Promise.all([
+    ProjectAccess.projects().catch(() => []),
+    ProjectAccess.links().catch(() => []),
+  ]);
+  const ongoing = new Set(projects.filter((p) => p.status === "active").map((p) => p.id));
+  const companiesFor = (courseId: string) =>
+    links.filter((l) => l.course_id === courseId && ongoing.has(l.lead_id)).length;
 
   /**
    * The catalog as it actually stands: the seeded eight, plus everything
@@ -46,18 +46,10 @@ export default async function AdminCoursesPage() {
       .map((c) => ({
         id: c.id,
         title: c.title,
-        tier: c.tier,
         category: c.category || "Uncategorised",
         level: c.level || "—",
         duration: c.duration || "—",
         lessons: c.lessons.length,
-        // Nothing has been enrolled or rated yet — shown as zero rather
-        // than borrowed from the seeded courses, which would be a
-        // flattering lie on a brand-new course.
-        rating: 0,
-        ratingsCount: 0,
-        enrolled: 0,
-        price: c.price ?? undefined,
         cover: "from-maroon-800 to-cocoa-700",
         coverImage: c.coverImage ?? null,
         isNew: isNewlyPublished(c.publishedAt),
@@ -88,33 +80,13 @@ export default async function AdminCoursesPage() {
           <h1 className="mt-1 font-display text-display-md text-ink-900">
             Learning Hub.
           </h1>
+          {/* No prices or tiers: since the client's review of 3 October
+              2026 a course is opened through a company's project, granted
+              from its page here. */}
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            {free.length} free · {premium.length} premium ·{" "}
-            {formatCompact(totalEnrolled)} total enrollments. Courses published
-            from the console appear here too, marked new for their first
-            week; the eight seeded ones live in <code>data/courses.ts</code>.
+            Open a course to choose which companies&rsquo; teams can take it.
           </p>
         </header>
-      </Reveal>
-
-      <Reveal>
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
-          <Stat label="Total enrolled" value={formatCompact(totalEnrolled)} />
-          <Stat
-            label="Lifetime revenue potential"
-            value={`₱${formatCompact(totalRevenuePotential)}`}
-            sub={`${premium.length} premium × enrollments`}
-          />
-          <Stat
-            label="Avg rating"
-            value={
-              (
-                courses.reduce((a, c) => a + c.rating, 0) / courses.length
-              ).toFixed(2) + " / 5"
-            }
-            sub={`${formatCompact(courses.reduce((a, c) => a + c.ratingsCount, 0))} ratings`}
-          />
-        </div>
       </Reveal>
 
       <div className="space-y-3">
@@ -144,16 +116,6 @@ export default async function AdminCoursesPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
-                        c.tier === "premium"
-                          ? "bg-gold-500 text-cocoa-900"
-                          : "bg-maroon-50 text-maroon-800",
-                      )}
-                    >
-                      {c.tier}
-                    </span>
                     <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
                       {c.category} · {c.level}
                     </span>
@@ -166,39 +128,24 @@ export default async function AdminCoursesPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-ink-400">
-                <span className="inline-flex items-center gap-1">
-                  <IconStar className="h-3.5 w-3.5 text-gold-500" />
-                  {c.ratingsCount === 0
-                    ? "No ratings yet"
-                    : `${c.rating} (${formatCompact(c.ratingsCount)})`}
+              <div className="flex flex-wrap items-center gap-5 text-xs text-ink-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <IconUsers className="h-3.5 w-3.5" />
+                  {companiesFor(c.id) === 0
+                    ? "No companies yet"
+                    : `${companiesFor(c.id)} ${companiesFor(c.id) === 1 ? "company" : "companies"}`}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <IconBookOpen className="h-3.5 w-3.5" />
-                  {formatCompact(c.enrolled)} enrolled
-                </span>
-                {c.tier === "premium" ? (
-                  <span className="font-medium text-ink-900">
-                    ₱{c.price?.toLocaleString()}
-                  </span>
-                ) : null}
+                <Link
+                  href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                  className="text-sm font-medium text-maroon-800 underline underline-offset-4 transition hover:text-maroon-700"
+                >
+                  view
+                </Link>
               </div>
             </article>
           </Reveal>
         ))}
       </div>
     </>
-  );
-}
-
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div className="card p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
-        {label}
-      </p>
-      <p className="mt-2 font-display text-2xl text-ink-900">{value}</p>
-      {sub ? <p className="mt-0.5 text-xs text-ink-400">{sub}</p> : null}
-    </div>
   );
 }

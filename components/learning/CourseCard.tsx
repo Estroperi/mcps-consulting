@@ -8,7 +8,7 @@ import {
   IconClock,
   IconBookOpen,
   IconPlay,
-  IconLightning,
+  IconArrowRight,
 } from "@/components/icons/Icon";
 import { formatCompact, cn } from "@/lib/utils";
 import { NewSticker } from "@/components/learning/NewSticker";
@@ -22,7 +22,6 @@ interface CourseCardProps {
  * slightly and reveals the play affordance.
  */
 export function CourseCard({ course }: CourseCardProps) {
-  const isPremium = course.tier === "premium";
   // For the first week after it's published; the seeded courses have no
   // publish date and so are never new.
   const isNew = isNewlyPublished(course.publishedAt);
@@ -65,17 +64,6 @@ export function CourseCard({ course }: CourseCardProps) {
           </div>
           {/* Top-left, slightly crooked, for a week after publishing. */}
           {isNew ? <NewSticker className="absolute left-3 top-3.5" /> : null}
-          <div className="absolute right-4 top-4 flex gap-1.5">
-            {isPremium ? (
-              <span className="rounded-full bg-gold-500 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-ink-900">
-                Premium
-              </span>
-            ) : (
-              <span className="rounded-full bg-cream-50/90 px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-maroon-900">
-                Free
-              </span>
-            )}
-          </div>
           <span
             aria-hidden
             className="absolute bottom-4 right-4 grid h-11 w-11 translate-y-2 place-items-center rounded-full bg-cream-50 text-maroon-900 opacity-0 shadow-soft transition-all group-hover:translate-y-0 group-hover:opacity-100"
@@ -114,12 +102,11 @@ export function CourseCard({ course }: CourseCardProps) {
             <span className="text-xs text-ink-400">
               {formatCompact(course.enrolled)} enrolled
             </span>
-            <span className="font-display text-lg text-ink-900">
-              {isPremium ? `₱${course.price?.toLocaleString()}` : (
-                <span className="inline-flex items-center gap-1 text-maroon-800">
-                  <IconLightning className="h-4 w-4" /> Free
-                </span>
-              )}
+            {/* No price or tier: a course is opened through the company's
+                project (the client's review of 3 October 2026). */}
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-maroon-800">
+              Open course
+              <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
         </div>

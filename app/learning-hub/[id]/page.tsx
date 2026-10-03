@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurriculum, type Curriculum } from "@/data/curricula";
 import { findCourse, fullCatalog } from "@/lib/catalog";
+import { getCurrentUser } from "@/lib/auth";
+import { courseAccessFor } from "@/lib/learning/access";
 import { isNewlyPublished } from "@/lib/courses";
 import { CourseCard } from "@/components/learning/CourseCard";
 import { EnrollButton } from "@/components/learning/EnrollButton";
@@ -39,8 +41,19 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
 }
 
 export default async function CourseDetailPage({ params }: RouteProps) {
+  // The Learning Hub is for client teams only (the client's review of
+  // 3 October 2026): a course opens for someone on the roster of an active
+  // project it is connected to. Anyone else is sent to the hub, which says
+  // who it is for.
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=/learning-hub/${encodeURIComponent(params.id)}`);
+
   const course = await findCourse(params.id);
   if (!course) notFound();
+
+  const access = await courseAccessFor(user.email);
+  if (!access.courseIds.has(course.id)) redirect("/learning-hub");
+  const sharedBy = access.via.get(course.id) ?? [];
 
   // Seeded courses have a hand-written curriculum; a published one lists
   // the lessons its author built, in order.
@@ -60,8 +73,9 @@ export default async function CourseDetailPage({ params }: RouteProps) {
   const isNew = isNewlyPublished(course.publishedAt);
   const totalLessons =
     curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
+  // Only other courses this person can open.
   const related = (await fullCatalog())
-    .filter((c) => c.category === course.category && c.id !== course.id)
+    .filter((c) => access.courseIds.has(c.id) && c.id !== course.id)
     .slice(0, 3);
 
   return (
@@ -85,7 +99,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
           >
             <IconChevronLeft className="h-4 w-4" />
-            Back to catalog
+            Back to your courses
           </Link>
 
           <div className="mt-6 grid gap-10 lg:grid-cols-12">
@@ -97,15 +111,6 @@ export default async function CourseDetailPage({ params }: RouteProps) {
                 <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider backdrop-blur">
                   {course.level}
                 </span>
-                {course.tier === "premium" ? (
-                  <span className="rounded-full bg-gold-500 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-ink-900">
-                    Premium
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-cream-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-maroon-900">
-                    Free
-                  </span>
-                )}
               </div>
 
               <h1 className="mt-5 font-display text-display-lg text-balance">
@@ -171,18 +176,12 @@ export default async function CourseDetailPage({ params }: RouteProps) {
                   </div>
                 </div>
 
-                <div className="mt-5 flex items-baseline gap-2">
-                  {course.tier === "premium" ? (
-                    <>
-                      <span className="font-display text-3xl">
-                        ₱{course.price?.toLocaleString()}
-                      </span>
-                      <span className="text-xs text-ink-400">one-time · lifetime access</span>
-                    </>
-                  ) : (
-                    <span className="font-display text-3xl text-maroon-800">Free</span>
-                  )}
-                </div>
+                {sharedBy.length > 0 ? (
+                  <p className="mt-5 text-xs text-ink-400">
+                    Shared with you through{" "}
+                    <span className="font-medium text-ink-900">{sharedBy.join(" and ")}</span>
+                  </p>
+                ) : null}
 
                 <div className="mt-5">
                   <EnrollButton course={course} />
@@ -199,7 +198,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
                   </li>
                   <li className="flex items-start gap-2">
                     <IconCheck className="mt-0.5 h-4 w-4 text-maroon-800" />
-                    {course.tier === "premium" ? "Lifetime access" : "Free forever"}
+                    Open to your team while the project runs
                   </li>
                   <li className="flex items-start gap-2">
                     <IconCheck className="mt-0.5 h-4 w-4 text-maroon-800" />

@@ -19,7 +19,7 @@ import {
   IconUsers,
   IconArrowRight,
 } from "@/components/icons/Icon";
-import { cn } from "@/lib/utils";
+
 
 export const metadata: Metadata = { title: "Admin · Analytics" };
 export const dynamic = "force-dynamic";
@@ -184,19 +184,14 @@ export default async function AnalyticsPage() {
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bone-100">
                     <div
-                      className={cn(
-                        "h-full",
-                        c.tier === "premium"
-                          ? "bg-gradient-to-r from-maroon-800 to-gold-500"
-                          : "bg-maroon-700",
-                      )}
+                      className="h-full bg-maroon-700"
                       style={{
                         width: `${(c.enrolled / Math.max(1, maxEnrolled)) * 100}%`,
                       }}
                     />
                   </div>
                   <p className="mt-1 inline-flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
-                    <span>{c.tier}</span>
+                    <span>{c.category}</span>
                     <span>·</span>
                     <IconStar className="h-3 w-3 text-gold-500" />
                     <span>

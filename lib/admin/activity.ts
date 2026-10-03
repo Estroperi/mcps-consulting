@@ -26,8 +26,7 @@ import { formatManila } from "@/lib/time/manila";
  * inquiries, the feedback and the new accounts came in beside them.
  *
  * Payments are still not here. They are the accountant's: the admin can't
- * open the finance console, so a payment line would lead nowhere, and a
- * premium enrolment already says the money came in.
+ * open the finance console, so a payment line would lead nowhere.
  *
  * Nothing is written to make this feed. Each item is read from the table
  * the thing already lives in, so the bell can never disagree with the
@@ -53,7 +52,7 @@ export type Activity = {
   email?: string;
   /** Everything after the name: "registered for “Leading Teams”". */
   text: string;
-  /** A short tag under the line: the course tier, the booking's slot. */
+  /** A short tag under the line: the course's category, the booking's slot. */
   meta?: string;
   href: string;
   at: string;
@@ -184,7 +183,7 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
       kind: "enrolled",
       name: names.get(e.user_id) ?? "A learner",
       text: `enrolled in “${course?.title ?? e.course_id}”`,
-      meta: course ? (course.tier === "premium" ? "Premium course" : "Free course") : undefined,
+      meta: course?.category,
       href: "/admin/courses",
       at: e.enrolled_at,
     });

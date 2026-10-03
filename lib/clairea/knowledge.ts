@@ -142,25 +142,20 @@ export const knowledge: KnowledgeEntry[] = [
       "study", "learn",
     ],
     answer:
-      "The Learning Hub has eight courses across Leadership, Coaching, Communication, Wellbeing, Career, and Culture & Change — some free, some premium. Every course is built to be done in 1–6 hours so working leaders can actually finish them.",
-    followups: ["What's free?", "Show me leadership courses", "How does the AI search work?"],
-    cta: { label: "Browse the catalog", href: "/learning-hub" },
+      "The Learning Hub holds Coach Tina's courses across Leadership, Coaching, Communication, Wellbeing, Career, and Culture & Change. It's for the teams of companies working with MCPS Consulting: courses are shared through your company's project, and you open them by logging in with the email your company registered.",
+    followups: ["Who is the Learning Hub for?", "How do I book a call?", "Tell me about Coach Tina"],
+    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
   },
   {
-    id: "free-courses",
-    topic: "Free courses",
-    triggers: ["free", "freebie", "free course", "no charge", "trial"],
+    id: "learning-hub-access",
+    topic: "Who the Learning Hub is for",
+    triggers: [
+      "free course", "free courses", "premium", "paid course", "buy a course",
+      "course price", "course access", "who is the learning hub for", "join the learning hub",
+    ],
     answer:
-      "We have three free starting points right now: 'Rest as Strategy', 'First-Time Manager', and 'High-Trust Conversations'. They're full courses, not teasers — start anywhere.",
-    cta: { label: "Open free courses", href: "/learning-hub?tier=free" },
-  },
-  {
-    id: "premium-courses",
-    topic: "Premium masterclasses",
-    triggers: ["premium", "paid", "masterclass", "subscription", "buy a course"],
-    answer:
-      "Premium masterclasses run between ₱1,999 and ₱3,999. They're deeper, multi-hour programs with applied exercises. Lifetime access once you enroll. We accept GCash and PayMaya at checkout.",
-    cta: { label: "Browse masterclasses", href: "/learning-hub?tier=premium" },
+      "The Learning Hub isn't sold course by course. It's for the teams of companies working with Coach Tina: when your company has a project with MCPS Consulting, her team shares courses with everyone on the project's roster.",
+    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
   },
   {
     id: "scheduling",
@@ -219,7 +214,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Pricing",
     triggers: ["price", "pricing", "cost", "fees", "rate", "how much"],
     answer:
-      "Coaching and consulting are quoted per engagement after a discovery call — pricing varies by scope, scale, and stakes. Premium courses are listed openly: ₱1,999–₱3,999 per masterclass.",
+      "Coaching and consulting are quoted per engagement after a discovery call — pricing varies by scope, scale, and stakes. Courses aren't sold separately: they come with your company's project.",
     cta: { label: "Talk pricing on a call", href: "/schedule" },
   },
   {
@@ -227,7 +222,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Payment methods",
     triggers: ["payment", "gcash", "paymaya", "credit card", "bank", "pay"],
     answer:
-      "For courses we accept GCash and PayMaya. For consulting and corporate training we issue invoices and accept bank transfer.",
+      "For consulting and corporate training we issue invoices, payable by GCash, Maya or bank transfer.",
   },
   {
     id: "location",
@@ -292,6 +287,6 @@ export const knowledge: KnowledgeEntry[] = [
 export const quickPrompts = [
   "What does MCPS do?",
   "How do I book a call?",
-  "Show me free courses",
+  "Who is the Learning Hub for?",
   "Tell me about Coach Tina",
 ];

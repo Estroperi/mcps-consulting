@@ -322,8 +322,7 @@ function CourseRow({
                 </span>
               ) : null}
               <span className="text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
-                {course.tier}
-                {course.category ? ` · ${course.category}` : ""}
+                {course.category || "Uncategorised"}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-ink-400">
@@ -520,9 +519,8 @@ function PublishConfirm({
           </li>
           <li className="flex gap-2">
             <span className="text-maroon-800">•</span>
-            {summary.tier === "premium"
-              ? `Learners will be charged ₱${(summary.price ?? 0).toLocaleString()}.`
-              : "The course will be free to enrol in."}
+            It joins the catalog in Courses. Open it there and grant access
+            to companies, so their teams can open it in the Learning Hub.
           </li>
           <li className="flex gap-2">
             <span className="text-maroon-800">•</span>
@@ -535,7 +533,7 @@ function PublishConfirm({
         </ul>
 
         <p className="mt-4 text-xs text-ink-400">
-          Check the title, price and every lesson before you go ahead.
+          Check the title and every lesson before you go ahead.
         </p>
 
         <div className="mt-6 flex flex-wrap justify-end gap-2">
@@ -1037,10 +1035,12 @@ function NewCourse({
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
   const [category, setCategory] = React.useState<string>(courseCategories[0]);
-  const [tier, setTier] = React.useState<"free" | "premium">("free");
+  // Courses are no longer sold (the client's review of 3 October 2026):
+  // access comes from a company's project, so every course is saved
+  // without a tier or price.
+  const tier = "free" as const;
   const [level, setLevel] = React.useState(LEVELS[0]);
   const [duration, setDuration] = React.useState("");
-  const [price, setPrice] = React.useState("");
   const [cover, setCover] = React.useState<string | null>(null);
   const [pages, setPages] = React.useState<DraftPage[]>([]);
   const [busy, setBusy] = React.useState(false);
@@ -1094,7 +1094,7 @@ function NewCourse({
           tier,
           level,
           duration,
-          price: tier === "premium" ? Number(price) || 0 : null,
+          price: null,
           instructor: "Coach Tina Sioson",
           coverImage: cover,
         }),
@@ -1249,34 +1249,6 @@ function NewCourse({
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {(["free", "premium"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setTier(t)}
-              className={cn(
-                "rounded-full border px-4 py-1.5 text-sm capitalize transition",
-                tier === t
-                  ? "border-maroon-800 bg-maroon-800 text-cream-50"
-                  : "border-cocoa-700/20 hover:border-maroon-700/40",
-              )}
-            >
-              {t}
-            </button>
-          ))}
-          {tier === "premium" ? (
-            <input
-              type="number"
-              min={0}
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="Price in ₱"
-              className="w-36 rounded-full border border-cocoa-700/20 bg-cream-50 px-4 py-1.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-            />
-          ) : null}
-        </div>
-
         {/* The cover is what the Learning Hub card shows. Held as a data
             URL and previewed here, because picking a cover you can't see
             is guesswork. */}
@@ -1401,7 +1373,7 @@ function NewCourse({
               lessons: pages.length,
               sections: sectionCount,
               tier,
-              price: tier === "premium" ? Number(price) || 0 : null,
+              price: null,
             }}
             busy={busy}
             busyLabel={progress}

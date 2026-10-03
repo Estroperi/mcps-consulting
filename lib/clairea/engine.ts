@@ -5,7 +5,7 @@
  *
  *   1. Dynamic intent matchers — recognize specific kinds of queries and
  *      ground answers in the current site state (courses, posts). These
- *      handle "show me free courses", "what's the latest article",
+ *      handle "who is the Learning Hub for", "what's the latest article",
  *      "any course on feedback?", etc., without needing an LLM.
  *
  *   2. Static knowledge base (knowledge.ts) — keyword/topic matching
@@ -80,34 +80,23 @@ export type ReplyContext = { events?: Event[] };
 
 type Matcher = (input: string, tokens: Set<string>, ctx: ReplyContext) => ClaireaReply | null;
 
-const matchFreeCourses: Matcher = (input, tokens) => {
-  const free =
-    /(free|no charge|without paying|gratis|libreng)/i.test(input) ||
-    (tokens.has("course") && tokens.has("free"));
-  if (!free || !mentions(input, ["course", "lesson", "learn", "masterclass"])) return null;
-
-  const list = courses.filter((c) => c.tier === "free");
-  return courseRecsReply(
-    `We have ${list.length} free starting points right now — great way to get a feel for the work.`,
-    list,
-    [
-      "What's free for managers?",
-      "Show me premium masterclasses",
-      "How does enrollment work?",
-    ],
-  );
-};
-
-const matchPremiumCourses: Matcher = (input) => {
-  if (!/(premium|paid|masterclass|deeper|deep dive)/i.test(input)) return null;
-  if (!mentions(input, ["course", "masterclass", "lesson"])) return null;
-
-  const list = courses.filter((c) => c.tier === "premium");
-  return courseRecsReply(
-    `Our premium masterclasses are deeper, multi-hour programs with applied exercises. Lifetime access — no subscription.`,
-    list,
-    ["What's free?", "How do I pay?", "Tell me about the feedback course"],
-  );
+/**
+ * Free courses, premium prices, buying a course: the Learning Hub stopped
+ * selling courses in the client's review of 3 October 2026. A course is
+ * shared with the teams of companies Coach Tina has a project with, so any
+ * question about price or access gets that answer.
+ */
+const matchHubAccess: Matcher = (input) => {
+  const aboutAccess =
+    /(free|premium|paid|price|cost|how much|buy|purchase|enrol|enroll|access|join|sign up for|gratis|libreng)/i.test(input);
+  if (!aboutAccess || !mentions(input, ["course", "lesson", "learn", "masterclass", "learning hub"])) return null;
+  return {
+    text: "The Learning Hub isn't sold course by course: it's for the teams of companies working with Coach Tina. When your company has a project with MCPS Consulting, her team shares courses with everyone on the project's roster. Log in with the email your company registered to see yours.",
+    followups: ["How do I book a call?", "What does MCPS do?", "Tell me about Coach Tina"],
+    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
+    confidence: "high",
+    source: "dynamic",
+  };
 };
 
 const matchNextEvent: Matcher = (input, _tokens, ctx) => {
@@ -124,7 +113,7 @@ const matchNextEvent: Matcher = (input, _tokens, ctx) => {
     followups: [
       "Show me all events",
       "How does registration work?",
-      "What's free?",
+      "Who is the Learning Hub for?",
     ],
     cta: { label: "See the event", href: `/events/${headline.slug}` },
     recommendations: list.slice(0, 4).map((e) => eventToRec(e)),
@@ -146,7 +135,7 @@ const matchAllEvents: Matcher = (input, _tokens, ctx) => {
   return {
     text: `We've got ${list.length} upcoming session${list.length === 1 ? "" : "s"}. One-click registration, automated email confirmations, and a 24h reminder before each.`,
     followups: [
-      "What's free?",
+      "Who is the Learning Hub for?",
       "When's the next one?",
       "How do I register?",
     ],
@@ -187,7 +176,7 @@ const matchTopicalCourse: Matcher = (input) => {
   return courseRecsReply(
     `Here's what I'd point you at — ranked by how well it matches what you asked.`,
     top,
-    ["Browse all courses", "What's free?", "Tell me about Coach Tina"],
+    ["Browse all courses", "Who is the Learning Hub for?", "Tell me about Coach Tina"],
   );
 };
 
@@ -248,8 +237,7 @@ const matchTopicalPost: Matcher = (input) => {
 
 const dynamicMatchers: Matcher[] = [
   matchNextEvent,
-  matchFreeCourses,
-  matchPremiumCourses,
+  matchHubAccess,
   matchLatestPost,
   matchAllEvents,
   matchTopicalCourse,
@@ -387,8 +375,8 @@ function courseRecsReply(
       kind: "course" as const,
       title: c.title,
       href: `/learning-hub/${c.id}`,
-      sub: `${c.category} · ${c.duration} · ${c.tier === "premium" ? `₱${c.price?.toLocaleString()}` : "Free"}`,
-      badge: c.tier === "premium" ? "Premium" : "Free",
+      // No price or tier: courses are shared through client projects.
+      sub: `${c.category} · ${c.duration}`,
     })),
     confidence: list.length > 0 ? "high" : "low",
     source: "dynamic",

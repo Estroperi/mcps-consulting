@@ -556,6 +556,10 @@ type FileShape = {
   managed_courses: ManagedCourse[];
   /** Events the admin posted from the console — see ConsoleEvents. */
   console_events: StoredConsoleEvent[];
+  /** Each project's roster of client employees — see ProjectAccess. */
+  project_participants: ProjectParticipant[];
+  /** Courses connected to each project — see ProjectAccess. */
+  project_courses: ProjectCourseLink[];
 };
 
 /**
@@ -677,6 +681,8 @@ function emptyStore(): FileShape {
     // and a fixture pretending to be one Tina wrote would be in the way.
     managed_courses: [],
     console_events: [],
+    project_participants: [],
+    project_courses: [],
   };
 }
 
@@ -1839,6 +1845,8 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     settings: { ...defaultSettings(), ...(s.settings ?? {}) },
     managed_courses: s.managed_courses ?? [],
     console_events: s.console_events ?? [],
+    project_participants: s.project_participants ?? [],
+    project_courses: s.project_courses ?? [],
   };
 }
 
@@ -5325,6 +5333,291 @@ export const ConsoleEvents = {
     return { ok: true };
   },
 };
+
+/* ─── API: Project rosters and the courses they unlock ──────────────── */
+
+/** One of the client's employees on a project's roster. */
+export type ProjectParticipant = {
+  id: string;
+  lead_id: string;
+  name: string;
+  email: string;
+  added_by: string;
+  created_at: string;
+};
+
+/** A course connected to a project. */
+export type ProjectCourseLink = {
+  lead_id: string;
+  course_id: string;
+  granted_by: string;
+  created_at: string;
+};
+
+/** A project, as much of it as course access needs — no documents or sessions. */
+export type ProjectSummary = {
+  id: string;
+  title: string;
+  organization: string;
+  customerEmail: string;
+  status: ProjectLeadStatus;
+};
+
+const lowerEmail = (e: string) => e.trim().toLowerCase();
+
+/**
+ * Who on a client's side can open which courses (the client's review of
+ * 3 October 2026).
+ *
+ * The Learning Hub stopped being a public catalog with prices: it is for
+ * the teams of companies Coach Tina has an ongoing project with. Each
+ * project keeps a roster of the client's employees, and the admin connects
+ * courses to projects from a course's page. Anyone on an active project's
+ * roster — and the project's own customer — can open its connected courses.
+ * The rule itself is in lib/learning/access.ts.
+ *
+ * Tables `project_participants` and `project_courses` (migration 025).
+ * Until it is run they read as empty, so the Learning Hub simply shows
+ * nobody any courses, and changes say what to run.
+ */
+export const ProjectAccess = {
+  /** Every project with what access needs, without loading its documents. */
+  async projects(): Promise<ProjectSummary[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_leads")
+        .select("id, title, organization, customer_email, status")
+        .order("title", { ascending: true });
+      if (error) throw error;
+      return (data ?? []).map((r) => ({
+        id: r.id as string,
+        title: r.title as string,
+        organization: (r.organization as string) ?? "",
+        customerEmail: (r.customer_email as string) ?? "",
+        status: r.status as ProjectLeadStatus,
+      }));
+    }
+    const file = await readFileStore();
+    return file.project_leads
+      .map((l) => ({
+        id: l.id,
+        title: l.title,
+        organization: l.organization,
+        customerEmail: l.customerEmail,
+        status: l.status,
+      }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  },
+
+  /** A project's roster, or every roster when no project is named; by name. */
+  async participants(leadId?: string): Promise<ProjectParticipant[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      let q = sb.from("project_participants").select("*");
+      if (leadId) q = q.eq("lead_id", leadId);
+      const { data, error } = await q.order("name", { ascending: true });
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []) as ProjectParticipant[];
+    }
+    const file = await readFileStore();
+    return file.project_participants
+      .filter((p) => !leadId || p.lead_id === leadId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  async addParticipant(input: {
+    lead_id: string;
+    name: string;
+    email: string;
+    added_by: string;
+  }): Promise<
+    | { ok: true; participant: ProjectParticipant }
+    | { ok: false; reason: "duplicate" | "not_set_up" }
+  > {
+    const participant: ProjectParticipant = {
+      id: `pp-${uuid()}`,
+      lead_id: input.lead_id,
+      name: input.name.trim(),
+      email: lowerEmail(input.email),
+      added_by: input.added_by,
+      created_at: new Date().toISOString(),
+    };
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("project_participants").insert(participant);
+      if (error) {
+        if (isMissingTable(error)) return { ok: false, reason: "not_set_up" };
+        if ((error as { code?: string }).code === "23505") return { ok: false, reason: "duplicate" };
+        throw error;
+      }
+      return { ok: true, participant };
+    }
+    const file = await readFileStore();
+    if (
+      file.project_participants.some(
+        (p) => p.lead_id === input.lead_id && p.email === participant.email,
+      )
+    ) {
+      return { ok: false, reason: "duplicate" };
+    }
+    file.project_participants.push(participant);
+    await writeFileStore(file);
+    return { ok: true, participant };
+  },
+
+  async removeParticipant(leadId: string, id: string): Promise<{ ok: boolean }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_participants")
+        .delete()
+        .eq("lead_id", leadId)
+        .eq("id", id)
+        .select("id");
+      if (error) {
+        if (isMissingTable(error)) return { ok: false };
+        throw error;
+      }
+      return { ok: (data ?? []).length > 0 };
+    }
+    const file = await readFileStore();
+    const before = file.project_participants.length;
+    file.project_participants = file.project_participants.filter(
+      (p) => !(p.lead_id === leadId && p.id === id),
+    );
+    if (file.project_participants.length === before) return { ok: false };
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /** The projects an email is on the roster of. */
+  async leadsForEmail(email: string): Promise<string[]> {
+    const e = lowerEmail(email);
+    if (!e) return [];
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("project_participants")
+        .select("lead_id")
+        .eq("email", e);
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return [...new Set((data ?? []).map((r) => r.lead_id as string))];
+    }
+    const file = await readFileStore();
+    return [
+      ...new Set(file.project_participants.filter((p) => p.email === e).map((p) => p.lead_id)),
+    ];
+  },
+
+  /** Every course-to-project connection. */
+  async links(): Promise<ProjectCourseLink[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("project_courses").select("*");
+      if (error) {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }
+      return (data ?? []) as ProjectCourseLink[];
+    }
+    const file = await readFileStore();
+    return [...file.project_courses];
+  },
+
+  /**
+   * Connect a course to exactly the chosen projects among `among` — the
+   * ones the admin was offered — leaving its links to any other project
+   * as they are.
+   */
+  async syncCourse(input: {
+    course_id: string;
+    among: string[];
+    selected: string[];
+    granted_by: string;
+  }): Promise<{ ok: true } | { ok: false; reason: "not_set_up" }> {
+    const selected = input.selected.filter((id) => input.among.includes(id));
+    const drop = input.among.filter((id) => !selected.includes(id));
+    const now = new Date().toISOString();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      if (drop.length > 0) {
+        const { error } = await sb
+          .from("project_courses")
+          .delete()
+          .eq("course_id", input.course_id)
+          .in("lead_id", drop);
+        if (error) {
+          if (isMissingTable(error)) return { ok: false, reason: "not_set_up" };
+          throw error;
+        }
+      }
+      if (selected.length > 0) {
+        const { error } = await sb.from("project_courses").upsert(
+          selected.map((lead_id) => ({
+            lead_id,
+            course_id: input.course_id,
+            granted_by: input.granted_by,
+            created_at: now,
+          })),
+          { onConflict: "lead_id,course_id", ignoreDuplicates: true },
+        );
+        if (error) {
+          if (isMissingTable(error)) return { ok: false, reason: "not_set_up" };
+          throw error;
+        }
+      }
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    file.project_courses = file.project_courses.filter(
+      (l) => !(l.course_id === input.course_id && drop.includes(l.lead_id)),
+    );
+    for (const lead_id of selected) {
+      if (!file.project_courses.some((l) => l.course_id === input.course_id && l.lead_id === lead_id)) {
+        file.project_courses.push({
+          lead_id,
+          course_id: input.course_id,
+          granted_by: input.granted_by,
+          created_at: now,
+        });
+      }
+    }
+    await writeFileStore(file);
+    return { ok: true };
+  },
+};
+
+/**
+ * The emails that have an account, lower-cased — so a roster can say who
+ * still needs to sign up. Null when they can't be read; callers then say
+ * nothing about accounts rather than guess.
+ */
+export async function accountEmails(): Promise<Set<string> | null> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    try {
+      const out = new Set<string>();
+      for (let page = 1; page <= 20; page++) {
+        const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+        if (error) return null;
+        for (const u of data.users) if (u.email) out.add(lowerEmail(u.email));
+        if (data.users.length < 200) break;
+      }
+      return out;
+    } catch {
+      return null;
+    }
+  }
+  const file = await readFileStore();
+  return new Set(file.users.map((u) => lowerEmail(u.email)));
+}
 
 /**
  * Newsletter posts written in the console.

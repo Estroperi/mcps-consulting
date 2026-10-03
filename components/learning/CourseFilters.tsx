@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { courseCategories, type CourseCategory, type CourseTier } from "@/data/courses";
+import { courseCategories, type CourseCategory } from "@/data/courses";
 import { cn } from "@/lib/utils";
 import { IconSearch, IconSparkle } from "@/components/icons/Icon";
 
@@ -10,18 +10,17 @@ interface CourseFiltersProps {
   onQuery: (v: string) => void;
   category: CourseCategory | "All";
   onCategory: (v: CourseCategory | "All") => void;
-  tier: CourseTier | "all";
-  onTier: (v: CourseTier | "all") => void;
 }
 
-/** Category pills, AI-style search input, and tier toggle. */
+/**
+ * Category pills and the AI-style search input. The free/premium toggle is
+ * gone: courses have no tiers since the client's review of 3 October 2026.
+ */
 export function CourseFilters({
   query,
   onQuery,
   category,
   onCategory,
-  tier,
-  onTier,
 }: CourseFiltersProps) {
   return (
     <div className="space-y-6">
@@ -34,7 +33,7 @@ export function CourseFilters({
           type="text"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          placeholder="Search the catalog…"
+          placeholder="Search your courses…"
           aria-label="Search the Learning Hub"
           className="w-full rounded-full border border-ink-900/10 bg-white px-14 py-4 text-base shadow-soft outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
         />
@@ -43,7 +42,7 @@ export function CourseFilters({
         </span>
       </div>
 
-      {/* Categories + tier */}
+      {/* Categories */}
       <div className="flex flex-wrap items-center gap-2">
         {(["All", ...courseCategories] as const).map((c) => {
           const active = category === c;
@@ -69,26 +68,6 @@ export function CourseFilters({
           );
         })}
 
-        <span aria-hidden className="mx-1 hidden h-6 w-px bg-ink-900/10 sm:inline-block" />
-
-        <div className="ml-auto inline-flex items-center rounded-full border border-ink-900/10 bg-white p-1">
-          {(["all", "free", "premium"] as const).map((t) => {
-            const active = tier === t;
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => onTier(t)}
-                className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition-colors",
-                  active ? "bg-ink-900 text-cream-50" : "text-ink-400 hover:text-ink-900",
-                )}
-              >
-                {t === "all" ? "All" : t}
-              </button>
-            );
-          })}
-        </div>
       </div>
     </div>
   );
