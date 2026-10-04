@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectLeads, ProjectAccess, accountEmails } from "@/lib/db/store";
+import { ProjectLeads, ProjectAccess, Enrollments, accountsByEmail } from "@/lib/db/store";
 import { fullCatalog } from "@/lib/catalog";
 import { ProjectRoster, type RosterRow } from "@/components/admin/ProjectRoster";
 import { Reveal } from "@/components/ui/Reveal";
@@ -31,24 +31,45 @@ export default async function ProjectLeadDetail({
   const [participants, links, accounts, catalog] = await Promise.all([
     ProjectAccess.participants(lead.id).catch(() => []),
     ProjectAccess.links().catch(() => []),
-    accountEmails().catch(() => null),
+    accountsByEmail().catch(() => null),
     fullCatalog().catch(() => []),
   ]);
-  const roster: RosterRow[] = participants.map((p) => ({
-    id: p.id,
-    name: p.name,
-    email: p.email,
-    status:
-      lead.status !== "active"
-        ? "paused"
-        : accounts && !accounts.has(p.email)
-          ? "no_account"
-          : "active",
-  }));
   const connected = links
     .filter((l) => l.lead_id === lead.id)
     .map((l) => catalog.find((c) => c.id === l.course_id))
     .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+  // How far each person is through each connected course (the client's
+  // review of 4 October 2026): their enrolment's progress, null where they
+  // haven't started it or have no account yet.
+  const userIdOf = (email: string) => accounts?.get(email) ?? null;
+  const enrolments = await Enrollments.listForUsers(
+    participants.map((p) => userIdOf(p.email)).filter((id): id is string => Boolean(id)),
+  ).catch(() => []);
+  const roster: RosterRow[] = participants.map((p) => {
+    const userId = userIdOf(p.email);
+    const progress = connected.map((c) => {
+      const e = userId ? enrolments.find((x) => x.user_id === userId && x.course_id === c.id) : undefined;
+      return { courseId: c.id, percent: e ? e.progress : null };
+    });
+    return {
+      id: p.id,
+      name: p.name,
+      email: p.email,
+      status:
+        lead.status !== "active"
+          ? "paused"
+          : accounts && !accounts.has(p.email)
+            ? "no_account"
+            : "active",
+      progress,
+      // Courses not started count as 0% of the whole.
+      overall:
+        connected.length === 0
+          ? null
+          : Math.round(progress.reduce((sum, x) => sum + (x.percent ?? 0), 0) / connected.length),
+    };
+  });
 
   return (
     <>
@@ -142,7 +163,11 @@ export default async function ProjectLeadDetail({
           engagement, as in the client's sketch. */}
       <aside className="space-y-4 xl:sticky xl:top-28 xl:self-start">
         <Reveal>
-          <ProjectRoster leadId={lead.id} rows={roster} />
+          <ProjectRoster
+            leadId={lead.id}
+            rows={roster}
+            courses={connected.map((c) => ({ id: c.id, title: c.title }))}
+          />
         </Reveal>
         <Reveal>
           <div className="card p-5">

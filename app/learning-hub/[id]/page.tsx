@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getCurriculum, type Curriculum } from "@/data/curricula";
 import { findCourse, fullCatalog } from "@/lib/catalog";
 import { getCurrentUser } from "@/lib/auth";
 import { courseAccessFor } from "@/lib/learning/access";
+import { curriculumFor } from "@/lib/learning/lessons";
+import { Enrollments } from "@/lib/db/store";
+import { CurriculumProgress } from "@/components/learning/CurriculumProgress";
 import { isNewlyPublished } from "@/lib/courses";
 import { CourseCard } from "@/components/learning/CourseCard";
 import { EnrollButton } from "@/components/learning/EnrollButton";
@@ -56,20 +58,12 @@ export default async function CourseDetailPage({ params }: RouteProps) {
   const sharedBy = access.via.get(course.id) ?? [];
 
   // Seeded courses have a hand-written curriculum; a published one lists
-  // the lessons its author built, in order.
-  const curriculum: Curriculum | undefined =
-    getCurriculum(course.id) ??
-    (course.lessonTitles && course.lessonTitles.length > 0
-      ? {
-          course_id: course.id,
-          modules: [
-            {
-              title: "Lessons",
-              lessons: course.lessonTitles.map((title) => ({ title, duration: "Self-paced" })),
-            },
-          ],
-        }
-      : undefined);
+  // the lessons its author built, in order (lib/learning/lessons.ts).
+  const curriculum = curriculumFor(course);
+  // The lessons this learner has ticked — their progress.
+  const completed =
+    (await Enrollments.listForUser(user.id).catch(() => [])).find((e) => e.course_id === course.id)
+      ?.completed_lessons ?? [];
   const isNew = isNewlyPublished(course.publishedAt);
   const totalLessons =
     curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
@@ -232,56 +226,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
       {curriculum ? (
         <section className="relative isolate overflow-hidden surface-warm py-16 md:py-20">
           <div className="container-x">
-            <Reveal>
-              <h2 className="font-display text-display-md text-balance text-ink-900">
-                The curriculum.
-              </h2>
-              <p className="mt-3 max-w-2xl text-ink-400">
-                {curriculum.modules.length} modules · {totalLessons} lessons total.
-              </p>
-            </Reveal>
-
-            <div className="mt-10 space-y-3">
-              {curriculum.modules.map((mod, i) => (
-                <Reveal key={mod.title} delay={i * 0.04}>
-                  <details className="group rounded-2xl border border-ink-900/10 bg-blush-50 p-5 transition open:shadow-warm-glow">
-                    <summary className="flex cursor-pointer items-center justify-between">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                          Module {i + 1}
-                        </p>
-                        <h3 className="mt-1 font-display text-xl text-ink-900">
-                          {mod.title}
-                        </h3>
-                      </div>
-                      <span className="text-sm text-ink-400">
-                        {mod.lessons.length} lesson{mod.lessons.length === 1 ? "" : "s"}
-                      </span>
-                    </summary>
-
-                    <ul className="mt-4 space-y-1 border-t border-ink-900/5 pt-3">
-                      {mod.lessons.map((l) => (
-                        <li
-                          key={l.title}
-                          className="flex items-center justify-between rounded-xl px-2 py-2 text-sm transition hover:bg-cream-100/40"
-                        >
-                          <span className="flex items-center gap-3 text-ink-900">
-                            <IconPlay className="h-4 w-4 text-maroon-800" />
-                            {l.title}
-                            {l.preview ? (
-                              <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-maroon-800">
-                                Preview
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="text-xs text-ink-400">{l.duration}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                </Reveal>
-              ))}
-            </div>
+            <CurriculumProgress courseId={course.id} modules={curriculum.modules} completed={completed} />
           </div>
         </section>
       ) : null}

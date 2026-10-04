@@ -121,6 +121,8 @@ export type Enrollment = {
   course_id: string;
   progress: number;
   enrolled_at: string;
+  /** Titles of the lessons marked done (migration 026); progress counts these. */
+  completed_lessons?: string[];
 };
 
 export type PaymentMethod =
@@ -2594,6 +2596,85 @@ export const Enrollments = {
     }
     const file = await readFileStore();
     return file.enrollments.filter((e) => e.user_id === user_id);
+  },
+
+  /**
+   * Mark one lesson done or not done, and set progress to the lessons done
+   * as a percentage of `all` — the course's lessons. Starts the course
+   * first if the learner hadn't. Until migration 026 adds the column this
+   * says so rather than failing.
+   */
+  async markLesson(input: {
+    user_id: string;
+    course_id: string;
+    lesson: string;
+    done: boolean;
+    all: string[];
+  }): Promise<
+    | { ok: true; completed: string[]; progress: number }
+    | { ok: false; reason: "not_set_up" }
+  > {
+    const apply = (prev: string[]) => {
+      const set = new Set(prev.filter((t) => input.all.includes(t)));
+      if (input.done) set.add(input.lesson);
+      else set.delete(input.lesson);
+      const completed = input.all.filter((t) => set.has(t));
+      const progress =
+        input.all.length === 0 ? 0 : Math.min(100, Math.round((completed.length / input.all.length) * 100));
+      return { completed, progress };
+    };
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      await this.enroll(input.user_id, input.course_id);
+      const { data, error } = await sb
+        .from("enrollments")
+        .select("completed_lessons")
+        .eq("user_id", input.user_id)
+        .eq("course_id", input.course_id)
+        .maybeSingle();
+      if (error) {
+        if (isMissingColumn(error, "completed_lessons")) return { ok: false, reason: "not_set_up" };
+        throw error;
+      }
+      const next = apply(((data?.completed_lessons as string[] | null) ?? []));
+      const { error: upErr } = await sb
+        .from("enrollments")
+        .update({ completed_lessons: next.completed, progress: next.progress })
+        .eq("user_id", input.user_id)
+        .eq("course_id", input.course_id);
+      if (upErr) {
+        if (isMissingColumn(upErr, "completed_lessons")) return { ok: false, reason: "not_set_up" };
+        throw upErr;
+      }
+      return { ok: true, ...next };
+    }
+
+    await this.enroll(input.user_id, input.course_id);
+    const file = await readFileStore();
+    const row = file.enrollments.find(
+      (e) => e.user_id === input.user_id && e.course_id === input.course_id,
+    );
+    if (!row) return { ok: true, completed: [], progress: 0 };
+    const next = apply(row.completed_lessons ?? []);
+    row.completed_lessons = next.completed;
+    row.progress = next.progress;
+    await writeFileStore(file);
+    return { ok: true, ...next };
+  },
+
+  /** Several people's enrolments at once — the roster's progress view. */
+  async listForUsers(userIds: string[]): Promise<Enrollment[]> {
+    const ids = [...new Set(userIds.filter(Boolean))];
+    if (ids.length === 0) return [];
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("enrollments").select("*").in("user_id", ids);
+      if (error) throw error;
+      return data as Enrollment[];
+    }
+    const file = await readFileStore();
+    return file.enrollments.filter((e) => ids.includes(e.user_id));
   },
 
   /** The newest enrolments across every course — the admin's activity feed. */
@@ -5595,19 +5676,20 @@ export const ProjectAccess = {
 };
 
 /**
- * The emails that have an account, lower-cased — so a roster can say who
- * still needs to sign up. Null when they can't be read; callers then say
- * nothing about accounts rather than guess.
+ * Accounts by lower-cased email → account id — so a roster can say who
+ * still needs to sign up, and find each person's course progress. Null
+ * when they can't be read; callers then say nothing about accounts rather
+ * than guess.
  */
-export async function accountEmails(): Promise<Set<string> | null> {
+export async function accountsByEmail(): Promise<Map<string, string> | null> {
   const sb = getSupabaseAdmin();
   if (sb) {
     try {
-      const out = new Set<string>();
+      const out = new Map<string, string>();
       for (let page = 1; page <= 20; page++) {
         const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
         if (error) return null;
-        for (const u of data.users) if (u.email) out.add(lowerEmail(u.email));
+        for (const u of data.users) if (u.email) out.set(lowerEmail(u.email), u.id);
         if (data.users.length < 200) break;
       }
       return out;
@@ -5616,7 +5698,13 @@ export async function accountEmails(): Promise<Set<string> | null> {
     }
   }
   const file = await readFileStore();
-  return new Set(file.users.map((u) => lowerEmail(u.email)));
+  return new Map(file.users.map((u) => [lowerEmail(u.email), u.id]));
+}
+
+/** The emails that have an account — see accountsByEmail. */
+export async function accountEmails(): Promise<Set<string> | null> {
+  const map = await accountsByEmail();
+  return map ? new Set(map.keys()) : null;
 }
 
 /**
