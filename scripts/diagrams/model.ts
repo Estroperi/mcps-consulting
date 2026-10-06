@@ -67,26 +67,44 @@ export const STORES: Array<{ id: string; name: string }> = [
   { id: "D8", name: "Invoice Records" },
 ];
 
+/*
+ * ── The "major changes" revision (7 October 2026) ─────────────────────
+ *
+ * Seventeen processes. The team's level 1 already had Register and Log
+ * In as 1.0 and 2.0, so the numbering follows theirs: every process from
+ * View Services Content on is one higher than the fifteen-process sheet
+ * this file used to hold, and 10.0 is named MANAGE PROJECT PROGRESS as in
+ * the paper. What the client's reviews of 3, 4 and 7 October changed:
+ *
+ *   1.0   registration asks first and last name, email, country/region,
+ *         company (optional), and the password twice
+ *   7.0   a course is opened through the customer's company's project —
+ *         its roster and connected courses, read from D7 — not bought;
+ *         the learner ticks lessons done and the percentage is kept in D4
+ *   8.0   paying is for an issued invoice, read from D8; courses no
+ *         longer take payment
+ *   10.0  the admin keeps the project's team roster and connects courses
+ *         to it, and reads the team's course progress from D4
+ *   11.0  the admin lists customer and staff accounts apart, deactivates
+ *         or reactivates staff, and sees the accounts customers deleted —
+ *         adding and editing accounts is gone, nothing in the system does it
+ *   12.0  a course is granted to companies from its own page
+ *   16.0  the report reads payments and invoices only — nothing is sold
+ *         through D4 any more
+ *   17.0  MANAGE PROFILE, new: every role changes its own password; the
+ *         customer sees their profile and progress, adds their company and
+ *         can delete the account; the accountant sees their name and email
+ */
 export const PROCESSES: Process[] = [
   {
-    // Registration Details and New Account Data are carried up from
-    // level 2. Register stopped being a process of its own, but the data
-    // it moved did not stop crossing the boundary, and a level-1 box that
-    // never writes a new user cannot explain where D1 comes from.
-    //
-    // The error and reset paths are deliberately not here. They are
-    // exception flows of the same conversation and are shown once, at
-    // level 2, rather than tripling the width of this band.
+    // Registration Details carries everything the form asks since 7
+    // October: first and last name, email, country/region, company
+    // (optional), password and its confirmation.
     num: "1.0",
-    name: "LOG IN",
+    name: "REGISTER",
     left: [
-      { with: "customer", dir: "in", label: "Login Credentials" },
-      { with: "customer", dir: "out", label: "Account Confirmation" },
       { with: "customer", dir: "in", label: "Registration Details" },
-      { with: "admin", dir: "in", label: "Login Credentials" },
-      { with: "admin", dir: "out", label: "Account Confirmation" },
-      { with: "accountant", dir: "in", label: "Login Credentials" },
-      { with: "accountant", dir: "out", label: "Account Confirmation" },
+      { with: "customer", dir: "out", label: "Account Confirmation" },
     ],
     right: [
       { with: "D1", dir: "in", label: "Stored User Records" },
@@ -94,10 +112,27 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
+    // The error and reset paths are deliberately not here. They are
+    // exception flows of the same conversation and are shown once, at
+    // level 2, rather than tripling the width of this band. A deactivated
+    // or deleted account is refused by the same read of D1.
+    num: "2.0",
+    name: "LOG IN",
+    left: [
+      { with: "customer", dir: "in", label: "Login Credentials" },
+      { with: "customer", dir: "out", label: "Account Confirmation" },
+      { with: "admin", dir: "in", label: "Login Credentials" },
+      { with: "admin", dir: "out", label: "Account Confirmation" },
+      { with: "accountant", dir: "in", label: "Login Credentials" },
+      { with: "accountant", dir: "out", label: "Account Confirmation" },
+    ],
+    right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
+  },
+  {
     // Subscribing lives in here rather than beside it. The customer
     // subscribes from the content they are already reading — it is a
     // step inside the visit, not a separate errand.
-    num: "2.0",
+    num: "3.0",
     name: "VIEW SERVICES CONTENT",
     left: [
       { with: "customer", dir: "in", label: "Page Request" },
@@ -110,13 +145,13 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    num: "3.0",
+    num: "4.0",
     name: "SUBMIT FEEDBACK",
     left: [{ with: "customer", dir: "in", label: "Feedback Details" }],
     right: [{ with: "D2", dir: "out", label: "Feedback Details" }],
   },
   {
-    num: "4.0",
+    num: "5.0",
     name: "UTILIZE AI ASSISTANCE AND SEND INQUIRY",
     left: [
       { with: "customer", dir: "in", label: "Chatbot Inquiry" },
@@ -130,7 +165,7 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    num: "5.0",
+    num: "6.0",
     name: "REGISTER EVENT",
     left: [
       { with: "customer", dir: "in", label: "Event Registration" },
@@ -142,32 +177,42 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    num: "6.0",
+    // Since 3 October a course is not bought: it opens for the people on
+    // an active project's roster when the course is connected to that
+    // project. That list is project data, so it is read from D7. Since 4
+    // October the learner ticks lessons done, and the percentage the
+    // admin reads in the roster is written to D4.
+    num: "7.0",
     name: "ENROLL COURSE",
     left: [
       { with: "customer", dir: "in", label: "Course Selection" },
       { with: "customer", dir: "out", label: "Course Access" },
+      { with: "customer", dir: "in", label: "Completed Lesson" },
+      { with: "customer", dir: "out", label: "Course Progress" },
     ],
     right: [
+      { with: "D7", dir: "in", label: "Course Access List" },
       { with: "D4", dir: "in", label: "Course Details" },
       { with: "D4", dir: "out", label: "Enrollee Details" },
-      // A premium course opens only once the payment has landed. The
-      // payment itself is 7.0's work — this is the read that gates
-      // access, not a second way of taking money.
-      { with: "D5", dir: "in", label: "Confirmed Payment" },
+      { with: "D4", dir: "out", label: "Lesson Progress" },
     ],
   },
   {
-    num: "7.0",
+    // What is paid now is an issued invoice — its balance is read from D8
+    // — through GCash or Maya and its reference number.
+    num: "8.0",
     name: "SEND PAYMENT",
     left: [
       { with: "customer", dir: "in", label: "Payment Details" },
       { with: "customer", dir: "out", label: "Payment Confirmation" },
     ],
-    right: [{ with: "D5", dir: "out", label: "Customer Payment" }],
+    right: [
+      { with: "D8", dir: "in", label: "Invoice Balance" },
+      { with: "D5", dir: "out", label: "Customer Payment" },
+    ],
   },
   {
-    num: "8.0",
+    num: "9.0",
     name: "BOOK AN APPOINTMENT",
     left: [
       { with: "customer", dir: "in", label: "Preferred Slot" },
@@ -183,25 +228,21 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    // The old 10.0 and 15.0, merged. The customer's "view" was never a
-    // separate transformation — it is the same records read by someone
-    // with less authority over them.
-    //
-    // The contract arrives from the admin, and the accountant receives a
-    // copy. The old level 2 had the accountant uploading it, which is
-    // backwards: opening an engagement and saying what was agreed is the
-    // admin's job, and the accountant bills against it.
-    num: "9.0",
-    name: "MANAGE PROJECT LEAD",
+    // The admin runs the engagement, the accountant receives the
+    // contract, and the customer reads the progress and the invoice.
+    // Since 3 and 4 October the admin also keeps the project's team
+    // roster, connects courses to it, and reads how far each employee is.
+    num: "10.0",
+    name: "MANAGE PROJECT PROGRESS",
     left: [
       { with: "admin", dir: "in", label: "New Project Lead" },
       { with: "admin", dir: "in", label: "Attached Project Document" },
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
-      // The backlog, the event table and use case 4.16 all say session
-      // minutes, and the built system writes them. The diagram was the
-      // only place the step was missing, so the diagram moves.
       { with: "admin", dir: "in", label: "Session Minutes" },
+      { with: "admin", dir: "in", label: "Roster Member Details" },
+      { with: "admin", dir: "in", label: "Connected Course Selection" },
+      { with: "admin", dir: "out", label: "Team Course Progress" },
       { with: "accountant", dir: "out", label: "Shared Project Document" },
       { with: "customer", dir: "in", label: "Selected Project" },
       { with: "customer", dir: "out", label: "Document List" },
@@ -209,53 +250,52 @@ export const PROCESSES: Process[] = [
       { with: "customer", dir: "out", label: "Issued Invoice" },
     ],
     right: [
-      // One write per thing written. This is the process that changed
-      // most, and a level 2 whose five admin steps all send "Project
-      // Details" to D7 tells the reader nothing about what each does.
       { with: "D7", dir: "out", label: "Project Details" },
       { with: "D7", dir: "out", label: "Document Details" },
       { with: "D7", dir: "out", label: "Meeting Plan Records" },
       { with: "D7", dir: "out", label: "Attendance Details" },
       { with: "D7", dir: "out", label: "Session Minutes Records" },
       { with: "D7", dir: "out", label: "Updated Project Status" },
+      { with: "D7", dir: "out", label: "Roster Details" },
+      { with: "D7", dir: "out", label: "Connected Course Details" },
       { with: "D7", dir: "in", label: "Stored Project Records" },
+      { with: "D4", dir: "in", label: "Enrollee Progress" },
       { with: "D8", dir: "in", label: "Invoice Details" },
     ],
   },
   {
-    num: "10.0",
+    // Since 7 October: customers and staff listed apart, staff
+    // deactivated (and reactivated), and the accounts customers deleted
+    // kept in their own list — the admin is told when one is deleted.
+    num: "11.0",
     name: "MANAGE USER ACCOUNT",
     left: [
-      { with: "admin", dir: "in", label: "New Account Details" },
-      { with: "admin", dir: "in", label: "Account Update" },
-      { with: "admin", dir: "in", label: "Deactivation Request" },
       { with: "admin", dir: "out", label: "User Account List" },
+      { with: "admin", dir: "in", label: "Deactivation Request" },
+      { with: "admin", dir: "in", label: "Reactivation Request" },
+      { with: "admin", dir: "out", label: "Account Deletion Notice" },
+      { with: "admin", dir: "out", label: "Deleted Account List" },
     ],
     right: [
       { with: "D1", dir: "in", label: "User Records" },
-      { with: "D1", dir: "out", label: "New User Account" },
-      { with: "D1", dir: "out", label: "Updated User Records" },
+      { with: "D1", dir: "out", label: "Updated Account Status" },
     ],
   },
   {
-    // Registrants and enrollees are read from D4, not D2. They were
-    // written to D4 by 5.0 and 6.0, and a list that is read from a
-    // different store than it was written to is the single easiest
-    // inconsistency for a panel to find.
-    num: "11.0",
+    // Registrants and enrollees are read from D4, where 6.0 and 7.0
+    // wrote them. Granting a course to companies writes the same
+    // course-to-project link 10.0 does, from the course's side.
+    num: "12.0",
     name: "MANAGE SERVICES CONTENT",
     left: [
       { with: "admin", dir: "in", label: "New Content Details" },
       { with: "admin", dir: "in", label: "Selected Content" },
-      // The admin reads the registrant list, puts the link in, and it
-      // goes to everyone on it. Email Service stays off the boundary —
-      // it is the channel, not a party — so the arrow runs to the
-      // Customer and the channel is named in the process.
       { with: "admin", dir: "in", label: "Meeting Link Details" },
       { with: "customer", dir: "out", label: "Meeting Link" },
       { with: "admin", dir: "out", label: "Subscriber/Feedback List" },
       { with: "admin", dir: "out", label: "Registrant List" },
       { with: "admin", dir: "out", label: "Enrollee List" },
+      { with: "admin", dir: "in", label: "Course Access Grant" },
     ],
     right: [
       { with: "D2", dir: "out", label: "Content Details" },
@@ -263,16 +303,12 @@ export const PROCESSES: Process[] = [
       { with: "D2", dir: "in", label: "Subscriber/Feedback Details" },
       { with: "D4", dir: "in", label: "Registrant Details" },
       { with: "D4", dir: "in", label: "Enrollee Details" },
+      { with: "D7", dir: "in", label: "Active Project List" },
+      { with: "D7", dir: "out", label: "Connected Course Details" },
     ],
   },
   {
-    // The reply reaches the customer, and the diagram has to say so.
-    // Sending it is a process at level 2, not an entity: the panel's
-    // objection was to Email Service sitting on the boundary as though
-    // it were a party to the system, not to the sending itself. Named
-    // for what it does rather than for the channel, so nobody has to
-    // ask where SMS went.
-    num: "12.0",
+    num: "13.0",
     name: "MANAGE INQUIRY",
     left: [
       { with: "admin", dir: "in", label: "Addressed Inquiry" },
@@ -285,17 +321,12 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    num: "13.0",
+    num: "14.0",
     name: "MANAGE APPOINTMENT",
     left: [
       { with: "admin", dir: "in", label: "Approval Decision" },
-      // Blocking out a slot is not an approval — nobody asked for it.
       { with: "admin", dir: "in", label: "Blocked Slot" },
       { with: "admin", dir: "out", label: "Appointment List" },
-      // Two things reach the customer and they are not the same thing.
-      // The decision goes out either way, carrying the reason when the
-      // booking is turned down. The link only follows an approval —
-      // there is no link to send for a booking that did not happen.
       { with: "customer", dir: "out", label: "Booking Decision" },
       { with: "admin", dir: "in", label: "Meeting Link Details" },
       { with: "customer", dir: "out", label: "Meeting Link" },
@@ -306,11 +337,10 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    // The old 16.0 and 17.0, merged: an invoice and the payment that
-    // settles it are one ledger, and the accountant works them together.
-    // No verification flow — the payment arrives already confirmed by
-    // 7.0, and the accountant reads the list rather than approving it.
-    num: "14.0",
+    // An invoice and the payment that settles it are one ledger, and the
+    // accountant works them together. No verification flow — the
+    // accountant reads the payment list rather than approving it.
+    num: "15.0",
     name: "MANAGE INVOICE AND PAYMENT",
     left: [
       { with: "accountant", dir: "in", label: "Encoded Invoice" },
@@ -319,19 +349,15 @@ export const PROCESSES: Process[] = [
     ],
     right: [
       { with: "D8", dir: "out", label: "Invoice Details" },
-      // Settling an invoice is a different write from drafting one.
       { with: "D8", dir: "out", label: "Updated Invoice Balance" },
       { with: "D5", dir: "in", label: "Submitted Payment" },
     ],
   },
   {
-    // A report is a transformation of the ledger, not a view of it —
-    // which is why it earns a process where "View Project Lead" did not.
-    //
-    // It reads D4 as well as the two money stores, because a sales line
-    // that cannot name what was sold is a number without a subject. The
-    // course or event a payment settled lives in D4.
-    num: "15.0",
+    // A report is a transformation of the ledger, not a view of it. It
+    // reads payments and the invoices they settle; since courses stopped
+    // being sold, nothing in D4 is a sale.
+    num: "16.0",
     name: "GENERATE SALES REPORT",
     left: [
       { with: "accountant", dir: "in", label: "Report Period" },
@@ -340,7 +366,34 @@ export const PROCESSES: Process[] = [
     right: [
       { with: "D5", dir: "in", label: "Payment Records" },
       { with: "D8", dir: "in", label: "Invoice Details" },
-      { with: "D4", dir: "in", label: "Enrollment Details" },
+    ],
+  },
+  {
+    // New on 7 October. Every role opens Manage profile from its menu and
+    // changes its own password there. The customer's My profile shows
+    // their details and their progress — appointments, courses and
+    // events, billing — and they add their company and can delete the
+    // account. The accountant's shows their name and email.
+    num: "17.0",
+    name: "MANAGE PROFILE",
+    left: [
+      { with: "customer", dir: "out", label: "Profile and Progress" },
+      { with: "customer", dir: "in", label: "Company Name" },
+      { with: "customer", dir: "out", label: "Profile Details" },
+      { with: "customer", dir: "in", label: "Password Change" },
+      { with: "customer", dir: "in", label: "Deletion Confirmation" },
+      { with: "admin", dir: "in", label: "Password Change" },
+      { with: "accountant", dir: "out", label: "Profile Details" },
+      { with: "accountant", dir: "in", label: "Password Change" },
+    ],
+    right: [
+      { with: "D1", dir: "in", label: "Stored User Records" },
+      { with: "D4", dir: "in", label: "Enrollment and Event Details" },
+      { with: "D6", dir: "in", label: "Appointment Details" },
+      { with: "D8", dir: "in", label: "Invoice Details" },
+      { with: "D1", dir: "out", label: "Updated Profile Details" },
+      { with: "D1", dir: "out", label: "Updated Password" },
+      { with: "D1", dir: "out", label: "Deleted Account Details" },
     ],
   },
 ];

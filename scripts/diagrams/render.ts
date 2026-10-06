@@ -37,6 +37,13 @@ function contextNode(): SheetNode {
       left.push(f);
     }
   }
+  // Each entity's flows together, in the entities' own order: with the
+  // processes in their own order instead, a customer flow of 10.0 comes
+  // after the admin's flows of the same process and the two bundles cross.
+  left.sort(
+    (a, b) =>
+      ENTITIES.findIndex((e) => e.id === a.with) - ENTITIES.findIndex((e) => e.id === b.with),
+  );
   return {
     num: "0",
     name: "A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting",

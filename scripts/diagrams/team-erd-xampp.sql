@@ -105,11 +105,9 @@ CREATE TABLE `tbl_course` (
   `course_title` varchar(100) DEFAULT NULL,
   `course_desc` varchar(300) DEFAULT NULL,
   `course_duration` int(15) DEFAULT NULL,
-  `course_type` enum('free','premium') DEFAULT NULL,
   `course_status` enum('draft','published') DEFAULT NULL,
   `course_coverage` varchar(255) DEFAULT NULL,
   `course_published` datetime DEFAULT NULL,
-  `course_price` decimal(10,2) DEFAULT NULL,
   `course_totalenrollee` int(4) DEFAULT NULL,
   `course_createdat` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -158,7 +156,7 @@ CREATE TABLE `tbl_enrollment` (
   `course_id` int(15) DEFAULT NULL,
   `enroll_date` datetime DEFAULT NULL,
   `enroll_status` enum('active','completed') DEFAULT NULL,
-  `enroll_accessgranted` tinyint(1) DEFAULT NULL
+  `enroll_progress` int(3) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -279,6 +277,19 @@ CREATE TABLE `tbl_invoiceitem` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_lessonprogress`
+--
+
+CREATE TABLE `tbl_lessonprogress` (
+  `lp_id` int(15) NOT NULL,
+  `enroll_id` int(15) DEFAULT NULL,
+  `lesson_id` int(15) DEFAULT NULL,
+  `lp_completedat` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_meeting`
 --
 
@@ -321,7 +332,6 @@ CREATE TABLE `tbl_newsletter` (
 CREATE TABLE `tbl_payment` (
   `pay_id` int(15) NOT NULL,
   `user_id` int(15) DEFAULT NULL,
-  `enroll_id` int(15) DEFAULT NULL,
   `inv_id` int(15) DEFAULT NULL,
   `inst_id` int(15) DEFAULT NULL,
   `pay_amount` decimal(10,2) DEFAULT NULL,
@@ -353,6 +363,19 @@ CREATE TABLE `tbl_project` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_projectcourse`
+--
+
+CREATE TABLE `tbl_projectcourse` (
+  `pc_id` int(15) NOT NULL,
+  `proj_id` int(15) DEFAULT NULL,
+  `course_id` int(15) DEFAULT NULL,
+  `pc_grantedat` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_projectdocument`
 --
 
@@ -363,6 +386,21 @@ CREATE TABLE `tbl_projectdocument` (
   `doc_filename` varchar(60) DEFAULT NULL,
   `doc_type` enum('file','contract') DEFAULT NULL,
   `doc_createdat` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_projectparticipant`
+--
+
+CREATE TABLE `tbl_projectparticipant` (
+  `part_id` int(15) NOT NULL,
+  `proj_id` int(15) DEFAULT NULL,
+  `user_id` int(15) DEFAULT NULL,
+  `part_name` varchar(100) DEFAULT NULL,
+  `part_email` varchar(60) DEFAULT NULL,
+  `part_addedat` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -403,10 +441,14 @@ CREATE TABLE `tbl_user` (
   `user_fname` varchar(60) DEFAULT NULL,
   `user_sname` varchar(60) DEFAULT NULL,
   `user_email` varchar(60) DEFAULT NULL,
+  `user_country` varchar(60) DEFAULT NULL,
+  `user_company` varchar(100) DEFAULT NULL,
   `user_password` varchar(60) DEFAULT NULL,
   `user_role` enum('customer','admin','accountant') DEFAULT NULL,
   `user_isverified` tinyint(1) DEFAULT NULL,
-  `user_status` enum('active','deactivated') DEFAULT NULL,
+  `user_status` enum('active','deactivated','deleted') DEFAULT NULL,
+  `user_deactivatedat` datetime DEFAULT NULL,
+  `user_deletedat` datetime DEFAULT NULL,
   `user_resetcode` char(64) DEFAULT NULL,
   `user_resetexpireat` datetime DEFAULT NULL,
   `user_createdat` datetime DEFAULT NULL
@@ -535,6 +577,14 @@ ALTER TABLE `tbl_invoiceitem`
   ADD KEY `idx_tbl_invoiceitem_inv_id` (`inv_id`);
 
 --
+-- Indexes for table `tbl_lessonprogress`
+--
+ALTER TABLE `tbl_lessonprogress`
+  ADD PRIMARY KEY (`lp_id`),
+  ADD KEY `idx_tbl_lessonprogress_enroll_id` (`enroll_id`),
+  ADD KEY `idx_tbl_lessonprogress_lesson_id` (`lesson_id`);
+
+--
 -- Indexes for table `tbl_meeting`
 --
 ALTER TABLE `tbl_meeting`
@@ -554,7 +604,6 @@ ALTER TABLE `tbl_newsletter`
 ALTER TABLE `tbl_payment`
   ADD PRIMARY KEY (`pay_id`),
   ADD KEY `idx_tbl_payment_user_id` (`user_id`),
-  ADD KEY `idx_tbl_payment_enroll_id` (`enroll_id`),
   ADD KEY `idx_tbl_payment_inv_id` (`inv_id`),
   ADD KEY `idx_tbl_payment_inst_id` (`inst_id`);
 
@@ -566,12 +615,28 @@ ALTER TABLE `tbl_project`
   ADD KEY `idx_tbl_project_user_id` (`user_id`);
 
 --
+-- Indexes for table `tbl_projectcourse`
+--
+ALTER TABLE `tbl_projectcourse`
+  ADD PRIMARY KEY (`pc_id`),
+  ADD KEY `idx_tbl_projectcourse_proj_id` (`proj_id`),
+  ADD KEY `idx_tbl_projectcourse_course_id` (`course_id`);
+
+--
 -- Indexes for table `tbl_projectdocument`
 --
 ALTER TABLE `tbl_projectdocument`
   ADD PRIMARY KEY (`doc_id`),
   ADD KEY `idx_tbl_projectdocument_proj_id` (`proj_id`),
   ADD KEY `idx_tbl_projectdocument_meet_id` (`meet_id`);
+
+--
+-- Indexes for table `tbl_projectparticipant`
+--
+ALTER TABLE `tbl_projectparticipant`
+  ADD PRIMARY KEY (`part_id`),
+  ADD KEY `idx_tbl_projectparticipant_proj_id` (`proj_id`),
+  ADD KEY `idx_tbl_projectparticipant_user_id` (`user_id`);
 
 --
 -- Indexes for table `tbl_sectionoption`
@@ -695,6 +760,13 @@ ALTER TABLE `tbl_invoiceitem`
   ADD CONSTRAINT `fk_30_tbl_invoiceitem_inv_id` FOREIGN KEY (`inv_id`) REFERENCES `tbl_invoice` (`inv_id`);
 
 --
+-- Constraints for table `tbl_lessonprogress`
+--
+ALTER TABLE `tbl_lessonprogress`
+  ADD CONSTRAINT `fk_36_tbl_lessonprogress_enroll_id` FOREIGN KEY (`enroll_id`) REFERENCES `tbl_enrollment` (`enroll_id`),
+  ADD CONSTRAINT `fk_37_tbl_lessonprogress_lesson_id` FOREIGN KEY (`lesson_id`) REFERENCES `tbl_courselesson` (`lesson_id`);
+
+--
 -- Constraints for table `tbl_meeting`
 --
 ALTER TABLE `tbl_meeting`
@@ -706,7 +778,6 @@ ALTER TABLE `tbl_meeting`
 --
 ALTER TABLE `tbl_payment`
   ADD CONSTRAINT `fk_32_tbl_payment_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`),
-  ADD CONSTRAINT `fk_33_tbl_payment_enroll_id` FOREIGN KEY (`enroll_id`) REFERENCES `tbl_enrollment` (`enroll_id`),
   ADD CONSTRAINT `fk_34_tbl_payment_inv_id` FOREIGN KEY (`inv_id`) REFERENCES `tbl_invoice` (`inv_id`),
   ADD CONSTRAINT `fk_35_tbl_payment_inst_id` FOREIGN KEY (`inst_id`) REFERENCES `tbl_installment` (`inst_id`);
 
@@ -717,11 +788,25 @@ ALTER TABLE `tbl_project`
   ADD CONSTRAINT `fk_21_tbl_project_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`);
 
 --
+-- Constraints for table `tbl_projectcourse`
+--
+ALTER TABLE `tbl_projectcourse`
+  ADD CONSTRAINT `fk_38_tbl_projectcourse_proj_id` FOREIGN KEY (`proj_id`) REFERENCES `tbl_project` (`proj_id`),
+  ADD CONSTRAINT `fk_39_tbl_projectcourse_course_id` FOREIGN KEY (`course_id`) REFERENCES `tbl_course` (`course_id`);
+
+--
 -- Constraints for table `tbl_projectdocument`
 --
 ALTER TABLE `tbl_projectdocument`
   ADD CONSTRAINT `fk_24_tbl_projectdocument_proj_id` FOREIGN KEY (`proj_id`) REFERENCES `tbl_project` (`proj_id`),
   ADD CONSTRAINT `fk_25_tbl_projectdocument_meet_id` FOREIGN KEY (`meet_id`) REFERENCES `tbl_meeting` (`mee_id`);
+
+--
+-- Constraints for table `tbl_projectparticipant`
+--
+ALTER TABLE `tbl_projectparticipant`
+  ADD CONSTRAINT `fk_40_tbl_projectparticipant_proj_id` FOREIGN KEY (`proj_id`) REFERENCES `tbl_project` (`proj_id`),
+  ADD CONSTRAINT `fk_41_tbl_projectparticipant_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`);
 
 --
 -- Constraints for table `tbl_sectionoption`

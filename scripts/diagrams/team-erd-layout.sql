@@ -16,30 +16,33 @@
 
 with layout (table_name, x, y) as (
   values
-    ('tbl_appointment', 1460, 770),
-    ('tbl_blockedschedule', 1230, 726),
-    ('tbl_category', 940, 1045),
-    ('tbl_content', 320, 737),
-    ('tbl_contenttag', 110, 1067),
-    ('tbl_course', 590, 880),
-    ('tbl_courselesson', 360, 913),
-    ('tbl_coursesection', 30, 803),
-    ('tbl_enrollment', 680, 627),
-    ('tbl_event', 1240, 935),
-    ('tbl_eventregistration', 1180, 407),
-    ('tbl_feedback', 210, 561),
-    ('tbl_inquiry', 1200, 44),
-    ('tbl_installment', 240, 352),
-    ('tbl_invoice', 470, 297),
-    ('tbl_invoiceitem', 430, 33),
-    ('tbl_meeting', 940, 352),
-    ('tbl_newsletter', 950, 792),
-    ('tbl_payment', 0, 231),
-    ('tbl_project', 670, 0),
-    ('tbl_projectdocument', 700, 385),
-    ('tbl_sectionoption', 10, 572),
-    ('tbl_subscriber', 1460, 66),
-    ('tbl_user', 1450, 253)
+    ('tbl_appointment', 20, 605),
+    ('tbl_blockedschedule', 0, 275),
+    ('tbl_category', 1540, 1287),
+    ('tbl_content', 220, 946),
+    ('tbl_contenttag', 10, 913),
+    ('tbl_course', 1330, 957),
+    ('tbl_courselesson', 1320, 627),
+    ('tbl_coursesection', 1090, 726),
+    ('tbl_enrollment', 870, 1023),
+    ('tbl_event', 640, 1067),
+    ('tbl_eventregistration', 20, 1045),
+    ('tbl_feedback', 420, 517),
+    ('tbl_inquiry', 190, 121),
+    ('tbl_installment', 910, 66),
+    ('tbl_invoice', 1070, 286),
+    ('tbl_invoiceitem', 830, 341),
+    ('tbl_lessonprogress', 1090, 1243),
+    ('tbl_meeting', 1550, 913),
+    ('tbl_newsletter', 210, 396),
+    ('tbl_payment', 530, 0),
+    ('tbl_project', 1540, 44),
+    ('tbl_projectcourse', 1540, 737),
+    ('tbl_projectdocument', 1310, 440),
+    ('tbl_projectparticipant', 1140, 11),
+    ('tbl_sectionoption', 870, 572),
+    ('tbl_subscriber', 440, 803),
+    ('tbl_user', 640, 396)
 )
 select format(
   'localStorage.setItem(%L, %L); location.reload();',
@@ -50,4 +53,4 @@ from layout l
 join pg_namespace s on s.nspname = 'mcps_consulting'
 join pg_class c on c.relnamespace = s.oid and c.relname = l.table_name and c.relkind = 'r'
 group by s.oid
-having count(*) = 24;
+having count(*) = 27;

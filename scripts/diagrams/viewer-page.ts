@@ -1,10 +1,13 @@
 /**
  * Build the one-screen viewers the team shares:
  *
- *   public/diagrams/sequence-viewer.html     the thirteen sequence diagrams
+ *   public/diagrams/usecase-viewer.html      the use case diagram
+ *   public/diagrams/dfd-viewer.html          the data flow diagrams, levels
+ *                                            0, 1 and 2
+ *   public/diagrams/activity-viewer.html     the fourteen activity diagrams
+ *   public/diagrams/sequence-viewer.html     the fourteen sequence diagrams
  *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
  *                                            out as the lecture slides are
- *   public/diagrams/level2-viewer.html       the level-2 data flow diagrams
  *   public/diagrams/erd-viewer.html          the ERD for XAMPP
  *   public/diagrams/erd-supabase-viewer.html the ERD of the live database
  *
@@ -26,6 +29,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { MAJORS, SEQUENCE_SHEETS } from "./major";
+import { USE_CASES, RELS, LINKS, ACTORS } from "./usecase";
 import { DEPLOYMENT } from "./deployment";
 import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
@@ -61,12 +65,15 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 5, date: "28 September 2026", what: "Payment through the reference number (MP-06, MP-07)" },
+  sequence: { n: 1, date: "7 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-06 Enroll Course and MP-11 Manage User Account redrawn" },
+  activity: { n: 1, date: "7 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-06 Enroll Course and MP-11 Manage User Account redrawn" },
+  dfd: { n: 1, date: "7 October 2026", what: "Seventeen processes: 17.0 Manage Profile new; 7.0, 8.0, 10.0, 11.0, 12.0 and 16.0 changed" },
+  usecase: { n: 1, date: "7 October 2026", what: "New for the 7 October changes: Manage Profile, user accounts, the team roster and courses" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 1, date: "28 September 2026", what: "The team's design, drawn from the mcps_consulting schema in Supabase" },
+  "team-erd": { n: 1, date: "7 October 2026", what: "27 tables: account status and registration details, the team roster, connected courses, lesson progress; no course prices" },
 };
 
 type Slide = {
@@ -345,6 +352,94 @@ const seq = page({
   }),
 });
 
+/* ─── The activity diagrams ──────────────────────────────────────────── */
+
+const act = page({
+  set: "activity",
+  title: "MCPS Activity Diagrams",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "Activity Diagrams",
+  key: "<b>&#9670;</b> decision or merge &middot; <b>&#9644;</b> fork or join &middot; [guard] the condition on a branch",
+  slides: MAJORS.map((m) => {
+    const actions = m.activity.nodes.filter((n) => n.kind === "action").length;
+    const decisions = m.activity.nodes.filter((n) => n.kind === "decision").length;
+    return {
+      id: m.num.toLowerCase(),
+      tab: m.num.replace("MP-", ""),
+      name: `${m.num} ${m.name}`,
+      caption: `${m.num} · ${m.name}`,
+      detail: [
+        `${actions} actions`,
+        decisions ? `${decisions} ${decisions === 1 ? "decision" : "decisions"}` : "",
+        `level 1: ${m.covers.join(", ")}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      body: { kind: "svg" as const, file: `activity-${m.num.toLowerCase()}.svg` },
+    };
+  }),
+});
+
+/* ─── The use case diagram ───────────────────────────────────────────── */
+
+const baseCases = USE_CASES.filter((u) => !RELS.some((r) => (r.kind === "include" ? r.to : r.from) === u.id));
+const uc = page({
+  set: "usecase",
+  title: "MCPS Use Case Diagram",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "Use Case Diagram",
+  key: "<b>&lt;&lt;include&gt;&gt;</b> always part of it &middot; <b>&lt;&lt;extend&gt;&gt;</b> only sometimes",
+  slides: [
+    {
+      id: "diagram",
+      tab: "Diagram",
+      name: "Use Case Diagram",
+      caption: "MCPS Consulting Web System",
+      detail: `${ACTORS.length} actors · ${baseCases.length} use cases · ${RELS.length} include and extend`,
+      body: { kind: "svg", file: "usecase.svg" },
+    },
+    {
+      id: "changes",
+      tab: "What Changed",
+      name: "What changed on 7 October 2026",
+      caption: "What changed",
+      detail: "Against the revised use case diagram in the paper",
+      body: {
+        kind: "html",
+        html: `<h2>What changed</h2>
+<p class="sub">Against the revised use case diagram in the paper, for the client's reviews of 3, 4 and 7 October 2026.</p>
+<dl>
+<dt>Manage Profile (new)</dt><dd>All three actors. Change Password extends it for everyone; Add Company and Delete Account extend it for the customer, whose profile also shows Track your progress.</dd>
+<dt>Manage User Account</dt><dd>Deactivate Staff Account and View Deleted Accounts extend it. Adding and editing accounts are gone: the system lists customers and staff apart and switches staff accounts off and on.</dd>
+<dt>Manage Project Progress</dt><dd>Manage Team Roster and Connect Course extend it, beside the three steps it already included. The customer and the accountant still take part.</dd>
+<dt>Enroll Course</dt><dd>Mark Lesson Done extends it. Send Payment no longer extends it: courses are shared through a project, not bought.</dd>
+<dt>Send Payment</dt><dd>The customer's own use case now — paying an invoice issued on their project.</dd>
+<dt>Manage Services Content</dt><dd>Grant Course Access extends it: a course is shared with companies from its own page.</dd>
+<dt>Register</dt><dd>Its own use case, not an extension of Log In — they are separate processes (1.0 and 2.0, MP-01 and MP-02).</dd>
+</dl>`,
+      },
+    },
+    {
+      id: "list",
+      tab: "Actors",
+      name: "Each actor's use cases",
+      caption: "Each actor's use cases",
+      detail: "Read off the diagram",
+      body: {
+        kind: "html",
+        html: `<h2>Each actor's use cases</h2>
+<p class="sub">The lines on the diagram, actor by actor.</p>
+<dl>${ACTORS.map(
+          (a) =>
+            `<dt>${esc(a.name)}</dt><dd>${LINKS.filter((l) => l.actor === a.id)
+              .map((l) => esc(USE_CASES.find((u) => u.id === l.uc)?.name ?? l.uc))
+              .join(", ")}</dd>`,
+        ).join("")}</dl>`,
+      },
+    },
+  ] satisfies Slide[],
+});
+
 /* ─── The deployment diagram, as the slides present one ─────────────── */
 
 const app = DEPLOYMENT.nodes.find((n) => n.id === "app")!;
@@ -421,22 +516,41 @@ ${specs
 
 /* ─── Level 2 ─────────────────────────────────────────────────────── */
 
-/* Every level-1 process gets a tab, the one left undecomposed included:
-   a number missing from the row reads as a diagram missing from the set,
-   so 3.0 says why it has no sheet instead of leaving a gap. */
+/* Level 0 and level 1 first, then every level-1 process, the one left
+   undecomposed included: a number missing from the row reads as a diagram
+   missing from the set, so 4.0 says why it has no sheet instead of leaving
+   a gap. */
+const lvl1Flows = PROCESSES.reduce((n, p) => n + p.left.length + p.right.length, 0);
 const lvl2 = page({
-  set: "level2",
-  title: "MCPS Level 2 DFD",
+  set: "dfd",
+  title: "MCPS Data Flow Diagrams",
   kicker: "MCPS Consulting · Chapter 4",
-  heading: "Level 2 Data Flow Diagrams",
-  slides: LEVEL2.map((d): Slide => {
+  heading: "Data Flow Diagrams",
+  slides: [
+    {
+      id: "level0",
+      tab: "L0",
+      name: "Level 0 — Context Diagram",
+      caption: "Level 0 · Context Diagram",
+      detail: "The whole system as one process, and everything that crosses its boundary",
+      body: { kind: "svg", file: "dfd-level0.svg" },
+    },
+    {
+      id: "level1",
+      tab: "L1",
+      name: "Level 1",
+      caption: "Level 1",
+      detail: `${PROCESSES.length} processes · ${lvl1Flows} data flows · 8 data stores`,
+      body: { kind: "svg", file: "dfd-level1.svg" },
+    },
+    ...LEVEL2.map((d): Slide => {
     const name = PROCESSES.find((p) => p.num === d.parent)?.name ?? "";
     const flows = d.subs.reduce(
       (n, x) => n + (x.left ?? []).length + (x.right ?? []).length + (x.down ?? []).length,
       0,
     );
     const id = "p" + figureId(d).replace(/[^a-z0-9]+/gi, "-");
-    // Register and Log In are both 1.0; the tab says which.
+    // A process drawn as more than one figure says which in its tab.
     const tab = d.key ? `${d.parent} ${d.title.replace(/ Process$/, "")}` : d.parent;
     if (!d.subs.length) {
       return {
@@ -457,14 +571,15 @@ const lvl2 = page({
       id,
       tab,
       name: `${d.parent} ${d.title}`,
-      caption: `${d.parent} · ${d.title}`,
+      caption: `Level 2 · ${d.parent} ${d.title}`,
       detail: `${d.subs.length} sub-processes · ${flows} data flows`,
       body: { kind: "svg", file: figureFile(d) },
     };
   }),
+  ],
 });
 
-fs.writeFileSync(path.join(dir, "level2-viewer.html"), lvl2);
+fs.writeFileSync(path.join(dir, "dfd-viewer.html"), lvl2);
 
 /* ─── The ERD, as XAMPP draws it ──────────────────────────────────── */
 
@@ -676,10 +791,33 @@ const teamErd = page({
 </dl>`,
       },
     },
+    {
+      id: "changes",
+      tab: "What Changed",
+      name: "What changed on 7 October 2026",
+      caption: "What changed",
+      detail: "Against the 24-table design",
+      body: {
+        kind: "html",
+        html: `<h2>What changed</h2>
+<p class="sub">Against the 24-table design, for the client's reviews of 3, 4 and 7 October 2026. Migration 028 rebuilds the schema in Supabase to match.</p>
+<dl>
+<dt>tbl_user</dt><dd>user_country and user_company, which registration asks for; user_status can be deleted as well as deactivated, with user_deactivatedat and user_deletedat.</dd>
+<dt>tbl_projectparticipant (new)</dt><dd>The project's team roster: each employee's name and email, and their account once they sign up (user_id).</dd>
+<dt>tbl_projectcourse (new)</dt><dd>The courses connected to a project. Everyone on its roster can take them.</dd>
+<dt>tbl_lessonprogress (new)</dt><dd>Each lesson a learner has marked done, against their enrollment. enroll_progress in tbl_enrollment is the percentage the admin reads in the roster.</dd>
+<dt>tbl_course</dt><dd>No course_price and no course_type (free or premium): courses are not sold.</dd>
+<dt>tbl_enrollment</dt><dd>enroll_progress in place of enroll_accessgranted: access comes through the project.</dd>
+<dt>tbl_payment</dt><dd>No enroll_id: payments settle invoices only.</dd>
+</dl>`,
+      },
+    },
   ],
 });
 
 fs.writeFileSync(path.join(dir, "sequence-viewer.html"), seq);
+fs.writeFileSync(path.join(dir, "activity-viewer.html"), act);
+fs.writeFileSync(path.join(dir, "usecase-viewer.html"), uc);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
 fs.writeFileSync(path.join(dir, "erd-supabase-viewer.html"), sbErd);
 fs.writeFileSync(path.join(dir, "erd-team-viewer.html"), teamErd);

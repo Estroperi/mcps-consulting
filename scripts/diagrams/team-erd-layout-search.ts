@@ -2,7 +2,7 @@
  * Search for where to put the team's tables so Supabase's Schema Visualizer
  * draws them cleanly.
  *
- *   npx tsx scripts/diagrams/team-erd-layout-search.ts [seconds]
+ *   npx tsx scripts/diagrams/team-erd-layout-search.ts [seconds] [maxW] [maxH]
  *
  * Simulated annealing over table positions, judged by
  * supabase-visualizer-sim.ts — the Visualizer's own line rules. The cost
@@ -26,8 +26,10 @@ const H = Object.fromEntries(tables.map((t) => [t.name, tableHeight(t)]));
 const seconds = Number(process.argv[2] ?? 60);
 
 const MARGIN = 24;
-const MAX_W = 1700;
-const MAX_H = 1250;
+/* The frame the layout must fit: 1700 × 1250 suited 24 tables; 27 need a
+   little more. Both can be given after the seconds. */
+const MAX_W = Number(process.argv[3] ?? 1700);
+const MAX_H = Number(process.argv[4] ?? 1250);
 
 /* Stricter than the report: parallel lines closer than 8px read as one. */
 function cost(pos: Pos): { c: number; s: ReturnType<typeof score> } {

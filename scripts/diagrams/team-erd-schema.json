@@ -223,11 +223,6 @@
           "pk": false
         },
         {
-          "name": "course_type",
-          "type": "course_type",
-          "pk": false
-        },
-        {
           "name": "course_status",
           "type": "course_status",
           "pk": false
@@ -240,11 +235,6 @@
         {
           "name": "course_published",
           "type": "timestamp",
-          "pk": false
-        },
-        {
-          "name": "course_price",
-          "type": "numeric",
           "pk": false
         },
         {
@@ -384,8 +374,8 @@
           "pk": false
         },
         {
-          "name": "enroll_accessgranted",
-          "type": "bool",
+          "name": "enroll_progress",
+          "type": "int4",
           "pk": false
         }
       ]
@@ -726,6 +716,39 @@
       ]
     },
     {
+      "name": "tbl_lessonprogress",
+      "columns": [
+        {
+          "name": "lp_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "enroll_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_enrollment",
+            "column": "enroll_id"
+          }
+        },
+        {
+          "name": "lesson_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_courselesson",
+            "column": "lesson_id"
+          }
+        },
+        {
+          "name": "lp_completedat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
       "name": "tbl_meeting",
       "columns": [
         {
@@ -851,15 +874,6 @@
           }
         },
         {
-          "name": "enroll_id",
-          "type": "int4",
-          "pk": false,
-          "fk": {
-            "table": "tbl_enrollment",
-            "column": "enroll_id"
-          }
-        },
-        {
           "name": "inv_id",
           "type": "int4",
           "pk": false,
@@ -964,6 +978,39 @@
       ]
     },
     {
+      "name": "tbl_projectcourse",
+      "columns": [
+        {
+          "name": "pc_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_project",
+            "column": "proj_id"
+          }
+        },
+        {
+          "name": "course_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
+        },
+        {
+          "name": "pc_grantedat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
       "name": "tbl_projectdocument",
       "columns": [
         {
@@ -1001,6 +1048,49 @@
         },
         {
           "name": "doc_createdat",
+          "type": "timestamp",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_projectparticipant",
+      "columns": [
+        {
+          "name": "part_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "proj_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_project",
+            "column": "proj_id"
+          }
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "part_name",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "part_email",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "part_addedat",
           "type": "timestamp",
           "pk": false
         }
@@ -1093,6 +1183,16 @@
           "pk": false
         },
         {
+          "name": "user_country",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "user_company",
+          "type": "varchar",
+          "pk": false
+        },
+        {
           "name": "user_password",
           "type": "varchar",
           "pk": false
@@ -1110,6 +1210,16 @@
         {
           "name": "user_status",
           "type": "user_status",
+          "pk": false
+        },
+        {
+          "name": "user_deactivatedat",
+          "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "user_deletedat",
+          "type": "timestamp",
           "pk": false
         },
         {
