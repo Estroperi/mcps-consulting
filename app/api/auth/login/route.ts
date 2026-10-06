@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Users, isSupabaseConfigured } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
 import { writeRoleCookie } from "@/lib/auth/role-cookie";
+import { DEACTIVATED_MESSAGE } from "@/lib/accounts";
 
 const Body = z.object({
   email: z.string().email(),
@@ -48,6 +49,12 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { ok: false, error: "Invalid email or password" },
       { status: 401 },
+    );
+  }
+  if (user === "deactivated") {
+    return NextResponse.json(
+      { ok: false, error: DEACTIVATED_MESSAGE },
+      { status: 403 },
     );
   }
 

@@ -390,7 +390,7 @@ function LoginToBook({ date, times }: { date: Date | null; times: string[] }) {
       <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">
         You can browse the calendar freely — faded days and times are already
         taken. To request a slot, sign in so we can confirm it to you and you
-        can track it on your dashboard.
+        can track it on My profile.
       </p>
       {date && times.length > 0 ? (
         <p className="mt-3 text-xs text-maroon-800">

@@ -12,6 +12,7 @@ import {
   IconMail,
   IconSparkle,
   IconUsers,
+  IconClose,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 import { formatManila } from "@/lib/time/manila";
@@ -32,6 +33,7 @@ export const dynamic = "force-dynamic";
 
 const KIND: Record<Activity["kind"], { label: string; icon: typeof IconBell; tone: string }> = {
   signed_up: { label: "New account", icon: IconSparkle, tone: "bg-gold-500/20 text-cocoa-900" },
+  account_deleted: { label: "Account deleted", icon: IconClose, tone: "bg-bone-100 text-ink-400" },
   subscribed: { label: "Newsletter", icon: IconMail, tone: "bg-maroon-50 text-maroon-800" },
   event_registered: { label: "Event registration", icon: IconUsers, tone: "bg-gold-500/20 text-cocoa-900" },
   booking_requested: { label: "Booking request", icon: IconCalendar, tone: "bg-bone-100 text-cocoa-700" },

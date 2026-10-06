@@ -12,7 +12,7 @@ import {
   IconClose,
   IconArrowRight,
 } from "@/components/icons/Icon";
-import { AuthMenu } from "@/components/layout/AuthMenu";
+import { AuthMenu, useSiteUser, initials, type SiteUser } from "@/components/layout/AuthMenu";
 
 /**
  * Sticky header with animated tab pill, scroll-aware backdrop,
@@ -22,6 +22,7 @@ export function Header() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const { user, loaded } = useSiteUser();
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -61,7 +62,7 @@ export function Header() {
 
         <DesktopNav pathname={pathname} />
 
-        <AuthMenu />
+        <AuthMenu user={user} loaded={loaded} />
 
         <button
           type="button"
@@ -79,7 +80,7 @@ export function Header() {
       </div>
 
       <AnimatePresence>
-        {open ? <MobileSheet pathname={pathname} /> : null}
+        {open ? <MobileSheet pathname={pathname} user={loaded ? user : undefined} /> : null}
       </AnimatePresence>
     </header>
   );
@@ -133,7 +134,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
 }
 
 /* ─── Mobile slide-down menu ─────────────────────────────────────────────── */
-function MobileSheet({ pathname }: { pathname: string }) {
+function MobileSheet({ pathname, user }: { pathname: string; user: SiteUser | null | undefined }) {
   return (
     <motion.div
       key="sheet"
@@ -177,7 +178,52 @@ function MobileSheet({ pathname }: { pathname: string }) {
             );
           })}
         </ul>
+        <MobileAccount user={user} pathname={pathname} />
       </div>
     </motion.div>
+  );
+}
+
+/**
+ * The account part of the phone menu. The desktop menu sits in the bar,
+ * which a phone hides — without this a customer on a phone had no way to
+ * My profile, Manage profile or Log out at all.
+ */
+function MobileAccount({ user, pathname }: { user: SiteUser | null | undefined; pathname: string }) {
+  if (user === undefined) return null;
+  if (!user) {
+    const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+    return (
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Link href={`/login${next}`} className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2.5 text-center text-sm font-medium text-ink-900">
+          Log in
+        </Link>
+        <Link href={`/register${next}`} className="rounded-full bg-maroon-800 px-4 py-2.5 text-center text-sm font-medium text-cream-50">
+          Sign up
+        </Link>
+      </div>
+    );
+  }
+  if (user.role !== "client") return null;
+  return (
+    <div className="mt-4 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-2">
+      <Link href="/dashboard" className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maroon-100 font-display text-xs text-maroon-800">
+          {initials(user.name ?? user.email)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium text-ink-900">{user.name ?? user.email.split("@")[0]}</span>
+          <span className="block text-xs font-semibold text-maroon-800">My profile</span>
+        </span>
+      </Link>
+      <Link href="/dashboard/manage-profile" className="block rounded-2xl px-3 py-2.5 text-sm text-ink-900">
+        Manage profile
+      </Link>
+      <form action="/api/auth/signout" method="post">
+        <button type="submit" className="block w-full rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-maroon-800">
+          Log out
+        </button>
+      </form>
+    </div>
   );
 }

@@ -85,26 +85,25 @@ export type NavItem = {
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
-  { label: "Programs", href: "/services", description: "Coaching, OD, culture work" },
+  { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
   { label: "Events", href: "/events", description: "Free webinars" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
   { label: "Appointment", href: "/schedule", description: "Book a session" },
   { label: "Contact", href: "/contact" },
-  { label: "Learning Hub", href: "/learning-hub", description: "Courses & masterclasses" },
+  // No Learning Hub here since the client's list of 7 October 2026: it is
+  // in My profile, for the customers whose company's project shares it.
 ];
 
 export const footerNav = {
   Explore: [
     { label: "About", href: "/about" },
-    { label: "Programs", href: "/services" },
+    { label: "Services", href: "/services" },
     { label: "Portfolio", href: "/portfolio" },
     { label: "Contact", href: "/contact" },
   ],
   Learn: [
-    { label: "Learning Hub", href: "/learning-hub" },
     { label: "Newsletter", href: "/newsletter" },
     { label: "Events", href: "/events" },
-    { label: "Free resources", href: "/learning-hub?tier=free" },
   ],
   Account: [
     { label: "Sign in", href: "/login" },

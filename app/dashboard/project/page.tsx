@@ -6,7 +6,7 @@ import { getCustomerContext } from "@/lib/dashboard";
 import { ProjectLeads } from "@/lib/db/store";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { MyProfileBar } from "@/components/account/MyProfileBar";
 import { EngagementCard } from "@/components/dashboard/EngagementCard";
 import { InvoicePayPanel } from "@/components/dashboard/InvoicePayPanel";
 import {
@@ -62,7 +62,7 @@ export default async function ProjectAndBillingPage() {
   return (
     <>
       <PageHero
-        eyebrow="Track your progress"
+        eyebrow="My profile"
         title={
           <>
             Your project <span className="accent-ital gradient-text">and billing</span>.
@@ -76,7 +76,8 @@ export default async function ProjectAndBillingPage() {
       </PageHero>
 
       <section className="container-x pb-24">
-        <DashboardTabs
+        <MyProfileBar
+          user={user}
           pendingAppointments={ctx.pendingAppointments}
           openInvoices={ctx.openInvoices}
         />

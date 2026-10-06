@@ -54,7 +54,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
   if (!course) notFound();
 
   const access = await courseAccessFor(user.email);
-  if (!access.courseIds.has(course.id)) redirect("/learning-hub");
+  if (!access.courseIds.has(course.id)) redirect("/dashboard/courses");
   const sharedBy = access.via.get(course.id) ?? [];
 
   // Seeded courses have a hand-written curriculum; a published one lists
@@ -89,11 +89,11 @@ export default async function CourseDetailPage({ params }: RouteProps) {
 
         <div className="container-x relative text-cream-50">
           <Link
-            href="/learning-hub"
+            href="/dashboard/courses"
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
           >
             <IconChevronLeft className="h-4 w-4" />
-            Back to your courses
+            Back to the Learning Hub
           </Link>
 
           <div className="mt-6 grid gap-10 lg:grid-cols-12">

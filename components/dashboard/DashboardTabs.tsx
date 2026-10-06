@@ -13,8 +13,9 @@ import {
 } from "@/components/icons/Icon";
 
 /**
- * Track-your-progress lives across five views — the overview,
- * appointments, courses, events, and the engagement with its billing —
+ * Track-your-progress lives across five views of My profile — the
+ * overview, appointments, the Learning Hub, events, and the engagement
+ * with its billing —
  * so there has to be something that carries you between them. Counts sit
  * on the tabs because the two things people come back to check are "did
  * they approve my slot?" and "how much do I still owe?".
@@ -47,7 +48,9 @@ export function DashboardTabs({
       badge: pendingAppointments || undefined,
       attention: pendingAppointments > 0,
     },
-    { label: "Courses", href: "/dashboard/courses", icon: IconBookOpen },
+    // The Learning Hub lives here since the client's list of 7 October
+    // 2026 took it out of the site's top navigation.
+    { label: "Learning Hub", href: "/dashboard/courses", icon: IconBookOpen },
     { label: "Events", href: "/dashboard/events", icon: IconUsers },
     {
       // The project documentation and the billing for it, together — the

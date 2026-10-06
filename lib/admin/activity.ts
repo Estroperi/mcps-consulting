@@ -8,6 +8,7 @@ import {
   NewsletterComments,
   namesForUsers,
   recentAccounts,
+  recentDeletions,
 } from "@/lib/db/store";
 import { allEvents } from "@/lib/events-live";
 import { fullCatalog } from "@/lib/catalog";
@@ -23,7 +24,8 @@ import { formatManila } from "@/lib/time/manila";
  *
  * It began as the client's list of four. Their review of 29 September 2026
  * asked for all of it — "like when someone sends an inquiry" — so the
- * inquiries, the feedback and the new accounts came in beside them.
+ * inquiries, the feedback and the new accounts came in beside them. The
+ * list of 7 October 2026 added a customer deleting their account.
  *
  * Payments are still not here. They are the accountant's: the admin can't
  * open the finance console, so a payment line would lead nowhere.
@@ -36,6 +38,7 @@ import { formatManila } from "@/lib/time/manila";
 
 export type ActivityKind =
   | "signed_up"
+  | "account_deleted"
   | "subscribed"
   | "event_registered"
   | "booking_requested"
@@ -91,9 +94,10 @@ const newest = <T>(list: T[], at: (x: T) => string) =>
   [...list].sort((a, b) => time(at(b)) - time(at(a))).slice(0, PER_SOURCE);
 
 export async function adminActivity(limit = 40): Promise<Activity[]> {
-  const [accounts, subs, regs, bookings, enrolments, inquiries, comments, catalog, posts, eventList] =
+  const [accounts, deletions, subs, regs, bookings, enrolments, inquiries, comments, catalog, posts, eventList] =
     await Promise.all([
       recentAccounts(PER_SOURCE).catch(() => []),
+      recentDeletions(PER_SOURCE).catch(() => []),
       Subscribers.list().catch(() => []),
       EventRegistrations.listRecent(PER_SOURCE).catch(() => []),
       Bookings.listAll().catch(() => []),
@@ -122,9 +126,20 @@ export async function adminActivity(limit = 40): Promise<Activity[]> {
       kind: "signed_up",
       name: a.name ?? "A new customer",
       text: "created an account",
-      // No console page lists accounts, so the line opens the full list.
-      href: "/admin/notifications",
+      href: "/admin/accounts",
       at: a.created_at,
+    });
+  }
+
+  for (const a of deletions) {
+    items.push({
+      id: `deleted:${a.id}`,
+      kind: "account_deleted",
+      name: a.name ?? (a.email ? fromEmail(a.email) : "A customer"),
+      email: a.email ?? undefined,
+      text: "deleted their account",
+      href: "/admin/accounts?tab=deleted",
+      at: a.deleted_at,
     });
   }
 

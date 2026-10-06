@@ -217,7 +217,7 @@ function LoginToRegister({ slug }: { slug: string }) {
       <p className="mt-4 font-display text-xl text-ink-900">Sign in to register.</p>
       <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">
         Only signed-in members can reserve a seat — the join link is sent to
-        your account&rsquo;s email, and the event shows up on your dashboard.
+        your account&rsquo;s email, and the event shows up on My profile.
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Link href={`/login?next=${next}`} className="btn-primary">

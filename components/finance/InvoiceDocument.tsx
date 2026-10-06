@@ -282,7 +282,7 @@ export function InvoiceDocument({
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-400">
               Payable within {billing.paymentTermsDays} days of the date above.
-              Settle online from your dashboard via GCash or Maya, or by bank
+              Settle online from My profile via GCash or Maya, or by bank
               transfer using the details opposite. Cash payments are receipted
               on the spot.
             </p>

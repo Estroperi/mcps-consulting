@@ -91,9 +91,9 @@ const matchHubAccess: Matcher = (input) => {
     /(free|premium|paid|price|cost|how much|buy|purchase|enrol|enroll|access|join|sign up for|gratis|libreng)/i.test(input);
   if (!aboutAccess || !mentions(input, ["course", "lesson", "learn", "masterclass", "learning hub"])) return null;
   return {
-    text: "The Learning Hub isn't sold course by course: it's for the teams of companies working with Coach Tina. When your company has a project with MCPS Consulting, her team shares courses with everyone on the project's roster. Log in with the email your company registered to see yours.",
+    text: "The Learning Hub isn't sold course by course: it's for the teams of companies working with Coach Tina. When your company has a project with MCPS Consulting, her team shares courses with everyone on the project's roster. Log in with the email your company registered, then open My profile → Learning Hub to see yours.",
     followups: ["How do I book a call?", "What does MCPS do?", "Tell me about Coach Tina"],
-    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
+    cta: { label: "Open the Learning Hub", href: "/dashboard/courses" },
     confidence: "high",
     source: "dynamic",
   };

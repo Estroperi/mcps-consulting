@@ -8,15 +8,16 @@ import { courseAccessFor } from "@/lib/learning/access";
 import { getCustomerContext } from "@/lib/dashboard";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
-import { IconArrowRight } from "@/components/icons/Icon";
+import { MyProfileBar } from "@/components/account/MyProfileBar";
 import { cn, formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Courses" };
+export const metadata: Metadata = { title: "Learning Hub" };
 export const dynamic = "force-dynamic";
 
 /**
- * The courses this customer can take, and how far through each.
+ * The Learning Hub: the courses this customer can take, and how far
+ * through each. Since the client's list of 7 October 2026 it is reached
+ * from My profile, not from the site's top navigation.
  *
  * Since the client's review of 3 October 2026 courses aren't bought: they
  * are shared through the customer's company's project (lib/learning/
@@ -42,21 +43,18 @@ export default async function DashboardCoursesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Track your progress"
+        eyebrow="My profile"
         title={
           <>
-            Your <span className="accent-ital gradient-text">courses</span>.
+            Learning <span className="accent-ital gradient-text">Hub</span>.
           </>
         }
         description="The courses your company's project shares with you, and how far through each one you are."
-      >
-        <Link href="/learning-hub" className="btn-ghost">
-          Open the Learning Hub <IconArrowRight />
-        </Link>
-      </PageHero>
+      />
 
       <section className="container-x pb-24">
-        <DashboardTabs
+        <MyProfileBar
+          user={user}
           pendingAppointments={ctx.pendingAppointments}
           openInvoices={ctx.openInvoices}
         />

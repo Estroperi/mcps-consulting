@@ -38,7 +38,7 @@ export default function PrivacyPage() {
           <h2 className="font-display text-2xl">Opting out</h2>
           <p className="text-ink-400">
             Email <a className="text-maroon-800 underline-grow" href="mailto:hello@mcpsconsulting.com">hello@mcpsconsulting.com</a> any time
-            to request deletion. Newsletters have one-click unsubscribe in the footer.
+            to request deletion, or delete your account yourself from My profile → Manage profile. Newsletters have one-click unsubscribe in the footer.
           </p>
 
           <p className="pt-6 text-xs uppercase tracking-[0.22em] text-ink-400">

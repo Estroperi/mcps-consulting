@@ -28,12 +28,27 @@ export type DemoUser = {
   id: string;
   email: string;
   name: string;
+  /** What registration asks for since the review of 7 October 2026. */
+  first_name?: string;
+  last_name?: string;
+  country?: string;
   organization?: string;
   /** scrypt-hashed; never returned from any public API */
   password_hash: string;
   role: "client" | "employee" | "admin" | "accountant";
+  /** Absent on accounts made before migration 027 — read as active. */
+  status?: AccountStatus;
+  deactivated_at?: string;
+  deleted_at?: string;
   created_at: string;
 };
+
+/**
+ * Where an account stands. A staff account the admin switches off is
+ * "deactivated" (and can be switched back on); a customer who deletes
+ * their own account is "deleted", and it moves to the admin's archive.
+ */
+export type AccountStatus = "active" | "deactivated" | "deleted";
 
 export type Subscriber = {
   id: string;
@@ -601,6 +616,7 @@ const SEED_ACCOUNTS: Array<{
   name: string;
   role: "client" | "employee" | "admin" | "accountant";
   organization?: string;
+  country?: string;
 }> = [
   {
     email: "admin@mcps.test",
@@ -626,6 +642,7 @@ const SEED_ACCOUNTS: Array<{
     password: "client123",
     name: "Marcia Reyes",
     organization: "Aboitiz Group",
+    country: "Philippines",
     role: "client",
   },
 ];
@@ -637,6 +654,7 @@ function seedUsers(): DemoUser[] {
     email: a.email,
     name: a.name,
     organization: a.organization,
+    country: a.country,
     password_hash: hashPassword(a.password),
     role: a.role,
     created_at: now,
@@ -2751,6 +2769,41 @@ export async function recentAccounts(
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, limit)
     .map((u) => ({ id: u.id, name: u.name || null, created_at: u.created_at }));
+}
+
+/**
+ * Customers who deleted their account, newest first — the bell tells the
+ * admin, and the account moves to the "Deleted accounts" list. Empty
+ * until migration 027 adds the column it reads.
+ */
+export async function recentDeletions(
+  limit = 25,
+): Promise<{ id: string; name: string | null; email: string | null; deleted_at: string }[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from("profiles")
+      .select("id, full_name, email, deleted_at")
+      .not("deleted_at", "is", null)
+      .order("deleted_at", { ascending: false })
+      .limit(limit);
+    if (error) {
+      if (isMissingColumn(error, "deleted_at") || isMissingColumn(error, "email")) return [];
+      throw error;
+    }
+    return (data ?? []).map((r) => ({
+      id: r.id as string,
+      name: (r.full_name as string | null) || null,
+      email: (r.email as string | null) || null,
+      deleted_at: r.deleted_at as string,
+    }));
+  }
+  const file = await readFileStore();
+  return file.users
+    .filter((u) => u.deleted_at)
+    .sort((a, b) => b.deleted_at!.localeCompare(a.deleted_at!))
+    .slice(0, limit)
+    .map((u) => ({ id: u.id, name: u.name || null, email: u.email, deleted_at: u.deleted_at! }));
 }
 
 /* ─── API: Payments ──────────────────────────────────────────────────── */
@@ -5925,31 +5978,45 @@ function toPublic(u: DemoUser): PublicUser {
 }
 
 export const Users = {
+  /**
+   * The account signed in with this address. A deleted account no longer
+   * owns its address — the same as Supabase, where deleting frees it — so
+   * it is never found here, and the address can register again.
+   */
   async findByEmail(email: string): Promise<DemoUser | null> {
     const file = await readFileStore();
     const e = email.trim().toLowerCase();
-    return file.users.find((u) => u.email.toLowerCase() === e) ?? null;
+    return (
+      file.users.find((u) => u.email.toLowerCase() === e && u.status !== "deleted") ?? null
+    );
   },
 
   async create(input: {
     email: string;
     password: string;
     name: string;
+    first_name?: string;
+    last_name?: string;
+    country?: string;
     organization?: string;
     role?: DemoUser["role"];
   }): Promise<{ ok: true; user: PublicUser } | { ok: false; reason: "exists" }> {
     const file = await readFileStore();
     const e = input.email.trim().toLowerCase();
-    if (file.users.some((u) => u.email.toLowerCase() === e)) {
+    if (file.users.some((u) => u.email.toLowerCase() === e && u.status !== "deleted")) {
       return { ok: false, reason: "exists" };
     }
     const user: DemoUser = {
       id: uuid(),
       email: e,
       name: input.name.trim(),
-      organization: input.organization,
+      first_name: input.first_name?.trim() || undefined,
+      last_name: input.last_name?.trim() || undefined,
+      country: input.country?.trim() || undefined,
+      organization: input.organization?.trim() || undefined,
       password_hash: hashPassword(input.password),
       role: input.role ?? "client",
+      status: "active",
       created_at: new Date().toISOString(),
     };
     file.users.push(user);
@@ -5957,17 +6024,360 @@ export const Users = {
     return { ok: true, user: toPublic(user) };
   },
 
-  /** Returns the public user shape on success, or null on bad credentials. */
-  async authenticate(email: string, password: string): Promise<PublicUser | null> {
+  /**
+   * The public user shape on success; null on bad credentials;
+   * "deactivated" when the password is right but the admin has switched
+   * the account off, so the sign-in can say why.
+   */
+  async authenticate(
+    email: string,
+    password: string,
+  ): Promise<PublicUser | "deactivated" | null> {
     const u = await this.findByEmail(email);
     if (!u) return null;
     if (!verifyPassword(password, u.password_hash)) return null;
+    if (u.status === "deactivated") return "deactivated";
     return toPublic(u);
+  },
+
+  /** Whether a demo session still belongs to an account that may sign in. */
+  async isActive(id: string): Promise<boolean> {
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    return Boolean(u) && (u!.status ?? "active") === "active";
   },
 
   async list(): Promise<PublicUser[]> {
     const file = await readFileStore();
     return file.users.map(toPublic);
+  },
+};
+
+/* ─── API: Accounts (profile, Manage User Accounts) ─────────────────────
+ *
+ * The client's "major changes" list of 7 October 2026:
+ *
+ *   * a customer's profile shows their name, email and company, and the
+ *     company can be added; name and email can't be changed
+ *   * every account changes its own password from Manage profile
+ *   * a customer can delete their own account, after a confirmation; it
+ *     moves to the admin's "Deleted accounts" list and rings the bell
+ *   * the admin sees customers and staff apart, and can deactivate a
+ *     staff account
+ *
+ * In Supabase the profile is public.profiles (migration 027 adds the
+ * columns this needs) and the sign-in is auth.users. Deleting soft-deletes
+ * the auth user: it can never sign in again, its address is free to
+ * register anew, and the bookings, invoices and payments that point at it
+ * stay whole. Deactivating bans it until the admin switches it back on.
+ */
+
+export type Account = {
+  id: string;
+  email: string;
+  /** "First Last", or whatever the account was registered under. */
+  name: string;
+  first_name: string | null;
+  last_name: string | null;
+  organization: string | null;
+  country: string | null;
+  role: DemoUser["role"];
+  status: AccountStatus;
+  created_at: string;
+  last_sign_in_at: string | null;
+  deactivated_at: string | null;
+  deleted_at: string | null;
+};
+
+export type AccountChange =
+  | { ok: true }
+  | { ok: false; reason: "not_set_up" | "not_found" | "wrong_password" | "refused"; message?: string };
+
+const isStaffRole = (role: string) => role !== "client";
+
+function accountFromUser(u: DemoUser): Account {
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name || [u.first_name, u.last_name].filter(Boolean).join(" ") || u.email,
+    first_name: u.first_name ?? null,
+    last_name: u.last_name ?? null,
+    organization: u.organization ?? null,
+    country: u.country ?? null,
+    role: u.role,
+    status: u.status ?? "active",
+    created_at: u.created_at,
+    last_sign_in_at: null,
+    deactivated_at: u.deactivated_at ?? null,
+    deleted_at: u.deleted_at ?? null,
+  };
+}
+
+type AuthUserLite = {
+  id: string;
+  email?: string;
+  created_at: string;
+  last_sign_in_at?: string | null;
+  banned_until?: string | null;
+};
+
+/** Every auth user, a page at a time — the console's lists are small. */
+async function allAuthUsers(sb: SupabaseClient): Promise<AuthUserLite[] | null> {
+  const out: AuthUserLite[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await sb.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) return null;
+    out.push(...(data.users as AuthUserLite[]));
+    if (data.users.length < 200) break;
+  }
+  return out;
+}
+
+function accountFromRows(p: Record<string, unknown> | undefined, u: AuthUserLite | undefined): Account | null {
+  const id = (p?.id as string | undefined) ?? u?.id;
+  if (!id) return null;
+  const first = (p?.first_name as string | null | undefined) ?? null;
+  const last = (p?.last_name as string | null | undefined) ?? null;
+  const email = ((p?.email as string | null | undefined) ?? u?.email ?? "").toLowerCase();
+  const banned = u?.banned_until ? new Date(u.banned_until).getTime() > Date.now() : false;
+  const status =
+    (p?.status as AccountStatus | undefined) ?? (banned ? "deactivated" : "active");
+  return {
+    id,
+    email,
+    name:
+      (p?.full_name as string | null | undefined) ||
+      [first, last].filter(Boolean).join(" ") ||
+      email.split("@")[0] ||
+      "Unnamed account",
+    first_name: first,
+    last_name: last,
+    organization: (p?.organization as string | null | undefined) || null,
+    country: (p?.country as string | null | undefined) || null,
+    role: ((p?.role as DemoUser["role"] | undefined) ?? "client"),
+    status,
+    created_at: (p?.created_at as string | undefined) ?? u?.created_at ?? new Date(0).toISOString(),
+    last_sign_in_at: u?.last_sign_in_at ?? null,
+    deactivated_at: (p?.deactivated_at as string | null | undefined) ?? null,
+    deleted_at: (p?.deleted_at as string | null | undefined) ?? null,
+  };
+}
+
+export const Accounts = {
+  /** Everyone: customers, staff and deleted accounts, newest first. */
+  async list(): Promise<Account[]> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const [{ data: profiles, error }, users] = await Promise.all([
+        sb.from("profiles").select("*"),
+        allAuthUsers(sb),
+      ]);
+      if (error) throw error;
+      const byId = new Map((users ?? []).map((u) => [u.id, u]));
+      const out: Account[] = [];
+      const seen = new Set<string>();
+      for (const p of profiles ?? []) {
+        const a = accountFromRows(p as Record<string, unknown>, byId.get(p.id as string));
+        if (a) {
+          out.push(a);
+          seen.add(a.id);
+        }
+      }
+      // An auth user the profile trigger missed is still an account.
+      for (const u of users ?? []) {
+        if (seen.has(u.id) || !u.email) continue;
+        const a = accountFromRows(undefined, u);
+        if (a) out.push(a);
+      }
+      return out.sort((x, y) => y.created_at.localeCompare(x.created_at));
+    }
+    const file = await readFileStore();
+    return file.users
+      .map(accountFromUser)
+      .sort((x, y) => y.created_at.localeCompare(x.created_at));
+  },
+
+  async get(id: string): Promise<Account | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const [{ data: p, error }, { data: u }] = await Promise.all([
+        sb.from("profiles").select("*").eq("id", id).maybeSingle(),
+        sb.auth.admin.getUserById(id),
+      ]);
+      if (error) throw error;
+      return accountFromRows(
+        (p as Record<string, unknown> | null) ?? undefined,
+        (u?.user as AuthUserLite | undefined) ?? undefined,
+      );
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    return u ? accountFromUser(u) : null;
+  },
+
+  /** The customer's company, added or changed from their profile. */
+  async setCompany(id: string, organization: string | null): Promise<AccountChange> {
+    const value = organization?.trim() || null;
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("profiles")
+        .update({ organization: value, updated_at: new Date().toISOString() })
+        .eq("id", id)
+        .select("id");
+      if (error) throw error;
+      return (data ?? []).length ? { ok: true } : { ok: false, reason: "not_found" };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    if (!u) return { ok: false, reason: "not_found" };
+    u.organization = value ?? undefined;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * Change a password, after checking the current one. Asked for even
+   * though the person is signed in: a laptop left open shouldn't be
+   * enough to take the account over.
+   */
+  async changePassword(input: {
+    id: string;
+    email: string;
+    current: string;
+    next: string;
+  }): Promise<AccountChange> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+      const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (!anon) return { ok: false, reason: "refused", message: "Sign-in isn't configured." };
+      // A throwaway client: checking the password must not touch the
+      // session the person is browsing with.
+      const probe = createClient(url, anon, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { fetch: noStoreFetch },
+      });
+      const { data: signedIn, error: wrong } = await probe.auth.signInWithPassword({
+        email: input.email,
+        password: input.current,
+      });
+      if (wrong || signedIn.user?.id !== input.id) return { ok: false, reason: "wrong_password" };
+      // Only the check's own session ends; the person stays signed in.
+      await probe.auth.signOut({ scope: "local" }).catch(() => {});
+      const { error } = await sb.auth.admin.updateUserById(input.id, { password: input.next });
+      if (error) return { ok: false, reason: "refused", message: error.message };
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === input.id);
+    if (!u) return { ok: false, reason: "not_found" };
+    if (!verifyPassword(input.current, u.password_hash)) return { ok: false, reason: "wrong_password" };
+    u.password_hash = hashPassword(input.next);
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * A customer deleting their own account. The profile is kept, marked
+   * deleted, for the admin's archive; the sign-in is soft-deleted, so the
+   * address is free and nothing that points at the account breaks. They
+   * come off the newsletter too — the address is no longer theirs to us.
+   */
+  async deleteOwn(id: string): Promise<AccountChange> {
+    const now = new Date().toISOString();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const [{ data: u }, { data: current, error: readErr }] = await Promise.all([
+        sb.auth.admin.getUserById(id),
+        sb.from("profiles").select("role").eq("id", id).maybeSingle(),
+      ]);
+      if (readErr) throw readErr;
+      if (!current) return { ok: false, reason: "not_found" };
+      if (isStaffRole(current.role as string)) {
+        return { ok: false, reason: "refused", message: "Staff accounts are managed by the admin." };
+      }
+      const email = u?.user?.email?.toLowerCase() ?? null;
+      const { error } = await sb
+        .from("profiles")
+        .update({ status: "deleted", deleted_at: now, updated_at: now, ...(email ? { email } : {}) })
+        .eq("id", id);
+      if (error) {
+        if (isMissingColumn(error, "status") || isMissingColumn(error, "deleted_at") || isMissingColumn(error, "email")) {
+          return { ok: false, reason: "not_set_up" };
+        }
+        throw error;
+      }
+      const { error: authErr } = await sb.auth.admin.deleteUser(id, true);
+      if (authErr) {
+        await sb.from("profiles").update({ status: "active", deleted_at: null }).eq("id", id);
+        return { ok: false, reason: "refused", message: authErr.message };
+      }
+      if (email) await Subscribers.remove(email).catch(() => {});
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    if (!u) return { ok: false, reason: "not_found" };
+    if (isStaffRole(u.role)) {
+      return { ok: false, reason: "refused", message: "Staff accounts are managed by the admin." };
+    }
+    u.status = "deleted";
+    u.deleted_at = now;
+    file.subscribers = file.subscribers.filter((s) => s.email !== u.email);
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /** The admin switching a staff account off, or back on. */
+  async setStaffActive(id: string, active: boolean): Promise<AccountChange> {
+    const now = new Date().toISOString();
+    const status: AccountStatus = active ? "active" : "deactivated";
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data: current, error: readErr } = await sb
+        .from("profiles")
+        .select("role")
+        .eq("id", id)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      if (!current) return { ok: false, reason: "not_found" };
+      if (!isStaffRole(current.role as string)) {
+        return { ok: false, reason: "refused", message: "Only staff accounts can be deactivated." };
+      }
+      const { error } = await sb
+        .from("profiles")
+        .update({ status, deactivated_at: active ? null : now, updated_at: now })
+        .eq("id", id);
+      if (error) {
+        if (isMissingColumn(error, "status") || isMissingColumn(error, "deactivated_at")) {
+          return { ok: false, reason: "not_set_up" };
+        }
+        throw error;
+      }
+      // Deactivated until the admin says otherwise — a hundred years.
+      const { error: banErr } = await sb.auth.admin.updateUserById(id, {
+        ban_duration: active ? "none" : "876000h",
+      });
+      if (banErr) {
+        await sb
+          .from("profiles")
+          .update({ status: active ? "deactivated" : "active", deactivated_at: active ? now : null })
+          .eq("id", id);
+        return { ok: false, reason: "refused", message: banErr.message };
+      }
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    if (!u) return { ok: false, reason: "not_found" };
+    if (!isStaffRole(u.role)) {
+      return { ok: false, reason: "refused", message: "Only staff accounts can be deactivated." };
+    }
+    u.status = status;
+    u.deactivated_at = active ? undefined : now;
+    await writeFileStore(file);
+    return { ok: true };
   },
 };
 

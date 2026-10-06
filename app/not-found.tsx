@@ -14,15 +14,15 @@ export default function NotFound() {
           We can't find that page.
         </h1>
         <p className="mt-4 max-w-xl text-ink-400">
-          The link may have moved, or never existed. Try the home page, browse the Learning Hub,
+          The link may have moved, or never existed. Try the home page, look through our services,
           or ask Clairéa in the chat at the bottom right.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/" className="btn-primary">
             Back to home <IconArrowRight />
           </Link>
-          <Link href="/learning-hub" className="btn-ghost">
-            <IconChat /> Browse courses
+          <Link href="/services" className="btn-ghost">
+            <IconChat /> See our services
           </Link>
         </div>
       </div>

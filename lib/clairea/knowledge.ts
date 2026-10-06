@@ -142,9 +142,9 @@ export const knowledge: KnowledgeEntry[] = [
       "study", "learn",
     ],
     answer:
-      "The Learning Hub holds Coach Tina's courses across Leadership, Coaching, Communication, Wellbeing, Career, and Culture & Change. It's for the teams of companies working with MCPS Consulting: courses are shared through your company's project, and you open them by logging in with the email your company registered.",
+      "The Learning Hub holds Coach Tina's courses across Leadership, Coaching, Communication, Wellbeing, Career, and Culture & Change. It's for the teams of companies working with MCPS Consulting: courses are shared through your company's project, and you open them by logging in with the email your company registered and going to My profile → Learning Hub.",
     followups: ["Who is the Learning Hub for?", "How do I book a call?", "Tell me about Coach Tina"],
-    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
+    cta: { label: "Open the Learning Hub", href: "/dashboard/courses" },
   },
   {
     id: "learning-hub-access",
@@ -155,7 +155,7 @@ export const knowledge: KnowledgeEntry[] = [
     ],
     answer:
       "The Learning Hub isn't sold course by course. It's for the teams of companies working with Coach Tina: when your company has a project with MCPS Consulting, her team shares courses with everyone on the project's roster.",
-    cta: { label: "Open the Learning Hub", href: "/learning-hub" },
+    cta: { label: "Open the Learning Hub", href: "/dashboard/courses" },
   },
   {
     id: "scheduling",

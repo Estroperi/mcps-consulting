@@ -14,11 +14,13 @@ import {
   IconChat,
   IconHeart,
   IconSparkle,
+  IconClose,
 } from "@/components/icons/Icon";
 
 /** Mirrors lib/admin/activity.ts, which is server-only. */
 type ActivityKind =
   | "signed_up"
+  | "account_deleted"
   | "subscribed"
   | "event_registered"
   | "booking_requested"
@@ -73,6 +75,7 @@ function saveRead(s: ReadState) {
 
 const KIND: Record<ActivityKind, { icon: typeof IconBell; tone: string }> = {
   signed_up: { icon: IconSparkle, tone: "bg-gold-500" },
+  account_deleted: { icon: IconClose, tone: "bg-ink-400" },
   subscribed: { icon: IconMail, tone: "bg-maroon-700" },
   event_registered: { icon: IconUsers, tone: "bg-gold-500" },
   booking_requested: { icon: IconCalendar, tone: "bg-cocoa-700" },

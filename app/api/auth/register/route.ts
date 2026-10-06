@@ -2,13 +2,29 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Users } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
+import { PASSWORD_MIN } from "@/lib/accounts";
+import { isCountry } from "@/lib/countries";
 
-const Body = z.object({
-  name: z.string().min(1).max(120),
-  email: z.string().email(),
-  password: z.string().min(8).max(200),
-  organization: z.string().max(160).optional(),
-});
+/**
+ * What registration asks for since the client's list of 7 October 2026:
+ * first and last name, email, country or region, company (optional), and
+ * the password twice.
+ */
+const Body = z
+  .object({
+    name: z.string().max(240).optional(),
+    first_name: z.string().trim().min(1, "Enter your first name.").max(120),
+    last_name: z.string().trim().min(1, "Enter your last name.").max(120),
+    email: z.string().email("Enter a valid email address."),
+    country: z.string().refine(isCountry, "Choose your country or region."),
+    organization: z.string().trim().max(160).optional(),
+    password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the password.`).max(200),
+    confirm_password: z.string(),
+  })
+  .refine((b) => b.password === b.confirm_password, {
+    message: "The two passwords don't match.",
+    path: ["confirm_password"],
+  });
 
 /** Demo-mode register. Always creates a 'client' role; admin promotion
  *  happens manually via the seed accounts or, in production, via Supabase. */
@@ -17,21 +33,20 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          parsed.error.issues[0]?.message ??
-          "Invalid input. Password must be at least 8 characters.",
-      },
+      { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." },
       { status: 400 },
     );
   }
 
+  const d = parsed.data;
   const result = await Users.create({
-    email: parsed.data.email.trim().toLowerCase(),
-    password: parsed.data.password,
-    name: parsed.data.name.trim(),
-    organization: parsed.data.organization?.trim(),
+    email: d.email.trim().toLowerCase(),
+    password: d.password,
+    name: `${d.first_name} ${d.last_name}`,
+    first_name: d.first_name,
+    last_name: d.last_name,
+    country: d.country,
+    organization: d.organization || undefined,
     role: "client",
   });
 

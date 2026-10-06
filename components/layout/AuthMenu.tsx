@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IconChevronDown, IconArrowRight } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
-type CurrentUser = {
+export type SiteUser = {
   id: string;
   email: string;
   name?: string;
@@ -15,22 +15,17 @@ type CurrentUser = {
 };
 
 /**
- * Header auth widget.
+ * Who is signed in, for the header.
  *
- * - Polls /api/auth/me on mount + on every pathname change so the menu
+ * - Asks /api/auth/me on mount + on every pathname change so the menu
  *   updates after sign-in / sign-out without a full reload.
  * - Works in both Supabase mode and demo-cookie mode — the server
  *   resolves identity for both transparently.
- * - Renders nothing for guests (sign-in lives elsewhere; this keeps the
- *   nav uncluttered).
  */
-export function AuthMenu() {
+export function useSiteUser(): { user: SiteUser | null; loaded: boolean } {
   const pathname = usePathname();
-  const router = useRouter();
-
-  const [user, setUser] = React.useState<CurrentUser | null>(null);
+  const [user, setUser] = React.useState<SiteUser | null>(null);
   const [loaded, setLoaded] = React.useState(false);
-  const [open, setOpen] = React.useState(false);
 
   // Fetch identity. Re-fetches on path change so login/logout reflect immediately.
   React.useEffect(() => {
@@ -39,7 +34,7 @@ export function AuthMenu() {
       .then((r) => r.json())
       .then((j) => {
         if (cancelled) return;
-        setUser((j?.user as CurrentUser | null) ?? null);
+        setUser((j?.user as SiteUser | null) ?? null);
         setLoaded(true);
       })
       .catch(() => {
@@ -51,6 +46,19 @@ export function AuthMenu() {
       cancelled = true;
     };
   }, [pathname]);
+
+  return { user, loaded };
+}
+
+/**
+ * Header account widget: Log in / Sign up for guests, and for a customer
+ * the menu the client listed on 7 October 2026 — their name and email at
+ * the top (which opens My profile), then Manage profile and Log out.
+ */
+export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
 
   // Close dropdown on route change.
   React.useEffect(() => setOpen(false), [pathname]);
@@ -143,17 +151,38 @@ export function AuthMenu() {
               className="absolute right-0 top-12 w-60 overflow-hidden rounded-2xl border border-cocoa-700/8 bg-bone-50 shadow-warm-glow"
               role="menu"
             >
-              <div className="border-b border-cocoa-700/5 px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                  Signed in as
-                </p>
-                <p className="truncate text-sm text-ink-900">{user.email}</p>
-              </div>
-              <div className="p-1.5">
-                {isStaff ? null : (
-                  <MenuItem href="/dashboard">Track your progress</MenuItem>
-                )}
-              </div>
+              {isStaff ? (
+                <div className="border-b border-cocoa-700/5 px-4 py-3">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    Signed in as
+                  </p>
+                  <p className="truncate text-sm text-ink-900">{user.email}</p>
+                </div>
+              ) : (
+                <Link
+                  href="/dashboard"
+                  role="menuitem"
+                  className="group flex items-center gap-3 border-b border-cocoa-700/5 px-4 py-3 transition hover:bg-maroon-50/60"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maroon-100 font-display text-xs text-maroon-800">
+                    {initials(user.name ?? user.email)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink-900">
+                      {user.name ?? user.email.split("@")[0]}
+                    </span>
+                    <span className="block truncate text-xs text-ink-400">{user.email}</span>
+                    <span className="mt-0.5 block text-xs font-semibold text-maroon-800 group-hover:underline">
+                      View my profile
+                    </span>
+                  </span>
+                </Link>
+              )}
+              {isStaff ? null : (
+                <div className="p-1.5">
+                  <MenuItem href="/dashboard/manage-profile">Manage profile</MenuItem>
+                </div>
+              )}
               <form
                 action="/api/auth/signout"
                 method="post"
@@ -164,7 +193,7 @@ export function AuthMenu() {
                   onClick={() => router.refresh()}
                   className="block w-full rounded-xl px-3 py-2 text-left text-sm text-maroon-800 hover:bg-maroon-50"
                 >
-                  Sign out
+                  Log out
                 </button>
               </form>
             </motion.div>
@@ -175,7 +204,7 @@ export function AuthMenu() {
   );
 }
 
-function MenuItem({
+export function MenuItem({
   href,
   children,
   highlight,
@@ -201,7 +230,7 @@ function MenuItem({
   );
 }
 
-function initials(s: string): string {
+export function initials(s: string): string {
   return s
     .split(/\s+|@/)
     .map((p) => p[0])

@@ -9,7 +9,7 @@ import {
 } from "@/lib/dashboard";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { MyProfileBar } from "@/components/account/MyProfileBar";
 import {
   AppointmentsCalendar,
   AppointmentStatusPill,
@@ -46,7 +46,7 @@ export default async function AppointmentsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Track your progress"
+        eyebrow="My profile"
         title={
           <>
             Your{" "}
@@ -61,7 +61,8 @@ export default async function AppointmentsPage() {
       </PageHero>
 
       <section className="container-x pb-24">
-        <DashboardTabs
+        <MyProfileBar
+          user={user}
           pendingAppointments={ctx.pendingAppointments}
           openInvoices={ctx.openInvoices}
         />

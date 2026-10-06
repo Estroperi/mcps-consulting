@@ -1,6 +1,6 @@
 import "server-only";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/db/store";
+import { isSupabaseConfigured, Users } from "@/lib/db/store";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export type SiteRole = "client" | "employee" | "admin" | "accountant";
@@ -29,11 +29,19 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     const { data } = await sb.auth.getUser();
     const u = data.user;
     if (u?.email) {
+      // "*" rather than a column list: status only exists once migration
+      // 027 has run, and naming a missing column fails the whole read —
+      // which would read every admin as a customer.
       const { data: profile } = await sb
         .from("profiles")
-        .select("role, full_name")
+        .select("*")
         .eq("id", u.id)
         .maybeSingle();
+
+      // A staff account the admin deactivated, or a deleted one, is
+      // signed out on its next page, not when its token runs out.
+      const status = profile?.status as string | undefined;
+      if (status === "deactivated" || status === "deleted") return null;
 
       return {
         id: u.id,
@@ -49,7 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   // Demo session path
   if (!isSupabaseConfigured()) {
     const session = getCurrentSession();
-    if (session) {
+    if (session && (await Users.isActive(session.user_id))) {
       return {
         id: session.user_id,
         email: session.email,

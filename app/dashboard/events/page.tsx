@@ -8,7 +8,7 @@ import { allEvents } from "@/lib/events-live";
 import { getCustomerContext } from "@/lib/dashboard";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { MyProfileBar } from "@/components/account/MyProfileBar";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -60,7 +60,7 @@ export default async function DashboardEventsPage() {
   return (
     <>
       <PageHero
-        eyebrow="Track your progress"
+        eyebrow="My profile"
         title={
           <>
             Your <span className="accent-ital gradient-text">events</span>.
@@ -74,7 +74,8 @@ export default async function DashboardEventsPage() {
       </PageHero>
 
       <section className="container-x pb-24">
-        <DashboardTabs
+        <MyProfileBar
+          user={user}
           pendingAppointments={ctx.pendingAppointments}
           openInvoices={ctx.openInvoices}
         />

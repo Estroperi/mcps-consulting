@@ -14,7 +14,7 @@ import {
 import { peso, summarizeBilling } from "@/lib/finance";
 import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
-import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
+import { MyProfileBar } from "@/components/account/MyProfileBar";
 import { AppointmentStatusPill } from "@/components/dashboard/AppointmentsCalendar";
 import {
   IconCalendar,
@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { formatManila, manilaYmd } from "@/lib/time/manila";
 import { bookingStatus } from "@/lib/appointments";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "My profile" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
@@ -161,7 +161,7 @@ export default async function DashboardPage() {
   return (
     <>
       <PageHero
-        eyebrow="Performance tracking"
+        eyebrow="My profile"
         title={
           <>
             <span className="font-script text-5xl text-maroon-700 block mb-2 -rotate-2">
@@ -178,7 +178,8 @@ export default async function DashboardPage() {
       </PageHero>
 
       <section className="container-x pb-24">
-        <DashboardTabs
+        <MyProfileBar
+          user={user}
           pendingAppointments={ctx.pendingAppointments}
           openInvoices={ctx.openInvoices}
         />

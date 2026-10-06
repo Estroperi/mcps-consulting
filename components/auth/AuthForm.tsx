@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getBrowserSupabase, isSupabaseAvailable } from "@/lib/supabase/browser";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
+import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
+import { PASSWORD_MIN, friendlyAuthError } from "@/lib/accounts";
 
 type Mode = "signin" | "signup";
 
@@ -35,7 +37,12 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
   const [lastName, setLastName] = React.useState("");
   const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
   const [email, setEmail] = React.useState("");
+  /* Asked at registration since the client's list of 7 October 2026:
+     country or region, the company (optional), and the password twice. */
+  const [country, setCountry] = React.useState(DEFAULT_COUNTRY);
+  const [company, setCompany] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [confirm, setConfirm] = React.useState("");
   const [status, setStatus] = React.useState<Status>("idle");
   const [error, setError] = React.useState<string | null>(null);
 
@@ -55,11 +62,17 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         email,
         password,
         options: {
-          data: { first_name: firstName.trim(), last_name: lastName.trim(), full_name: name },
+          data: {
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            full_name: name,
+            country,
+            organization: company.trim(),
+          },
           emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       });
-      if (err) throw err;
+      if (err) throw new Error(friendlyAuthError(err.message));
       setStatus("check-inbox");
       return;
     }
@@ -68,7 +81,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
       email,
       password,
     });
-    if (err) throw err;
+    if (err) throw new Error(friendlyAuthError(err.message));
     setStatus("ok");
     router.replace(redirectTo);
     router.refresh();
@@ -78,7 +91,16 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
     const url = mode === "signup" ? "/api/auth/register" : "/api/auth/login";
     const body =
       mode === "signup"
-        ? { name, first_name: firstName.trim(), last_name: lastName.trim(), email, password }
+        ? {
+            name,
+            first_name: firstName.trim(),
+            last_name: lastName.trim(),
+            email,
+            country,
+            organization: company.trim() || undefined,
+            password,
+            confirm_password: confirm,
+          }
         : { email, password };
 
     const res = await fetch(url, {
@@ -99,6 +121,11 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && password !== confirm) {
+      setStatus("err");
+      setError("The two passwords don't match.");
+      return;
+    }
     setStatus("loading");
     setError(null);
 
@@ -144,14 +171,43 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
       ) : null}
 
       <Field label="Email" type="email" value={email} onChange={setEmail} required />
-      <Field
-        label="Password"
-        type="password"
-        value={password}
-        onChange={setPassword}
-        required
-        minLength={mode === "signup" ? 8 : undefined}
-      />
+      {mode === "signup" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField label="Country / Region" value={country} onChange={setCountry} options={COUNTRIES} required />
+          <Field
+            label="Company name"
+            hint="optional"
+            placeholder="Optional"
+            value={company}
+            onChange={setCompany}
+            autoComplete="organization"
+          />
+        </div>
+      ) : null}
+      {mode === "signup" ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Password"
+            type="password"
+            value={password}
+            onChange={setPassword}
+            required
+            minLength={PASSWORD_MIN}
+            autoComplete="new-password"
+          />
+          <Field
+            label="Confirm password"
+            type="password"
+            value={confirm}
+            onChange={setConfirm}
+            required
+            minLength={PASSWORD_MIN}
+            autoComplete="new-password"
+          />
+        </div>
+      ) : (
+        <Field label="Password" type="password" value={password} onChange={setPassword} required />
+      )}
       {mode === "signin" ? (
         // Every account can reset its own password — customers, the admin
         // and the accountant alike. Without it a forgotten password meant
@@ -198,6 +254,53 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
   );
 }
 
+function FieldLabel({ label, required, hint }: { label: string; required?: boolean; hint?: string }) {
+  return (
+    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      {label}
+      {required ? (
+        <span aria-hidden className="ml-1 text-maroon-800">*</span>
+      ) : null}
+      {hint ? <span className="sr-only"> ({hint})</span> : null}
+    </span>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  required,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: readonly string[];
+  required?: boolean;
+}) {
+  const id = React.useId();
+  return (
+    <label htmlFor={id} className="block">
+      <FieldLabel label={label} required={required} />
+      <select
+        id={id}
+        value={value}
+        required={required}
+        autoComplete="country-name"
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1.5 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Field({
   label,
   value,
@@ -205,6 +308,9 @@ function Field({
   type = "text",
   required,
   minLength,
+  hint,
+  placeholder,
+  autoComplete,
 }: {
   label: string;
   value: string;
@@ -212,28 +318,28 @@ function Field({
   type?: string;
   required?: boolean;
   minLength?: number;
+  hint?: string;
+  placeholder?: string;
+  autoComplete?: string;
 }) {
   const id = React.useId();
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-        {label}
-        {required ? (
-          <span aria-hidden className="ml-1 text-maroon-800">*</span>
-        ) : null}
-      </span>
+      <FieldLabel label={label} required={required} hint={hint} />
       <input
         id={id}
         type={type}
         value={value}
         required={required}
         minLength={minLength}
+        placeholder={placeholder}
         autoComplete={
-          type === "password"
+          autoComplete ??
+          (type === "password"
             ? "current-password"
             : type === "email"
             ? "email"
-            : undefined
+            : undefined)
         }
         onChange={(e) => onChange(e.target.value)}
         className="mt-1.5 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"

@@ -8,7 +8,7 @@ import { ServiceCover } from "@/components/services/ServiceCover";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 
 export const metadata: Metadata = {
-  title: "Programs",
+  title: "Services",
   description:
     "MCPS service lines: executive coaching, corporate training, organizational development, wellbeing programs, performance systems, and keynotes.",
 };
@@ -25,13 +25,13 @@ export default function ServicesPage() {
   return (
     <>
       <PageHero
-        eyebrow="Programs"
+        eyebrow="Services"
         title={
           <>
             Programs designed around <span className="italic font-light gradient-text">your</span> people.
           </>
         }
-        description="Six programs, infinite combinations. Every engagement is custom-shaped to your context — no recycled decks, no buzzword bingo."
+        description="Six service lines, infinite combinations. Every engagement is custom-shaped to your context — no recycled decks, no buzzword bingo."
       >
         <Link href="/schedule" className="btn-primary">
           Book a discovery call <IconArrowRight />

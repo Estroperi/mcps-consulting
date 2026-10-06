@@ -81,10 +81,10 @@ export function FeaturedCourse() {
                   <IconArrowRight />
                 </Link>
                 <Link
-                  href="/learning-hub"
+                  href="/dashboard/courses"
                   className="inline-flex items-center gap-2 rounded-full border border-cream-50/30 px-6 py-3 text-sm font-medium text-cream-50 transition hover:bg-cream-50/10"
                 >
-                  Browse all courses
+                  Your Learning Hub
                 </Link>
               </div>
             </div>

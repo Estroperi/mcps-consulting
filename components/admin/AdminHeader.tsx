@@ -28,7 +28,8 @@ import { AdminBell } from "@/components/admin/AdminBell";
  * What left: the sidebar (its pages are all here), Notifications as a
  * page in the list (it is the bell now), Subscribers (folded into
  * Newsletter), and every way back to the public site — including
- * "Admin console" in the profile menu, which is now only Sign out.
+ * "Admin console" in the profile menu. Since 7 October 2026 that menu
+ * holds Manage profile, Manage user accounts and Log out (see menuFor).
  */
 
 export type ConsoleLink = { label: string; href: string; exact?: boolean };
@@ -69,8 +70,7 @@ export function AdminHeader({
 /**
  * The bar itself, shared by the admin and accountant consoles: logo,
  * the console's pages as the pill nav, and on the right an optional bell
- * and a profile menu that only signs out. Neither console links back to
- * the public site.
+ * and the profile menu. Neither console links back to the public site.
  */
 export function ConsoleHeader({
   user,
@@ -216,6 +216,22 @@ function DesktopNav({ pathname, nav }: { pathname: string; nav: ConsoleLink[] })
   );
 }
 
+/**
+ * What the profile menu holds, by role — the client's list of 7 October
+ * 2026. The admin: Manage profile (change password) and Manage user
+ * accounts. The accountant: Manage profile (name, email, change
+ * password). Log out under both.
+ */
+function menuFor(role: string): ConsoleLink[] {
+  if (role === "admin" || role === "employee") {
+    return [
+      { label: "Manage profile", href: "/admin/manage-profile" },
+      { label: "Manage user accounts", href: "/admin/accounts" },
+    ];
+  }
+  return [{ label: "Manage profile", href: "/finance/manage-profile" }];
+}
+
 function ProfileMenu({ user }: { user: { name?: string; email: string; role: string } }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -253,8 +269,8 @@ function ProfileMenu({ user }: { user: { name?: string; email: string; role: str
         <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-brand font-display text-xs text-cream-50">
           {initials}
         </span>
-        <span className="hidden max-w-[8rem] truncate text-ink-900 sm:inline">{label}</span>
-        <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-maroon-800 sm:inline">
+        <span className="hidden max-w-[8rem] truncate text-ink-900 sm:inline xl:hidden 2xl:inline">{label}</span>
+        <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-maroon-800 sm:inline xl:hidden 2xl:inline">
           {user.role}
         </span>
         <IconChevronDown className={cn("h-4 w-4 text-ink-400 transition-transform", open && "rotate-180")} />
@@ -276,14 +292,27 @@ function ProfileMenu({ user }: { user: { name?: string; email: string; role: str
               </p>
               <p className="truncate text-sm text-ink-900">{user.email}</p>
             </div>
-            <form action="/api/auth/signout" method="post" className="p-1.5">
+            <div className="p-1.5">
+              {menuFor(user.role).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  role="menuitem"
+                  className="group flex items-center justify-between rounded-xl px-3 py-2 text-sm text-ink-900 transition hover:bg-maroon-50 hover:text-maroon-800"
+                >
+                  {item.label}
+                  <IconArrowRight className="h-4 w-4 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                </Link>
+              ))}
+            </div>
+            <form action="/api/auth/signout" method="post" className="border-t border-cocoa-700/5 p-1.5">
               <button
                 type="submit"
                 role="menuitem"
                 onClick={() => router.refresh()}
                 className="block w-full rounded-xl px-3 py-2 text-left text-sm text-maroon-800 hover:bg-maroon-50"
               >
-                Sign out
+                Log out
               </button>
             </form>
           </motion.div>
