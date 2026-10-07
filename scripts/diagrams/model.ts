@@ -85,9 +85,9 @@ export const STORES: Array<{ id: string; name: string }> = [
  *         longer take payment
  *   10.0  the admin keeps the project's team roster and connects courses
  *         to it, and reads the team's course progress from D4
- *   11.0  the admin lists customer and staff accounts apart, deactivates
- *         or reactivates staff, and sees the accounts customers deleted —
- *         adding and editing accounts is gone, nothing in the system does it
+ *   11.0  the admin lists customer and staff accounts apart, adds and
+ *         edits accounts (8 October), deactivates or reactivates staff,
+ *         and sees the accounts customers deleted
  *   12.0  a course is granted to companies from its own page
  *   16.0  the report reads payments and invoices only — nothing is sold
  *         through D4 any more
@@ -267,10 +267,13 @@ export const PROCESSES: Process[] = [
     // Since 7 October: customers and staff listed apart, staff
     // deactivated (and reactivated), and the accounts customers deleted
     // kept in their own list — the admin is told when one is deleted.
+    // Since 8 October the admin adds and edits accounts again.
     num: "11.0",
     name: "MANAGE USER ACCOUNT",
     left: [
       { with: "admin", dir: "out", label: "User Account List" },
+      { with: "admin", dir: "in", label: "New Account Details" },
+      { with: "admin", dir: "in", label: "Account Update" },
       { with: "admin", dir: "in", label: "Deactivation Request" },
       { with: "admin", dir: "in", label: "Reactivation Request" },
       { with: "admin", dir: "out", label: "Account Deletion Notice" },
@@ -278,6 +281,8 @@ export const PROCESSES: Process[] = [
     ],
     right: [
       { with: "D1", dir: "in", label: "User Records" },
+      { with: "D1", dir: "out", label: "New User Account" },
+      { with: "D1", dir: "out", label: "Updated User Records" },
       { with: "D1", dir: "out", label: "Updated Account Status" },
     ],
   },

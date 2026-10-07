@@ -45,8 +45,8 @@ export type Link = { actor: string; uc: string };
 export type Rel = { kind: "include" | "extend"; from: string; to: string; label?: Pt };
 
 const W = 1720;
-const H = 1010;
-const BOUNDARY = { x: 175, y: 18, w: 1370, h: 975 };
+const H = 1060;
+const BOUNDARY = { x: 175, y: 18, w: 1370, h: 1025 };
 const TITLE =
   "A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting";
 
@@ -61,9 +61,9 @@ const R2 = 1130;
 const R = 1395;
 
 export const ACTORS: Actor[] = [
-  { id: "customer", name: "CUSTOMER", x: 82, y: 488, side: "left" },
-  { id: "admin", name: "ADMIN", x: 1640, y: 300, side: "right" },
-  { id: "accountant", name: "ACCOUNTANT", x: 1640, y: 700, side: "right" },
+  { id: "customer", name: "CUSTOMER", x: 82, y: 538, side: "left" },
+  { id: "admin", name: "ADMIN", x: 1640, y: 350, side: "right" },
+  { id: "accountant", name: "ACCOUNTANT", x: 1640, y: 750, side: "right" },
 ];
 
 const base = (id: string, name: string, x: number, y: number): UseCase => ({ id, name, x, y, ...BASE });
@@ -79,47 +79,49 @@ export const USE_CASES: UseCase[] = [
   step("feedback", "Submit Feedback", L2, 230),
 
   /* The customer's own, below the band */
-  base("enroll", "Enroll Course", L, 700),
-  base("book", "Book an Appointment", L, 808),
-  base("pay", "Send Payment", L, 912),
-  step("lesson", "Mark Lesson Done", L2, 700),
-  step("avail", "Check Availability", L2, 782),
-  step("slot", "Select Slot", L2, 848),
+  base("enroll", "Enroll Course", L, 750),
+  base("book", "Book an Appointment", L, 858),
+  base("pay", "Send Payment", L, 962),
+  step("lesson", "Mark Lesson Done", L2, 750),
+  step("avail", "Check Availability", L2, 832),
+  step("slot", "Select Slot", L2, 898),
 
   /* Shared by all three, in the middle band */
-  base("profile", "Manage Profile", M, 440),
-  base("login", "Log In", M, 500),
-  base("project", "Manage Project Progress", M, 560),
+  base("profile", "Manage Profile", M, 490),
+  base("login", "Log In", M, 550),
+  base("project", "Manage Project Progress", M, 610),
 
   /* Manage Profile's steps, above it */
-  step("company", "Add Company", M - 150, 370),
-  step("password", "Change Password", M, 322),
-  step("delete", "Delete Account", M + 150, 370),
+  step("company", "Add Company", M - 140, 425),
+  step("password", "Change Password", M, 368),
+  step("delete", "Delete Account", M + 140, 425),
 
   /* Manage Project Progress's steps, below it */
-  step("contract", "Attach/View Contract and Documents", M - 210, 640),
-  step("attend", "Mark Attendance", M - 100, 715),
-  step("minutes", "Record Minutes of Meeting", M + 100, 715),
-  step("roster", "Manage Team Roster", M + 210, 640),
-  step("connect", "Connect Course", M, 790),
+  step("contract", "Attach/View Contract and Documents", M - 210, 690),
+  step("attend", "Mark Attendance", M - 100, 765),
+  step("minutes", "Record Minutes of Meeting", M + 100, 765),
+  step("roster", "Manage Team Roster", M + 210, 690),
+  step("connect", "Connect Course", M, 840),
 
   /* The admin's own, above the band */
-  base("accounts", "Manage User Account", R, 84),
-  base("content", "Manage Services Content", R, 152),
-  base("appt", "Manage Appointment", R, 220),
-  base("inquiry", "Manage Inquiry", R, 288),
-  step("deactivate", "Deactivate Staff Account", R2, 78),
-  step("deleted", "View Deleted Accounts", R2, 140),
-  step("grant", "Grant Course Access", R2, 202),
-  step("decide", "Approve or Reject Appointment", R2, 264),
-  step("block", "Block Schedule", R2, 326),
+  base("accounts", "Manage User Account", R, 112),
+  base("content", "Manage Services Content", R, 190),
+  base("appt", "Manage Appointment", R, 262),
+  base("inquiry", "Manage Inquiry", R, 328),
+  { ...step("add", "Add Account", R2, 74), ry: 21 },
+  { ...step("editacc", "Edit Account", R2, 123), ry: 21 },
+  { ...step("deactivate", "Deactivate Staff Account", R2, 172), ry: 21 },
+  { ...step("deleted", "View Deleted Accounts", R2, 221), ry: 21 },
+  { ...step("grant", "Grant Course Access", R2, 270), ry: 21 },
+  { ...step("decide", "Approve or Reject Appointment", R2, 319), ry: 21 },
+  { ...step("block", "Block Schedule", R2, 368), ry: 21 },
 
   /* The accountant's own, below the band */
-  base("invoice", "Manage Invoice and Payment", R, 812),
-  base("report", "Generate Sales Report", R, 912),
-  step("encode", "Encode or Update Invoice", R2, 760),
-  step("plan", "Set Payment Plan", R2, 836),
-  step("period", "Select Report Period", R2, 912),
+  base("invoice", "Manage Invoice and Payment", R, 862),
+  base("report", "Generate Sales Report", R, 962),
+  step("encode", "Encode or Update Invoice", R2, 810),
+  step("plan", "Set Payment Plan", R2, 886),
+  step("period", "Select Report Period", R2, 962),
 ];
 
 export const LINKS: Link[] = [
@@ -149,6 +151,8 @@ export const RELS: Rel[] = [
   { kind: "include", from: "project", to: "minutes" },
   { kind: "extend", from: "roster", to: "project" },
   { kind: "extend", from: "connect", to: "project" },
+  { kind: "extend", from: "add", to: "accounts" },
+  { kind: "extend", from: "editacc", to: "accounts" },
   { kind: "extend", from: "deactivate", to: "accounts" },
   { kind: "extend", from: "deleted", to: "accounts" },
   { kind: "extend", from: "grant", to: "content" },

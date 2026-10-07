@@ -27,7 +27,8 @@
  *   8.0   paying an issued invoice, its balance read from D8
  *   10.0  10.8–10.10: the team roster, connected courses, the team's
  *         course progress
- *   11.0  the whole sheet: account lists, deactivation, deleted accounts
+ *   11.0  the whole sheet: account lists, adding and editing (8 October),
+ *         deactivation, deleted accounts
  *   12.0  12.7: granting a course to companies
  *   16.0  reads payments and invoices only
  *   17.0  MANAGE PROFILE, new
@@ -491,22 +492,35 @@ export const LEVEL2: Level2[] = [
     parent: "11.0",
     title: "Manage User Account Process",
     note:
-      "The admin's three steps from MP-11 Manage User Account, opened from " +
-      "the admin's profile menu (7 October). Customers and staff are listed " +
-      "apart in 11.1. Only a staff account can be deactivated, and never the " +
-      "admin's own (11.2); signing it out and refusing its sign-in happen " +
-      "inside that step. A customer who deletes their account (17.5) rings " +
-      "the bell and is listed in 11.3.",
+      "The admin's five steps from MP-11 Manage User Account, opened from " +
+      "the admin's profile menu. Customers and staff are listed apart in " +
+      "11.1. Editing an account (11.2) never changes the admin's own role. " +
+      "Only a staff account can be deactivated, and never the admin's own " +
+      "(11.3); signing it out and refusing its sign-in happen inside that " +
+      "step. Adding an account (11.4) checks the details and that the email " +
+      "is free, and sets a temporary password the person changes in Manage " +
+      "Profile. " +
+      "A customer who deletes their account (17.5) rings the bell and is listed " +
+      "in 11.5.",
     subs: [
       {
         num: "11.1",
         name: "VIEW CUSTOMER AND STAFF ACCOUNTS",
         left: [{ with: "admin", dir: "out", label: "User Account List" }],
         right: [{ with: "D1", dir: "in", label: "User Records" }],
-        down: [{ to: "11.2", label: "Selected Staff Account" }],
+        down: [
+          { to: "11.2", label: "Selected Account" },
+          { to: "11.3", label: "Selected Staff Account" },
+        ],
       },
       {
         num: "11.2",
+        name: "EDIT ACCOUNT DETAILS",
+        left: [{ with: "admin", dir: "in", label: "Account Update" }],
+        right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
+      },
+      {
+        num: "11.3",
         name: "DEACTIVATE OR REACTIVATE STAFF ACCOUNT",
         left: [
           { with: "admin", dir: "in", label: "Deactivation Request" },
@@ -515,7 +529,16 @@ export const LEVEL2: Level2[] = [
         right: [{ with: "D1", dir: "out", label: "Updated Account Status" }],
       },
       {
-        num: "11.3",
+        num: "11.4",
+        name: "ENTER NEW ACCOUNT DETAILS",
+        left: [{ with: "admin", dir: "in", label: "New Account Details" }],
+        right: [
+          { with: "D1", dir: "in", label: "User Records" },
+          { with: "D1", dir: "out", label: "New User Account" },
+        ],
+      },
+      {
+        num: "11.5",
         name: "VIEW DELETED ACCOUNTS",
         left: [
           { with: "admin", dir: "out", label: "Account Deletion Notice" },

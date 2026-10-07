@@ -65,15 +65,15 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 1, date: "7 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-06 Enroll Course and MP-11 Manage User Account redrawn" },
-  activity: { n: 1, date: "7 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-06 Enroll Course and MP-11 Manage User Account redrawn" },
-  dfd: { n: 1, date: "7 October 2026", what: "Seventeen processes: 17.0 Manage Profile new; 7.0, 8.0, 10.0, 11.0, 12.0 and 16.0 changed" },
-  usecase: { n: 1, date: "7 October 2026", what: "New for the 7 October changes: Manage Profile, user accounts, the team roster and courses" },
+  sequence: { n: 6, date: "8 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-11 adds and edits accounts; MP-06 Enroll Course redrawn" },
+  activity: { n: 1, date: "8 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-11 adds and edits accounts; MP-06 Enroll Course redrawn" },
+  dfd: { n: 4, date: "8 October 2026", what: "Levels 0, 1 and 2 for seventeen processes: 17.0 Manage Profile new; 11.0 adds and edits accounts" },
+  usecase: { n: 1, date: "8 October 2026", what: "Manage Profile, user accounts (add, edit, deactivate, deleted), the team roster and courses" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 1, date: "7 October 2026", what: "27 tables: account status and registration details, the team roster, connected courses, lesson progress; no course prices" },
+  "team-erd": { n: 2, date: "8 October 2026", what: "27 tables: account status and registration details, the team roster, connected courses, lesson progress; no course prices" },
 };
 
 type Slide = {
@@ -410,7 +410,7 @@ const uc = page({
 <p class="sub">Against the revised use case diagram in the paper, for the client's reviews of 3, 4 and 7 October 2026.</p>
 <dl>
 <dt>Manage Profile (new)</dt><dd>All three actors. Change Password extends it for everyone; Add Company and Delete Account extend it for the customer, whose profile also shows Track your progress.</dd>
-<dt>Manage User Account</dt><dd>Deactivate Staff Account and View Deleted Accounts extend it. Adding and editing accounts are gone: the system lists customers and staff apart and switches staff accounts off and on.</dd>
+<dt>Manage User Account</dt><dd>Add Account, Edit Account, Deactivate Staff Account and View Deleted Accounts extend it. The system lists customers and staff apart, adds and edits accounts, and switches staff accounts off and on.</dd>
 <dt>Manage Project Progress</dt><dd>Manage Team Roster and Connect Course extend it, beside the three steps it already included. The customer and the accountant still take part.</dd>
 <dt>Enroll Course</dt><dd>Mark Lesson Done extends it. Send Payment no longer extends it: courses are shared through a project, not bought.</dd>
 <dt>Send Payment</dt><dd>The customer's own use case now — paying an invoice issued on their project.</dd>
