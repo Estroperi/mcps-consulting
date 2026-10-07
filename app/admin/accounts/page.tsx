@@ -18,6 +18,15 @@ const ROLE_WORD: Record<Account["role"], string> = {
 const day = (iso: string | null) =>
   iso && iso > "2000" ? formatManila(iso, { month: "short", day: "numeric", year: "numeric" }) : "—";
 
+/** What the Edit form starts from. Older accounts only have one full name. */
+function nameParts(a: Account): { firstName: string; lastName: string } {
+  if (a.first_name || a.last_name) return { firstName: a.first_name ?? "", lastName: a.last_name ?? "" };
+  const words = a.name.trim().split(/\s+/);
+  return words.length > 1
+    ? { firstName: words.slice(0, -1).join(" "), lastName: words[words.length - 1] }
+    : { firstName: words[0] ?? "", lastName: "" };
+}
+
 function toRow(a: Account): AccountRow {
   return {
     id: a.id,
@@ -26,6 +35,8 @@ function toRow(a: Account): AccountRow {
     company: a.organization,
     country: a.country,
     role: ROLE_WORD[a.role],
+    roleId: a.role,
+    ...nameParts(a),
     status: a.status,
     joined: day(a.created_at),
     lastSignIn: a.last_sign_in_at ? day(a.last_sign_in_at) : null,
@@ -41,6 +52,10 @@ function toRow(a: Account): AccountRow {
  *   Customers         every active customer account
  *   Staff             every worker account; the admin can deactivate one
  *                     (and switch it back on), never their own
+ *
+ * The admin can also add an account and edit one (the request of
+ * 8 October 2026): name, email, role, country, company, and a temporary
+ * password the person changes in their own Manage profile.
  *   Deleted accounts  customers who deleted their own account — the bell
  *                     tells the admin when one does
  */
@@ -67,8 +82,9 @@ export default async function AdminAccountsPage({
           <p className="font-script text-3xl text-maroon-700/80 -rotate-2">who can sign in,</p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">Manage user accounts.</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Customer accounts and staff accounts, listed apart. Deactivate a staff account to stop it
-            signing in; a customer who deletes their account moves to Deleted accounts.
+            Customer accounts and staff accounts, listed apart. Add or edit an account, or deactivate a
+            staff account to stop it signing in; a customer who deletes their account moves to Deleted
+            accounts.
           </p>
         </header>
       </Reveal>

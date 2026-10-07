@@ -4,7 +4,8 @@ import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { initialsOf } from "@/lib/accounts";
-import { IconSearch } from "@/components/icons/Icon";
+import { IconSearch, IconPlus } from "@/components/icons/Icon";
+import { AccountDialog, type RoleId } from "@/components/admin/AccountDialog";
 import { cn } from "@/lib/utils";
 
 export type AccountRow = {
@@ -15,6 +16,10 @@ export type AccountRow = {
   country: string | null;
   /** "Customer", "Admin", "Accountant". */
   role: string;
+  roleId: RoleId;
+  /** What the Edit form starts from. */
+  firstName: string;
+  lastName: string;
   status: "active" | "deactivated" | "deleted";
   joined: string;
   lastSignIn: string | null;
@@ -25,9 +30,10 @@ export type AccountRow = {
 type Tab = "customers" | "staff" | "deleted";
 
 /**
- * The three lists of Manage User Accounts, a search across them, and the
- * one action the client asked for: deactivating a staff account (and
- * switching it back on). Deactivating asks first, in the row itself.
+ * The three lists of Manage User Accounts, a search across them, and what
+ * the admin does with them: add an account, edit one (8 October 2026), and
+ * deactivate a staff account or switch it back on (7 October). Deactivating
+ * asks first, in the row itself; adding and editing open one form.
  */
 export function AccountsBoard({
   initialTab,
@@ -46,6 +52,12 @@ export function AccountsBoard({
   const pathname = usePathname() ?? "/admin/accounts";
   const [tab, setTab] = React.useState<Tab>(initialTab);
   const [query, setQuery] = React.useState("");
+  const [dialog, setDialog] = React.useState<
+    { mode: "add"; role: RoleId } | { mode: "edit"; row: AccountRow } | null
+  >(null);
+  const closeDialog = React.useCallback(() => setDialog(null), []);
+  const refresh = React.useCallback(() => router.refresh(), [router]);
+  const edit = (row: AccountRow) => setDialog({ mode: "edit", row });
 
   const lists: Record<Tab, AccountRow[]> = { customers, staff, deleted };
   const q = query.trim().toLowerCase();
@@ -105,7 +117,8 @@ export function AccountsBoard({
             );
           })}
         </div>
-        <label className="relative block w-full sm:w-72">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <label className="relative block min-w-0 flex-1 sm:w-72 sm:flex-none">
           <span className="sr-only">Search accounts</span>
           <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
@@ -116,7 +129,25 @@ export function AccountsBoard({
             className="w-full rounded-full border border-cocoa-700/15 bg-white py-2.5 pl-10 pr-4 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
           />
         </label>
+        <button
+          type="button"
+          onClick={() => setDialog({ mode: "add", role: tab === "staff" ? "accountant" : "client" })}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-soft transition hover:bg-maroon-700"
+        >
+          <IconPlus className="h-4 w-4" /> Add account
+        </button>
+        </div>
       </div>
+
+      <AccountDialog
+        open={dialog !== null}
+        mode={dialog?.mode ?? "add"}
+        account={dialog?.mode === "edit" ? dialog.row : null}
+        defaultRole={dialog?.mode === "add" ? dialog.role : undefined}
+        isSelf={dialog?.mode === "edit" && dialog.row.id === selfId}
+        onClose={closeDialog}
+        onSaved={refresh}
+      />
 
       <div role="tabpanel" className="overflow-hidden rounded-3xl border border-cocoa-700/10 bg-bone-50 shadow-soft">
         <HeaderRow tab={tab} />
@@ -135,9 +166,9 @@ export function AccountsBoard({
             {rows.map((r) => (
               <li key={r.id}>
                 {tab === "staff" ? (
-                  <StaffRow row={r} self={r.id === selfId} onChanged={() => router.refresh()} />
+                  <StaffRow row={r} self={r.id === selfId} onChanged={refresh} onEdit={() => edit(r)} />
                 ) : (
-                  <PersonRow row={r} tab={tab} />
+                  <PersonRow row={r} tab={tab} onEdit={tab === "customers" ? () => edit(r) : undefined} />
                 )}
               </li>
             ))}
@@ -149,9 +180,9 @@ export function AccountsBoard({
 }
 
 const GRID: Record<Tab, string> = {
-  customers: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
+  customers: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem_3.5rem]",
   deleted: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
-  staff: "sm:grid-cols-[minmax(0,1.6fr)_7rem_7.5rem_minmax(0,1fr)]",
+  staff: "sm:grid-cols-[minmax(0,1.6fr)_7rem_7.5rem_minmax(0,1.2fr)]",
 };
 
 function HeaderRow({ tab }: { tab: Tab }) {
@@ -160,7 +191,7 @@ function HeaderRow({ tab }: { tab: Tab }) {
       ? ["Name", "Role", "Status", ""]
       : tab === "deleted"
         ? ["Name", "Company", "Country", "Joined", "Deleted"]
-        : ["Name", "Company", "Country", "Joined", "Last sign-in"];
+        : ["Name", "Company", "Country", "Joined", "Last sign-in", ""];
   return (
     <div
       className={cn(
@@ -197,8 +228,21 @@ function Who({ row, faded }: { row: AccountRow; faded?: boolean }) {
   );
 }
 
+function EditButton({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Edit ${name}`}
+      className="rounded-full border border-cocoa-700/20 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
+    >
+      Edit
+    </button>
+  );
+}
+
 /** A customer, live or deleted. On a phone the columns become labelled lines. */
-function PersonRow({ row, tab }: { row: AccountRow; tab: Tab }) {
+function PersonRow({ row, tab, onEdit }: { row: AccountRow; tab: Tab; onEdit?: () => void }) {
   const last = tab === "deleted" ? row.deleted ?? "—" : row.lastSignIn ?? "—";
   return (
     <div className={cn("grid gap-2 px-5 py-4 sm:items-center sm:gap-4", GRID[tab])}>
@@ -209,6 +253,11 @@ function PersonRow({ row, tab }: { row: AccountRow; tab: Tab }) {
       <Cell label={tab === "deleted" ? "Deleted" : "Last sign-in"}>
         {tab === "deleted" ? <span className="font-medium text-maroon-800">{last}</span> : last}
       </Cell>
+      {onEdit ? (
+        <div className="flex sm:justify-end">
+          <EditButton name={row.name} onClick={onEdit} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -222,7 +271,17 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-function StaffRow({ row, self, onChanged }: { row: AccountRow; self: boolean; onChanged: () => void }) {
+function StaffRow({
+  row,
+  self,
+  onChanged,
+  onEdit,
+}: {
+  row: AccountRow;
+  self: boolean;
+  onChanged: () => void;
+  onEdit: () => void;
+}) {
   const [asking, setAsking] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -267,7 +326,8 @@ function StaffRow({ row, self, onChanged }: { row: AccountRow; self: boolean; on
             {active ? "Active" : "Deactivated"}
           </span>
         </Cell>
-        <div className="flex sm:justify-end">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <EditButton name={row.name} onClick={onEdit} />
           {self ? (
             <span className="text-xs text-ink-400">You</span>
           ) : asking ? null : active ? (

@@ -6091,7 +6091,24 @@ export type Account = {
 
 export type AccountChange =
   | { ok: true }
-  | { ok: false; reason: "not_set_up" | "not_found" | "wrong_password" | "refused"; message?: string };
+  | {
+      ok: false;
+      reason: "not_set_up" | "not_found" | "wrong_password" | "refused" | "exists";
+      message?: string;
+    };
+
+/** What the admin fills in when adding an account, or changes when editing one. */
+export type AccountDetails = {
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: DemoUser["role"];
+  country?: string | null;
+  organization?: string | null;
+};
+
+const fullNameOf = (d: { first_name: string; last_name: string }) =>
+  [d.first_name.trim(), d.last_name.trim()].filter(Boolean).join(" ");
 
 const isStaffRole = (role: string) => role !== "client";
 
@@ -6376,6 +6393,153 @@ export const Accounts = {
     }
     u.status = status;
     u.deactivated_at = active ? undefined : now;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * The admin adding an account (the client's request of 8 October 2026):
+   * a staff member, or a customer the admin signs up on their behalf. It
+   * is ready to use at once — no confirmation email — with the temporary
+   * password the admin passes on; the person changes it in Manage profile.
+   */
+  async create(input: AccountDetails & { password: string }): Promise<AccountChange & { id?: string }> {
+    const email = input.email.trim().toLowerCase();
+    const full_name = fullNameOf(input);
+    const country = input.country?.trim() || null;
+    const organization = input.organization?.trim() || null;
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.auth.admin.createUser({
+        email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: {
+          first_name: input.first_name.trim(),
+          last_name: input.last_name.trim(),
+          full_name,
+          country,
+          organization,
+        },
+      });
+      if (error || !data.user) {
+        if (/already|exists|registered/i.test(error?.message ?? "")) return { ok: false, reason: "exists" };
+        return { ok: false, reason: "refused", message: error?.message ?? "The account couldn't be made." };
+      }
+      const id = data.user.id;
+      // The sign-up trigger has made the profile; the role is the admin's
+      // to set, and nothing the trigger can know.
+      const { error: pErr } = await sb.from("profiles").upsert(
+        {
+          id,
+          full_name,
+          first_name: input.first_name.trim(),
+          last_name: input.last_name.trim(),
+          email,
+          country,
+          organization,
+          role: input.role,
+          status: "active",
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" },
+      );
+      if (pErr) {
+        // Half an account is worse than none: take the sign-in back out.
+        await sb.auth.admin.deleteUser(id).catch(() => {});
+        if (isMissingColumn(pErr, "first_name") || isMissingColumn(pErr, "status")) {
+          return { ok: false, reason: "not_set_up" };
+        }
+        throw pErr;
+      }
+      return { ok: true, id };
+    }
+    const made = await Users.create({
+      email,
+      password: input.password,
+      name: full_name,
+      first_name: input.first_name,
+      last_name: input.last_name,
+      country: country ?? undefined,
+      organization: organization ?? undefined,
+      role: input.role,
+    });
+    if (!made.ok) return { ok: false, reason: "exists" };
+    return { ok: true, id: made.user.id };
+  },
+
+  /**
+   * The admin editing an account: name, email, role, country, company,
+   * and — only when given — a new temporary password. A deleted account is
+   * not edited, and no one changes their own role (an admin who made
+   * themselves a customer would lock themselves out of this page).
+   */
+  async update(
+    id: string,
+    input: AccountDetails & { password?: string },
+    actorId: string,
+  ): Promise<AccountChange> {
+    const current = await this.get(id);
+    if (!current) return { ok: false, reason: "not_found" };
+    if (current.status === "deleted") {
+      return { ok: false, reason: "refused", message: "A deleted account can't be edited." };
+    }
+    if (id === actorId && input.role !== current.role) {
+      return { ok: false, reason: "refused", message: "You can't change your own role." };
+    }
+    const email = input.email.trim().toLowerCase();
+    const full_name = fullNameOf(input);
+    const country = input.country?.trim() || null;
+    const organization = input.organization?.trim() || null;
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error: authErr } = await sb.auth.admin.updateUserById(id, {
+        ...(email !== current.email ? { email, email_confirm: true } : {}),
+        ...(input.password ? { password: input.password } : {}),
+        user_metadata: { first_name: input.first_name.trim(), last_name: input.last_name.trim(), full_name },
+      });
+      if (authErr) {
+        if (/already|exists|registered/i.test(authErr.message)) return { ok: false, reason: "exists" };
+        return { ok: false, reason: "refused", message: authErr.message };
+      }
+      const { error } = await sb
+        .from("profiles")
+        .update({
+          full_name,
+          first_name: input.first_name.trim(),
+          last_name: input.last_name.trim(),
+          email,
+          country,
+          organization,
+          role: input.role,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id);
+      if (error) {
+        if (isMissingColumn(error, "first_name") || isMissingColumn(error, "email")) {
+          return { ok: false, reason: "not_set_up" };
+        }
+        throw error;
+      }
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    if (!u) return { ok: false, reason: "not_found" };
+    if (
+      email !== u.email.toLowerCase() &&
+      file.users.some((x) => x.id !== id && x.email.toLowerCase() === email && x.status !== "deleted")
+    ) {
+      return { ok: false, reason: "exists" };
+    }
+    u.email = email;
+    u.name = full_name;
+    u.first_name = input.first_name.trim();
+    u.last_name = input.last_name.trim();
+    u.country = country ?? undefined;
+    u.organization = organization ?? undefined;
+    u.role = input.role;
+    if (input.password) u.password_hash = hashPassword(input.password);
     await writeFileStore(file);
     return { ok: true };
   },
