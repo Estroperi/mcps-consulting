@@ -61,6 +61,18 @@ export type DocAnalysis = {
 const TEXT_MIME = /^(text\/|application\/(json|xml|rtf))/i;
 
 /**
+ * Spaces and tabs collapsed, line breaks kept. A contract's labelled lines
+ * ("Client: …", "Program: …") are only readable as lines; everything that
+ * reads phrases collapses the breaks itself.
+ */
+function tidyText(s: string): string {
+  return s
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n[\s]*/g, "\n")
+    .trim();
+}
+
+/**
  * Pull the readable text out of an uploaded document.
  *
  * This began as a dependency-free scan of the raw bytes, on the theory
@@ -84,7 +96,7 @@ export async function extractText(
   const name = filename.toLowerCase();
 
   if (TEXT_MIME.test(mimeType) || /\.(txt|md|csv|json|xml|rtf)$/.test(name)) {
-    const text = buf.toString("utf8").replace(/\s+/g, " ").trim();
+    const text = tidyText(buf.toString("utf8"));
     return { text, read: text ? "full" : "none" };
   }
 
@@ -100,7 +112,7 @@ export async function extractText(
       const { text } = await readPdf(new Uint8Array(buf), {
         mergePages: true,
       });
-      const clean = text.replace(/\s+/g, " ").trim();
+      const clean = tidyText(text);
       // A PDF that parses but yields nothing is a scan: pages of
       // pictures with no text layer. Genuinely unreadable, not a
       // shortcoming of the parser.
@@ -133,7 +145,7 @@ export async function extractText(
     try {
       const mammoth = await import("mammoth");
       const result = await mammoth.extractRawText({ buffer: buf });
-      const text = result.value.replace(/\s+/g, " ").trim();
+      const text = tidyText(result.value);
       return text ? { text, read: "full" } : { text: "", read: "none" };
     } catch {
       return { text: "", read: "none" };
@@ -314,7 +326,7 @@ export async function classifyByRules(input: {
   const name = input.filename.toLowerCase();
   // Cap the scan: a long contract is settled by its first pages, and this
   // keeps a 25 MB upload from turning into a 25 MB regex sweep.
-  const sample = text.slice(0, 40_000);
+  const sample = text.replace(/\s+/g, " ").slice(0, 40_000);
 
   const scored = ALL_LABELS.map((label) => ({
     label,
@@ -564,7 +576,7 @@ const SIGNING_ANCHORS: Array<{ re: RegExp; tier: 1 | 2 | 3 }> = [
     tier: 1,
   },
   {
-    re: /\b(?:entered into|dated|agreement date|date of (?:this )?(?:agreement|contract))\b/gi,
+    re: /\b(?:entered into|made (?:on|this)|dated|agreement date|date of (?:this )?(?:agreement|contract))\b/gi,
     tier: 2,
   },
   // A bare "Date:" line — but not "Start date:" or "Due date:", which are
@@ -656,6 +668,138 @@ export function extractSignedDate(text: string): SignedDateGuess | null {
     };
   }
   return null;
+}
+
+/* ─── Who the contract is with ───────────────────────────────────────── */
+
+export type ContractField = {
+  value: string;
+  /** The words it was read from, so the admin can check it. */
+  evidence: string;
+};
+
+export type ContractDetails = {
+  /** The client's company — the party that isn't MCPS. */
+  organization: ContractField | null;
+  /**
+   * Every email address in the contract, in order. Only ever matched
+   * against registered customers, so MCPS's own never pick anyone.
+   */
+  emails: string[];
+  /** The engagement's name, when the contract labels one. */
+  title: ContractField | null;
+};
+
+/** MCPS's side of the agreement — never the client. */
+const OUR_SIDE = /\bmcps\b|\bsioson\b|\bthe consultant\b/i;
+
+/** Words that end a party's name in "by and between X and Y, a …". */
+const PARTY_END = /\(|;|\.\s|\bwhereas\b|\bhereinafter\b|\bwitnesseth\b/i;
+
+/** What follows a name in a contract — ", a corporation …", ", represented by …". */
+const NAME_TAIL =
+  /,\s+(?:a|an)\s|,?\s+(?:represented by|with (?:principal )?(?:office|address)|organi[sz]ed|duly|existing under)\b/i;
+
+function tidyName(s: string): string | null {
+  const v = s
+    .replace(/\s+/g, " ")
+    .replace(/^(?:the|said)\s+/i, "")
+    .replace(/[\s,;:"“”']+$/g, "")
+    // "Inc." keeps its full stop; a sentence's doesn't belong to the name.
+    .replace(/(?<!\b(?:inc|corp|co|ltd))\.+$/i, "")
+    .replace(/^["“']+/, "")
+    .trim();
+  if (v.length < 2 || v.length > 80) return null;
+  // A role, not a name.
+  if (/^(?:client|company|consultant|parties|party|first party|second party)$/i.test(v)) return null;
+  return v;
+}
+
+/**
+ * Read who the contract is with, and what it's called.
+ *
+ * Rules, like the date and the session count, and only the plainly
+ * written forms: a labelled line ("Client: Mariposa Group"), the party
+ * named as the Client ("Mariposa Group, Inc. (the "Client")"), or the
+ * other party in "by and between MCPS … and Mariposa Group". Anything
+ * else comes back empty and the form asks the admin to encode it — the
+ * client asked (9 October 2026) for the contract to come first and for
+ * manual entry only when the system can't read it.
+ */
+export function extractContractDetails(text: string): ContractDetails {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const flat = text.replace(/\s+/g, " ").slice(0, 60_000);
+
+  let organization: ContractField | null = null;
+
+  // 1. A labelled line.
+  for (const line of lines.slice(0, 400)) {
+    const m = /^(?:client|client name|company|company name|organi[sz]ation|name of (?:client|company))\s*[:\-–]\s*(.+)$/i.exec(line);
+    const v = m && !OUR_SIDE.test(m[1]) ? tidyName(m[1].split(/\s{2,}|\t/)[0]) : null;
+    if (v) {
+      organization = { value: v, evidence: tidySentence(line) };
+      break;
+    }
+  }
+
+  // 2. The party the contract calls the Client.
+  if (!organization) {
+    const re = /([A-Z][\w&.,'’\- ]{1,90}?)\s*,?\s*\((?:hereinafter\s+)?(?:referred\s+to\s+as\s+)?(?:the\s+)?["“'‘]?client["”'’]?\s*\)/gi;
+    for (const m of flat.matchAll(re)) {
+      // The name is the tail of the run before the brackets — after the
+      // last "and"/"between", which belong to the sentence, not the name.
+      const tail = m[1].split(/\b(?:and|between|by)\b/i).pop() ?? "";
+      const v = OUR_SIDE.test(tail) ? null : tidyName(tail.split(NAME_TAIL)[0]);
+      if (v) {
+        organization = { value: v, evidence: tidySentence(m[0]) };
+        break;
+      }
+    }
+  }
+
+  // 3. The other side of "by and between MCPS … and …".
+  if (!organization) {
+    const m = /\bbetween\s+(.{4,400})/i.exec(flat);
+    if (m) {
+      const clause = m[1].split(PARTY_END)[0];
+      const parties = clause
+        .split(/,?\s+and\s+/i)
+        .map((p) => p.split(NAME_TAIL)[0].split(/,(?!\s*(?:inc|corp|co|ltd)\b)/i)[0])
+        .filter((p) => p.trim());
+      if (parties.length >= 2) {
+        // MCPS named first: the client is the last party; named last: the first.
+        const pick = OUR_SIDE.test(parties[0])
+          ? parties[parties.length - 1]
+          : OUR_SIDE.test(parties[parties.length - 1])
+            ? parties[0]
+            : null;
+        const v = pick && !OUR_SIDE.test(pick) ? tidyName(pick) : null;
+        if (v) organization = { value: v, evidence: tidySentence(`between ${clause}`) };
+      }
+    }
+  }
+
+  // The engagement's name, from a labelled line only.
+  let title: ContractField | null = null;
+  for (const line of lines.slice(0, 200)) {
+    const m = /^(?:project(?: title| name)?|program(?:me)?(?: title| name)?|engagement(?: title| name)?|re|subject)\s*[:\-–]\s*(.{3,120})$/i.exec(line);
+    if (m) {
+      const v = m[1].replace(/\s+/g, " ").replace(/[\s.;:]+$/, "").trim();
+      if (v.length >= 3) {
+        title = { value: v.slice(0, 100), evidence: tidySentence(line) };
+        break;
+      }
+    }
+  }
+
+  const emails = [
+    ...new Set(
+      (flat.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) ?? [])
+        .map((e) => e.toLowerCase()),
+    ),
+  ];
+
+  return { organization, emails, title };
 }
 
 /* ─── Optional LLM refinement (off by default) ───────────────────────── */

@@ -20,6 +20,16 @@ const TABS: { id: Tab; label: string; match: (b: Booking) => boolean }[] = [
 ];
 
 /**
+ * The calendar's day list asks for a request by firing this with its id:
+ * the list switches to the tab it's on, scrolls to it and flashes it.
+ */
+export const FOCUS_BOOKING_EVENT = "mcps:focus-booking";
+
+export function focusBooking(id: string) {
+  window.dispatchEvent(new CustomEvent(FOCUS_BOOKING_EVENT, { detail: id }));
+}
+
+/**
  * The requests, sorted into All / Pending / Approved / Rejected.
  *
  * Pending is the tab that matters: it's where a request waits until
@@ -31,6 +41,27 @@ const TABS: { id: Tab; label: string; match: (b: Booking) => boolean }[] = [
 export function BookingsList({ bookings }: { bookings: Booking[] }) {
   const pendingCount = bookings.filter(waiting).length;
   const [tab, setTab] = React.useState<Tab>(pendingCount > 0 ? "pending" : "all");
+  const [focused, setFocused] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    function onFocus(e: Event) {
+      const id = (e as CustomEvent<string>).detail;
+      const b = bookings.find((x) => x.id === id);
+      if (!b) return;
+      const home = TABS.find((t) => t.id !== "all" && t.match(b))?.id ?? "all";
+      setTab(home);
+      setFocused(id);
+      // After the tab has rendered the row.
+      window.requestAnimationFrame(() =>
+        document
+          .getElementById(`booking-${id}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      );
+      window.setTimeout(() => setFocused((f) => (f === id ? null : f)), 2600);
+    }
+    window.addEventListener(FOCUS_BOOKING_EVENT, onFocus);
+    return () => window.removeEventListener(FOCUS_BOOKING_EVENT, onFocus);
+  }, [bookings]);
 
   const active = TABS.find((t) => t.id === tab)!;
   const at = (b: Booking) => new Date(b.scheduled_at).getTime();
@@ -84,7 +115,7 @@ export function BookingsList({ bookings }: { bookings: Booking[] }) {
             {tab === "pending" ? "Nothing waiting — every request has an answer." : "Nothing here."}
           </p>
         ) : (
-          list.map((b) => <BookingRow key={b.id} booking={b} />)
+          list.map((b) => <BookingRow key={b.id} booking={b} highlight={b.id === focused} />)
         )}
       </div>
     </section>

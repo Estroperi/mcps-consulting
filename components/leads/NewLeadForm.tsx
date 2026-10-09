@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { cn } from "@/lib/utils";
 import type {
+  ContractDetails,
   DocAnalysis,
   MeetingCountGuess,
   SignedDateGuess,
@@ -18,7 +19,19 @@ import {
   IconCheck,
   IconBriefcase,
   IconClose,
+  IconSearch,
 } from "@/components/icons/Icon";
+
+/** A registered customer the project can be opened for. */
+export type CustomerOption = {
+  id: string;
+  name: string;
+  email: string;
+  organization: string | null;
+};
+
+/** Which details came off the contract, and the words they came from. */
+type ReadFrom = Partial<Record<"title" | "organization" | "customer", string>>;
 
 /**
  * Create-a-lead form, shared by the Admin and Finance consoles.
@@ -28,18 +41,32 @@ import {
  * duplicated just to change where "back" points. Both consoles reach it,
  * but only an admin gets past the guard behind it.
  *
- * The contract is required rather than optional, and it is checked before
- * anything is created. Everything downstream hangs off it — the session
- * count, the progress figure, the invoices raised against the engagement
- * — so the moment to catch the wrong file is while it can still be
- * swapped, not after a lead has been built around it.
+ * The contract comes first (client, 9 October 2026). It is required, it
+ * is checked before anything is created, and what can be read off it —
+ * the client's company, the customer's email, the engagement's name, the
+ * signing date, the session count — fills the form in. Whatever it can't
+ * tell us, the admin encodes by hand. Everything downstream hangs off the
+ * contract — the session count, the progress figure, the invoices raised
+ * against the engagement — so the moment to catch the wrong file is while
+ * it can still be swapped, not after a lead has been built around it.
+ *
+ * The customer is picked from the registered customers, searchable by
+ * name, email or company, so the project lands on an account that can
+ * open it.
  */
-export function NewLeadForm({ basePath }: { basePath: string }) {
+export function NewLeadForm({
+  basePath,
+  customers = [],
+}: {
+  basePath: string;
+  customers?: CustomerOption[];
+}) {
   const router = useRouter();
   const [title, setTitle] = React.useState("");
-  const [customerName, setCustomerName] = React.useState("");
-  const [customerEmail, setCustomerEmail] = React.useState("");
+  const [customer, setCustomer] = React.useState<CustomerOption | null>(null);
+  const customerName = customer?.name ?? "";
   const [organization, setOrganization] = React.useState("");
+  const [readFrom, setReadFrom] = React.useState<ReadFrom>({});
   const [summary, setSummary] = React.useState("");
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
@@ -71,7 +98,48 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
     Boolean(file) &&
     !checking &&
     (contractOk || overrideWarning) &&
-    Boolean(signedDate);
+    Boolean(signedDate) &&
+    Boolean(customer);
+
+  /** Forget what the last contract filled in — a new file reads afresh. */
+  function clearRead() {
+    if (readFrom.title) setTitle("");
+    if (readFrom.organization) setOrganization("");
+    if (readFrom.customer) setCustomer(null);
+    setReadFrom({});
+  }
+
+  /** Fill the form from what the contract said. */
+  function applyDetails(d: ContractDetails) {
+    const read: ReadFrom = {};
+    if (d.title) {
+      setTitle(d.title.value);
+      read.title = d.title.evidence;
+    }
+    if (d.organization) {
+      setOrganization(d.organization.value);
+      read.organization = d.organization.evidence;
+    }
+    // The customer: an email in the contract that belongs to a registered
+    // customer, or else the one registered customer whose company is the
+    // one the contract names.
+    const byEmail = customers.find((c) => d.emails.includes(c.email.toLowerCase()));
+    const org = d.organization?.value.toLowerCase().replace(/[.,]/g, "").trim();
+    const byOrg = org
+      ? customers.filter(
+          (c) => (c.organization ?? "").toLowerCase().replace(/[.,]/g, "").trim() === org,
+        )
+      : [];
+    const match = byEmail ?? (byOrg.length === 1 ? byOrg[0] : null);
+    if (match) {
+      setCustomer(match);
+      read.customer = byEmail
+        ? `${byEmail.email}, written in the contract`
+        : `${match.organization}, named in the contract`;
+      if (!d.organization && match.organization) setOrganization(match.organization);
+    }
+    setReadFrom(read);
+  }
 
   async function pickFile(f: File | null) {
     setFile(f);
@@ -81,6 +149,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
     setSignedDate("");
     setDateGuess(null);
     setError(null);
+    clearRead();
     if (!f) return;
 
     setChecking(true);
@@ -96,6 +165,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         analysis?: DocAnalysis;
         meetings?: MeetingCountGuess | null;
         signedDate?: SignedDateGuess | null;
+        details?: ContractDetails;
         error?: string;
       };
       if (!res.ok || !j.ok || !j.analysis) {
@@ -115,6 +185,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         setDateGuess(j.signedDate);
         setSignedDate(j.signedDate.date);
       }
+      if (j.details) applyDetails(j.details);
     } catch {
       setError("Couldn't check the file — network error.");
     } finally {
@@ -128,6 +199,10 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
       setError("A signed contract is required to open an engagement.");
       return;
     }
+    if (!customer) {
+      setError("Pick the customer from the registered users.");
+      return;
+    }
     setState("saving");
     setError(null);
 
@@ -137,8 +212,8 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          customerName,
-          customerEmail,
+          customerName: customer.name,
+          customerEmail: customer.email,
           organization,
           summary,
           startedAt: signedDate,
@@ -154,7 +229,9 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
         setError(
           j.error === "forbidden"
             ? "You don't have permission to create leads."
-            : "Could not create lead. Please check the fields.",
+            : j.error === "not_registered"
+              ? "That customer isn't a registered user any more — pick another."
+              : "Could not create lead. Please check the fields.",
         );
         return;
       }
@@ -298,48 +375,10 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                 onSubmit={onSubmit}
                 className="space-y-5"
               >
-                <Field
-                  label="Engagement title"
-                  value={title}
-                  onChange={setTitle}
-                  required
-                  placeholder="Mariposa Group · Leadership academy rollout"
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Customer name"
-                    value={customerName}
-                    onChange={setCustomerName}
-                    required
-                  />
-                  <Field
-                    label="Customer email"
-                    type="email"
-                    value={customerEmail}
-                    onChange={setCustomerEmail}
-                    required
-                  />
-                </div>
-                <Field
-                  label="Organization"
-                  value={organization}
-                  onChange={setOrganization}
-                  required
-                />
-                <Field
-                  label="Summary"
-                  value={summary}
-                  onChange={setSummary}
-                  multiline
-                  rows={4}
-                  required
-                  placeholder="What's the engagement, scope, and timeline?"
-                />
-
-                {/* ─── Contract ────────────────────────────────────── */}
+                {/* ─── 1. The contract ──────────────────────────────── */}
                 <fieldset className="rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5">
                   <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-                    Attach the signed contract (required)
+                    Step 1 · Attach the signed contract (required)
                   </legend>
 
                   <input
@@ -351,7 +390,8 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                   />
                   <p className="mt-2 text-[0.7rem] text-ink-400">
                     Max 25 MB. PDF, DOCX, PPTX, XLSX. It&rsquo;s read on
-                    upload to confirm it&rsquo;s a contract.
+                    upload to confirm it&rsquo;s a contract and to fill in the
+                    project details below.
                   </p>
 
                   {checking ? (
@@ -387,6 +427,7 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                         setOverrideWarning(false);
                         setSignedDate("");
                         setDateGuess(null);
+                        clearRead();
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
                       className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
@@ -396,6 +437,68 @@ export function NewLeadForm({ basePath }: { basePath: string }) {
                     </button>
                   ) : null}
                 </fieldset>
+
+                {/* ─── 2. The project, filled in from the contract ───── */}
+                {analysis && (contractOk || overrideWarning) ? (
+                  <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
+                    <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                      Step 2 · Project details
+                    </legend>
+                    <div className="space-y-5">
+                      <ReadSummary readFrom={readFrom} />
+
+                      <Field
+                        label="Engagement title"
+                        value={title}
+                        onChange={setTitle}
+                        required
+                        placeholder="Mariposa Group · Leadership academy rollout"
+                        readFrom={title ? readFrom.title : undefined}
+                      />
+                      <CustomerPicker
+                        customers={customers}
+                        value={customer}
+                        readFrom={readFrom.customer}
+                        onChange={(c) => {
+                          setCustomer(c);
+                          setReadFrom(({ customer: _drop, ...rest }) => rest);
+                          // The company comes with the customer unless the
+                          // contract already named it.
+                          if (c?.organization && !organization.trim()) {
+                            setOrganization(c.organization);
+                          }
+                        }}
+                      />
+                      <Field
+                        label="Organization"
+                        value={organization}
+                        onChange={setOrganization}
+                        required
+                        readFrom={organization ? readFrom.organization : undefined}
+                      />
+                      <Field
+                        label="Summary"
+                        value={summary}
+                        onChange={setSummary}
+                        multiline
+                        rows={4}
+                        required
+                        placeholder="What's the engagement, scope, and timeline?"
+                      />
+                    </div>
+                  </fieldset>
+                ) : (
+                  <div className="rounded-2xl border border-cocoa-700/10 bg-bone-50/40 p-5">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400/70">
+                      Step 2 · Project details
+                    </p>
+                    <p className="mt-1.5 text-sm text-ink-400">
+                      {analysis
+                        ? "Confirm the file is the contract first."
+                        : "Attach the contract first — the details are read from it, and you only type in what it can't tell us."}
+                    </p>
+                  </div>
+                )}
 
                 {/* ─── Meeting plan ────────────────────────────────── */}
                 {contractOk || overrideWarning ? (
@@ -620,7 +723,7 @@ function MeetingPlanBuilder({
   return (
     <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
       <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
-        Session Tracker
+        Step 3 · Session Tracker
       </legend>
 
       {guess ? (
@@ -728,6 +831,171 @@ function MeetingPlanBuilder({
   );
 }
 
+/* ─── What the contract filled in ────────────────────────────────────── */
+
+const READ_NAMES: Record<keyof ReadFrom, string> = {
+  title: "the engagement title",
+  organization: "the organization",
+  customer: "the customer",
+};
+
+/** One line on what came off the contract and what's left to type. */
+function ReadSummary({ readFrom }: { readFrom: ReadFrom }) {
+  const keys = Object.keys(READ_NAMES) as Array<keyof ReadFrom>;
+  const got = keys.filter((k) => readFrom[k]);
+  const missing = keys.filter((k) => !readFrom[k]);
+  const list = (ks: Array<keyof ReadFrom>) =>
+    ks.map((k) => READ_NAMES[k]).join(", ").replace(/, ([^,]*)$/, " and $1");
+  return got.length === 0 ? (
+    <p className="rounded-2xl bg-maroon-50 px-4 py-3 text-xs text-maroon-800">
+      The system couldn&rsquo;t read the project details from this contract —
+      encode them below.
+    </p>
+  ) : (
+    <p className="rounded-2xl bg-cream-50 px-4 py-3 text-xs text-ink-700">
+      <span className="font-semibold text-ink-900">Read from the contract:</span>{" "}
+      {list(got)}. Check them.
+      {missing.length > 0 ? (
+        <>
+          {" "}
+          Couldn&rsquo;t read {list(missing)} — encode{" "}
+          {missing.length === 1 ? "it" : "them"} below.
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+function FromContract({ evidence }: { evidence: string }) {
+  return (
+    <span
+      title={`Read from “${evidence}”`}
+      className="ml-2 rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold tracking-[0.14em] text-maroon-800"
+    >
+      FROM THE CONTRACT
+    </span>
+  );
+}
+
+/* ─── The customer, from the registered users ────────────────────────── */
+
+/**
+ * Search the registered customers by name, email or company and pick one.
+ * The email isn't typed any more: it's the account's, so the project
+ * lands where the customer can open it.
+ */
+function CustomerPicker({
+  customers,
+  value,
+  onChange,
+  readFrom,
+}: {
+  customers: CustomerOption[];
+  value: CustomerOption | null;
+  onChange: (c: CustomerOption | null) => void;
+  readFrom?: string;
+}) {
+  const [query, setQuery] = React.useState("");
+  const [open, setOpen] = React.useState(false);
+  const id = React.useId();
+  const q = query.trim().toLowerCase();
+  const matches = (
+    q
+      ? customers.filter((c) =>
+          [c.name, c.email, c.organization ?? ""].some((f) => f.toLowerCase().includes(q)),
+        )
+      : customers
+  ).slice(0, 50);
+
+  return (
+    <div>
+      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        Customer · registered users
+        <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
+        {value && readFrom ? <FromContract evidence={readFrom} /> : null}
+      </label>
+
+      {value ? (
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-maroon-700/25 bg-white px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-ink-900">{value.name}</p>
+            <p className="truncate text-xs text-ink-400">
+              {value.email}
+              {value.organization ? ` · ${value.organization}` : ""}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onChange(null);
+              setQuery("");
+              setOpen(true);
+            }}
+            className="text-xs font-medium text-maroon-800 underline"
+          >
+            Change
+          </button>
+        </div>
+      ) : (
+        <div className="relative mt-1.5">
+          <IconSearch className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+          <input
+            id={id}
+            type="search"
+            value={query}
+            autoComplete="off"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            // Long enough for a click on a result to land first.
+            onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+            placeholder={`Search ${customers.length} registered users by name, email or company`}
+            className="w-full rounded-2xl border border-ink-900/10 bg-white py-3 pl-11 pr-4 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+          />
+          {open ? (
+            <ul
+              role="listbox"
+              className="absolute z-20 mt-1.5 max-h-64 w-full overflow-y-auto rounded-2xl border border-cocoa-700/12 bg-white p-1.5 shadow-soft"
+            >
+              {matches.length === 0 ? (
+                <li className="px-3 py-2.5 text-xs text-ink-400">
+                  No registered user matches &ldquo;{query}&rdquo;. The customer
+                  needs an account first — they can sign up on the Register page.
+                </li>
+              ) : (
+                matches.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        onChange(c);
+                        setOpen(false);
+                        setQuery("");
+                      }}
+                      className="block w-full rounded-xl px-3 py-2 text-left transition hover:bg-maroon-50"
+                    >
+                      <span className="block text-sm text-ink-900">{c.name}</span>
+                      <span className="block truncate text-xs text-ink-400">
+                        {c.email}
+                        {c.organization ? ` · ${c.organization}` : ""}
+                      </span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Field({
   label,
   value,
@@ -737,6 +1005,7 @@ function Field({
   rows = 4,
   required,
   placeholder,
+  readFrom,
 }: {
   label: string;
   value: string;
@@ -746,6 +1015,8 @@ function Field({
   rows?: number;
   required?: boolean;
   placeholder?: string;
+  /** The contract's words, when this value was read off it. */
+  readFrom?: string;
 }) {
   const id = React.useId();
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
@@ -753,6 +1024,7 @@ function Field({
     <label htmlFor={id} className="block">
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
         {label}
+        {readFrom ? <FromContract evidence={readFrom} /> : null}
       </span>
       <Element
         id={id}

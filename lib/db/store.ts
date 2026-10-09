@@ -284,6 +284,12 @@ export type Meeting = {
   attendanceMarkedBy?: string | null;
   /** Set when this session makes up for one the client missed. */
   replacesMeetingId?: string | null;
+  /**
+   * Why a session didn't push through, from the console's list (or the
+   * admin's own words after "Others: "). Migration 029; null for a session
+   * that was held, or one marked before the reasons existed.
+   */
+  missedReason?: string | null;
   minutes?: string | null;
   aiSummary?: string | null;
   minutesLocked: boolean;
@@ -3387,6 +3393,7 @@ function rowToMeeting(r: Record<string, unknown>): Meeting {
     attendanceMarkedAt: (r.attendance_marked_at as string) ?? null,
     attendanceMarkedBy: (r.attendance_marked_by as string) ?? null,
     replacesMeetingId: (r.replaces_meeting_id as string) ?? null,
+    missedReason: (r.missed_reason as string) ?? null,
     minutes: (r.minutes as string) ?? null,
     aiSummary: (r.ai_summary as string) ?? null,
     minutesLocked: Boolean(r.minutes_locked),
@@ -3405,6 +3412,9 @@ function meetingToRow(m: Meeting): Record<string, unknown> {
     attendance_marked_at: m.attendanceMarkedAt ?? null,
     attendance_marked_by: m.attendanceMarkedBy ?? null,
     replaces_meeting_id: m.replacesMeetingId ?? null,
+    // Only when there is one: the column arrives with migration 029, and
+    // naming it before then would fail every insert of a new session.
+    ...(m.missedReason ? { missed_reason: m.missedReason } : {}),
     minutes: m.minutes ?? null,
     ai_summary: m.aiSummary ?? null,
     minutes_locked: m.minutesLocked,
@@ -4894,6 +4904,8 @@ export const Meetings = {
     meetingId: string,
     attendance: MeetingAttendance,
     markedBy: string,
+    /** Why it didn't push through — kept only with no_show. */
+    missedReason?: string | null,
   ): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
     const lead = await ProjectLeads.byId(leadId);
     if (!lead) return { ok: false, reason: "not_found" };
@@ -4903,10 +4915,12 @@ export const Meetings = {
     if (meeting.attendanceMarkedAt) return { ok: false, reason: "already_marked" };
     if (!meeting.scheduledAt) return { ok: false, reason: "not_scheduled" };
 
+    const why = attendance === "no_show" ? missedReason?.trim() || null : null;
     const patch = {
       attendance,
       attendance_marked_at: new Date().toISOString(),
       attendance_marked_by: markedBy,
+      ...(why ? { missed_reason: why } : {}),
     };
 
     const sb = getSupabaseAdmin();
@@ -4915,6 +4929,12 @@ export const Meetings = {
         .from("lead_meetings")
         .update(patch)
         .eq("id", meetingId);
+      // The reason column comes with migration 029. Until it has run the
+      // whole update is refused, so nothing is half-recorded — the console
+      // says which migration to run instead.
+      if (error && why && /missed_reason/.test(`${error.message} ${error.details ?? ""}`)) {
+        return { ok: false, reason: "needs_migration" };
+      }
       if (error) throw error;
     } else {
       const file = await readFileStore();
@@ -4925,6 +4945,7 @@ export const Meetings = {
       target.attendance = attendance;
       target.attendanceMarkedAt = patch.attendance_marked_at;
       target.attendanceMarkedBy = markedBy;
+      target.missedReason = why;
       await writeFileStore(file);
     }
 
@@ -4935,6 +4956,7 @@ export const Meetings = {
         attendance,
         attendanceMarkedAt: patch.attendance_marked_at,
         attendanceMarkedBy: markedBy,
+        missedReason: why,
       },
     };
   },

@@ -30,9 +30,10 @@ export default async function AdminBookingsPage() {
             Bookings.
           </h1>
           <p className="mt-2 text-sm text-ink-400">
-            Approve a request by sending its meeting link, or reject it with a
-            reason. Block time you&rsquo;re not available from the calendar.
-            Each action notifies the customer automatically.
+            Click a date to see everything on it at the side. Approve a
+            request by picking a time and sending its meeting link, or reject
+            it with a reason. Block time you&rsquo;re not available from the
+            calendar. Each action notifies the customer automatically.
           </p>
         </header>
       </Reveal>

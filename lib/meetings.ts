@@ -128,7 +128,7 @@ export function detailState(
   m: Meeting,
 ): { open: false; reason: string } | { open: true; mode: "add" | "view" } {
   if (!m.scheduledAt) {
-    return { open: false, reason: "Set a date and time first." };
+    return { open: false, reason: "Set a schedule first" };
   }
   if (!m.attendance) {
     return { open: false, reason: "Mark attendance first." };
@@ -185,7 +185,59 @@ export function meetingTone(
   return "unscheduled";
 }
 
+/**
+ * What the Session Tracker calls the two outcomes.
+ *
+ * "No show" read as the client failing to turn up, when a session can
+ * fall through for plenty of other reasons — and when the contact person
+ * misses one their employees attend, it still went ahead. The team asked
+ * for another word (9 October 2026); this pair says only whether the
+ * session pushed through. Provisional until the client's contact (Raya)
+ * answers on contracts and onsite attendance — change it here, it's used
+ * everywhere. The stored values stay present / no_show.
+ */
 export const ATTENDANCE_LABEL: Record<MeetingAttendance, string> = {
-  present: "Present",
-  no_show: "No show",
+  present: "Held",
+  no_show: "Didn't push through",
 };
+
+/** The reasons a session doesn't push through, for the tracker's list. */
+export const OTHER_REASON = "Others";
+export const MISSED_REASONS = [
+  "Client asked to reschedule",
+  "Participants unavailable",
+  "Coach Tina unavailable",
+  "Holiday or office closure",
+  "Weather or emergency",
+  "Technical problems (internet, platform)",
+  OTHER_REASON,
+] as const;
+
+/** The reason as it is stored: the list's words, or "Others: <the admin's words>". */
+export function missedReasonText(choice: string, other: string): string {
+  return choice === OTHER_REASON ? `${OTHER_REASON}: ${other.trim()}` : choice;
+}
+
+/**
+ * Where a session that didn't push through goes by default: the same
+ * time a week later, or — when that has already gone by — the next
+ * weekday from tomorrow at the same hour. "YYYY-MM-DD" and the hour, on
+ * Manila's calendar. The admin can change either before saving.
+ */
+export function suggestReschedule(
+  scheduledAt: string,
+  now: number = Date.now(),
+): { date: string; hour: number } {
+  const MANILA = 8 * 3_600_000;
+  const DAY = 86_400_000;
+  const was = new Date(new Date(scheduledAt).getTime() + MANILA);
+  const hour = was.getUTCHours();
+  let at = was.getTime() + 7 * DAY;
+  if (at - MANILA <= now) {
+    const today = new Date(now + MANILA);
+    at = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), hour) + DAY;
+  }
+  let d = new Date(at);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d = new Date(d.getTime() + DAY);
+  return { date: d.toISOString().slice(0, 10), hour };
+}

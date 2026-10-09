@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting } from "@/lib/db/store";
-import { meetingLabel } from "@/lib/meetings";
+import { ATTENDANCE_LABEL, meetingLabel } from "@/lib/meetings";
 
 type Props = {
   leadId: string;
@@ -176,7 +176,7 @@ export function MeetingWriteUp({
                     : "text-rose-700",
                 )}
               >
-                {meeting.attendance === "present" ? "Present" : "No show"}
+                {ATTENDANCE_LABEL[meeting.attendance]}
               </span>
             </>
           ) : null}

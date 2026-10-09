@@ -4,7 +4,7 @@ import * as React from "react";
 import { PageHero } from "@/components/layout/PageHero";
 import { Calendar } from "@/components/schedule/Calendar";
 import { TimeSlots } from "@/components/schedule/TimeSlots";
-import { BookingForm } from "@/components/schedule/BookingForm";
+import { BookingForm, type RebookDetails } from "@/components/schedule/BookingForm";
 
 const MAX_PICKS = 3;
 
@@ -19,6 +19,28 @@ export default function SchedulePage() {
   const [closedDays, setClosedDays] = React.useState<Set<string>>(new Set());
   const [loadingSlots, setLoadingSlots] = React.useState(false);
   const [version, setVersion] = React.useState(0); // bumps to refetch after a booking
+  const [rebook, setRebook] = React.useState<RebookDetails | null>(null);
+
+  // "Book again" on a rejected request lands here as /schedule?rebook=<id>:
+  // its details come back filled in and only a new slot is left to pick.
+  // Read off the address bar in an effect — useSearchParams would make the
+  // whole page wait on a Suspense boundary for one optional value.
+  React.useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("rebook");
+    if (!id) return;
+    let cancelled = false;
+    fetch(`/api/schedule/rebook?id=${encodeURIComponent(id)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.ok) setRebook(j.rebook as RebookDetails);
+      })
+      .catch(() => {
+        /* the form still works, just empty */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Dates the team has closed entirely — greyed out on the month grid so
   // nobody clicks into a day with nothing available on it.
@@ -114,7 +136,7 @@ export default function SchedulePage() {
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
           </>
         }
-        description="Tell us what you're solving for and we'll point you to the right next step. Pick a date, choose up to three times that work for you, and we'll confirm one in your inbox."
+        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and up to three times that work for you, and we'll confirm one in your inbox."
       />
 
       <section className="container-x pb-24 pt-10 md:pt-12">
@@ -153,7 +175,13 @@ export default function SchedulePage() {
                     setTimes([]);
                     refreshSlots();
                   }}
-                  onSuccess={refreshSlots}
+                  onSuccess={() => {
+                    refreshSlots();
+                    // Booked again — the old request has done its job.
+                    setRebook(null);
+                    window.history.replaceState(null, "", "/schedule");
+                  }}
+                  rebook={rebook}
                 />
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ProjectLeads, Audit } from "@/lib/db/store";
+import { ProjectLeads, Audit, Accounts } from "@/lib/db/store";
 import { getCurrentUser, canEditLeads } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -42,6 +42,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
 
+  // The customer is picked from the registered users (client, 9 October
+  // 2026), so the project lands on an account that can open it. A typed-in
+  // address with no account behind it is refused rather than invited.
+  const account = (await Accounts.list()).find(
+    (a) =>
+      a.email.toLowerCase() === customerEmail.toLowerCase() &&
+      a.role === "client" &&
+      a.status === "active",
+  );
+  if (!account) {
+    return NextResponse.json({ ok: false, error: "not_registered" }, { status: 400 });
+  }
+
   // The date the contract was signed — read from it on upload, or typed
   // in when it couldn't be. Kept as midday in Manila so the calendar date
   // is the same whichever time zone later prints it.
@@ -51,7 +64,7 @@ export async function POST(req: Request) {
   const result = await ProjectLeads.create({
     title,
     customerName,
-    customerEmail,
+    customerEmail: account.email,
     organization,
     summary,
     owner: user!.name ?? "Coach Tina Sioson",

@@ -238,6 +238,16 @@ export default async function AppointmentsPage() {
                           {b.rejection_reason}
                         </p>
                       ) : null}
+                      {/* Declined or never answered: book it again with
+                          everything filled in, just a new slot to pick. */}
+                      {b.status === "rejected" || bookingStatus(b) === "expired" ? (
+                        <Link
+                          href={`/schedule?rebook=${b.id}`}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
+                        >
+                          Book again <IconArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

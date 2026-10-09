@@ -7,6 +7,7 @@ import {
   extractText,
   extractMeetingCount,
   extractSignedDate,
+  extractContractDetails,
 } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
@@ -70,6 +71,11 @@ export async function POST(req: Request) {
   // the engagement's date started.
   const signedDate =
     analysis.label === "contract" ? extractSignedDate(text) : null;
+  // Who it's with and what it's called. Read whatever the verdict, since
+  // the admin can overrule it ("It is a contract — continue anyway") and
+  // the form fills in from these either way; an empty answer means the
+  // admin encodes them by hand.
+  const details = extractContractDetails(text);
 
   return NextResponse.json({
     ok: true,
@@ -85,5 +91,6 @@ export async function POST(req: Request) {
     // Null again means "couldn't read it": the form says so and the admin
     // enters the date.
     signedDate,
+    details,
   });
 }

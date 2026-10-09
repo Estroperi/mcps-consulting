@@ -78,7 +78,11 @@ export function TimeSlots({
           <span className="font-semibold text-maroon-800">
             {max} time choices
           </span>
-          . We&rsquo;ll confirm one that works for both sides.
+          . Each one is a{" "}
+          <span className="font-semibold text-maroon-800">
+            30-minute online meeting
+          </span>
+          ; we&rsquo;ll confirm the one that works for both sides.
         </p>
       )}
 

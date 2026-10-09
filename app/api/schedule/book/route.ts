@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { sessionOption } from "@/lib/pricing";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 import { to12h } from "@/lib/schedule/preferred";
+import { BOOKING_TOPICS, OTHER_TOPIC, notesWithTopic } from "@/lib/schedule/topics";
 
 /**
  * Request a session. No money changes hands here — see lib/pricing.ts.
@@ -29,6 +30,9 @@ const Body = z.object({
   email: z.string().email(),
   org: z.string().max(160).optional(),
   notes: z.string().max(2000).optional(),
+  /** What it's about, from the form's list. "Others" needs the notes to
+   *  say what. Optional so an older page still books. */
+  topic: z.enum(BOOKING_TOPICS).optional(),
 });
 
 export async function POST(req: Request) {
@@ -75,6 +79,14 @@ export async function POST(req: Request) {
 
   const session = sessionOption(parsed.data.type);
 
+  // "Others" is only a topic once the customer has said what it is.
+  if (parsed.data.topic === OTHER_TOPIC && !parsed.data.notes?.trim()) {
+    return NextResponse.json(
+      { ok: false, error: "Tell us what you'd like to discuss." },
+      { status: 400 },
+    );
+  }
+
   // The slot the booking holds always leads the list, whatever order the
   // client sent, and a time picked twice counts once.
   const preferred_times = [
@@ -104,7 +116,7 @@ export async function POST(req: Request) {
     name: parsed.data.name,
     email,
     organization: parsed.data.org,
-    notes: parsed.data.notes,
+    notes: notesWithTopic(parsed.data.topic, parsed.data.notes),
     user_id,
     preferred_times,
   });

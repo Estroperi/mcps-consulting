@@ -4,8 +4,15 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { BlockTimeForm, reopenBlock, to12h } from "@/components/admin/ScheduleBlocker";
+import { focusBooking } from "@/components/admin/BookingsList";
 import type { Booking, ScheduleBlock } from "@/lib/db/store";
-import { hasLapsed, requestsOn } from "@/lib/schedule/preferred";
+import {
+  hasLapsed,
+  notesWithoutPreferred,
+  preferredTimesOf,
+  requestsOn,
+} from "@/lib/schedule/preferred";
+import { splitTopic } from "@/lib/schedule/topics";
 import {
   cellYmd,
   formatManila,
@@ -17,12 +24,13 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconClose,
-  IconMail,
   IconCalendar,
   IconArrowUpRight,
+  IconArrowRight,
   IconClock,
   IconPlus,
   IconCheck,
+  IconLock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
@@ -68,17 +76,22 @@ interface Props {
   blocks?: ScheduleBlock[];
 }
 
+/** Waiting on an answer — an expired request isn't. */
+const waiting = (b: Booking) => b.status === "pending" && !hasLapsed(b);
+
 /**
- * Month-grid summary that sits above the booking list.
- *   - Green chip  = confirmed (approved by associate)
- *   - Yellow chip = pending (waiting for approval)
- *   - Click any day with bookings → side panel with full details
- *     (who booked, what time, status, approved-by indicator).
+ * The bookings month, small, with the chosen day listed beside it.
  *
- * The list below this calendar still drives approve/reject. Blocking
- * time lives in here: the Block time button opens the form inside this
- * card, and clicking a day shows what's closed on it with a way to
- * reopen it — there is no separate list of blocked dates any more.
+ * The client asked (9 October 2026) for a smaller calendar, and for a
+ * click on a date to list everything on that day at the side: the
+ * pending requests, the approved meetings and the blocked time. Each cell
+ * now carries counts rather than names, and the day list does the
+ * explaining — a pending request there jumps to its row below, where it
+ * is answered.
+ *
+ * Blocking time lives in here too: the Block time button opens the form
+ * inside this card, and the day list shows what's closed with a way to
+ * reopen it — there is no separate list of blocked dates.
  *
  * Days before today are greyed like the neighbouring months' days, so the
  * dates still open to act on stand out. Every day and time is Manila's,
@@ -95,8 +108,10 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
     return map;
   }, [blocks]);
 
+  const todayKey = manilaYmd();
   const [cursor, setCursor] = React.useState(() => manilaMonthStart());
-  const [selectedKey, setSelectedKey] = React.useState<string | null>(null);
+  // Today is open from the start, so the side list is never empty on arrival.
+  const [selectedKey, setSelectedKey] = React.useState<string | null>(todayKey);
   const router = useRouter();
   const [blocking, setBlocking] = React.useState(false);
   const [blockDate, setBlockDate] = React.useState("");
@@ -136,39 +151,34 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
     month: "long",
     year: "numeric",
   });
-  const todayKey = manilaYmd();
-
-  const selected = selectedKey ? byDay.get(selectedKey) ?? [] : null;
-  const selectedIsPast = selectedKey !== null && selectedKey < todayKey;
-  const selectedHasRequests =
-    selectedKey !== null && requestsOn(bookings, selectedKey).length > 0;
 
   function move(months: number) {
     const next = new Date(cursor);
     next.setMonth(next.getMonth() + months);
     setCursor(next);
-    setSelectedKey(null);
   }
 
   return (
-    <article className="card overflow-hidden p-6 md:p-8">
+    <article className="card overflow-hidden p-5 md:p-6">
       {/* Header: nav + legend */}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => move(-1)}
             aria-label="Previous month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+            className="grid h-8 w-8 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
           >
             <IconChevronLeft className="h-4 w-4" />
           </button>
-          <h2 className="font-display text-2xl text-ink-900">{monthLabel}</h2>
+          <h2 className="min-w-[9.5rem] text-center font-display text-xl text-ink-900">
+            {monthLabel}
+          </h2>
           <button
             type="button"
             onClick={() => move(1)}
             aria-label="Next month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+            className="grid h-8 w-8 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
           >
             <IconChevronRight className="h-4 w-4" />
           </button>
@@ -176,20 +186,21 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
             type="button"
             onClick={() => {
               setCursor(manilaMonthStart());
-              setSelectedKey(null);
+              setSelectedKey(todayKey);
             }}
             className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
           >
             Today
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs text-ink-400">
-          <span className="inline-flex items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-400">
+          <span className="inline-flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-ink-400">
             <IconClock className="h-3 w-3 text-maroon-800" />
             8:00 AM – 5:00 PM PHT
           </span>
-          <LegendChip tone="confirmed">Approved</LegendChip>
-          <LegendChip tone="pending">Pending</LegendChip>
+          <LegendDot tone="pending">Pending</LegendDot>
+          <LegendDot tone="confirmed">Approved</LegendDot>
+          <LegendDot tone="blocked">Blocked</LegendDot>
           <button
             type="button"
             onClick={() => (blocking ? setBlocking(false) : startBlocking())}
@@ -236,314 +247,366 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
         </p>
       ) : null}
 
-      {/* Weekday headers */}
-      <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden rounded-2xl bg-cocoa-700/10">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div
-            key={d}
-            className="bg-bone-50 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400"
-          >
-            {d}
-          </div>
-        ))}
-        {grid.map((cell, i) => {
-          const dKey = cellYmd(cell.date);
-          const dayBookings = byDay.get(dKey) ?? [];
-          const isCurrentMonth = cell.date.getMonth() === cursor.getMonth();
-          const isToday = dKey === todayKey;
-          const isSelected = dKey === selectedKey;
-          const hasBookings = dayBookings.length > 0;
-          const dayBlocks = blocksByDay.get(dKey) ?? [];
-          const closedAllDay = dayBlocks.some((b) => b.time === null);
-          const confirmedCount = dayBookings.filter(
-            (b) => b.status === "confirmed",
-          ).length;
-          // An expired request is nobody's to answer, so it gets no dot.
-          const pendingCount = dayBookings.filter(
-            (b) => b.status === "pending" && !hasLapsed(b),
-          ).length;
-          // Any day from today on can be opened — to see its bookings, or
-          // to block or reopen time on it. Past days only if something
-          // happened on them.
-          const isPast = dKey < todayKey;
-          const openable = hasBookings || dayBlocks.length > 0 || !isPast;
-          // Gone days read like the neighbouring months' — greyed, so the
-          // dates still open to act on stand out.
-          const muted = !isCurrentMonth || isPast;
-
-          return (
-            <button
-              key={i}
-              type="button"
-              disabled={!openable}
-              onClick={() => setSelectedKey(isSelected ? null : dKey)}
-              className={cn(
-                "relative min-h-[4.75rem] cursor-pointer bg-cream-50 p-2 text-left transition",
-                muted && "bg-bone-50/40",
-                closedAllDay && "bg-cocoa-900/[0.06]",
-                openable
-                  ? "hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
-                  : "cursor-default",
-                isSelected && "ring-2 ring-inset ring-maroon-700",
-              )}
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
+        {/* The month, compact: a number and counts per day. */}
+        <div className="grid grid-cols-7 gap-px self-start overflow-hidden rounded-2xl bg-cocoa-700/10">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+            <div
+              key={d}
+              className="bg-bone-50 py-1.5 text-center text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-ink-400"
             >
-              <span
+              {d}
+            </div>
+          ))}
+          {grid.map((cell, i) => {
+            const dKey = cellYmd(cell.date);
+            const dayBookings = byDay.get(dKey) ?? [];
+            const isCurrentMonth = cell.date.getMonth() === cursor.getMonth();
+            const isToday = dKey === todayKey;
+            const isSelected = dKey === selectedKey;
+            const dayBlocks = blocksByDay.get(dKey) ?? [];
+            const closedAllDay = dayBlocks.some((b) => b.time === null);
+            const confirmedCount = dayBookings.filter(
+              (b) => b.status === "confirmed",
+            ).length;
+            // An expired request is nobody's to answer, so it isn't counted.
+            const pendingCount = dayBookings.filter(waiting).length;
+            // Any day from today on can be opened — to see its bookings, or
+            // to block or reopen time on it. Past days only if something
+            // happened on them.
+            const isPast = dKey < todayKey;
+            const openable = dayBookings.length > 0 || dayBlocks.length > 0 || !isPast;
+            // Gone days read like the neighbouring months' — greyed, so the
+            // dates still open to act on stand out.
+            const muted = !isCurrentMonth || isPast;
+
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={!openable}
+                onClick={() => setSelectedKey(dKey)}
+                aria-pressed={isSelected}
+                aria-label={`${formatManila(manilaInstant(dKey) ?? dKey, { month: "long", day: "numeric" })}${
+                  pendingCount ? `, ${pendingCount} pending` : ""
+                }${confirmedCount ? `, ${confirmedCount} approved` : ""}${
+                  dayBlocks.length ? ", blocked time" : ""
+                }`}
                 className={cn(
-                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
-                  muted ? "text-ink-400/60" : "text-ink-900",
-                  isToday && "bg-maroon-800 text-cream-50",
+                  "relative flex min-h-[3.25rem] flex-col items-start bg-cream-50 p-1.5 text-left transition",
+                  muted && "bg-bone-50/40",
+                  closedAllDay && "bg-cocoa-900/[0.06]",
+                  openable
+                    ? "cursor-pointer hover:bg-cream-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
+                    : "cursor-default",
+                  isSelected && "bg-maroon-50 ring-2 ring-inset ring-maroon-700",
                 )}
               >
-                {cell.date.getDate()}
-              </span>
-
-              {dayBlocks.length > 0 ? (
-                <span className="mt-2 block truncate rounded-md bg-cocoa-900/10 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700">
-                  {closedAllDay
-                    ? "Closed"
-                    : `${dayBlocks.length} slot${dayBlocks.length === 1 ? "" : "s"} off`}
+                <span
+                  className={cn(
+                    "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.68rem] font-medium",
+                    muted ? "text-ink-400/60" : "text-ink-900",
+                    isToday && "bg-maroon-800 text-cream-50",
+                  )}
+                >
+                  {cell.date.getDate()}
                 </span>
-              ) : null}
-
-              {hasBookings ? (
-                <div className="mt-2 flex flex-col gap-1">
-                  {dayBookings.slice(0, 2).map((b) => (
-                    <span
-                      key={b.id}
-                      className={cn(
-                        "block truncate rounded-md px-1.5 py-0.5 text-[0.62rem] font-medium",
-                        b.status === "confirmed"
-                          ? "bg-emerald-100 text-emerald-900"
-                          : b.status === "pending" && !hasLapsed(b)
-                          ? "bg-amber-100 text-amber-900"
-                          : "bg-bone-100 text-ink-400",
-                      )}
-                    >
-                      {formatTime(b.scheduled_at)} · {firstName(b.name)}
-                    </span>
-                  ))}
-                  {dayBookings.length > 2 ? (
-                    <span className="block text-[0.62rem] text-ink-400">
-                      +{dayBookings.length - 2} more
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {confirmedCount + pendingCount > 0 ? (
-                <span className="absolute right-2 top-2 inline-flex items-center gap-1">
-                  {confirmedCount > 0 ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  ) : null}
+                <span className="mt-auto flex flex-wrap items-center gap-1">
                   {pendingCount > 0 ? (
-                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                    <Count tone="pending" n={pendingCount} />
+                  ) : null}
+                  {confirmedCount > 0 ? (
+                    <Count tone="confirmed" n={confirmedCount} />
+                  ) : null}
+                  {dayBlocks.length > 0 ? (
+                    <span
+                      title={closedAllDay ? "Closed all day" : "Some time blocked"}
+                      className="inline-flex h-4 items-center rounded bg-cocoa-900/10 px-1 text-cocoa-700"
+                    >
+                      <IconLock className="h-2.5 w-2.5" />
+                    </span>
                   ) : null}
                 </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Day detail panel */}
-      <AnimatePresence>
-        {selected && selectedKey ? (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="mt-6 overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50"
-          >
-            <header className="flex items-center justify-between border-b border-cocoa-700/8 px-5 py-3">
-              <div className="inline-flex items-center gap-2">
-                <IconCalendar className="h-4 w-4 text-maroon-800" />
-                <p className="font-display text-base text-ink-900">
-                  {formatManila(manilaInstant(selectedKey) ?? selectedKey, {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </p>
-                <span className="rounded-full bg-bone-100 px-2 py-0.5 text-[0.6rem] uppercase tracking-[0.18em] text-cocoa-700">
-                  {selected.length} booking{selected.length === 1 ? "" : "s"}
-                </span>
-              </div>
-              {/* Nothing is left to block on a day that has gone; a day
-                  with requests on it can only have its other times
-                  blocked — the form locks the requested ones. */}
-              {!selectedIsPast ? (
-                <button
-                  type="button"
-                  onClick={() => startBlocking(selectedKey)}
-                  className="ml-auto mr-2 inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 px-3 py-1 text-[0.65rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
-                >
-                  <IconPlus className="h-3 w-3" />
-                  {selectedHasRequests ? "Block other times" : "Block this day"}
-                </button>
-              ) : (
-                <span className="ml-auto" />
-              )}
-              <button
-                type="button"
-                onClick={() => setSelectedKey(null)}
-                aria-label="Close day details"
-                className="grid h-7 w-7 place-items-center rounded-full text-ink-400 hover:text-ink-900"
-              >
-                <IconClose className="h-3.5 w-3.5" />
               </button>
-            </header>
-            <SelectedDayBlocks
-              blocks={blocksByDay.get(selectedKey) ?? []}
-              onReopen={reopen}
-            />
-            {selected.length === 0 ? (
-              <p className="px-5 py-4 text-xs text-ink-400">No bookings on this day.</p>
-            ) : null}
-            <ul className="divide-y divide-cocoa-700/5">
-              {selected.map((b) => (
-                <li
-                  key={b.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-ink-900">{b.name}</p>
-                      <StatusChip status={hasLapsed(b) ? "expired" : b.status} />
-                      <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
-                        {b.type} · {b.duration_minutes} min
-                      </span>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-ink-400">
-                      <a
-                        href={`mailto:${b.email}`}
-                        className="inline-flex items-center gap-1.5 underline-grow"
-                      >
-                        <IconMail className="h-3.5 w-3.5" />
-                        {b.email}
-                      </a>
-                      {b.organization ? <span>· {b.organization}</span> : null}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-2 text-right text-xs">
-                    <div>
-                      <p className="text-ink-900">
-                        {formatTime(b.scheduled_at)} PHT
-                      </p>
-                      {b.status === "confirmed" ? (
-                        <p className="mt-0.5 text-emerald-700">
-                          Approved by associate
-                        </p>
-                      ) : hasLapsed(b) ? (
-                        <p className="mt-0.5 text-ink-400">
-                          Date passed unanswered
-                        </p>
-                      ) : b.status === "pending" ? (
-                        <p className="mt-0.5 text-amber-700">
-                          Awaiting approval
-                        </p>
-                      ) : (
-                        <p className="mt-0.5 text-ink-400 capitalize">{b.status}</p>
-                      )}
-                    </div>
-                    <a
-                      href={googleCalendarUrl(b)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-cream-50 px-3 py-1.5 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
-                    >
-                      Add to Google Calendar
-                      <IconArrowUpRight className="h-3 w-3" />
-                    </a>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+            );
+          })}
+        </div>
+
+        {/* The chosen day, everything on it. On a wide screen it sits
+            beside the month and scrolls within the month's height. */}
+        <div className="relative min-h-[16rem]">
+          <aside className="flex flex-col overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50 lg:absolute lg:inset-0">
+            {selectedKey ? (
+              <DayList
+                day={selectedKey}
+                todayKey={todayKey}
+                bookings={byDay.get(selectedKey) ?? []}
+                allBookings={bookings}
+                blocks={blocksByDay.get(selectedKey) ?? []}
+                onBlock={() => startBlocking(selectedKey)}
+                onReopen={reopen}
+              />
+            ) : (
+              <div className="grid flex-1 place-items-center p-6 text-center">
+                <p className="text-sm text-ink-400">
+                  <IconCalendar className="mx-auto mb-2 h-5 w-5 text-maroon-800" />
+                  Click a date to see everything on it.
+                </p>
+              </div>
+            )}
+          </aside>
+        </div>
+      </div>
     </article>
   );
 }
 
-/** What's closed on the opened day, each piece reopenable in place. */
-function SelectedDayBlocks({
+/* ─── The day list ───────────────────────────────────────────────────── */
+
+function DayList({
+  day,
+  todayKey,
+  bookings,
+  allBookings,
   blocks,
+  onBlock,
   onReopen,
 }: {
+  day: string;
+  todayKey: string;
+  bookings: Booking[];
+  allBookings: Booking[];
   blocks: ScheduleBlock[];
+  onBlock: () => void;
   onReopen: (id: string) => void;
 }) {
-  if (blocks.length === 0) return null;
+  const isPast = day < todayKey;
+  const hasRequests = requestsOn(allBookings, day).length > 0;
+  const pending = bookings.filter(waiting);
+  const approved = bookings.filter((b) => b.status === "confirmed" || b.status === "completed");
+  const closed = bookings.filter(
+    (b) => b.status === "rejected" || b.status === "cancelled" || hasLapsed(b),
+  );
   const whole = blocks.find((b) => b.time === null);
   const slots = blocks
     .filter((b) => b.time !== null)
     .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  const empty = bookings.length === 0 && blocks.length === 0;
+
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-cocoa-700/8 bg-cocoa-900/[0.03] px-5 py-3">
-      <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-        {whole ? "Closed all day" : "Blocked"}
-        {blocks[0]?.reason ? " · " + blocks[0].reason : ""}
-      </span>
-      {(whole ? [whole] : slots).map((b) => (
-        <button
-          key={b.id}
-          type="button"
-          onClick={() => onReopen(b.id)}
-          title="Reopen"
-          className="inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 bg-cream-50 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
-        >
-          <IconClose className="h-3 w-3" />
-          {b.time === null ? "Reopen day" : to12h(b.time)}
-        </button>
-      ))}
-    </div>
+    <>
+      <header className="flex flex-wrap items-center gap-2 border-b border-cocoa-700/8 px-4 py-3">
+        <IconCalendar className="h-4 w-4 shrink-0 text-maroon-800" />
+        <p className="flex-1 whitespace-nowrap font-display text-base text-ink-900">
+          {formatManila(manilaInstant(day) ?? day, {
+            weekday: "short",
+            month: "long",
+            day: "numeric",
+          })}
+        </p>
+        {/* Nothing is left to block on a day that has gone; a day with
+            requests on it can only have its other times blocked — the
+            form locks the requested ones. */}
+        {!isPast ? (
+          <button
+            type="button"
+            onClick={onBlock}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cocoa-700/15 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+          >
+            <IconPlus className="h-3 w-3" />
+            {hasRequests ? "Block other times" : whole ? "Block" : "Block this day"}
+          </button>
+        ) : null}
+      </header>
+
+      <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+        {empty ? (
+          <p className="text-xs text-ink-400">
+            {isPast
+              ? "Nothing happened on this day."
+              : "Nothing on this day yet — every time is open to customers."}
+          </p>
+        ) : null}
+
+        {pending.length > 0 ? (
+          <Section title="Pending" count={pending.length} tone="pending">
+            {pending.map((b) => (
+              <li key={b.id} className="rounded-xl border border-gold-500/30 bg-cream-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink-900">{b.name}</p>
+                    <TopicLine notes={b.notes} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => focusBooking(b.id)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-maroon-800 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.12em] text-cream-50 transition hover:bg-maroon-700"
+                  >
+                    Answer <IconArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+                <p className="mt-1.5 flex flex-wrap gap-1">
+                  {preferredTimesOf(b).map((t, i) => (
+                    <span
+                      key={t}
+                      className="rounded-full bg-gold-500/15 px-2 py-0.5 text-[0.62rem] font-medium text-cocoa-900"
+                    >
+                      {i + 1}. {to12h(t)}
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </Section>
+        ) : null}
+
+        {approved.length > 0 ? (
+          <Section title="Approved" count={approved.length} tone="confirmed">
+            {approved.map((b) => (
+              <li key={b.id} className="rounded-xl border border-emerald-600/20 bg-cream-50 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink-900">{b.name}</p>
+                    <TopicLine notes={b.notes} />
+                  </div>
+                  <p className="shrink-0 text-xs font-medium text-emerald-800">
+                    {formatTime(b.scheduled_at)}
+                  </p>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.65rem]">
+                  {b.meeting_link ? (
+                    <a
+                      href={b.meeting_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="max-w-full truncate text-maroon-800 underline"
+                    >
+                      Meeting link
+                    </a>
+                  ) : null}
+                  <a
+                    href={googleCalendarUrl(b)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-ink-400 transition hover:text-maroon-800"
+                  >
+                    Add to Google Calendar
+                    <IconArrowUpRight className="h-3 w-3" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => focusBooking(b.id)}
+                    className="text-ink-400 underline transition hover:text-maroon-800"
+                  >
+                    View
+                  </button>
+                </div>
+              </li>
+            ))}
+          </Section>
+        ) : null}
+
+        {blocks.length > 0 ? (
+          <Section title={whole ? "Closed all day" : "Blocked"} count={whole ? null : slots.length} tone="blocked">
+            <li className="rounded-xl border border-cocoa-700/12 bg-cream-50 p-3">
+              {blocks[0]?.reason ? (
+                <p className="text-xs text-ink-700">{blocks[0].reason}</p>
+              ) : null}
+              <div className={cn("flex flex-wrap gap-1.5", blocks[0]?.reason && "mt-2")}>
+                {(whole ? [whole] : slots).map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => onReopen(b.id)}
+                    title="Reopen"
+                    className="inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 bg-white px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+                  >
+                    <IconClose className="h-3 w-3" />
+                    {b.time === null ? "Reopen day" : to12h(b.time)}
+                  </button>
+                ))}
+              </div>
+            </li>
+          </Section>
+        ) : null}
+
+        {closed.length > 0 ? (
+          <Section title="Rejected or expired" count={closed.length} tone="closed">
+            {closed.map((b) => (
+              <li key={b.id} className="flex items-center justify-between gap-2 rounded-xl bg-bone-100/70 px-3 py-2">
+                <p className="min-w-0 truncate text-xs text-ink-700">{b.name}</p>
+                <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-ink-400">
+                  {hasLapsed(b) ? "Expired" : b.status === "rejected" ? "Rejected" : b.status}
+                </span>
+              </li>
+            ))}
+          </Section>
+        ) : null}
+      </div>
+    </>
   );
 }
 
-function LegendChip({
+function Section({
+  title,
+  count,
   tone,
   children,
 }: {
-  tone: "confirmed" | "pending";
+  title: string;
+  count: number | null;
+  tone: "pending" | "confirmed" | "blocked" | "closed";
   children: React.ReactNode;
 }) {
   return (
+    <section>
+      <p className="mb-1.5 flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+        <span className={cn("h-1.5 w-1.5 rounded-full", DOT[tone])} />
+        {title}
+        {count !== null ? <span className="text-ink-400/80">· {count}</span> : null}
+      </p>
+      <ul className="space-y-2">{children}</ul>
+    </section>
+  );
+}
+
+function TopicLine({ notes }: { notes?: string | null }) {
+  const { topic } = splitTopic(notesWithoutPreferred(notes));
+  if (!topic) return null;
+  return <p className="truncate text-[0.68rem] text-maroon-800">{topic}</p>;
+}
+
+const DOT = {
+  pending: "bg-amber-500",
+  confirmed: "bg-emerald-500",
+  blocked: "bg-cocoa-700",
+  closed: "bg-ink-400/50",
+} as const;
+
+function Count({ tone, n }: { tone: "pending" | "confirmed"; n: number }) {
+  return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em]",
-        tone === "confirmed"
-          ? "bg-emerald-100 text-emerald-900"
-          : "bg-amber-100 text-amber-900",
+        "inline-flex h-4 min-w-[1rem] items-center justify-center rounded px-1 text-[0.58rem] font-bold tabular-nums",
+        tone === "pending" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900",
       )}
     >
-      <span
-        className={cn(
-          "h-1.5 w-1.5 rounded-full",
-          tone === "confirmed" ? "bg-emerald-500" : "bg-amber-500",
-        )}
-      />
-      {children}
+      {n}
     </span>
   );
 }
 
-function StatusChip({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    confirmed: "bg-emerald-100 text-emerald-900",
-    pending: "bg-amber-100 text-amber-900",
-    rejected: "bg-cocoa-900 text-cream-50",
-    cancelled: "bg-bone-100 text-ink-400",
-    completed: "bg-bone-100 text-cocoa-700",
-    expired: "bg-bone-100 text-ink-400",
-  };
+function LegendDot({
+  tone,
+  children,
+}: {
+  tone: "confirmed" | "pending" | "blocked";
+  children: React.ReactNode;
+}) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em]",
-        map[status] ?? "bg-bone-100 text-ink-400",
-      )}
-    >
-      {status === "confirmed" ? "approved" : status}
+    <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className={cn("h-1.5 w-1.5 rounded-full", DOT[tone])} />
+      {children}
     </span>
   );
 }
@@ -565,8 +628,4 @@ function buildMonthGrid(cursor: Date) {
 /** A booking's time on Manila's clock, whatever the admin's device is set to. */
 function formatTime(iso: string) {
   return formatManila(iso, { hour: "numeric", minute: "2-digit" });
-}
-
-function firstName(s: string) {
-  return s.split(" ")[0] ?? s;
 }

@@ -13,6 +13,7 @@ import {
   openTimesOf,
 } from "@/lib/schedule/preferred";
 import { formatManila } from "@/lib/time/manila";
+import { splitTopic } from "@/lib/schedule/topics";
 import { IconArrowRight, IconClose, IconSend } from "@/components/icons/Icon";
 
 type Row = Booking & {
@@ -59,22 +60,31 @@ type Provider = (typeof PROVIDERS)[number]["id"];
  *   reject  — the fourth button after the times. The times and the link
  *             lock, a reason is asked for, Send rejection.
  *
- * Each path shuts the other: choosing Reject disables the times; a time
- * with a link typed in disables Reject. And a decision stands — once
- * sent, the row shows what was decided and offers nothing to change it.
+ * Each path shuts the other: choosing Reject disables the times, and
+ * picking a time greys out the other two and Reject (client, 9 October
+ * 2026) — click the picked time again to change your mind. And a decision
+ * stands — once sent, the row shows what was decided and offers nothing
+ * to change it.
  * The endpoint refuses to change a rejection too, whatever the page does.
  *
  * Time decides too. A time that has already gone today can't be picked,
  * and a request whose date went by unanswered shows as expired with no
  * decision to make — there is nothing left to approve or reject.
  */
-export function BookingRow({ booking }: { booking: Row }) {
+export function BookingRow({
+  booking,
+  highlight = false,
+}: {
+  booking: Row;
+  /** Opened from the calendar's day list — flashes so the eye finds it. */
+  highlight?: boolean;
+}) {
   const router = useRouter();
   const picks = preferredTimesOf(booking);
   const open = new Set(openTimesOf(booking));
   const lapsed = hasLapsed(booking);
   const held = localHHMM(booking.scheduled_at);
-  const notes = notesWithoutPreferred(booking.notes);
+  const { topic, rest: notes } = splitTopic(notesWithoutPreferred(booking.notes));
 
   const [choice, setChoice] = React.useState<string | "reject" | null>(null);
   const [provider, setProvider] = React.useState<Provider>(
@@ -141,7 +151,13 @@ export function BookingRow({ booking }: { booking: Row }) {
   }
 
   return (
-    <article className="rounded-2xl border border-cocoa-700/8 bg-bone-50 p-4 transition-shadow hover:shadow-soft md:p-5">
+    <article
+      id={`booking-${booking.id}`}
+      className={cn(
+        "scroll-mt-28 rounded-2xl border border-cocoa-700/8 bg-bone-50 p-4 transition-shadow hover:shadow-soft md:p-5",
+        highlight && "ring-2 ring-maroon-700 ring-offset-2 ring-offset-cream-50",
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-ink-900">{booking.name}</p>
@@ -165,8 +181,16 @@ export function BookingRow({ booking }: { booking: Row }) {
         </div>
       </div>
 
+      {topic ? (
+        <p className="mt-3 text-xs text-ink-700">
+          <span className="text-ink-400">Topic · </span>
+          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 font-medium text-maroon-800">
+            {topic}
+          </span>
+        </p>
+      ) : null}
       {notes ? (
-        <p className="mt-3 rounded-xl bg-bone-100 px-3 py-2 text-xs italic text-ink-700">
+        <p className="mt-2 rounded-xl bg-bone-100 px-3 py-2 text-xs italic text-ink-700">
           “{notes}”
         </p>
       ) : null}
@@ -181,11 +205,14 @@ export function BookingRow({ booking }: { booking: Row }) {
               const on = choice === t;
               // Already gone today — it can't be the time they meet.
               const gone = !open.has(t);
+              // Another time is already picked: this one is out of play
+              // until that one is clicked off again.
+              const other = timeChosen && !on;
               return (
                 <button
                   key={t}
                   type="button"
-                  disabled={busy || rejecting || gone}
+                  disabled={busy || rejecting || gone || other}
                   onClick={() => setChoice(on ? null : t)}
                   aria-pressed={on}
                   title={gone ? "This time has already passed" : undefined}
@@ -215,10 +242,10 @@ export function BookingRow({ booking }: { booking: Row }) {
             })}
             <button
               type="button"
-              // A time with a link typed in is an approval in progress;
-              // a reason typed in is a rejection in progress. Neither can
-              // be swapped for the other without clearing it first.
-              disabled={busy || (timeChosen && link.trim() !== "") || (rejecting && reason.trim() !== "")}
+              // A picked time is an approval in progress; a reason typed
+              // in is a rejection in progress. Neither can be swapped for
+              // the other without undoing it first.
+              disabled={busy || timeChosen || (rejecting && reason.trim() !== "")}
               onClick={() => setChoice(rejecting ? null : "reject")}
               aria-pressed={rejecting}
               className={cn(
@@ -232,6 +259,12 @@ export function BookingRow({ booking }: { booking: Row }) {
               Reject
             </button>
           </div>
+          {timeChosen ? (
+            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+              {to12h(choice as string)} picked — the other times and Reject are
+              greyed out. Click it again to choose differently.
+            </p>
+          ) : null}
 
           {/* Approve: link, then send. Disabled while rejecting. */}
           <fieldset

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectLeads } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { meetingLabel } from "@/lib/meetings";
+import { ATTENDANCE_LABEL, meetingLabel } from "@/lib/meetings";
 import { IconArrowUpRight, IconChevronLeft } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Finance · Shared document" };
@@ -63,7 +63,7 @@ export default async function FinanceSessionPage({
         <p className="mt-2 text-sm text-ink-400">
           {when ?? "No date set"}
           {meeting.attendance
-            ? ` · ${meeting.attendance === "present" ? "Client present" : "No show"}`
+            ? ` · ${ATTENDANCE_LABEL[meeting.attendance]}${meeting.missedReason ? ` (${meeting.missedReason})` : ""}`
             : ""}
         </p>
 

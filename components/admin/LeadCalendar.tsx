@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting } from "@/lib/db/store";
 import {
+  ATTENDANCE_LABEL,
   deliveryOrder,
   meetingLabel,
   meetingTone,
@@ -41,7 +42,8 @@ const HOURS = [8, 9, 10, 11, 13, 14, 15, 16];
  * purpose. There, colour answers "is this session approved?" — a question
  * about the request. Here it answers "did it happen?" — a question about
  * delivery, which is what a project lead is actually tracking. The two
- * views share their dates and nothing else, so a no-show never leaks into
+ * views share their dates and nothing else, so a session that didn't push
+ * through never leaks into
  * the booking calendar as a status it has no concept of.
  *
  * Days already gone are greyed like the neighbouring months' days, so it
@@ -171,8 +173,8 @@ export function LeadCalendar({ leadId, meetings }: Props) {
             8:00 AM – 5:00 PM PHT
           </span>
           <Legend tone="booked">Booked</Legend>
-          <Legend tone="present">Present</Legend>
-          <Legend tone="no_show">No show</Legend>
+          <Legend tone="present">{ATTENDANCE_LABEL.present}</Legend>
+          <Legend tone="no_show">{ATTENDANCE_LABEL.no_show}</Legend>
         </div>
       </header>
 
@@ -379,12 +381,12 @@ const TONE: Record<
   present: {
     chip: "bg-emerald-100 text-emerald-900",
     dot: "bg-emerald-500",
-    label: "Present",
+    label: ATTENDANCE_LABEL.present,
   },
   no_show: {
     chip: "bg-rose-100 text-rose-900",
     dot: "bg-rose-500",
-    label: "No show",
+    label: ATTENDANCE_LABEL.no_show,
   },
   unscheduled: {
     chip: "bg-bone-100 text-ink-400",

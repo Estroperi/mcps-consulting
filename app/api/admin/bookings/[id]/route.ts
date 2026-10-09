@@ -179,7 +179,9 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         "We weren't able to accommodate this request. Please pick another time.",
       ref_kind: "booking",
       ref_id: params.id,
-      href: "/schedule",
+      // Straight back to the calendar with this request's details filled
+      // in — only a new date and times are left to pick.
+      href: `/schedule?rebook=${params.id}`,
     });
   } else if (parsed.data.status === "cancelled") {
     await Notifications.push({

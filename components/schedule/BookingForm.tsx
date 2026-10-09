@@ -6,6 +6,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IconArrowRight, IconCalendar, IconClock, IconLock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 import { cellYmd } from "@/lib/time/manila";
+import { BOOKING_TOPICS, MEETING_MINUTES, OTHER_TOPIC } from "@/lib/schedule/topics";
+
+/** A rejected or expired request coming back to be booked again — see /api/schedule/rebook. */
+export type RebookDetails = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  org: string;
+  topic: string | null;
+  notes: string;
+  was: string;
+  status: "rejected" | "expired";
+  reason: string | null;
+};
 
 interface BookingFormProps {
   date: Date | null;
@@ -16,6 +30,8 @@ interface BookingFormProps {
   onConflict?: () => void;
   /** Called after a successful booking so the parent can refresh slots too. */
   onSuccess?: () => void;
+  /** Details saved from a request that was rejected, to book it again. */
+  rebook?: RebookDetails | null;
 }
 
 type Status = "idle" | "loading" | "ok" | "conflict" | "error";
@@ -26,6 +42,7 @@ export function BookingForm({
   onReset,
   onConflict,
   onSuccess,
+  rebook,
 }: BookingFormProps) {
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
@@ -33,6 +50,8 @@ export function BookingForm({
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const [topic, setTopic] = React.useState<string>("");
+  const isOther = topic === OTHER_TOPIC;
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   /** null until the session check answers, so a signed-in customer never
@@ -72,8 +91,27 @@ export function BookingForm({
     };
   }, []);
 
+  // A rejected request comes back filled in: only the date and times are
+  // left to pick. The saved details win over the account's split of the
+  // name, since they're what the customer typed last time.
+  React.useEffect(() => {
+    if (!rebook) return;
+    if (rebook.first_name) setFirstName(rebook.first_name);
+    if (rebook.last_name) setLastName(rebook.last_name);
+    setOrg(rebook.org);
+    const known = (BOOKING_TOPICS as readonly string[]).includes(rebook.topic ?? "");
+    // A request from before the topic list keeps its words under Others.
+    setTopic(known ? (rebook.topic as string) : rebook.notes ? OTHER_TOPIC : "");
+    setNotes(rebook.notes);
+  }, [rebook]);
+
   const ready =
-    Boolean(date) && times.length > 0 && Boolean(name) && /.+@.+\..+/.test(email);
+    Boolean(date) &&
+    times.length > 0 &&
+    Boolean(name) &&
+    /.+@.+\..+/.test(email) &&
+    Boolean(topic) &&
+    (!isOther || notes.trim().length > 0);
 
   async function submitBooking() {
     if (!ready || !date || times.length === 0) return;
@@ -100,6 +138,7 @@ export function BookingForm({
           last_name: lastName.trim(),
           email,
           org: org || undefined,
+          topic,
           notes: notes.trim() || undefined,
         }),
       });
@@ -171,6 +210,7 @@ export function BookingForm({
             setStatus("idle");
             setOrg("");
             setNotes("");
+            setTopic("");
             setErrorMsg(null);
             onReset();
           }}
@@ -196,12 +236,12 @@ export function BookingForm({
     <form onSubmit={onSubmit} className="space-y-6">
       {/* There used to be a session-type picker here. The client asked
           for it to go: every request is the same conversation to start
-          with, and what it turns into is scoped afterwards. */}
-      <p className="text-xs text-ink-400">
-        Requesting a slot costs nothing. If the work needs a fee, we&rsquo;ll
-        scope it with you and send an invoice you can settle online or in
-        person.
-      </p>
+          with, and what it turns into is scoped afterwards. What it is —
+          half an hour, online — is said up front, not in the small print
+          (client, 9 October 2026). */}
+      <MeetingFormat />
+
+      {rebook ? <RebookNote rebook={rebook} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="First name" value={firstName} onChange={setFirstName} required />
@@ -222,14 +262,22 @@ export function BookingForm({
           onChange={setOrg}
           className="sm:col-span-2"
         />
-        <Field
-          label="What would you like to discuss?"
-          placeholder="A short description helps us route this to the right person — current challenges, the team or program in scope, and any outcomes you're hoping for."
-          multiline
-          value={notes}
-          onChange={setNotes}
-        />
       </div>
+
+      <TopicPicker value={topic} onChange={setTopic} />
+
+      <Field
+        label={isOther ? "Tell us what you'd like to discuss" : "Anything else we should know? (optional)"}
+        placeholder={
+          isOther
+            ? "Your reason for booking isn't on the list — describe it here: the challenge, the team or program in scope, and what you're hoping for."
+            : "Current challenges, the team or program in scope, and any outcomes you're hoping for."
+        }
+        multiline
+        required={isOther}
+        value={notes}
+        onChange={setNotes}
+      />
 
       <AnimatePresence>
         {date && times.length > 0 ? (
@@ -256,7 +304,7 @@ export function BookingForm({
                         <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.6rem] font-bold text-cocoa-900">
                           {i + 1}
                         </span>
-                        {to12h(t)} (PHT)
+                        {to12h(t)} (PHT) · {MEETING_MINUTES} min online
                         {i === 0 ? (
                           <span className="ml-1.5 text-maroon-800">· top choice</span>
                         ) : null}
@@ -304,6 +352,95 @@ export function BookingForm({
   );
 }
 
+/** What every booking is, said before anything is asked. */
+function MeetingFormat() {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-maroon-700/20 bg-maroon-50/60 px-4 py-3.5">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-maroon-800 text-cream-50">
+        <span className="text-center leading-none">
+          <span className="block font-display text-lg">{MEETING_MINUTES}</span>
+          <span className="block text-[0.55rem] uppercase tracking-[0.14em]">min</span>
+        </span>
+      </span>
+      <div className="min-w-0">
+        <p className="font-display text-lg leading-tight text-ink-900">
+          A {MEETING_MINUTES}-minute online meeting with Coach Tina
+        </p>
+        <p className="mt-0.5 text-xs text-ink-400">
+          Over Google Meet or Zoom — the link comes with the approval. Requesting
+          a slot is free.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Shown when the form came back filled in from a rejected request. */
+function RebookNote({ rebook }: { rebook: RebookDetails }) {
+  const was = new Date(rebook.was).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "Asia/Manila",
+  });
+  return (
+    <div className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.08] px-4 py-3 text-xs text-cocoa-900">
+      <p className="text-xs font-semibold">
+        Booking again — your details from the {was} request are filled in.
+      </p>
+      {rebook.reason ? (
+        <p className="mt-1 text-xs text-ink-700">
+          <span className="text-ink-400">Why it was declined · </span>
+          {rebook.reason}
+        </p>
+      ) : rebook.status === "expired" ? (
+        <p className="mt-1 text-xs text-ink-700">That request&rsquo;s date passed before it was answered.</p>
+      ) : null}
+      <p className="mt-1 text-xs text-ink-400">Just pick a new date and up to three times on the calendar.</p>
+    </div>
+  );
+}
+
+/** The usual reasons people book Coach Tina, and Others for the rest. */
+function TopicPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        What would you like to discuss with Coach Tina?
+        <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
+      </legend>
+      <div role="radiogroup" className="mt-2 flex flex-wrap gap-1.5">
+        {BOOKING_TOPICS.map((t) => {
+          const on = value === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(on ? "" : t)}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                on
+                  ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                  : "border-cocoa-700/15 bg-white text-cocoa-700 hover:border-maroon-700/40 hover:text-maroon-800",
+                t === OTHER_TOPIC && !on && "border-dashed",
+              )}
+            >
+              {t}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 function to12h(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
   const period = h >= 12 ? "PM" : "AM";
@@ -340,7 +477,7 @@ function Field({
   return (
     <label
       htmlFor={id}
-      className={cn("block", multiline && "sm:col-span-2", className)}
+      className={cn("block", className)}
     >
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
         {label}
@@ -378,7 +515,10 @@ function Field({
  * here after signing in.
  */
 function LoginToBook({ date, times }: { date: Date | null; times: string[] }) {
-  const next = encodeURIComponent("/schedule");
+  // Back to this page as it was — a "Book again" link keeps its ?rebook=.
+  const next = encodeURIComponent(
+    typeof window === "undefined" ? "/schedule" : window.location.pathname + window.location.search,
+  );
   return (
     <div className="rounded-2xl border border-maroon-700/15 bg-maroon-50/40 p-6 text-center">
       <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-maroon-800 text-cream-50">

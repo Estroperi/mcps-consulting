@@ -7,12 +7,20 @@ import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting, MeetingAttendance, ProjectLeadDoc } from "@/lib/db/store";
 import {
+  ATTENDANCE_LABEL,
+  MISSED_REASONS,
+  OTHER_REASON,
   computeProgress,
   deliveryOrder,
   detailState,
   meetingLabel,
+  missedReasonText,
   requiredNextBooking,
+  suggestReschedule,
 } from "@/lib/meetings";
+import { ScheduleDrawer, SESSION_HOURS, hourLabel } from "@/components/admin/ScheduleDrawer";
+import { IconCalendar } from "@/components/icons/Icon";
+import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 
 type Props = {
   leadId: string;
@@ -54,6 +62,19 @@ const TITLE = "Session Tracker";
  * turns a misclick into a permanent record — attendance can't be undone,
  * so it must not be a single accidental click away.
  */
+/** What the admin fills in when a session didn't push through. */
+type MissedDraft = {
+  /** One of MISSED_REASONS. */
+  reason: string;
+  /** The admin's words, when the reason is Others. */
+  other: string;
+  /** The replacement's day, "YYYY-MM-DD" in Manila. */
+  date: string;
+  hour: number | null;
+  /** No date agreed yet — the replacement is made unscheduled. */
+  later: boolean;
+};
+
 export function MeetingPlan({
   leadId,
   leadTitle,
@@ -64,24 +85,67 @@ export function MeetingPlan({
 }: Props) {
   const router = useRouter();
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
+  const [missed, setMissed] = React.useState<Record<string, MissedDraft>>({});
+  const [scheduling, setScheduling] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const progress = computeProgress(meetings, contracted);
   const mustBook = requiredNextBooking(meetings);
   const pendingCount = Object.keys(draft).length;
+  const drawerMeeting = scheduling ? meetings.find((m) => m.id === scheduling) ?? null : null;
+
+  /** What's wrong with a staged "didn't push through", if anything. */
+  function missedProblem(m: Meeting): string | null {
+    const d = missed[m.id];
+    const label = meetingLabel(m);
+    if (!d?.reason) return `Pick why the ${label} didn't push through.`;
+    if (d.reason === OTHER_REASON && d.other.trim().length < 2) {
+      return `Describe why the ${label} didn't push through.`;
+    }
+    if (!d.later) {
+      if (!d.date || d.hour === null) {
+        return `Pick the new date and time for the ${label}, or tick "Set the new date later".`;
+      }
+      const at = manilaInstant(d.date, `${d.hour}:00`)?.getTime() ?? 0;
+      if (at <= Date.now()) return `The new date for the ${label} has to be later than now.`;
+    }
+    return null;
+  }
 
   async function saveAttendance() {
+    // Every staged "didn't push through" needs its reason and its new date
+    // before anything is written — attendance can't be undone.
+    for (const [id, a] of Object.entries(draft)) {
+      const m = meetings.find((x) => x.id === id);
+      const problem = a === "no_show" && m ? missedProblem(m) : null;
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    }
+
     setBusy(true);
     setError(null);
+    const saved: string[] = [];
     try {
       for (const [meetingId, attendance] of Object.entries(draft)) {
+        const d = missed[meetingId];
+        const extra =
+          attendance === "no_show" && d
+            ? {
+                reason: missedReasonText(d.reason, d.other),
+                rescheduleAt: d.later
+                  ? null
+                  : `${d.date}T${String(d.hour).padStart(2, "0")}:00:00+08:00`,
+              }
+            : {};
         const res = await fetch(
           `/api/admin/project-leads/${leadId}/meetings/${meetingId}`,
           {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "attendance", attendance }),
+            body: JSON.stringify({ action: "attendance", attendance, ...extra }),
           },
         );
         const j = (await res.json().catch(() => ({}))) as {
@@ -90,10 +154,18 @@ export function MeetingPlan({
         };
         if (!res.ok || !j.ok) {
           setError(j.message ?? "Couldn't save attendance. Try again.");
+          // What did save is a record now — drop it from the draft so a
+          // retry doesn't try to write it twice.
+          if (saved.length) {
+            setDraft((dr) => Object.fromEntries(Object.entries(dr).filter(([k]) => !saved.includes(k))));
+            router.refresh();
+          }
           return;
         }
+        saved.push(meetingId);
       }
       setDraft({});
+      setMissed({});
       router.refresh();
     } catch {
       setError("Network error.");
@@ -142,6 +214,8 @@ export function MeetingPlan({
     return <NoPlanYet leadId={leadId} leadTitle={leadTitle} />;
   }
 
+  // Sessions marked before reasons and automatic rescheduling existed can
+  // still be owed a replacement; the old prompt stays for those.
   const missedWithoutReplacement = meetings.filter(
     (m) =>
       m.attendance === "no_show" &&
@@ -151,43 +225,69 @@ export function MeetingPlan({
   return (
     <article className="card p-6 md:p-8">
       {/* No "Adjust" any more: the contracted count is set once, and a
-          missed session is made good with a replacement rather than by
-          changing the number. */}
+          session that didn't push through is made good with a replacement
+          rather than by changing the number. */}
       <ProgressHeader progress={progress} />
 
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-sm">
+        <table className="w-full min-w-[680px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-cocoa-700/12 text-left">
               <Th>Meeting</Th>
               <Th>Date</Th>
               <Th>Time</Th>
-              <Th center>Present</Th>
-              <Th center>No show</Th>
+              <Th center>{ATTENDANCE_LABEL.present}</Th>
+              <Th center>{ATTENDANCE_LABEL.no_show}</Th>
               <Th />
             </tr>
           </thead>
           <tbody>
             {deliveryOrder(meetings).map((m) => (
-              <MeetingRow
-                key={m.id}
-                meeting={m}
-                draft={draft[m.id]}
-                disabled={busy || readOnly}
-                readOnly={readOnly}
-                shared={m.minutesLocked || docs.some((d) => d.meetingId === m.id)}
-                onPick={(a) =>
-                  setDraft((d) => {
-                    // Clicking the same choice again clears it, so a
-                    // misclick is recoverable before saving.
-                    if (d[m.id] === a) {
-                      const { [m.id]: _drop, ...rest } = d;
-                      return rest;
-                    }
-                    return { ...d, [m.id]: a };
-                  })
-                }
-              />
+              <React.Fragment key={m.id}>
+                <MeetingRow
+                  meeting={m}
+                  replacement={meetings.find((x) => x.replacesMeetingId === m.id)}
+                  draft={draft[m.id]}
+                  disabled={busy || readOnly}
+                  readOnly={readOnly}
+                  shared={m.minutesLocked || docs.some((d) => d.meetingId === m.id)}
+                  onSchedule={() => setScheduling(m.id)}
+                  onPick={(a) =>
+                    setDraft((d) => {
+                      // Clicking the same choice again clears it, so a
+                      // misclick is recoverable before saving.
+                      if (d[m.id] === a) {
+                        const { [m.id]: _drop, ...rest } = d;
+                        return rest;
+                      }
+                      if (a === "no_show" && !missed[m.id] && m.scheduledAt) {
+                        // The new date is suggested straight away — a week
+                        // on, same time — and can be changed.
+                        const s = suggestReschedule(m.scheduledAt);
+                        setMissed((md) => ({
+                          ...md,
+                          [m.id]: {
+                            reason: "",
+                            other: "",
+                            date: s.date,
+                            hour: SESSION_HOURS.includes(s.hour) ? s.hour : 10,
+                            later: false,
+                          },
+                        }));
+                      }
+                      return { ...d, [m.id]: a };
+                    })
+                  }
+                />
+                {draft[m.id] === "no_show" && missed[m.id] ? (
+                  <MissedDetails
+                    meeting={m}
+                    value={missed[m.id]}
+                    disabled={busy}
+                    onChange={(v) => setMissed((md) => ({ ...md, [m.id]: v }))}
+                  />
+                ) : null}
+              </React.Fragment>
             ))}
           </tbody>
         </table>
@@ -198,7 +298,14 @@ export function MeetingPlan({
           <span className="font-semibold text-ink-900">
             {meetingLabel(mustBook)}
           </span>{" "}
-          has no date yet — it&rsquo;s the next one the client is waiting on.
+          has no date yet — it&rsquo;s the next one the client is waiting on.{" "}
+          <button
+            type="button"
+            onClick={() => setScheduling(mustBook.id)}
+            className="font-medium text-maroon-800 underline"
+          >
+            Set a schedule
+          </button>
         </p>
       ) : null}
 
@@ -238,8 +345,8 @@ export function MeetingPlan({
               <p className="text-sm text-ink-900">
                 <span className="font-semibold">
                   {missedWithoutReplacement.length === 1
-                    ? "A session was missed."
-                    : `${missedWithoutReplacement.length} sessions were missed.`}
+                    ? "A session didn't push through."
+                    : `${missedWithoutReplacement.length} sessions didn't push through.`}
                 </span>{" "}
                 {leadTitle} is contracted for {contracted}, so the client is
                 still owed {progress.replacementsNeeded}{" "}
@@ -265,6 +372,15 @@ export function MeetingPlan({
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      {drawerMeeting && !readOnly ? (
+        <ScheduleDrawer
+          leadId={leadId}
+          meeting={drawerMeeting}
+          meetings={meetings}
+          onClose={() => setScheduling(null)}
+        />
+      ) : null}
     </article>
   );
 }
@@ -283,9 +399,9 @@ function ProgressHeader({
           <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
           <p className="mt-1 text-xs text-ink-400">
             {progress.present} of {progress.contracted} contracted sessions
-            delivered
+            held
             {progress.noShows > 0
-              ? ` · ${progress.noShows} missed`
+              ? ` · ${progress.noShows} didn't push through`
               : ""}
             {progress.planned > progress.contracted
               ? ` · ${progress.planned} scheduled`
@@ -327,48 +443,93 @@ function ProgressHeader({
 
 function MeetingRow({
   meeting,
+  replacement,
   draft,
   disabled,
   readOnly,
   shared = false,
   onPick,
+  onSchedule,
 }: {
   meeting: Meeting;
+  /** The session standing in for this one, when it didn't push through. */
+  replacement?: Meeting;
   draft?: MeetingAttendance;
   disabled: boolean;
   readOnly?: boolean;
   /** Something was shared at this session — a sent write-up or a file. */
   shared?: boolean;
   onPick: (a: MeetingAttendance) => void;
+  /** Open the side calendar for this session. */
+  onSchedule: () => void;
 }) {
   const locked = Boolean(meeting.attendanceMarkedAt);
   const booked = Boolean(meeting.scheduledAt);
   const detail = detailState(meeting);
 
   const when = meeting.scheduledAt ? new Date(meeting.scheduledAt) : null;
+  const dateText = when
+    ? when.toLocaleDateString("en-PH", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "Asia/Manila",
+      })
+    : null;
 
   return (
-    <tr className="border-b border-cocoa-700/8 last:border-0">
-      <td className="py-3 pr-4">
+    <tr className={cn("border-b border-cocoa-700/8 last:border-0", draft === "no_show" && "border-b-0")}>
+      <td className="py-3 pr-4 align-top">
         <p className="font-medium text-ink-900">{meetingLabel(meeting)}</p>
         {meeting.replacesMeetingId ? (
           <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400">
-            Replacement
+            Rescheduled session
           </p>
+        ) : null}
+        {/* Didn't push through: why, and where it went. */}
+        {meeting.attendance === "no_show" ? (
+          <div className="mt-1 space-y-0.5 text-[0.7rem]">
+            {meeting.missedReason ? (
+              <p className="text-[0.7rem] text-cocoa-700">{meeting.missedReason}</p>
+            ) : null}
+            {replacement ? (
+              <p className="text-[0.7rem] text-maroon-800">
+                {replacement.scheduledAt
+                  ? `Rescheduled to ${formatManila(replacement.scheduledAt, {
+                      month: "short",
+                      day: "numeric",
+                    })}, ${formatManila(replacement.scheduledAt, {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}`
+                  : "Rescheduled — new date not set yet"}
+              </p>
+            ) : null}
+          </div>
         ) : null}
       </td>
 
-      <td className="py-3 pr-4 text-ink-700">
-        {when
-          ? when.toLocaleDateString("en-PH", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              timeZone: "Asia/Manila",
-            })
-          : <span className="text-ink-400">—</span>}
+      <td className="py-3 pr-4 align-top text-ink-700">
+        {dateText ? (
+          !locked && !readOnly ? (
+            // Still movable until it's been marked — the same side calendar.
+            <button
+              type="button"
+              onClick={onSchedule}
+              disabled={disabled}
+              title="Change the schedule"
+              className="text-left underline decoration-cocoa-700/30 decoration-dotted underline-offset-4 transition hover:text-maroon-800 hover:decoration-maroon-700"
+            >
+              {dateText}
+            </button>
+          ) : (
+            dateText
+          )
+        ) : (
+          <span className="text-ink-400">—</span>
+        )}
       </td>
-      <td className="py-3 pr-4 text-ink-700">
+      <td className="py-3 pr-4 align-top text-ink-700">
         {when
           ? when.toLocaleTimeString("en-PH", {
               hour: "numeric",
@@ -397,10 +558,10 @@ function MeetingRow({
         onPick={onPick}
       />
 
-      <td className="py-3 text-right">
+      <td className="py-3 text-right align-top">
         {/* The accountant sees one of two things and nothing else: a
             session either has a shared document to look at, or it
-            doesn't. "Set a date", "mark attendance", "not written up"
+            doesn't. "Set a schedule", "mark attendance", "not written up"
             are instructions for the admin, who runs the sessions — shown
             to the accountant they read as jobs the accountant can't do. */}
         {readOnly ? (
@@ -414,6 +575,18 @@ function MeetingRow({
           ) : (
             <span className="text-xs text-ink-400">No shared document</span>
           )
+        ) : !booked ? (
+          // Clickable (client, 9 October 2026): opens the side calendar
+          // for this one session.
+          <button
+            type="button"
+            onClick={onSchedule}
+            disabled={disabled}
+            className="inline-flex items-center gap-1.5 rounded-full border border-maroon-700/30 bg-maroon-50 px-3 py-1 text-xs font-medium text-maroon-800 transition hover:border-maroon-700 hover:bg-maroon-100 disabled:opacity-40"
+          >
+            <IconCalendar className="h-3.5 w-3.5" />
+            Set a schedule first
+          </button>
         ) : detail.open ? (
           <Link
             href={`/admin/project-leads/${meeting.leadId}/meetings/${meeting.id}`}
@@ -426,6 +599,119 @@ function MeetingRow({
             {detail.reason}
           </span>
         )}
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * Under a session staged as "didn't push through": why, from the list,
+ * and its new date — suggested a week on, changeable, or left for later.
+ */
+function MissedDetails({
+  meeting,
+  value,
+  disabled,
+  onChange,
+}: {
+  meeting: Meeting;
+  value: MissedDraft;
+  disabled: boolean;
+  onChange: (v: MissedDraft) => void;
+}) {
+  const todayKey = manilaYmd();
+  return (
+    <tr className="border-b border-cocoa-700/8">
+      <td colSpan={6} className="pb-4">
+        <div className="rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+            Why didn&rsquo;t the {meetingLabel(meeting)} push through?
+          </p>
+          <div role="radiogroup" className="mt-2 flex flex-wrap gap-1.5">
+            {MISSED_REASONS.map((r) => {
+              const on = value.reason === r;
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={disabled}
+                  onClick={() => onChange({ ...value, reason: on ? "" : r })}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs transition",
+                    on
+                      ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
+                      : "border-cocoa-700/20 bg-white text-cocoa-700 hover:border-maroon-700/40",
+                    r === OTHER_REASON && !on && "border-dashed",
+                  )}
+                >
+                  {r}
+                </button>
+              );
+            })}
+          </div>
+          {value.reason === OTHER_REASON ? (
+            <input
+              type="text"
+              value={value.other}
+              maxLength={250}
+              disabled={disabled}
+              onChange={(e) => onChange({ ...value, other: e.target.value })}
+              placeholder="Say what happened"
+              className="mt-2 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+            />
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <div>
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Rescheduled to
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                <input
+                  type="date"
+                  value={value.date}
+                  min={todayKey}
+                  disabled={disabled || value.later}
+                  onChange={(e) => onChange({ ...value, date: e.target.value })}
+                  aria-label="New date"
+                  className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
+                />
+                <select
+                  value={value.hour ?? ""}
+                  disabled={disabled || value.later}
+                  onChange={(e) =>
+                    onChange({ ...value, hour: e.target.value === "" ? null : Number(e.target.value) })
+                  }
+                  aria-label="New time"
+                  className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
+                >
+                  <option value="">Time…</option>
+                  {SESSION_HOURS.map((h) => (
+                    <option key={h} value={h}>
+                      {hourLabel(h)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-ink-700">
+              <input
+                type="checkbox"
+                checked={value.later}
+                disabled={disabled}
+                onChange={(e) => onChange({ ...value, later: e.target.checked })}
+                className="h-4 w-4 accent-maroon-800"
+              />
+              Set the new date later
+            </label>
+          </div>
+          <p className="mt-2 text-[0.65rem] text-ink-400">
+            Suggested a week on, at the same time. Saving adds the rescheduled
+            session to the plan{value.later ? " without a date — it shows “Set a schedule first”" : " on this date"}.
+          </p>
+        </div>
       </td>
     </tr>
   );
@@ -453,14 +739,12 @@ function AttendanceCell({
   const tone = value === "present" ? "maroon" : "cocoa";
 
   return (
-    <td className="py-3 text-center">
+    <td className="py-3 text-center align-top">
       <button
         type="button"
         role="radio"
         aria-checked={saved || staged}
-        aria-label={`${meetingLabel(meeting)} — ${
-          value === "present" ? "present" : "no show"
-        }`}
+        aria-label={`${meetingLabel(meeting)} — ${ATTENDANCE_LABEL[value].toLowerCase()}`}
         disabled={locked || !booked || disabled}
         onClick={() => onPick(value)}
         className={cn(
@@ -480,7 +764,7 @@ function AttendanceCell({
           locked
             ? `Recorded by ${meeting.attendanceMarkedBy ?? "staff"} — can't be changed`
             : !booked
-              ? "Set a date first"
+              ? "Set a schedule first"
               : undefined
         }
       >
