@@ -25,13 +25,23 @@
  *   7.0   the Learning Hub in My profile: shared courses read through the
  *         project (D7), lessons ticked done, progress written to D4
  *   8.0   paying an issued invoice, its balance read from D8
- *   10.0  10.8–10.10: the team roster, connected courses, the team's
- *         course progress
+ *   10.0  the team roster, connected courses, the team's course progress
  *   11.0  the whole sheet: account lists, adding and editing (8 October),
  *         deactivation, deleted accounts
  *   12.0  12.7: granting a course to companies
  *   16.0  reads payments and invoices only
  *   17.0  MANAGE PROFILE, new
+ *
+ * ── The client's list of 9 October 2026 ──────────────────────────────
+ *
+ *   9.0   9.3 the discussion topic, 9.4 a description for Others, 9.7
+ *         booking again from the saved request
+ *   10.0  renumbered in step order: the contract first (10.1), its details
+ *         encoded by hand when they can't be read (10.2), the customer from
+ *         the registered users (10.3, read from D1), each session's
+ *         schedule (10.8), the reason a session didn't push through (10.10)
+ *   14.0  14.1 opens a date; 14.3 picking a time comes before 14.4
+ *         scheduling the meeting, and disables the other choices
  *
  * Everything balances against level 1 except the password reset on 2.0,
  * which level 1 leaves off on purpose.
@@ -351,7 +361,11 @@ export const LEVEL2: Level2[] = [
   {
     parent: "9.0",
     title: "Book an Appointment Process",
-    note: "The customer's four steps from MP-08 Book an Appointment.",
+    note:
+      "The customer's steps from MP-08 Book an Appointment. Since 9 October " +
+      "2026 the request says what it's about — a topic from the list (9.3), " +
+      "or Others and a description (9.4) — and a rejected request can be " +
+      "booked again with its saved details, back at the calendar (9.7).",
     subs: [
       {
         num: "9.1",
@@ -367,14 +381,36 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "9.3",
+        name: "SELECT DISCUSSION TOPIC",
+        left: [{ with: "customer", dir: "in", label: "Discussion Topic" }],
+        down: [{ to: "9.4", label: "Chosen Topic" }],
+      },
+      {
+        num: "9.4",
+        name: "DESCRIBE REASON FOR BOOKING",
+        left: [{ with: "customer", dir: "in", label: "Booking Description" }],
+        down: [{ to: "9.5", label: "Topic and Description" }],
+      },
+      {
+        num: "9.5",
         name: "SUBMIT BOOKING REQUEST",
         right: [{ with: "D6", dir: "out", label: "Appointment Details" }],
       },
       {
-        num: "9.4",
+        num: "9.6",
         name: "VIEW APPOINTMENT STATUS",
         left: [{ with: "customer", dir: "out", label: "Current Status" }],
         right: [{ with: "D6", dir: "in", label: "Current Status" }],
+        down: [{ to: "9.7", label: "Rejected Request" }],
+      },
+      {
+        num: "9.7",
+        name: "BOOK AGAIN WITH SAVED DETAILS",
+        left: [
+          { with: "customer", dir: "in", label: "Rebook Request" },
+          { with: "customer", dir: "out", label: "Prefilled Booking Form" },
+        ],
+        right: [{ with: "D6", dir: "in", label: "Saved Booking Details" }],
       },
     ],
   },
@@ -385,76 +421,105 @@ export const LEVEL2: Level2[] = [
     title: "Manage Project Progress Process",
     note:
       "The admin's steps from MP-09 Manage Project Progress, then the " +
-      "customer's. New since 3–4 October: the team roster (10.8), the " +
-      "courses connected to the project (10.9) and each employee's course " +
-      "progress (10.10). Updating the progress happens inside 10.4, and the " +
-      "AI summary inside 10.7. The contract still reaches the accountant " +
-      "from 10.2.",
+      "customer's, numbered in the order they happen. Since 9 October 2026 " +
+      "the contract comes first (10.1): what it can't tell is encoded by " +
+      "hand (10.2), and the customer is picked from the registered users " +
+      "(10.3). Each session gets its schedule (10.8); one that didn't push " +
+      "through takes a reason (10.10) before it is rescheduled (10.11). " +
+      "Reading the contract happens inside 10.1, updating the progress " +
+      "inside 10.9, and the AI summary inside 10.13. The contract still " +
+      "reaches the accountant from 10.1.",
     subs: [
       {
         num: "10.1",
-        name: "ADD NEW PROJECT",
-        left: [{ with: "admin", dir: "in", label: "New Project Lead" }],
-        right: [{ with: "D7", dir: "out", label: "Project Details" }],
-        down: [{ to: "10.2", label: "Saved Project" }],
-      },
-      {
-        num: "10.2",
         name: "ATTACH PROJECT CONTRACT",
         left: [
           { with: "admin", dir: "in", label: "Attached Project Document" },
           { with: "accountant", dir: "out", label: "Shared Project Document" },
         ],
         right: [{ with: "D7", dir: "out", label: "Document Details" }],
+        down: [{ to: "10.2", label: "Contract Details" }],
+      },
+      {
+        num: "10.2",
+        name: "ENCODE PROJECT DETAILS",
+        left: [{ with: "admin", dir: "in", label: "Encoded Project Details" }],
+        down: [{ to: "10.3", label: "Project Details" }],
       },
       {
         num: "10.3",
+        name: "SELECT CUSTOMER FROM REGISTERED USERS",
+        left: [{ with: "admin", dir: "in", label: "Selected Customer" }],
+        right: [{ with: "D1", dir: "in", label: "Registered Customer List" }],
+        down: [{ to: "10.4", label: "Selected Customer" }],
+      },
+      {
+        num: "10.4",
+        name: "ADD NEW PROJECT",
+        left: [{ with: "admin", dir: "in", label: "New Project Lead" }],
+        right: [{ with: "D7", dir: "out", label: "Project Details" }],
+      },
+      {
+        num: "10.5",
+        name: "MANAGE TEAM ROSTER",
+        left: [{ with: "admin", dir: "in", label: "Roster Member Details" }],
+        right: [{ with: "D7", dir: "out", label: "Roster Details" }],
+      },
+      {
+        num: "10.6",
+        name: "CONNECT COURSE TO PROJECT",
+        left: [{ with: "admin", dir: "in", label: "Connected Course Selection" }],
+        right: [{ with: "D7", dir: "out", label: "Connected Course Details" }],
+      },
+      {
+        num: "10.7",
         name: "SET MEETING PLAN",
         left: [{ with: "admin", dir: "in", label: "Meeting Plan Details" }],
         right: [{ with: "D7", dir: "out", label: "Meeting Plan Records" }],
       },
       {
-        num: "10.4",
+        num: "10.8",
+        name: "SET SESSION SCHEDULE",
+        left: [{ with: "admin", dir: "in", label: "Meeting Plan Details" }],
+        right: [{ with: "D7", dir: "out", label: "Meeting Plan Records" }],
+      },
+      {
+        num: "10.9",
         name: "RECORD MEETING ATTENDANCE",
         left: [{ with: "admin", dir: "in", label: "Attendance Record" }],
         right: [
           { with: "D7", dir: "out", label: "Attendance Details" },
           { with: "D7", dir: "out", label: "Updated Project Status" },
         ],
-        down: [{ to: "10.5", label: "Missed Session" }],
+        down: [{ to: "10.10", label: "Session Not Held" }],
       },
       {
-        num: "10.5",
+        num: "10.10",
+        name: "SELECT REASON NOT PUSHED THROUGH",
+        left: [{ with: "admin", dir: "in", label: "Reason Not Pushed Through" }],
+        right: [{ with: "D7", dir: "out", label: "Attendance Details" }],
+        down: [{ to: "10.11", label: "Session to Reschedule" }],
+      },
+      {
+        num: "10.11",
         name: "RESCHEDULE SESSION",
         left: [{ with: "admin", dir: "in", label: "Meeting Plan Details" }],
         right: [{ with: "D7", dir: "out", label: "Meeting Plan Records" }],
       },
       {
-        num: "10.6",
+        num: "10.12",
         name: "SHARE PROJECT DOCUMENT",
         left: [{ with: "admin", dir: "in", label: "Attached Project Document" }],
         right: [{ with: "D7", dir: "out", label: "Document Details" }],
       },
       {
-        num: "10.7",
+        num: "10.13",
         name: "RECORD SESSION MINUTES",
         left: [{ with: "admin", dir: "in", label: "Session Minutes" }],
         right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
       },
       {
-        num: "10.8",
-        name: "MANAGE TEAM ROSTER",
-        left: [{ with: "admin", dir: "in", label: "Roster Member Details" }],
-        right: [{ with: "D7", dir: "out", label: "Roster Details" }],
-      },
-      {
-        num: "10.9",
-        name: "CONNECT COURSE TO PROJECT",
-        left: [{ with: "admin", dir: "in", label: "Connected Course Selection" }],
-        right: [{ with: "D7", dir: "out", label: "Connected Course Details" }],
-      },
-      {
-        num: "10.10",
+        num: "10.14",
         name: "VIEW TEAM COURSE PROGRESS",
         left: [{ with: "admin", dir: "out", label: "Team Course Progress" }],
         right: [
@@ -463,14 +528,14 @@ export const LEVEL2: Level2[] = [
         ],
       },
       {
-        num: "10.11",
+        num: "10.15",
         name: "VIEW PROJECT LIST",
         left: [{ with: "customer", dir: "out", label: "Project Progress" }],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
-        down: [{ to: "10.12", label: "Project List" }],
+        down: [{ to: "10.16", label: "Project List" }],
       },
       {
-        num: "10.12",
+        num: "10.16",
         name: "VIEW PROJECT DOCUMENT",
         left: [
           { with: "customer", dir: "in", label: "Selected Project" },
@@ -479,7 +544,7 @@ export const LEVEL2: Level2[] = [
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
       },
       {
-        num: "10.13",
+        num: "10.17",
         name: "VIEW ISSUED INVOICE",
         left: [{ with: "customer", dir: "out", label: "Issued Invoice" }],
         right: [{ with: "D8", dir: "in", label: "Invoice Details" }],
@@ -644,15 +709,20 @@ export const LEVEL2: Level2[] = [
     parent: "14.0",
     title: "Manage Appointment Process",
     note:
-      "The admin's steps from MP-08 Book an Appointment. Sending the " +
-      "decision by email happens inside 14.4 and 14.6. A request whose times " +
-      "have all passed is expired and can't be answered; a time someone has " +
-      "asked for can't be blocked (14.7).",
+      "The admin's steps from MP-08 Book an Appointment. Since 9 October " +
+      "2026 the admin opens a date and sees everything on it (14.1), and " +
+      "picking a time (14.3) disables the other choices and Reject. Sending " +
+      "the decision by email happens inside 14.4 and 14.6. A request whose " +
+      "times have all passed is expired and can't be answered; a time " +
+      "someone has asked for can't be blocked (14.7).",
     subs: [
       {
         num: "14.1",
-        name: "VIEW BOOKING REQUEST",
-        left: [{ with: "admin", dir: "out", label: "Appointment List" }],
+        name: "VIEW BOOKINGS FOR SELECTED DATE",
+        left: [
+          { with: "admin", dir: "in", label: "Selected Date" },
+          { with: "admin", dir: "out", label: "Appointment List" },
+        ],
         right: [{ with: "D6", dir: "in", label: "Appointment Details" }],
         down: [
           { to: "14.2", label: "Request to Approve" },
@@ -668,14 +738,15 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "14.3",
-        name: "SCHEDULE VIRTUAL MEETING",
-        left: [{ with: "admin", dir: "in", label: "Meeting Link Details" }],
-        down: [{ to: "14.4", label: "Meeting Schedule" }],
+        name: "PICK PREFERRED TIME",
+        left: [{ with: "admin", dir: "in", label: "Chosen Time" }],
+        down: [{ to: "14.4", label: "Chosen Time" }],
       },
       {
         num: "14.4",
-        name: "PICK PREFERRED TIME",
+        name: "SCHEDULE VIRTUAL MEETING",
         left: [
+          { with: "admin", dir: "in", label: "Meeting Link Details" },
           { with: "customer", dir: "out", label: "Booking Decision" },
           { with: "customer", dir: "out", label: "Meeting Link" },
         ],
@@ -710,7 +781,7 @@ export const LEVEL2: Level2[] = [
       "The accountant's steps from MP-12 Manage Invoice and Payment. " +
       "Notifying the customer happens inside 15.3; the receipt, marking the " +
       "invoice paid and updating the balance inside 15.5 and 15.6. The " +
-      "customer's two steps are 10.13 View Issued Invoice and 8.0 Send " +
+      "customer's two steps are 10.17 View Issued Invoice and 8.0 Send " +
       "Payment.",
     subs: [
       {

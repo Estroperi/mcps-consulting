@@ -214,9 +214,15 @@ export const PROCESSES: Process[] = [
   {
     num: "9.0",
     name: "BOOK AN APPOINTMENT",
+    // Since 9 October 2026: the discussion topic (with a description for
+    // Others), and booking again after a rejection from the saved request.
     left: [
       { with: "customer", dir: "in", label: "Preferred Slot" },
+      { with: "customer", dir: "in", label: "Discussion Topic" },
+      { with: "customer", dir: "in", label: "Booking Description" },
       { with: "customer", dir: "out", label: "Current Status" },
+      { with: "customer", dir: "in", label: "Rebook Request" },
+      { with: "customer", dir: "out", label: "Prefilled Booking Form" },
     ],
     right: [
       // A slot check reads what is free, not what the customer's own
@@ -225,6 +231,7 @@ export const PROCESSES: Process[] = [
       { with: "D6", dir: "in", label: "Available Slots" },
       { with: "D6", dir: "out", label: "Appointment Details" },
       { with: "D6", dir: "in", label: "Current Status" },
+      { with: "D6", dir: "in", label: "Saved Booking Details" },
     ],
   },
   {
@@ -234,11 +241,18 @@ export const PROCESSES: Process[] = [
     // roster, connects courses to it, and reads how far each employee is.
     num: "10.0",
     name: "MANAGE PROJECT PROGRESS",
+    // Since 9 October the contract comes first (its details encoded by
+    // hand when they can't be read), the customer is picked from the
+    // registered users, and a session that didn't push through takes a
+    // reason before it is rescheduled.
     left: [
-      { with: "admin", dir: "in", label: "New Project Lead" },
       { with: "admin", dir: "in", label: "Attached Project Document" },
+      { with: "admin", dir: "in", label: "Encoded Project Details" },
+      { with: "admin", dir: "in", label: "Selected Customer" },
+      { with: "admin", dir: "in", label: "New Project Lead" },
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
+      { with: "admin", dir: "in", label: "Reason Not Pushed Through" },
       { with: "admin", dir: "in", label: "Session Minutes" },
       { with: "admin", dir: "in", label: "Roster Member Details" },
       { with: "admin", dir: "in", label: "Connected Course Selection" },
@@ -250,6 +264,7 @@ export const PROCESSES: Process[] = [
       { with: "customer", dir: "out", label: "Issued Invoice" },
     ],
     right: [
+      { with: "D1", dir: "in", label: "Registered Customer List" },
       { with: "D7", dir: "out", label: "Project Details" },
       { with: "D7", dir: "out", label: "Document Details" },
       { with: "D7", dir: "out", label: "Meeting Plan Records" },
@@ -328,7 +343,11 @@ export const PROCESSES: Process[] = [
   {
     num: "14.0",
     name: "MANAGE APPOINTMENT",
+    // Since 9 October the admin opens a date to see everything on it, and
+    // picking a time disables the other choices.
     left: [
+      { with: "admin", dir: "in", label: "Selected Date" },
+      { with: "admin", dir: "in", label: "Chosen Time" },
       { with: "admin", dir: "in", label: "Approval Decision" },
       { with: "admin", dir: "in", label: "Blocked Slot" },
       { with: "admin", dir: "out", label: "Appointment List" },

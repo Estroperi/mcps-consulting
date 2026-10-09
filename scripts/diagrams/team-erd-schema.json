@@ -63,6 +63,16 @@
           "name": "app_createdat",
           "type": "timestamp",
           "pk": false
+        },
+        {
+          "name": "app_topic",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "app_description",
+          "type": "text",
+          "pk": false
         }
       ]
     },
@@ -822,6 +832,11 @@
         {
           "name": "mee_createdat",
           "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "mee_missedreason",
+          "type": "varchar",
           "pk": false
         }
       ]

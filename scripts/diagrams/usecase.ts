@@ -83,8 +83,12 @@ export const USE_CASES: UseCase[] = [
   base("book", "Book an Appointment", L, 858),
   base("pay", "Send Payment", L, 962),
   step("lesson", "Mark Lesson Done", L2, 750),
-  step("avail", "Check Availability", L2, 832),
-  step("slot", "Select Slot", L2, 898),
+  // Since 9 October 2026 a booking says what it is about, and a
+  // rejected one can be booked again from its saved details.
+  { ...step("avail", "Check Availability", L2, 806), ry: 21 },
+  { ...step("slot", "Select Slot", L2, 855), ry: 21 },
+  { ...step("topic", "Select Discussion Topic", L2, 904), ry: 21 },
+  { ...step("rebook", "Book Again", L2, 953), ry: 21 },
 
   /* Shared by all three, in the middle band */
   base("profile", "Manage Profile", M, 490),
@@ -102,6 +106,8 @@ export const USE_CASES: UseCase[] = [
   step("minutes", "Record Minutes of Meeting", M + 100, 765),
   step("roster", "Manage Team Roster", M + 210, 690),
   step("connect", "Connect Course", M, 840),
+  // A session that didn't push through: its reason, then its new date.
+  step("resched", "Reschedule Session", M - 95, 922),
 
   /* The admin's own, above the band */
   base("accounts", "Manage User Account", R, 112),
@@ -143,12 +149,15 @@ export const RELS: Rel[] = [
   { kind: "extend", from: "lesson", to: "enroll" },
   { kind: "include", from: "book", to: "avail" },
   { kind: "include", from: "book", to: "slot" },
+  { kind: "include", from: "book", to: "topic" },
+  { kind: "extend", from: "rebook", to: "book" },
   { kind: "extend", from: "company", to: "profile" },
   { kind: "extend", from: "password", to: "profile" },
   { kind: "extend", from: "delete", to: "profile" },
   { kind: "include", from: "project", to: "contract" },
   { kind: "include", from: "project", to: "attend" },
   { kind: "include", from: "project", to: "minutes" },
+  { kind: "extend", from: "resched", to: "attend", label: [718, 846] },
   { kind: "extend", from: "roster", to: "project" },
   { kind: "extend", from: "connect", to: "project" },
   { kind: "extend", from: "add", to: "accounts" },

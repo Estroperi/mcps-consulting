@@ -65,15 +65,15 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 6, date: "8 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-11 adds and edits accounts; MP-06 Enroll Course redrawn" },
-  activity: { n: 1, date: "8 October 2026", what: "Fourteen processes: MP-14 Manage Profile new; MP-11 adds and edits accounts; MP-06 Enroll Course redrawn" },
-  dfd: { n: 4, date: "8 October 2026", what: "Levels 0, 1 and 2 for seventeen processes: 17.0 Manage Profile new; 11.0 adds and edits accounts" },
-  usecase: { n: 1, date: "8 October 2026", what: "Manage Profile, user accounts (add, edit, deactivate, deleted), the team roster and courses" },
+  sequence: { n: 7, date: "9 October 2026", what: "MP-08 adds the discussion topic, the admin's day list, disabled choices and booking again; MP-09 starts from the contract and records why a session didn't push through" },
+  activity: { n: 2, date: "9 October 2026", what: "MP-08 adds the discussion topic, the admin's day list, disabled choices and booking again; MP-09 starts from the contract and records why a session didn't push through" },
+  dfd: { n: 5, date: "9 October 2026", what: "9.0 discussion topic and booking again; 10.0 contract first, registered customer, session schedule, reason not pushed through; 14.0 date list and picked time" },
+  usecase: { n: 2, date: "9 October 2026", what: "Select Discussion Topic, Book Again, Reschedule Session" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 2, date: "8 October 2026", what: "27 tables: account status and registration details, the team roster, connected courses, lesson progress; no course prices" },
+  "team-erd": { n: 3, date: "9 October 2026", what: "tbl_appointment app_topic and app_description; tbl_meeting mee_missedreason" },
 };
 
 type Slide = {

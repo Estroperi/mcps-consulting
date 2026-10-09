@@ -38,7 +38,9 @@ CREATE TABLE `tbl_appointment` (
   `app_status` enum('pending','approved','rejected','cancelled','completed') DEFAULT NULL,
   `app_meetinglink` varchar(255) DEFAULT NULL,
   `app_rejectionreason` varchar(500) DEFAULT NULL,
-  `app_createdat` datetime DEFAULT NULL
+  `app_createdat` datetime DEFAULT NULL,
+  `app_topic` varchar(100) DEFAULT NULL,
+  `app_description` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -306,7 +308,8 @@ CREATE TABLE `tbl_meeting` (
   `mee_minutes` text DEFAULT NULL,
   `mee_summary` text DEFAULT NULL,
   `mee_minuteslocked` tinyint(1) DEFAULT NULL,
-  `mee_createdat` datetime DEFAULT NULL
+  `mee_createdat` datetime DEFAULT NULL,
+  `mee_missedreason` varchar(300) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------

@@ -63,6 +63,8 @@ create table mcps_consulting.tbl_appointment (
   app_meetinglink          varchar(255),
   app_rejectionreason      varchar(500),
   app_createdat            timestamp,
+  app_topic                varchar(100),
+  app_description          text,
   primary key (app_id)
 );
 
@@ -246,6 +248,7 @@ create table mcps_consulting.tbl_meeting (
   mee_summary              text,
   mee_minuteslocked        boolean,
   mee_createdat            timestamp,
+  mee_missedreason         varchar(300),
   primary key (mee_id)
 );
 
