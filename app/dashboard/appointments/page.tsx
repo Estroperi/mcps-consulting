@@ -7,9 +7,8 @@ import {
   upcomingBookings,
   pastBookings,
 } from "@/lib/dashboard";
-import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
-import { MyProfileBar } from "@/components/account/MyProfileBar";
+import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 import {
   AppointmentsCalendar,
   AppointmentStatusPill,
@@ -44,27 +43,17 @@ export default async function AppointmentsPage() {
   const nextApproved = upcoming.find((b) => b.status === "confirmed");
 
   return (
-    <>
-      <PageHero
-        eyebrow="My profile"
-        title={
-          <>
-            Your{" "}
-            <span className="accent-ital gradient-text">appointments</span>.
-          </>
-        }
-        description="Every session you've requested, and where each one stands. A request stays pending until Coach Tina's team approves it — you'll see it change here and in your inbox."
-      >
-        <Link href="/schedule" className="btn-primary">
-          Book a session <IconArrowRight />
-        </Link>
-      </PageHero>
-
-      <section className="container-x pb-24">
-        <MyProfileBar
-          user={user}
-          pendingAppointments={ctx.pendingAppointments}
-          openInvoices={ctx.openInvoices}
+    <ProfileShell user={user} active="appointments">
+        <SectionHead
+          title="Bookings"
+          note="Every session you've requested, and where each one stands."
+          action={
+            <>
+              <Link href="/schedule" className="btn-primary">
+                Book a session <IconArrowRight />
+              </Link>
+            </>
+          }
         />
 
         <RevealStagger className="grid gap-4 sm:grid-cols-3">
@@ -255,8 +244,7 @@ export default async function AppointmentsPage() {
             ) : null}
           </>
         )}
-      </section>
-    </>
+    </ProfileShell>
   );
 }
 

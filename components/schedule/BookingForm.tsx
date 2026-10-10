@@ -32,6 +32,8 @@ interface BookingFormProps {
   onSuccess?: () => void;
   /** Details saved from a request that was rejected, to book it again. */
   rebook?: RebookDetails | null;
+  /** The fewest times a request needs. */
+  minTimes?: number;
 }
 
 type Status = "idle" | "loading" | "ok" | "conflict" | "error";
@@ -43,6 +45,7 @@ export function BookingForm({
   onConflict,
   onSuccess,
   rebook,
+  minTimes = 1,
 }: BookingFormProps) {
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
@@ -107,7 +110,7 @@ export function BookingForm({
 
   const ready =
     Boolean(date) &&
-    times.length > 0 &&
+    times.length >= minTimes &&
     Boolean(name) &&
     /.+@.+\..+/.test(email) &&
     Boolean(topic) &&
@@ -233,7 +236,7 @@ export function BookingForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-4">
       {/* There used to be a session-type picker here. The client asked
           for it to go: every request is the same conversation to start
           with, and what it turns into is scoped afterwards. What it is —
@@ -243,7 +246,7 @@ export function BookingForm({
 
       {rebook ? <RebookNote rebook={rebook} /> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="First name" value={firstName} onChange={setFirstName} required />
         <Field label="Last name" value={lastName} onChange={setLastName} required />
         <Field
@@ -254,13 +257,12 @@ export function BookingForm({
           required
           readOnly
           hint="From your account"
-          className="sm:col-span-2"
         />
         <Field
-          label="Organization (optional)"
+          label="Organization"
+          placeholder="Optional"
           value={org}
           onChange={setOrg}
-          className="sm:col-span-2"
         />
       </div>
 
@@ -330,7 +332,11 @@ export function BookingForm({
         disabled={!ready || status === "loading"}
         className="btn-primary w-full justify-center"
       >
-        {status === "loading" ? "Sending request…" : "Request this slot"}
+        {status === "loading"
+          ? "Sending request…"
+          : date && times.length > 0 && times.length < minTimes
+            ? `Pick ${minTimes - times.length} more time${minTimes - times.length === 1 ? "" : "s"}`
+            : "Request this slot"}
         <IconArrowRight />
       </button>
 
@@ -355,20 +361,16 @@ export function BookingForm({
 /** What every booking is, said before anything is asked. */
 function MeetingFormat() {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-maroon-700/20 bg-maroon-50/60 px-4 py-3.5">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-maroon-800 text-cream-50">
+    <div className="flex items-center gap-3 rounded-2xl border border-maroon-700/20 bg-maroon-50/60 px-3.5 py-2.5">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-maroon-800 text-cream-50">
         <span className="text-center leading-none">
           <span className="block font-display text-lg">{MEETING_MINUTES}</span>
           <span className="block text-[0.55rem] uppercase tracking-[0.14em]">min</span>
         </span>
       </span>
       <div className="min-w-0">
-        <p className="font-display text-lg leading-tight text-ink-900">
+        <p className="font-display text-base leading-tight text-ink-900">
           A {MEETING_MINUTES}-minute online meeting with Coach Tina
-        </p>
-        <p className="mt-0.5 text-xs text-ink-400">
-          Over Google Meet or Zoom — the link comes with the approval. Requesting
-          a slot is free.
         </p>
       </div>
     </div>
@@ -425,7 +427,7 @@ function TopicPicker({
               aria-checked={on}
               onClick={() => onChange(on ? "" : t)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                "rounded-full border px-2.5 py-1 text-[0.7rem] font-medium transition",
                 on
                   ? "border-maroon-800 bg-maroon-800 text-cream-50"
                   : "border-cocoa-700/15 bg-white text-cocoa-700 hover:border-maroon-700/40 hover:text-maroon-800",
@@ -496,11 +498,11 @@ function Field({
         required={required}
         value={value}
         onChange={(e) => onChange((e.target as HTMLInputElement).value)}
-        rows={multiline ? 4 : undefined}
+        rows={multiline ? 3 : undefined}
         placeholder={placeholder}
         readOnly={readOnly}
         className={cn(
-          "mt-1.5 w-full rounded-2xl border border-ink-900/10 px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10",
+          "mt-1 w-full rounded-2xl border border-ink-900/10 px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10",
           readOnly ? "cursor-default bg-bone-100 text-ink-700" : "bg-white",
         )}
       />

@@ -7,10 +7,11 @@ import { EditAccountBody } from "@/lib/admin/account-form";
 const Body = z.object({ active: z.boolean() });
 
 /**
- * PATCH /api/admin/accounts/[id] — the admin editing an account (the
- * client's request of 8 October 2026): name, email, role, country,
- * company, and a new temporary password when one is typed. Nobody changes
- * their own role, and a deleted account stays as it was deleted.
+ * PATCH /api/admin/accounts/[id] — the admin editing a staff account: the
+ * first and last name, the email and the company (client, 10 October
+ * 2026). The role, the country and the password stay as they are; a
+ * customer account isn't edited here — Customers is a list to read — and
+ * a deleted account stays as it was deleted.
  */
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const parsed = EditAccountBody.safeParse(await req.json().catch(() => ({})));
@@ -22,8 +23,17 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
 
-  const { password, ...details } = parsed.data;
-  const result = await Accounts.update(params.id, { ...details, password: password || undefined }, user.id);
+  const current = await Accounts.get(params.id);
+  if (!current) return NextResponse.json({ ok: false, error: "No such account." }, { status: 404 });
+  if (current.role === "client") {
+    return NextResponse.json({ ok: false, error: "Customer accounts can't be edited here." }, { status: 403 });
+  }
+
+  const result = await Accounts.update(
+    params.id,
+    { ...parsed.data, role: current.role, country: current.country },
+    user.id,
+  );
   if (!result.ok) {
     if (result.reason === "exists") {
       return NextResponse.json({ ok: false, error: "Another account already uses that email." }, { status: 409 });
@@ -43,11 +53,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /**
- * POST /api/admin/accounts/[id] — the admin deactivating a staff account,
- * or switching it back on (Manage User Accounts, the client's list of
- * 7 October 2026). A deactivated account can't sign in, and is signed out
- * on its next page. Customers aren't deactivated here — they delete their
- * own accounts — and nobody can deactivate themselves.
+ * POST /api/admin/accounts/[id] — Block and Unblock, at the foot of a staff
+ * account's Edit form (client, 10 October 2026; it was Deactivate on the
+ * row). A blocked account can't sign in and is signed out on its next
+ * page; unblocked, it signs in again with the same email and password,
+ * its records untouched. Customers aren't blocked here — they delete their
+ * own accounts — and nobody can block themselves.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
@@ -57,14 +68,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
   if (params.id === user.id) {
-    return NextResponse.json({ ok: false, error: "You can't deactivate your own account." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "You can't block your own account." }, { status: 400 });
   }
 
   const result = await Accounts.setStaffActive(params.id, parsed.data.active);
   if (!result.ok) {
     if (result.reason === "not_set_up") {
       return NextResponse.json(
-        { ok: false, error: "Accounts can't be deactivated yet: run migration 027 in the Supabase SQL editor first." },
+        { ok: false, error: "Accounts can't be blocked yet: run migration 027 in the Supabase SQL editor first." },
         { status: 503 },
       );
     }

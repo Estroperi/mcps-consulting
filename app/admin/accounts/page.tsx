@@ -50,14 +50,14 @@ function toRow(a: Account): AccountRow {
  * client's list of 7 October 2026). Customers and staff are listed apart:
  *
  *   Customers         every active customer account
- *   Staff             every worker account; the admin can deactivate one
- *                     (and switch it back on), never their own
- *
- * The admin can also add an account and edit one (the request of
- * 8 October 2026): name, email, role, country, company, and a temporary
- * password the person changes in their own Manage profile.
+ *   Staff             every worker account, Active or Blocked; Edit holds
+ *                     Block / Unblock (never your own)
  *   Deleted accounts  customers who deleted their own account — the bell
  *                     tells the admin when one does
+ *
+ * Add account makes an accountant (the client's list of 10 October 2026);
+ * customers register themselves and are a list to read. A new account
+ * signs in with a temporary password it changes in its own Manage profile.
  */
 export default async function AdminAccountsPage({
   searchParams,
@@ -81,11 +81,6 @@ export default async function AdminAccountsPage({
         <header className="mb-8">
           <p className="font-script text-3xl text-maroon-700/80 -rotate-2">who can sign in,</p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">Manage user accounts.</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Customer accounts and staff accounts, listed apart. Add or edit an account, or deactivate a
-            staff account to stop it signing in; a customer who deletes their account moves to Deleted
-            accounts.
-          </p>
         </header>
       </Reveal>
 

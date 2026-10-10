@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { COUNTRIES } from "@/lib/countries";
 import { PASSWORD_MIN } from "@/lib/accounts";
 import { IconCheck, IconClose } from "@/components/icons/Icon";
+import { cn } from "@/lib/utils";
 
 export type RoleId = "client" | "admin" | "employee" | "accountant";
 
@@ -17,6 +18,7 @@ export type EditableAccount = {
   roleId: RoleId;
   country: string | null;
   company: string | null;
+  status: "active" | "deactivated" | "deleted";
 };
 
 const ROLE_LABEL: Record<RoleId, string> = {
@@ -35,17 +37,22 @@ function makePassword(): string {
 }
 
 /**
- * Add account and Edit account, in Manage User Accounts (the client's
- * request of 8 October 2026). One form for both. A new account signs in
- * with the temporary password typed or generated here, shown once after
- * it is made so the admin can pass it on; when editing, the password is
- * left alone unless a new one is typed.
+ * Add account and Edit account, in Manage User Accounts.
+ *
+ * As the client's list of 10 October 2026 has it:
+ *   Add   an accountant — the only role there is to give, so there is no
+ *         role to choose. Every field is required, the company included,
+ *         and the temporary password has a Copy button at the end of its
+ *         box once there is something in it.
+ *   Edit  a staff account's first and last name, email and company. The
+ *         role can't be changed. Block sits at the foot of the form and
+ *         turns into Unblock: a blocked account can't sign in, and an
+ *         unblocked one signs in again with its old email and password.
  */
 export function AccountDialog({
   open,
   mode,
   account,
-  defaultRole,
   isSelf,
   onClose,
   onSaved,
@@ -53,8 +60,7 @@ export function AccountDialog({
   open: boolean;
   mode: "add" | "edit";
   account?: EditableAccount | null;
-  defaultRole?: RoleId;
-  /** Editing your own account: the role can't be changed. */
+  /** Editing your own account: no Block. */
   isSelf?: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -65,14 +71,15 @@ export function AccountDialog({
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
   const [email, setEmail] = React.useState("");
-  const [role, setRole] = React.useState<RoleId>("client");
   const [country, setCountry] = React.useState("");
   const [company, setCompany] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [made, setMade] = React.useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = React.useState(false);
+  const [copied, setCopied] = React.useState<"password" | "both" | null>(null);
+  const [blocked, setBlocked] = React.useState(false);
+  const [blocking, setBlocking] = React.useState(false);
   const first = React.useRef<HTMLInputElement>(null);
 
   // Fill the form each time it opens.
@@ -81,15 +88,16 @@ export function AccountDialog({
     setFirstName(account?.firstName ?? "");
     setLastName(account?.lastName ?? "");
     setEmail(account?.email ?? "");
-    setRole(account?.roleId ?? defaultRole ?? "client");
     setCountry(account?.country ?? (mode === "add" ? "Philippines" : ""));
     setCompany(account?.company ?? "");
     setPassword(mode === "add" ? makePassword() : "");
+    setBlocked(account?.status === "deactivated");
     setError(null);
     setMade(null);
-    setCopied(false);
+    setCopied(null);
     setBusy(false);
-  }, [open, account, defaultRole, mode]);
+    setBlocking(false);
+  }, [open, account, mode]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -111,15 +119,18 @@ export function AccountDialog({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const body = {
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      role,
-      country: country || null,
-      organization: company || null,
-      password: password || undefined,
-    };
+    const body =
+      mode === "add"
+        ? {
+            first_name: firstName,
+            last_name: lastName,
+            email,
+            role: "accountant",
+            country,
+            organization: company,
+            password,
+          }
+        : { first_name: firstName, last_name: lastName, email, organization: company };
     try {
       const res = await fetch(mode === "add" ? "/api/admin/accounts" : `/api/admin/accounts/${encodeURIComponent(account!.id)}`, {
         method: mode === "add" ? "POST" : "PATCH",
@@ -132,7 +143,7 @@ export function AccountDialog({
         return;
       }
       onSaved();
-      if (mode === "add" || password) {
+      if (mode === "add") {
         // Shown once, so the admin can pass it on.
         setMade({ email: email.trim().toLowerCase(), password });
       } else {
@@ -145,22 +156,46 @@ export function AccountDialog({
     }
   }
 
-  async function copy() {
-    if (!made) return;
-    const text = `Email: ${made.email}\nTemporary password: ${made.password}`;
+  async function toggleBlock() {
+    if (!account) return;
+    setBlocking(true);
+    setError(null);
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
+      const res = await fetch(`/api/admin/accounts/${encodeURIComponent(account.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: blocked }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !j.ok) {
+        setError(j.error ?? "That didn't work. Try again.");
+        return;
+      }
+      setBlocked((b) => !b);
+      onSaved();
     } catch {
-      setCopied(false);
+      setError("Network error — check your connection.");
+    } finally {
+      setBlocking(false);
     }
   }
 
-  const roleChoices: RoleId[] = ["client", "accountant", "admin", ...(account?.roleId === "employee" ? (["employee"] as RoleId[]) : [])];
+  async function copy(text: string, which: "password" | "both") {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(which);
+      window.setTimeout(() => setCopied((c) => (c === which ? null : c)), 1800);
+    } catch {
+      setCopied(null);
+    }
+  }
+
   const fieldBase =
     "w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10 disabled:bg-bone-100 disabled:text-ink-400";
   const field = `mt-1.5 ${fieldBase}`;
   const label = "text-xs font-semibold uppercase tracking-[0.16em] text-ink-400";
+  const req = <span aria-hidden className="ml-0.5 text-maroon-800">*</span>;
+  const role: RoleId = mode === "add" ? "accountant" : account?.roleId ?? "accountant";
 
   if (!mounted) return null;
   return createPortal(
@@ -187,7 +222,7 @@ export function AccountDialog({
           >
             <div className="flex items-start justify-between gap-4">
               <h2 id="account-dialog-title" className="font-display text-2xl text-ink-900">
-                {made ? (mode === "add" ? "Account added" : "Account saved") : mode === "add" ? "Add account" : "Edit account"}
+                {made ? "Account added" : mode === "add" ? "Add account" : "Edit account"}
               </h2>
               <button
                 type="button"
@@ -219,10 +254,10 @@ export function AccountDialog({
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
-                    onClick={copy}
+                    onClick={() => copy(`Email: ${made.email}\nTemporary password: ${made.password}`, "both")}
                     className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-white px-5 py-2.5 text-sm font-medium text-ink-900 transition hover:border-maroon-700/40"
                   >
-                    {copied ? (
+                    {copied === "both" ? (
                       <>
                         <IconCheck className="h-4 w-4 text-emerald-700" /> Copied
                       </>
@@ -243,73 +278,90 @@ export function AccountDialog({
               <form onSubmit={submit} className="mt-5 space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block" htmlFor="acc-first">
-                    <span className={label}>First name</span>
+                    <span className={label}>First name{req}</span>
                     <input id="acc-first" ref={first} required value={firstName} onChange={(e) => setFirstName(e.target.value)} className={field} autoComplete="off" />
                   </label>
                   <label className="block" htmlFor="acc-last">
-                    <span className={label}>Last name</span>
+                    <span className={label}>Last name{req}</span>
                     <input id="acc-last" required value={lastName} onChange={(e) => setLastName(e.target.value)} className={field} autoComplete="off" />
                   </label>
                 </div>
                 <label className="block" htmlFor="acc-email">
-                  <span className={label}>Email</span>
+                  <span className={label}>Email{req}</span>
                   <input id="acc-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={field} autoComplete="off" />
                 </label>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block" htmlFor="acc-role">
+                <div className={cn("grid gap-4", mode === "add" && "sm:grid-cols-2")}>
+                  {/* One role to give, so it's said rather than chosen. */}
+                  <div>
                     <span className={label}>Role</span>
-                    <select id="acc-role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as RoleId)} className={field}>
-                      {roleChoices.map((r) => (
-                        <option key={r} value={r}>
-                          {ROLE_LABEL[r]}
+                    <p className={cn(field, "cursor-default bg-bone-100 text-ink-700")}>{ROLE_LABEL[role]}</p>
+                  </div>
+                  {mode === "add" ? (
+                    <label className="block" htmlFor="acc-country">
+                      <span className={label}>Country / Region{req}</span>
+                      <select id="acc-country" required value={country} onChange={(e) => setCountry(e.target.value)} className={field}>
+                        <option value="" disabled>
+                          Choose one
                         </option>
-                      ))}
-                    </select>
-                    {isSelf ? <span className="mt-1 block text-xs text-ink-400">You can&rsquo;t change your own role.</span> : null}
-                  </label>
-                  <label className="block" htmlFor="acc-country">
-                    <span className={label}>Country / Region</span>
-                    <select id="acc-country" value={country} onChange={(e) => setCountry(e.target.value)} className={field}>
-                      <option value="">Not given</option>
-                      {COUNTRIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                        {COUNTRIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
                 </div>
                 <label className="block" htmlFor="acc-company">
-                  <span className={label}>Company name</span>
-                  <input id="acc-company" value={company} placeholder="Optional" onChange={(e) => setCompany(e.target.value)} className={field} autoComplete="off" />
+                  <span className={label}>Company name{req}</span>
+                  <input id="acc-company" required value={company} onChange={(e) => setCompany(e.target.value)} className={field} autoComplete="off" />
                 </label>
-                <label className="block" htmlFor="acc-password">
-                  <span className={label}>{mode === "add" ? "Temporary password" : "New temporary password"}</span>
-                  <span className="mt-1.5 flex gap-2">
-                    <input
-                      id="acc-password"
-                      value={password}
-                      required={mode === "add"}
-                      minLength={PASSWORD_MIN}
-                      placeholder={mode === "add" ? "" : "Unchanged"}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className={`${fieldBase} font-mono placeholder:font-sans`}
-                      autoComplete="new-password"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setPassword(makePassword())}
-                      className="shrink-0 rounded-2xl border border-cocoa-700/15 bg-white px-3.5 text-xs font-semibold text-ink-900 transition hover:border-maroon-700/40"
-                    >
-                      Generate
-                    </button>
-                  </span>
-                  <span className="mt-1 block text-xs text-ink-400">
-                    {mode === "add"
-                      ? `At least ${PASSWORD_MIN} characters. They change it in their own Manage profile.`
-                      : `Leave it blank to keep their password, or set one of at least ${PASSWORD_MIN} characters.`}
-                  </span>
-                </label>
+
+                {mode === "add" ? (
+                  <label className="block" htmlFor="acc-password">
+                    <span className={label}>Temporary password{req}</span>
+                    <span className="mt-1.5 flex gap-2">
+                      {/* Copy sits at the end of the box, and only once
+                          there's something in it to copy. */}
+                      <span className="relative flex-1">
+                        <input
+                          id="acc-password"
+                          value={password}
+                          required
+                          minLength={PASSWORD_MIN}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className={cn(fieldBase, "font-mono", password && "pr-20")}
+                          autoComplete="new-password"
+                        />
+                        {password ? (
+                          <button
+                            type="button"
+                            onClick={() => copy(password, "password")}
+                            className="absolute right-1.5 top-1/2 inline-flex -translate-y-1/2 items-center gap-1 rounded-xl bg-bone-100 px-2.5 py-1.5 text-xs font-semibold text-ink-900 transition hover:bg-maroon-50 hover:text-maroon-800"
+                          >
+                            {copied === "password" ? (
+                              <>
+                                <IconCheck className="h-3.5 w-3.5 text-emerald-700" /> Copied
+                              </>
+                            ) : (
+                              "Copy"
+                            )}
+                          </button>
+                        ) : null}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPassword(makePassword())}
+                        className="shrink-0 rounded-2xl border border-cocoa-700/15 bg-white px-3.5 text-xs font-semibold text-ink-900 transition hover:border-maroon-700/40"
+                      >
+                        Generate
+                      </button>
+                    </span>
+                    <span className="mt-1 block text-xs text-ink-400">
+                      At least {PASSWORD_MIN} characters. They change it in their own Manage profile.
+                    </span>
+                  </label>
+                ) : null}
 
                 {error ? (
                   <p role="alert" className="rounded-2xl bg-maroon-50 px-4 py-3 text-xs text-maroon-800">
@@ -317,7 +369,7 @@ export function AccountDialog({
                   </p>
                 ) : null}
 
-                <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button
                     type="button"
                     disabled={busy}
@@ -334,6 +386,30 @@ export function AccountDialog({
                     {busy ? "Saving…" : mode === "add" ? "Add account" : "Save changes"}
                   </button>
                 </div>
+
+                {/* Block, at the foot of the form, turning into Unblock. */}
+                {mode === "edit" && !isSelf ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-4">
+                    <p className="text-xs text-ink-400">
+                      {blocked
+                        ? "Blocked — this account can't sign in. Unblock it and they sign in with the same email and password."
+                        : "Blocking stops this account signing in until you unblock it. Nothing in it is changed."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={toggleBlock}
+                      disabled={blocking || busy}
+                      className={cn(
+                        "rounded-full px-5 py-2 text-sm font-semibold transition disabled:opacity-60",
+                        blocked
+                          ? "border border-cocoa-700/20 bg-white text-ink-900 hover:border-maroon-700/40"
+                          : "border border-maroon-800/50 text-maroon-800 hover:bg-maroon-800 hover:text-cream-50",
+                      )}
+                    >
+                      {blocking ? "Saving…" : blocked ? "Unblock" : "Block"}
+                    </button>
+                  </div>
+                ) : null}
               </form>
             )}
           </motion.div>

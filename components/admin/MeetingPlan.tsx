@@ -2,24 +2,21 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting, MeetingAttendance, ProjectLeadDoc } from "@/lib/db/store";
 import {
   ATTENDANCE_LABEL,
-  MISSED_REASONS,
-  OTHER_REASON,
   computeProgress,
   deliveryOrder,
   detailState,
   meetingLabel,
-  missedReasonText,
-  requiredNextBooking,
   suggestReschedule,
 } from "@/lib/meetings";
-import { ScheduleDrawer, SESSION_HOURS, hourLabel } from "@/components/admin/ScheduleDrawer";
-import { IconCalendar } from "@/components/icons/Icon";
+import { SchedulePopover, SESSION_HOURS, hourLabel } from "@/components/admin/ScheduleDrawer";
+import { IconCalendar, IconCheck, IconClose } from "@/components/icons/Icon";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 
 type Props = {
@@ -43,6 +40,10 @@ type Props = {
    * session they didn't run.
    */
   docs?: ProjectLeadDoc[];
+  /** The project's connected courses — what a held session's code can open. */
+  courses?: { id: string; title: string }[];
+  /** How many attendees typed each session's code, by meeting id. */
+  checkins?: Record<string, number>;
 };
 
 /**
@@ -53,6 +54,15 @@ type Props = {
  */
 const TITLE = "Session Tracker";
 
+/** What the admin fills in when a session didn't push through. */
+type MissedDraft = {
+  /** The replacement's day, "YYYY-MM-DD" in Manila. */
+  date: string;
+  hour: number | null;
+  /** No date agreed yet — the replacement is made unscheduled. */
+  later: boolean;
+};
+
 /**
  * The meeting plan, which is also the attendance register and the source
  * of the engagement's progress figure.
@@ -61,20 +71,15 @@ const TITLE = "Session Tracker";
  * one pass down a list, and a row that writes the moment it's touched
  * turns a misclick into a permanent record — attendance can't be undone,
  * so it must not be a single accidental click away.
+ *
+ * Since the client's list of 10 October 2026:
+ *   - "Set a schedule first" opens a pop-up calendar beside the button.
+ *   - A held session gets a code its attendees type to open the course
+ *     used that day; the admin picks that course as they mark it, and
+ *     shows the code from its row.
+ *   - Why a session didn't push through is written in its no-show
+ *     report ("add details"); here it only gets its new date.
  */
-/** What the admin fills in when a session didn't push through. */
-type MissedDraft = {
-  /** One of MISSED_REASONS. */
-  reason: string;
-  /** The admin's words, when the reason is Others. */
-  other: string;
-  /** The replacement's day, "YYYY-MM-DD" in Manila. */
-  date: string;
-  hour: number | null;
-  /** No date agreed yet — the replacement is made unscheduled. */
-  later: boolean;
-};
-
 export function MeetingPlan({
   leadId,
   leadTitle,
@@ -82,28 +87,30 @@ export function MeetingPlan({
   meetings,
   readOnly = false,
   docs = [],
+  courses = [],
+  checkins = {},
 }: Props) {
   const router = useRouter();
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
   const [missed, setMissed] = React.useState<Record<string, MissedDraft>>({});
-  const [scheduling, setScheduling] = React.useState<string | null>(null);
+  const [heldCourse, setHeldCourse] = React.useState<Record<string, string>>({});
+  const [scheduling, setScheduling] = React.useState<{ id: string; rect: DOMRect | null } | null>(null);
+  const [codeFor, setCodeFor] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const progress = computeProgress(meetings, contracted);
-  const mustBook = requiredNextBooking(meetings);
   const pendingCount = Object.keys(draft).length;
-  const drawerMeeting = scheduling ? meetings.find((m) => m.id === scheduling) ?? null : null;
+  const popMeeting = scheduling ? meetings.find((m) => m.id === scheduling.id) ?? null : null;
+  const codeMeeting = codeFor ? meetings.find((m) => m.id === codeFor) ?? null : null;
+  const courseTitle = (id: string | null | undefined) =>
+    id ? courses.find((c) => c.id === id)?.title ?? "A course" : null;
 
   /** What's wrong with a staged "didn't push through", if anything. */
   function missedProblem(m: Meeting): string | null {
     const d = missed[m.id];
     const label = meetingLabel(m);
-    if (!d?.reason) return `Pick why the ${label} didn't push through.`;
-    if (d.reason === OTHER_REASON && d.other.trim().length < 2) {
-      return `Describe why the ${label} didn't push through.`;
-    }
-    if (!d.later) {
+    if (d && !d.later) {
       if (!d.date || d.hour === null) {
         return `Pick the new date and time for the ${label}, or tick "Set the new date later".`;
       }
@@ -114,7 +121,7 @@ export function MeetingPlan({
   }
 
   async function saveAttendance() {
-    // Every staged "didn't push through" needs its reason and its new date
+    // Every staged "didn't push through" needs its new date (or "later")
     // before anything is written — attendance can't be undone.
     for (const [id, a] of Object.entries(draft)) {
       const m = meetings.find((x) => x.id === id);
@@ -128,18 +135,17 @@ export function MeetingPlan({
     setBusy(true);
     setError(null);
     const saved: string[] = [];
+    let issued: string | null = null;
     try {
       for (const [meetingId, attendance] of Object.entries(draft)) {
         const d = missed[meetingId];
         const extra =
-          attendance === "no_show" && d
+          attendance === "no_show"
             ? {
-                reason: missedReasonText(d.reason, d.other),
-                rescheduleAt: d.later
-                  ? null
-                  : `${d.date}T${String(d.hour).padStart(2, "0")}:00:00+08:00`,
+                rescheduleAt:
+                  !d || d.later ? null : `${d.date}T${String(d.hour).padStart(2, "0")}:00:00+08:00`,
               }
-            : {};
+            : { courseId: heldCourse[meetingId] || null };
         const res = await fetch(
           `/api/admin/project-leads/${leadId}/meetings/${meetingId}`,
           {
@@ -151,6 +157,7 @@ export function MeetingPlan({
         const j = (await res.json().catch(() => ({}))) as {
           ok?: boolean;
           message?: string;
+          code?: string | null;
         };
         if (!res.ok || !j.ok) {
           setError(j.message ?? "Couldn't save attendance. Try again.");
@@ -163,10 +170,14 @@ export function MeetingPlan({
           return;
         }
         saved.push(meetingId);
+        if (j.code) issued = meetingId;
       }
       setDraft({});
       setMissed({});
+      setHeldCourse({});
       router.refresh();
+      // A held session's code, shown straight away so it can be read out.
+      if (issued) setCodeFor(issued);
     } catch {
       setError("Network error.");
     } finally {
@@ -201,7 +212,7 @@ export function MeetingPlan({
     // it — offering them the form would invite a number nobody signed.
     if (readOnly) {
       return (
-        <article className="card p-6 md:p-8">
+        <article className="card h-full p-6 md:p-8">
           <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
           <p className="mt-1.5 max-w-xl text-sm text-ink-400">
             No session count has been set for {leadTitle} yet. The admin
@@ -214,8 +225,8 @@ export function MeetingPlan({
     return <NoPlanYet leadId={leadId} leadTitle={leadTitle} />;
   }
 
-  // Sessions marked before reasons and automatic rescheduling existed can
-  // still be owed a replacement; the old prompt stays for those.
+  // Sessions marked before rescheduling was automatic can still be owed a
+  // replacement; the old prompt stays for those.
   const missedWithoutReplacement = meetings.filter(
     (m) =>
       m.attendance === "no_show" &&
@@ -223,14 +234,14 @@ export function MeetingPlan({
   );
 
   return (
-    <article className="card p-6 md:p-8">
+    <article className="card h-full p-6 md:p-7">
       {/* No "Adjust" any more: the contracted count is set once, and a
           session that didn't push through is made good with a replacement
           rather than by changing the number. */}
       <ProgressHeader progress={progress} />
 
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-sm">
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
           <thead>
             <tr className="border-b border-cocoa-700/12 text-left">
               <Th>Meeting</Th>
@@ -251,7 +262,10 @@ export function MeetingPlan({
                   disabled={busy || readOnly}
                   readOnly={readOnly}
                   shared={m.minutesLocked || docs.some((d) => d.meetingId === m.id)}
-                  onSchedule={() => setScheduling(m.id)}
+                  courseTitle={courseTitle(m.courseId)}
+                  checkedIn={checkins[m.id] ?? 0}
+                  onSchedule={(rect) => setScheduling({ id: m.id, rect })}
+                  onCode={() => setCodeFor(m.id)}
                   onPick={(a) =>
                     setDraft((d) => {
                       // Clicking the same choice again clears it, so a
@@ -267,8 +281,6 @@ export function MeetingPlan({
                         setMissed((md) => ({
                           ...md,
                           [m.id]: {
-                            reason: "",
-                            other: "",
                             date: s.date,
                             hour: SESSION_HOURS.includes(s.hour) ? s.hour : 10,
                             later: false,
@@ -287,27 +299,20 @@ export function MeetingPlan({
                     onChange={(v) => setMissed((md) => ({ ...md, [m.id]: v }))}
                   />
                 ) : null}
+                {draft[m.id] === "present" ? (
+                  <HeldDetails
+                    meeting={m}
+                    courses={courses}
+                    value={heldCourse[m.id] ?? ""}
+                    disabled={busy}
+                    onChange={(v) => setHeldCourse((hc) => ({ ...hc, [m.id]: v }))}
+                  />
+                ) : null}
               </React.Fragment>
             ))}
           </tbody>
         </table>
       </div>
-
-      {mustBook && !readOnly ? (
-        <p className="mt-4 text-xs text-ink-400">
-          <span className="font-semibold text-ink-900">
-            {meetingLabel(mustBook)}
-          </span>{" "}
-          has no date yet — it&rsquo;s the next one the client is waiting on.{" "}
-          <button
-            type="button"
-            onClick={() => setScheduling(mustBook.id)}
-            className="font-medium text-maroon-800 underline"
-          >
-            Set a schedule
-          </button>
-        </p>
-      ) : null}
 
       {readOnly ? null : (
       <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
@@ -373,12 +378,23 @@ export function MeetingPlan({
         ) : null}
       </AnimatePresence>
 
-      {drawerMeeting && !readOnly ? (
-        <ScheduleDrawer
+      {popMeeting && !readOnly ? (
+        <SchedulePopover
           leadId={leadId}
-          meeting={drawerMeeting}
+          meeting={popMeeting}
           meetings={meetings}
+          anchor={scheduling?.rect ?? null}
           onClose={() => setScheduling(null)}
+        />
+      ) : null}
+
+      {codeMeeting && !readOnly ? (
+        <CodeDialog
+          leadId={leadId}
+          meeting={codeMeeting}
+          courses={courses}
+          checkedIn={checkins[codeMeeting.id] ?? 0}
+          onClose={() => setCodeFor(null)}
         />
       ) : null}
     </article>
@@ -448,8 +464,11 @@ function MeetingRow({
   disabled,
   readOnly,
   shared = false,
+  courseTitle,
+  checkedIn,
   onPick,
   onSchedule,
+  onCode,
 }: {
   meeting: Meeting;
   /** The session standing in for this one, when it didn't push through. */
@@ -459,13 +478,19 @@ function MeetingRow({
   readOnly?: boolean;
   /** Something was shared at this session — a sent write-up or a file. */
   shared?: boolean;
+  /** The course a held session's code opens; null for all of them. */
+  courseTitle: string | null;
+  checkedIn: number;
   onPick: (a: MeetingAttendance) => void;
-  /** Open the side calendar for this session. */
-  onSchedule: () => void;
+  /** Open the pop-up calendar for this session, against the clicked button. */
+  onSchedule: (rect: DOMRect | null) => void;
+  /** Show the session's code. */
+  onCode: () => void;
 }) {
   const locked = Boolean(meeting.attendanceMarkedAt);
   const booked = Boolean(meeting.scheduledAt);
   const detail = detailState(meeting);
+  const staged = draft !== undefined;
 
   const when = meeting.scheduledAt ? new Date(meeting.scheduledAt) : null;
   const dateText = when
@@ -478,7 +503,7 @@ function MeetingRow({
     : null;
 
   return (
-    <tr className={cn("border-b border-cocoa-700/8 last:border-0", draft === "no_show" && "border-b-0")}>
+    <tr className={cn("border-b border-cocoa-700/8 last:border-0", staged && "border-b-0")}>
       <td className="py-3 pr-4 align-top">
         <p className="font-medium text-ink-900">{meetingLabel(meeting)}</p>
         {meeting.replacesMeetingId ? (
@@ -486,36 +511,53 @@ function MeetingRow({
             Rescheduled session
           </p>
         ) : null}
-        {/* Didn't push through: why, and where it went. */}
-        {meeting.attendance === "no_show" ? (
-          <div className="mt-1 space-y-0.5 text-[0.7rem]">
-            {meeting.missedReason ? (
-              <p className="text-[0.7rem] text-cocoa-700">{meeting.missedReason}</p>
-            ) : null}
-            {replacement ? (
-              <p className="text-[0.7rem] text-maroon-800">
-                {replacement.scheduledAt
-                  ? `Rescheduled to ${formatManila(replacement.scheduledAt, {
-                      month: "short",
-                      day: "numeric",
-                    })}, ${formatManila(replacement.scheduledAt, {
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}`
-                  : "Rescheduled — new date not set yet"}
-              </p>
-            ) : null}
-          </div>
+        {/* Didn't push through: where it went. */}
+        {meeting.attendance === "no_show" && replacement ? (
+          <p className="mt-1 text-[0.7rem] text-maroon-800">
+            {replacement.scheduledAt
+              ? `Rescheduled to ${formatManila(replacement.scheduledAt, {
+                  month: "short",
+                  day: "numeric",
+                })}, ${formatManila(replacement.scheduledAt, {
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}`
+              : "Rescheduled — new date not set yet"}
+          </p>
+        ) : null}
+        {/* Held: its code, for the attendees' course. */}
+        {meeting.attendance === "present" && !readOnly ? (
+          meeting.accessCode ? (
+            <button
+              type="button"
+              onClick={onCode}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.68rem] text-emerald-900 ring-1 ring-emerald-600/20 transition hover:ring-emerald-600/50"
+              title="Show the code"
+            >
+              <span className="font-mono font-bold tracking-[0.12em]">{meeting.accessCode}</span>
+              <span className="truncate text-emerald-800/80">
+                · {courseTitle ?? "all courses"} · {checkedIn} checked in
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCode}
+              className="mt-1 text-[0.68rem] font-medium text-maroon-800 underline"
+            >
+              Issue a course code
+            </button>
+          )
         ) : null}
       </td>
 
-      <td className="py-3 pr-4 align-top text-ink-700">
+      <td className="whitespace-nowrap py-3 pr-4 align-top text-ink-700">
         {dateText ? (
           !locked && !readOnly ? (
-            // Still movable until it's been marked — the same side calendar.
+            // Still movable until it's been marked — the same pop-up.
             <button
               type="button"
-              onClick={onSchedule}
+              onClick={(e) => onSchedule(e.currentTarget.getBoundingClientRect())}
               disabled={disabled}
               title="Change the schedule"
               className="text-left underline decoration-cocoa-700/30 decoration-dotted underline-offset-4 transition hover:text-maroon-800 hover:decoration-maroon-700"
@@ -529,7 +571,7 @@ function MeetingRow({
           <span className="text-ink-400">—</span>
         )}
       </td>
-      <td className="py-3 pr-4 align-top text-ink-700">
+      <td className="whitespace-nowrap py-3 pr-4 align-top text-ink-700">
         {when
           ? when.toLocaleTimeString("en-PH", {
               hour: "numeric",
@@ -576,13 +618,13 @@ function MeetingRow({
             <span className="text-xs text-ink-400">No shared document</span>
           )
         ) : !booked ? (
-          // Clickable (client, 9 October 2026): opens the side calendar
-          // for this one session.
+          // Clickable: a pop-up calendar opens beside it, for this one
+          // session (client, 9 and 10 October 2026).
           <button
             type="button"
-            onClick={onSchedule}
+            onClick={(e) => onSchedule(e.currentTarget.getBoundingClientRect())}
             disabled={disabled}
-            className="inline-flex items-center gap-1.5 rounded-full border border-maroon-700/30 bg-maroon-50 px-3 py-1 text-xs font-medium text-maroon-800 transition hover:border-maroon-700 hover:bg-maroon-100 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-maroon-700/30 bg-maroon-50 px-3 py-1 text-xs font-medium text-maroon-800 transition hover:border-maroon-700 hover:bg-maroon-100 disabled:opacity-40"
           >
             <IconCalendar className="h-3.5 w-3.5" />
             Set a schedule first
@@ -605,8 +647,9 @@ function MeetingRow({
 }
 
 /**
- * Under a session staged as "didn't push through": why, from the list,
- * and its new date — suggested a week on, changeable, or left for later.
+ * Under a session staged as "didn't push through": its new date —
+ * suggested a week on, changeable, or left for later. Why it didn't push
+ * through goes in its no-show report, under "add details".
  */
 function MissedDetails({
   meeting,
@@ -623,97 +666,246 @@ function MissedDetails({
   return (
     <tr className="border-b border-cocoa-700/8">
       <td colSpan={6} className="pb-4">
-        <div className="rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-            Why didn&rsquo;t the {meetingLabel(meeting)} push through?
-          </p>
-          <div role="radiogroup" className="mt-2 flex flex-wrap gap-1.5">
-            {MISSED_REASONS.map((r) => {
-              const on = value.reason === r;
-              return (
-                <button
-                  key={r}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  disabled={disabled}
-                  onClick={() => onChange({ ...value, reason: on ? "" : r })}
-                  className={cn(
-                    "rounded-full border px-3 py-1 text-xs transition",
-                    on
-                      ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
-                      : "border-cocoa-700/20 bg-white text-cocoa-700 hover:border-maroon-700/40",
-                    r === OTHER_REASON && !on && "border-dashed",
-                  )}
-                >
-                  {r}
-                </button>
-              );
-            })}
-          </div>
-          {value.reason === OTHER_REASON ? (
-            <input
-              type="text"
-              value={value.other}
-              maxLength={250}
-              disabled={disabled}
-              onChange={(e) => onChange({ ...value, other: e.target.value })}
-              placeholder="Say what happened"
-              className="mt-2 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-            />
-          ) : null}
-
-          <div className="mt-4 flex flex-wrap items-end gap-3">
-            <div>
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-                Rescheduled to
-              </p>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                <input
-                  type="date"
-                  value={value.date}
-                  min={todayKey}
-                  disabled={disabled || value.later}
-                  onChange={(e) => onChange({ ...value, date: e.target.value })}
-                  aria-label="New date"
-                  className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
-                />
-                <select
-                  value={value.hour ?? ""}
-                  disabled={disabled || value.later}
-                  onChange={(e) =>
-                    onChange({ ...value, hour: e.target.value === "" ? null : Number(e.target.value) })
-                  }
-                  aria-label="New time"
-                  className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
-                >
-                  <option value="">Time…</option>
-                  {SESSION_HOURS.map((h) => (
-                    <option key={h} value={h}>
-                      {hourLabel(h)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-ink-700">
+        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
+          <div>
+            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+              {meetingLabel(meeting)} rescheduled to
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
               <input
-                type="checkbox"
-                checked={value.later}
-                disabled={disabled}
-                onChange={(e) => onChange({ ...value, later: e.target.checked })}
-                className="h-4 w-4 accent-maroon-800"
+                type="date"
+                value={value.date}
+                min={todayKey}
+                disabled={disabled || value.later}
+                onChange={(e) => onChange({ ...value, date: e.target.value })}
+                aria-label="New date"
+                className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
               />
-              Set the new date later
-            </label>
+              <select
+                value={value.hour ?? ""}
+                disabled={disabled || value.later}
+                onChange={(e) =>
+                  onChange({ ...value, hour: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                aria-label="New time"
+                className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
+              >
+                <option value="">Time…</option>
+                {SESSION_HOURS.map((h) => (
+                  <option key={h} value={h}>
+                    {hourLabel(h)}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-          <p className="mt-2 text-[0.65rem] text-ink-400">
-            Suggested a week on, at the same time. Saving adds the rescheduled
-            session to the plan{value.later ? " without a date — it shows “Set a schedule first”" : " on this date"}.
+          <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-ink-700">
+            <input
+              type="checkbox"
+              checked={value.later}
+              disabled={disabled}
+              onChange={(e) => onChange({ ...value, later: e.target.checked })}
+              className="h-4 w-4 accent-maroon-800"
+            />
+            Set the new date later
+          </label>
+          <p className="w-full text-[0.65rem] text-ink-400">
+            Suggested a week on, at the same time. The reasons go in its no-show report — open
+            &ldquo;add details&rdquo; once saved.
           </p>
         </div>
       </td>
     </tr>
+  );
+}
+
+/** Under a session staged as held: which course its code opens. */
+function HeldDetails({
+  meeting,
+  courses,
+  value,
+  disabled,
+  onChange,
+}: {
+  meeting: Meeting;
+  courses: { id: string; title: string }[];
+  value: string;
+  disabled: boolean;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <tr className="border-b border-cocoa-700/8">
+      <td colSpan={6} className="pb-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-600/20 bg-emerald-50/50 p-4">
+          <label className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400" htmlFor={`course-${meeting.id}`}>
+            Course used in the {meetingLabel(meeting)}
+          </label>
+          <select
+            id={`course-${meeting.id}`}
+            value={value}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700"
+          >
+            <option value="">{courses.length ? "All of this project's courses" : "No connected courses yet"}</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          <p className="w-full text-[0.65rem] text-ink-400">
+            Saving issues a code. Show it to the attendees — typing it opens the course and records
+            their attendance.
+          </p>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * A held session's code, large enough to put on a screen in the room,
+ * with the course it opens (changeable) and how many have typed it. A
+ * session held before codes existed gets one here.
+ */
+function CodeDialog({
+  leadId,
+  meeting,
+  courses,
+  checkedIn,
+  onClose,
+}: {
+  leadId: string;
+  meeting: Meeting;
+  courses: { id: string; title: string }[];
+  checkedIn: number;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const [course, setCourse] = React.useState(meeting.courseId ?? "");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [mounted, setMounted] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const changed = (meeting.courseId ?? "") !== course;
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/project-leads/${leadId}/meetings/${meeting.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "code", courseId: course || null }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!res.ok || !j.ok) {
+        setError(j.message ?? "Couldn't save that.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!mounted) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-ink-900/50 p-4 backdrop-blur-sm" onMouseDown={onClose}>
+      <motion.div
+        role="dialog"
+        aria-label={`Code for the ${meetingLabel(meeting)}`}
+        onMouseDown={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="w-full max-w-md rounded-3xl border border-cocoa-700/10 bg-cream-50 p-6 text-center shadow-2xl"
+      >
+        <div className="flex items-start justify-between">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">
+            {meetingLabel(meeting)} · course code
+          </p>
+          <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 rounded-full p-2 text-ink-400 hover:bg-bone-100">
+            <IconClose className="h-4 w-4" />
+          </button>
+        </div>
+
+        {meeting.accessCode ? (
+          <>
+            <p className="mt-4 select-all font-mono text-5xl font-bold tracking-[0.25em] text-ink-900">
+              {meeting.accessCode}
+            </p>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(meeting.accessCode!);
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 1600);
+                } catch {
+                  /* nothing to copy into */
+                }
+              }}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-maroon-800"
+            >
+              {copied ? (
+                <>
+                  <IconCheck className="h-3.5 w-3.5" /> Copied
+                </>
+              ) : (
+                "Copy"
+              )}
+            </button>
+            <p className="mt-3 text-sm text-ink-400">
+              Attendees open the course in their Learning Hub and type this code.{" "}
+              <span className="font-semibold text-ink-900">{checkedIn}</span> checked in so far.
+            </p>
+          </>
+        ) : (
+          <p className="mt-4 text-sm text-ink-400">
+            This session was held before course codes existed. Pick the course it used and issue its
+            code.
+          </p>
+        )}
+
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 border-t border-cocoa-700/10 pt-4">
+          <select
+            value={course}
+            onChange={(e) => setCourse(e.target.value)}
+            aria-label="Course the code opens"
+            className="rounded-full border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700"
+          >
+            <option value="">All of this project&rsquo;s courses</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          {!meeting.accessCode || changed ? (
+            <button
+              type="button"
+              onClick={save}
+              disabled={busy}
+              className="rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-50"
+            >
+              {busy ? "Saving…" : meeting.accessCode ? "Save course" : "Issue code"}
+            </button>
+          ) : null}
+        </div>
+        {error ? <p className="mt-2 text-xs text-maroon-800">{error}</p> : null}
+      </motion.div>
+    </div>,
+    document.body,
   );
 }
 

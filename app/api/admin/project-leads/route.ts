@@ -42,6 +42,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
   }
 
+  // The contract's details, all required (client, 10 October 2026, from
+  // the sample contract): read off it, or encoded when it couldn't be.
+  const c = (body.contract ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => String(v ?? "").trim();
+  const amount = Number(String(c.investmentAmount ?? "").replace(/[^\d.]/g, ""));
+  const contract = {
+    contactPerson: str(c.contactPerson),
+    contactPosition: str(c.contactPosition),
+    companyAddress: str(c.companyAddress),
+    proposalDate: isCalendarDate(str(c.proposalDate)) ? str(c.proposalDate) : "",
+    investmentAmount: Number.isFinite(amount) && amount > 0 ? amount : null,
+    paymentTerms: str(c.paymentTerms),
+  };
+  if (
+    !contract.contactPerson ||
+    !contract.contactPosition ||
+    !contract.companyAddress ||
+    !contract.proposalDate ||
+    contract.investmentAmount === null ||
+    !contract.paymentTerms
+  ) {
+    return NextResponse.json({ ok: false, error: "missing_contract_fields" }, { status: 400 });
+  }
+
   // The customer is picked from the registered users (client, 9 October
   // 2026), so the project lands on an account that can open it. A typed-in
   // address with no account behind it is refused rather than invited.
@@ -69,6 +93,7 @@ export async function POST(req: Request) {
     summary,
     owner: user!.name ?? "Coach Tina Sioson",
     startedAt,
+    contract,
   });
 
   await Audit.log({
@@ -82,7 +107,9 @@ export async function POST(req: Request) {
     meta: { customer: customerName, customer_email: customerEmail },
   });
 
-  return NextResponse.json(result);
+  // Before migration 030 the project opens without the contract's details;
+  // the form says so.
+  return NextResponse.json({ ok: true, lead: result.lead, contractSaved: result.contractSaved });
 }
 
 function isCalendarDate(s: string): boolean {

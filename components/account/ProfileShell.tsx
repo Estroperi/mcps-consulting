@@ -1,0 +1,164 @@
+import { Accounts, Enrollments, EventRegistrations, ProjectAccess, ProjectLeads } from "@/lib/db/store";
+import type { CurrentUser } from "@/lib/auth";
+import { initialsOf } from "@/lib/accounts";
+import { getCustomerContext } from "@/lib/dashboard";
+import { allEvents } from "@/lib/events-live";
+import { computeProgress } from "@/lib/meetings";
+import { CompanyField } from "@/components/account/CompanyField";
+import { ProfileNav, type ProfileSection } from "@/components/account/ProfileNav";
+import { IconLocation, IconMail } from "@/components/icons/Icon";
+
+/**
+ * My profile, as the client's draft of 10 October 2026 lays it out: one
+ * band across the top with who the customer is — initials, name, email,
+ * company — their counts (appointments, events registered, certificates)
+ * and how far their project is; under it, a menu down the left — Bookings,
+ * Learning Hub, Events, Project and Billing, Manage Profile — and the
+ * chosen section beside it. Manage Profile lives here now, as a section,
+ * and the Learning Hub is reached from here. Same fonts as the rest of
+ * the site; the draft's layout, not its type.
+ */
+export async function ProfileShell({
+  user,
+  active,
+  children,
+}: {
+  user: CurrentUser;
+  active: ProfileSection;
+  children: React.ReactNode;
+}) {
+  const [account, ctx, enrollments, owned, onRoster, events] = await Promise.all([
+    Accounts.get(user.id).catch(() => null),
+    getCustomerContext(user),
+    Enrollments.listForUser(user.id).catch(() => []),
+    ProjectLeads.listForCustomer(user.email).catch(() => []),
+    ProjectAccess.leadsForEmail(user.email).catch(() => [] as string[]),
+    allEvents().catch(() => []),
+  ]);
+
+  const name = account?.name || user.name || user.email.split("@")[0];
+  const appointments = ctx.bookings.filter((b) => b.status !== "cancelled").length;
+  // A completed course earns its certificate (see the Learning Hub).
+  const certificates = enrollments.filter((e) => (e.progress ?? 0) >= 100).length;
+  const registered = (
+    await Promise.all(
+      events.map((e) =>
+        EventRegistrations.listForEvent(e.slug)
+          .then((list) => list.some((r) => r.email.toLowerCase() === user.email.toLowerCase()))
+          .catch(() => false),
+      ),
+    )
+  ).filter(Boolean).length;
+
+  // Their project: one they own, else one whose roster they're on.
+  const rosterLeads = await Promise.all(
+    onRoster.filter((id) => !owned.some((l) => l.id === id)).map((id) => ProjectLeads.byId(id).catch(() => null)),
+  );
+  const project = [...owned, ...rosterLeads.filter((l): l is NonNullable<typeof l> => Boolean(l))].find(
+    (l) => l.status === "active" && l.contractedMeetings > 0,
+  );
+  const progress = project ? computeProgress(project.meetings, project.contractedMeetings).percent : null;
+
+  return (
+    <>
+      <section className="border-b border-cocoa-700/10 bg-gradient-to-br from-blush-50 via-cream-50 to-gold-500/10">
+        <div className="container-x py-8 md:py-10">
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-6">
+            <div className="flex min-w-0 items-center gap-5">
+              <span
+                aria-hidden
+                className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-maroon-800 font-display text-3xl text-cream-50 ring-4 ring-cream-50 shadow-soft md:h-24 md:w-24"
+              >
+                {initialsOf(name)}
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-2xl font-semibold uppercase tracking-[0.02em] text-maroon-800 md:text-3xl">
+                  {name}
+                </h1>
+                <p className="mt-0.5 inline-flex max-w-full items-center gap-1.5 text-sm text-ink-700">
+                  <IconMail className="h-4 w-4 shrink-0 text-ink-400" />
+                  <span className="truncate">{user.email}</span>
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-400">
+                  {account?.country ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <IconLocation className="h-4 w-4" />
+                      {account.country}
+                    </span>
+                  ) : null}
+                  <CompanyField initial={account?.organization ?? null} />
+                </div>
+              </div>
+            </div>
+
+            <dl className="flex gap-6 sm:gap-8">
+              <Stat value={appointments} label="Appointments" />
+              <Stat value={registered} label="Events registered" />
+              <Stat value={certificates} label="Certificates" />
+            </dl>
+
+            <div className="min-w-[14rem] flex-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                Project progress
+              </p>
+              {progress === null ? (
+                <p className="mt-2 text-sm text-ink-400">No active project yet.</p>
+              ) : (
+                <>
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="h-3 flex-1 overflow-hidden rounded-full bg-gold-500/25">
+                      <div style={{ width: `${progress}%` }} className="h-full rounded-full bg-maroon-800" />
+                    </div>
+                    <span className="font-display text-xl font-semibold text-maroon-800 tabular-nums">{progress}%</span>
+                  </div>
+                  <p className="mt-1 truncate text-xs text-ink-400">{project!.title}</p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="container-x pb-20 pt-8">
+        <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+          <ProfileNav
+            active={active}
+            pendingAppointments={ctx.pendingAppointments}
+            openInvoices={ctx.openInvoices}
+          />
+          <div className="min-w-0">{children}</div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="text-center">
+      <dd className="font-display text-3xl font-semibold text-maroon-800 tabular-nums">{value}</dd>
+      <dt className="mt-0.5 max-w-[5.5rem] text-xs leading-tight text-ink-400">{label}</dt>
+    </div>
+  );
+}
+
+/** The section heading each part of My profile opens with. */
+export function SectionHead({
+  title,
+  note,
+  action,
+}: {
+  title: string;
+  note?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 className="font-display text-3xl text-ink-900">{title}</h2>
+        {note ? <p className="mt-1 max-w-2xl text-sm text-ink-400">{note}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}

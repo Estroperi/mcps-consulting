@@ -4,9 +4,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getCustomerContext } from "@/lib/dashboard";
 import { ProjectLeads } from "@/lib/db/store";
-import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
-import { MyProfileBar } from "@/components/account/MyProfileBar";
+import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 import { EngagementCard } from "@/components/dashboard/EngagementCard";
 import { InvoicePayPanel } from "@/components/dashboard/InvoicePayPanel";
 import {
@@ -60,26 +59,17 @@ export default async function ProjectAndBillingPage() {
   const open = ctx.invoices.filter((i) => i.status !== "void");
 
   return (
-    <>
-      <PageHero
-        eyebrow="My profile"
-        title={
-          <>
-            Your project <span className="accent-ital gradient-text">and billing</span>.
-          </>
-        }
-        description="Your engagement session by session, then the contract, payment plan and every receipt we've issued you. Pay a tranche online and the balance updates the moment it clears."
-      >
-        <Link href="/dashboard/appointments" className="btn-ghost">
-          See appointments <IconArrowRight />
-        </Link>
-      </PageHero>
-
-      <section className="container-x pb-24">
-        <MyProfileBar
-          user={user}
-          pendingAppointments={ctx.pendingAppointments}
-          openInvoices={ctx.openInvoices}
+    <ProfileShell user={user} active="project">
+        <SectionHead
+          title="Project and Billing"
+          note="Your engagement with Coach Tina's team, its sessions and its invoices."
+          action={
+            <>
+              <Link href="/dashboard/appointments" className="btn-ghost">
+                See appointments <IconArrowRight />
+              </Link>
+            </>
+          }
         />
 
         {/* Project documentation */}
@@ -224,8 +214,7 @@ export default async function ProjectAndBillingPage() {
             </ul>
           </Reveal>
         )}
-      </section>
-    </>
+    </ProfileShell>
   );
 }
 

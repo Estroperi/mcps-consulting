@@ -10,6 +10,7 @@ import type {
   ContractDetails,
   DocAnalysis,
   MeetingCountGuess,
+  ProposalDetails,
   SignedDateGuess,
 } from "@/lib/clairea/documents";
 import { ordinal } from "@/lib/meetings";
@@ -31,7 +32,18 @@ export type CustomerOption = {
 };
 
 /** Which details came off the contract, and the words they came from. */
-type ReadFrom = Partial<Record<"title" | "organization" | "customer", string>>;
+type ReadKey =
+  | "title"
+  | "organization"
+  | "customer"
+  | "contactPerson"
+  | "contactPosition"
+  | "address"
+  | "proposalDate"
+  | "investment"
+  | "paymentTerms"
+  | "scope";
+type ReadFrom = Partial<Record<ReadKey, string>>;
 
 /**
  * Create-a-lead form, shared by the Admin and Finance consoles.
@@ -68,6 +80,14 @@ export function NewLeadForm({
   const [organization, setOrganization] = React.useState("");
   const [readFrom, setReadFrom] = React.useState<ReadFrom>({});
   const [summary, setSummary] = React.useState("");
+  // What the contract says beyond the basics (client, 10 October 2026,
+  // from the sample contract) — all required.
+  const [contactPerson, setContactPerson] = React.useState("");
+  const [contactPosition, setContactPosition] = React.useState("");
+  const [companyAddress, setCompanyAddress] = React.useState("");
+  const [proposalDate, setProposalDate] = React.useState("");
+  const [investment, setInvestment] = React.useState("");
+  const [paymentTerms, setPaymentTerms] = React.useState("");
   const [state, setState] = React.useState<"idle" | "saving" | "ok" | "err">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [createdId, setCreatedId] = React.useState<string | null>(null);
@@ -78,7 +98,8 @@ export function NewLeadForm({
   const [checking, setChecking] = React.useState(false);
   const [analysis, setAnalysis] = React.useState<DocAnalysis | null>(null);
   const [guess, setGuess] = React.useState<MeetingCountGuess | null>(null);
-  const [overrideWarning, setOverrideWarning] = React.useState(false);
+  /** Nothing in the file could be read — a scan or a photo. */
+  const [unreadable, setUnreadable] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // When the contract was signed — the engagement's date started. Read
@@ -93,50 +114,78 @@ export function NewLeadForm({
   const [firstTime, setFirstTime] = React.useState("");
 
   const planned = Number(count) > 0 ? Number(count) : 0;
-  const contractOk = analysis?.label === "contract";
+  // Read, whatever the classifier thinks of it: the client asked for the
+  // "doesn't look like a contract" warning to go (10 October 2026).
+  const checked = Boolean(file) && !checking && analysis !== null;
+  const investmentOk = Number(investment.replace(/[^\d.]/g, "")) > 0;
   const canSubmit =
-    Boolean(file) &&
-    !checking &&
-    (contractOk || overrideWarning) &&
+    checked &&
     Boolean(signedDate) &&
-    Boolean(customer);
+    Boolean(customer) &&
+    [title, organization, summary, contactPerson, contactPosition, companyAddress, proposalDate, paymentTerms].every(
+      (v) => v.trim(),
+    ) &&
+    investmentOk;
 
   /** Forget what the last contract filled in — a new file reads afresh. */
   function clearRead() {
     if (readFrom.title) setTitle("");
     if (readFrom.organization) setOrganization("");
     if (readFrom.customer) setCustomer(null);
+    if (readFrom.contactPerson) setContactPerson("");
+    if (readFrom.contactPosition) setContactPosition("");
+    if (readFrom.address) setCompanyAddress("");
+    if (readFrom.proposalDate) setProposalDate("");
+    if (readFrom.investment) setInvestment("");
+    if (readFrom.paymentTerms) setPaymentTerms("");
+    if (readFrom.scope) setSummary("");
     setReadFrom({});
   }
 
   /** Fill the form from what the contract said. */
-  function applyDetails(d: ContractDetails) {
+  function applyDetails(d: ContractDetails, p: ProposalDetails | null) {
     const read: ReadFrom = {};
-    if (d.title) {
-      setTitle(d.title.value);
-      read.title = d.title.evidence;
+    const take = (key: ReadKey, field: { value: string; evidence: string } | null | undefined, set: (v: string) => void) => {
+      if (!field) return;
+      set(field.value);
+      read[key] = field.evidence;
+    };
+    take("title", p?.title ?? d.title, setTitle);
+    take("organization", d.organization ?? p?.company, setOrganization);
+    take("contactPerson", p?.contactPerson, setContactPerson);
+    take("contactPosition", p?.contactPosition, setContactPosition);
+    take("address", p?.address, setCompanyAddress);
+    take("proposalDate", p?.proposalDate, setProposalDate);
+    take("paymentTerms", p?.paymentTerms, setPaymentTerms);
+    take("scope", p?.scope, setSummary);
+    if (p?.investment) {
+      setInvestment(String(p.investment.amount));
+      read.investment = p.investment.evidence;
     }
-    if (d.organization) {
-      setOrganization(d.organization.value);
-      read.organization = d.organization.evidence;
-    }
+
     // The customer: an email in the contract that belongs to a registered
-    // customer, or else the one registered customer whose company is the
-    // one the contract names.
+    // customer; else the one whose name the contract's signatory carries;
+    // else the one registered customer whose company the contract names.
+    const norm = (v: string | null | undefined) => (v ?? "").toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
     const byEmail = customers.find((c) => d.emails.includes(c.email.toLowerCase()));
-    const org = d.organization?.value.toLowerCase().replace(/[.,]/g, "").trim();
-    const byOrg = org
-      ? customers.filter(
-          (c) => (c.organization ?? "").toLowerCase().replace(/[.,]/g, "").trim() === org,
-        )
+    const signatory = norm(p?.contactPerson?.value);
+    const byName = signatory
+      ? customers.filter((c) => {
+          const parts = norm(c.name).split(" ").filter((w) => w.length > 1);
+          return parts.length >= 2 && parts.every((w) => signatory.split(" ").includes(w));
+        })
       : [];
-    const match = byEmail ?? (byOrg.length === 1 ? byOrg[0] : null);
+    const org = norm(d.organization?.value ?? p?.company?.value);
+    const byOrg = org ? customers.filter((c) => norm(c.organization) === org) : [];
+    const match = byEmail ?? (byName.length === 1 ? byName[0] : byOrg.length === 1 ? byOrg[0] : null);
     if (match) {
       setCustomer(match);
       read.customer = byEmail
         ? `${byEmail.email}, written in the contract`
-        : `${match.organization}, named in the contract`;
-      if (!d.organization && match.organization) setOrganization(match.organization);
+        : byName.length === 1
+          ? `${p?.contactPerson?.value}, who signs for the client`
+          : `${match.organization}, named in the contract`;
+      if (!read.organization && match.organization) setOrganization(match.organization);
     }
     setReadFrom(read);
   }
@@ -145,7 +194,7 @@ export function NewLeadForm({
     setFile(f);
     setAnalysis(null);
     setGuess(null);
-    setOverrideWarning(false);
+    setUnreadable(false);
     setSignedDate("");
     setDateGuess(null);
     setError(null);
@@ -166,6 +215,8 @@ export function NewLeadForm({
         meetings?: MeetingCountGuess | null;
         signedDate?: SignedDateGuess | null;
         details?: ContractDetails;
+        proposal?: ProposalDetails;
+        unreadable?: boolean;
         error?: string;
       };
       if (!res.ok || !j.ok || !j.analysis) {
@@ -185,7 +236,8 @@ export function NewLeadForm({
         setDateGuess(j.signedDate);
         setSignedDate(j.signedDate.date);
       }
-      if (j.details) applyDetails(j.details);
+      setUnreadable(Boolean(j.unreadable));
+      if (j.details) applyDetails(j.details, j.proposal ?? null);
     } catch {
       setError("Couldn't check the file — network error.");
     } finally {
@@ -217,11 +269,20 @@ export function NewLeadForm({
           organization,
           summary,
           startedAt: signedDate,
+          contract: {
+            contactPerson,
+            contactPosition,
+            companyAddress,
+            proposalDate,
+            investmentAmount: investment,
+            paymentTerms,
+          },
         }),
       });
       const j = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         lead?: { id: string };
+        contractSaved?: boolean;
         error?: string;
       };
       if (!res.ok || !j.ok || !j.lead) {
@@ -231,7 +292,9 @@ export function NewLeadForm({
             ? "You don't have permission to create leads."
             : j.error === "not_registered"
               ? "That customer isn't a registered user any more — pick another."
-              : "Could not create lead. Please check the fields.",
+              : j.error === "missing_contract_fields"
+                ? "Fill in every contract detail — the contact person, position, address, proposal date, investment and terms of payment."
+                : "Could not create lead. Please check the fields.",
         );
         return;
       }
@@ -242,6 +305,9 @@ export function NewLeadForm({
       // of them must not read as "the lead failed" — it exists — so they
       // surface as warnings pointing at the lead page.
       const warnings: string[] = [];
+      if (j.contractSaved === false) {
+        warnings.push("the contract's details weren't kept (run migration 030 in Supabase)");
+      }
 
       const form = new FormData();
       form.set("file", file);
@@ -389,9 +455,9 @@ export function NewLeadForm({
                     className="mt-1 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
                   />
                   <p className="mt-2 text-[0.7rem] text-ink-400">
-                    Max 25 MB. PDF, DOCX, PPTX, XLSX. It&rsquo;s read on
-                    upload to confirm it&rsquo;s a contract and to fill in the
-                    project details below.
+                    Max 25 MB. PDF or DOCX. It&rsquo;s read on upload to fill in
+                    the project details below — what it can&rsquo;t tell, you
+                    enter by hand.
                   </p>
 
                   {checking ? (
@@ -400,16 +466,14 @@ export function NewLeadForm({
                     </p>
                   ) : null}
 
-                  {analysis ? (
-                    <ContractVerdict
-                      analysis={analysis}
-                      guess={guess}
-                      overridden={overrideWarning}
-                      onOverride={() => setOverrideWarning(true)}
-                    />
+                  {checked && unreadable ? (
+                    <p className="mt-4 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 text-sm text-cocoa-900">
+                      This file couldn&rsquo;t be read — it may be a scan or a photo.
+                      Enter the project details below by hand.
+                    </p>
                   ) : null}
 
-                  {analysis && (contractOk || overrideWarning) ? (
+                  {checked ? (
                     <SignedDateField
                       value={signedDate}
                       onChange={setSignedDate}
@@ -424,7 +488,7 @@ export function NewLeadForm({
                         setFile(null);
                         setAnalysis(null);
                         setGuess(null);
-                        setOverrideWarning(false);
+                        setUnreadable(false);
                         setSignedDate("");
                         setDateGuess(null);
                         clearRead();
@@ -439,7 +503,7 @@ export function NewLeadForm({
                 </fieldset>
 
                 {/* ─── 2. The project, filled in from the contract ───── */}
-                {analysis && (contractOk || overrideWarning) ? (
+                {checked ? (
                   <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
                     <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
                       Step 2 · Project details
@@ -476,14 +540,68 @@ export function NewLeadForm({
                         required
                         readFrom={organization ? readFrom.organization : undefined}
                       />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Field
+                          label="Contact person"
+                          value={contactPerson}
+                          onChange={setContactPerson}
+                          required
+                          placeholder="Mr. Juan dela Cruz"
+                          readFrom={contactPerson ? readFrom.contactPerson : undefined}
+                        />
+                        <Field
+                          label="Position"
+                          value={contactPosition}
+                          onChange={setContactPosition}
+                          required
+                          placeholder="President"
+                          readFrom={contactPosition ? readFrom.contactPosition : undefined}
+                        />
+                      </div>
                       <Field
-                        label="Summary"
+                        label="Company address"
+                        value={companyAddress}
+                        onChange={setCompanyAddress}
+                        required
+                        readFrom={companyAddress ? readFrom.address : undefined}
+                      />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <Field
+                          label="Proposal date"
+                          type="date"
+                          value={proposalDate}
+                          onChange={setProposalDate}
+                          required
+                          readFrom={proposalDate ? readFrom.proposalDate : undefined}
+                        />
+                        <Field
+                          label="Investment (₱, before taxes)"
+                          value={investment}
+                          onChange={setInvestment}
+                          required
+                          placeholder="610000"
+                          readFrom={investment ? readFrom.investment : undefined}
+                        />
+                      </div>
+                      <Field
+                        label="Terms of payment"
+                        value={paymentTerms}
+                        onChange={setPaymentTerms}
+                        multiline
+                        rows={2}
+                        required
+                        placeholder={"60% upon contract signing\n40% after the last session"}
+                        readFrom={paymentTerms ? readFrom.paymentTerms : undefined}
+                      />
+                      <Field
+                        label="Engagement scope"
                         value={summary}
                         onChange={setSummary}
                         multiline
-                        rows={4}
+                        rows={5}
                         required
-                        placeholder="What's the engagement, scope, and timeline?"
+                        placeholder="The interventions, their sessions and their timeline."
+                        readFrom={summary ? readFrom.scope : undefined}
                       />
                     </div>
                   </fieldset>
@@ -493,15 +611,14 @@ export function NewLeadForm({
                       Step 2 · Project details
                     </p>
                     <p className="mt-1.5 text-sm text-ink-400">
-                      {analysis
-                        ? "Confirm the file is the contract first."
-                        : "Attach the contract first — the details are read from it, and you only type in what it can't tell us."}
+                      Attach the contract first — the details are read from it,
+                      and you only type in what it can&rsquo;t tell us.
                     </p>
                   </div>
                 )}
 
                 {/* ─── Meeting plan ────────────────────────────────── */}
-                {contractOk || overrideWarning ? (
+                {checked ? (
                   <MeetingPlanBuilder
                     count={count}
                     setCount={setCount}
@@ -540,82 +657,6 @@ export function NewLeadForm({
         </div>
       </Reveal>
     </>
-  );
-}
-
-/* ─── The contract verdict ───────────────────────────────────────────── */
-
-function ContractVerdict({
-  analysis,
-  guess,
-  overridden,
-  onOverride,
-}: {
-  analysis: DocAnalysis;
-  guess: MeetingCountGuess | null;
-  overridden: boolean;
-  onOverride: () => void;
-}) {
-  const ok = analysis.label === "contract";
-
-  return (
-    <div
-      className={cn(
-        "mt-4 rounded-2xl border p-4",
-        ok
-          ? "border-cocoa-700/15 bg-cream-50"
-          : "border-maroon-700/40 bg-maroon-50",
-      )}
-    >
-      <p
-        className={cn(
-          "text-xs font-semibold uppercase tracking-[0.12em]",
-          ok ? "text-cocoa-700" : "text-maroon-800",
-        )}
-      >
-        {ok ? "Reads like a contract" : "This doesn’t look like a contract"}
-      </p>
-
-      <p className="mt-1.5 text-sm text-ink-900">
-        {ok
-          ? guess
-            ? `It mentions ${guess.count} sessions.`
-            : "No session count found in the text — set one below."
-          : analysis.mismatch?.message ??
-            "A signed contract is what opens an engagement. Check the file."}
-      </p>
-
-      <p className="mt-1.5 text-xs text-ink-400">
-        {analysis.reasons.join(" · ")} · {analysis.confidence} confidence
-        {analysis.source === "llm" ? " · Claude" : " · rules"}
-      </p>
-
-      {analysis.read === "none" ? (
-        <p className="mt-1 text-xs italic text-ink-400">
-          Based on the filename only — the contents couldn’t be read.
-        </p>
-      ) : null}
-
-      {/* The check is a warning, not a lock. It reads filenames and text,
-          and it will be wrong sometimes — a scanned contract is
-          unreadable to it. The admin is the one who knows, so they can
-          proceed; they just have to say so deliberately. */}
-      {!ok && !overridden ? (
-        <button
-          type="button"
-          onClick={onOverride}
-          className="mt-3 rounded-full border border-maroon-700/40 px-3.5 py-1.5 text-xs text-maroon-800 transition hover:bg-maroon-100"
-        >
-          It is a contract — continue anyway
-        </button>
-      ) : null}
-
-      {!ok && overridden ? (
-        <p className="mt-3 text-xs font-medium text-maroon-800">
-          Continuing — this is filed as the contract.
-        </p>
-      ) : null}
-    </div>
   );
 }
 
@@ -733,9 +774,18 @@ function MeetingPlanBuilder({
             <span className="font-semibold">{guess.count} sessions</span>. Set
             that as the plan?
           </p>
-          <p className="mt-1 text-xs italic text-ink-400">
-            Read from “{guess.evidence}”
-          </p>
+          {/* The interventions it counted, one per line, when it added them up. */}
+          {guess.evidence.includes("; ") ? (
+            <ul className="mt-2 space-y-0.5 text-xs text-ink-700">
+              {guess.evidence.split("; ").map((line) => (
+                <li key={line} className="truncate">
+                  {line}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-xs italic text-ink-400">Read from “{guess.evidence}”</p>
+          )}
         </div>
       ) : (
         <p className="text-sm text-ink-400">
@@ -833,18 +883,25 @@ function MeetingPlanBuilder({
 
 /* ─── What the contract filled in ────────────────────────────────────── */
 
-const READ_NAMES: Record<keyof ReadFrom, string> = {
+const READ_NAMES: Record<ReadKey, string> = {
   title: "the engagement title",
   organization: "the organization",
   customer: "the customer",
+  contactPerson: "the contact person",
+  contactPosition: "their position",
+  address: "the address",
+  proposalDate: "the proposal date",
+  investment: "the investment",
+  paymentTerms: "the terms of payment",
+  scope: "the scope",
 };
 
 /** One line on what came off the contract and what's left to type. */
 function ReadSummary({ readFrom }: { readFrom: ReadFrom }) {
-  const keys = Object.keys(READ_NAMES) as Array<keyof ReadFrom>;
+  const keys = Object.keys(READ_NAMES) as ReadKey[];
   const got = keys.filter((k) => readFrom[k]);
   const missing = keys.filter((k) => !readFrom[k]);
-  const list = (ks: Array<keyof ReadFrom>) =>
+  const list = (ks: ReadKey[]) =>
     ks.map((k) => READ_NAMES[k]).join(", ").replace(/, ([^,]*)$/, " and $1");
   return got.length === 0 ? (
     <p className="rounded-2xl bg-maroon-50 px-4 py-3 text-xs text-maroon-800">
@@ -1024,6 +1081,7 @@ function Field({
     <label htmlFor={id} className="block">
       <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
         {label}
+        {required ? <span aria-hidden className="ml-0.5 text-maroon-800">*</span> : null}
         {readFrom ? <FromContract evidence={readFrom} /> : null}
       </span>
       <Element

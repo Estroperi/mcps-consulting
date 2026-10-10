@@ -3,14 +3,13 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { BlockTimeForm, reopenBlock, to12h } from "@/components/admin/ScheduleBlocker";
+import { BlockScheduleForm, reopenBlock, to12h } from "@/components/admin/ScheduleBlocker";
 import { focusBooking } from "@/components/admin/BookingsList";
 import type { Booking, ScheduleBlock } from "@/lib/db/store";
 import {
   hasLapsed,
   notesWithoutPreferred,
   preferredTimesOf,
-  requestsOn,
 } from "@/lib/schedule/preferred";
 import { splitTopic } from "@/lib/schedule/topics";
 import {
@@ -23,52 +22,13 @@ import {
 import {
   IconChevronLeft,
   IconChevronRight,
-  IconClose,
   IconCalendar,
-  IconArrowUpRight,
   IconArrowRight,
   IconClock,
-  IconPlus,
   IconCheck,
   IconLock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
-
-/**
- * Build a Google Calendar quick-add URL.
- *
- * Free integration path (no Google Cloud project / OAuth required):
- * open this URL and Google Calendar prefills a "Create event" form
- * with title, datetime, location, description. Works for any user
- * signed into a Google account.
- */
-function googleCalendarUrl(b: Booking): string {
-  const start = new Date(b.scheduled_at);
-  const end = new Date(start.getTime() + b.duration_minutes * 60 * 1000);
-  const fmt = (d: Date) =>
-    d
-      .toISOString()
-      .replace(/[-:]/g, "")
-      .replace(/\.\d{3}Z$/, "Z");
-  const lines = [
-    `Booking type: ${b.type}`,
-    `Client: ${b.name}`,
-    `Email: ${b.email}`,
-    b.organization ? `Organization: ${b.organization}` : "",
-    b.notes ? `\nNotes:\n${b.notes}` : "",
-    b.meeting_link ? `\nMeeting link: ${b.meeting_link}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: `MCPS · ${b.type} — ${b.name}`,
-    dates: `${fmt(start)}/${fmt(end)}`,
-    details: lines,
-    location: b.meeting_link ?? "Online",
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
 
 interface Props {
   bookings: Booking[];
@@ -80,18 +40,20 @@ interface Props {
 const waiting = (b: Booking) => b.status === "pending" && !hasLapsed(b);
 
 /**
- * The bookings month, small, with the chosen day listed beside it.
+ * The bookings month, with the chosen day listed beside it.
  *
- * The client asked (9 October 2026) for a smaller calendar, and for a
- * click on a date to list everything on that day at the side: the
- * pending requests, the approved meetings and the blocked time. Each cell
- * now carries counts rather than names, and the day list does the
- * explaining — a pending request there jumps to its row below, where it
- * is answered.
+ * Reworked with the client's list of 10 October 2026:
  *
- * Blocking time lives in here too: the Block time button opens the form
- * inside this card, and the day list shows what's closed with a way to
- * reopen it — there is no separate list of blocked dates.
+ *   - The month is narrower and the day list wider.
+ *   - Each day says what's on it at a glance: a count of pending requests,
+ *     of approved meetings, of blocked slots — and a day blocked whole is
+ *     shaded with "Blocked whole day" written across its foot.
+ *   - The day list shows only pending and approved requests; clicking one
+ *     jumps to it in the list below, on its own tab.
+ *   - Blocking time is done from the day itself — the Block Schedule
+ *     button — with no date to pick and no reason to type. Blocked slots
+ *     are reopened from the same form; a day blocked whole is reopened
+ *     from the day list, and can't take more blocks until it is.
  *
  * Days before today are greyed like the neighbouring months' days, so the
  * dates still open to act on stand out. Every day and time is Manila's,
@@ -111,21 +73,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   const todayKey = manilaYmd();
   const [cursor, setCursor] = React.useState(() => manilaMonthStart());
   // Today is open from the start, so the side list is never empty on arrival.
-  const [selectedKey, setSelectedKey] = React.useState<string | null>(todayKey);
-  const router = useRouter();
-  const [blocking, setBlocking] = React.useState(false);
-  const [blockDate, setBlockDate] = React.useState("");
-  const [flash, setFlash] = React.useState<string | null>(null);
-
-  function startBlocking(date = "") {
-    setBlockDate(date);
-    setBlocking(true);
-  }
-
-  async function reopen(id: string) {
-    await reopenBlock(id);
-    router.refresh();
-  }
+  const [selectedKey, setSelectedKey] = React.useState<string>(todayKey);
 
   const byDay = React.useMemo(() => {
     const map = new Map<string, Booking[]>();
@@ -135,7 +83,6 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
       arr.push(b);
       map.set(key, arr);
     }
-    // sort each day's list by time
     for (const arr of map.values()) {
       arr.sort(
         (a, b) =>
@@ -193,62 +140,19 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
             Today
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-400">
           <span className="inline-flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-ink-400">
             <IconClock className="h-3 w-3 text-maroon-800" />
             8:00 AM – 5:00 PM PHT
           </span>
-          <LegendDot tone="pending">Pending</LegendDot>
-          <LegendDot tone="confirmed">Approved</LegendDot>
-          <LegendDot tone="blocked">Blocked</LegendDot>
-          <button
-            type="button"
-            onClick={() => (blocking ? setBlocking(false) : startBlocking())}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition",
-              blocking
-                ? "bg-cocoa-900 text-cream-50"
-                : "bg-maroon-800 text-cream-50 shadow-soft hover:bg-maroon-700",
-            )}
-          >
-            {blocking ? <IconClose className="h-3.5 w-3.5" /> : <IconPlus className="h-3.5 w-3.5" />}
-            {blocking ? "Cancel" : "Block time"}
-          </button>
+          <Legend tone="pending">Pending</Legend>
+          <Legend tone="confirmed">Approved</Legend>
+          <Legend tone="blocked">Blocked</Legend>
         </div>
       </header>
 
-      <AnimatePresence>
-        {blocking ? (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <div className="pt-4">
-              <BlockTimeForm
-                initialDate={blockDate}
-                bookings={bookings}
-                onDone={(m) => {
-                  setBlocking(false);
-                  setFlash(m);
-                  window.setTimeout(() => setFlash(null), 6000);
-                }}
-              />
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-      {flash ? (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-xs font-medium text-maroon-800">
-          <IconCheck className="h-3.5 w-3.5" />
-          {flash}
-        </p>
-      ) : null}
-
-      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]">
-        {/* The month, compact: a number and counts per day. */}
+      <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        {/* The month: a number and what's on the day. */}
         <div className="grid grid-cols-7 gap-px self-start overflow-hidden rounded-2xl bg-cocoa-700/10">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
             <div
@@ -266,9 +170,8 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
             const isSelected = dKey === selectedKey;
             const dayBlocks = blocksByDay.get(dKey) ?? [];
             const closedAllDay = dayBlocks.some((b) => b.time === null);
-            const confirmedCount = dayBookings.filter(
-              (b) => b.status === "confirmed",
-            ).length;
+            const blockedSlots = dayBlocks.filter((b) => b.time !== null).length;
+            const confirmedCount = dayBookings.filter((b) => b.status === "confirmed").length;
             // An expired request is nobody's to answer, so it isn't counted.
             const pendingCount = dayBookings.filter(waiting).length;
             // Any day from today on can be opened — to see its bookings, or
@@ -290,16 +193,17 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                 aria-label={`${formatManila(manilaInstant(dKey) ?? dKey, { month: "long", day: "numeric" })}${
                   pendingCount ? `, ${pendingCount} pending` : ""
                 }${confirmedCount ? `, ${confirmedCount} approved` : ""}${
-                  dayBlocks.length ? ", blocked time" : ""
+                  closedAllDay ? ", blocked whole day" : blockedSlots ? `, ${blockedSlots} slots blocked` : ""
                 }`}
                 className={cn(
-                  "relative flex min-h-[3.25rem] flex-col items-start bg-cream-50 p-1.5 text-left transition",
+                  "relative flex min-h-[3.9rem] flex-col items-start bg-cream-50 p-1.5 text-left transition",
                   muted && "bg-bone-50/40",
-                  closedAllDay && "bg-cocoa-900/[0.06]",
+                  closedAllDay && "bg-cocoa-900/[0.13]",
                   openable
                     ? "cursor-pointer hover:bg-cream-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                     : "cursor-default",
-                  isSelected && "bg-maroon-50 ring-2 ring-inset ring-maroon-700",
+                  isSelected && !closedAllDay && "bg-maroon-50",
+                  isSelected && "ring-2 ring-inset ring-maroon-700",
                 )}
               >
                 <span
@@ -311,49 +215,34 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
                 >
                   {cell.date.getDate()}
                 </span>
-                <span className="mt-auto flex flex-wrap items-center gap-1">
-                  {pendingCount > 0 ? (
-                    <Count tone="pending" n={pendingCount} />
-                  ) : null}
-                  {confirmedCount > 0 ? (
-                    <Count tone="confirmed" n={confirmedCount} />
-                  ) : null}
-                  {dayBlocks.length > 0 ? (
-                    <span
-                      title={closedAllDay ? "Closed all day" : "Some time blocked"}
-                      className="inline-flex h-4 items-center rounded bg-cocoa-900/10 px-1 text-cocoa-700"
-                    >
-                      <IconLock className="h-2.5 w-2.5" />
-                    </span>
-                  ) : null}
-                </span>
+                {closedAllDay ? (
+                  <span className="mt-auto w-full rounded-full bg-cocoa-900 px-1.5 py-0.5 text-center text-[0.5rem] font-semibold leading-[1.15] text-cream-50">
+                    Blocked whole day
+                  </span>
+                ) : (
+                  <span className="mt-auto flex flex-wrap items-center gap-1">
+                    {pendingCount > 0 ? <Count tone="pending" n={pendingCount} /> : null}
+                    {confirmedCount > 0 ? <Count tone="confirmed" n={confirmedCount} /> : null}
+                    {blockedSlots > 0 ? <Count tone="blocked" n={blockedSlots} /> : null}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* The chosen day, everything on it. On a wide screen it sits
-            beside the month and scrolls within the month's height. */}
-        <div className="relative min-h-[16rem]">
+        {/* The chosen day. On a wide screen it sits beside the month and
+            scrolls within the month's height. */}
+        <div className="relative min-h-[18rem]">
           <aside className="flex flex-col overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50 lg:absolute lg:inset-0">
-            {selectedKey ? (
-              <DayList
-                day={selectedKey}
-                todayKey={todayKey}
-                bookings={byDay.get(selectedKey) ?? []}
-                allBookings={bookings}
-                blocks={blocksByDay.get(selectedKey) ?? []}
-                onBlock={() => startBlocking(selectedKey)}
-                onReopen={reopen}
-              />
-            ) : (
-              <div className="grid flex-1 place-items-center p-6 text-center">
-                <p className="text-sm text-ink-400">
-                  <IconCalendar className="mx-auto mb-2 h-5 w-5 text-maroon-800" />
-                  Click a date to see everything on it.
-                </p>
-              </div>
-            )}
+            <DayPanel
+              key={selectedKey}
+              day={selectedKey}
+              todayKey={todayKey}
+              bookings={byDay.get(selectedKey) ?? []}
+              allBookings={bookings}
+              blocks={blocksByDay.get(selectedKey) ?? []}
+            />
           </aside>
         </div>
       </div>
@@ -361,37 +250,39 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
   );
 }
 
-/* ─── The day list ───────────────────────────────────────────────────── */
+/* ─── The day panel ──────────────────────────────────────────────────── */
 
-function DayList({
+function DayPanel({
   day,
   todayKey,
   bookings,
   allBookings,
   blocks,
-  onBlock,
-  onReopen,
 }: {
   day: string;
   todayKey: string;
   bookings: Booking[];
   allBookings: Booking[];
   blocks: ScheduleBlock[];
-  onBlock: () => void;
-  onReopen: (id: string) => void;
 }) {
+  const router = useRouter();
+  const [blocking, setBlocking] = React.useState(false);
+  const [flash, setFlash] = React.useState<string | null>(null);
+  const [reopening, setReopening] = React.useState(false);
+
   const isPast = day < todayKey;
-  const hasRequests = requestsOn(allBookings, day).length > 0;
-  const pending = bookings.filter(waiting);
-  const approved = bookings.filter((b) => b.status === "confirmed" || b.status === "completed");
-  const closed = bookings.filter(
-    (b) => b.status === "rejected" || b.status === "cancelled" || hasLapsed(b),
-  );
   const whole = blocks.find((b) => b.time === null);
-  const slots = blocks
-    .filter((b) => b.time !== null)
-    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
-  const empty = bookings.length === 0 && blocks.length === 0;
+  const pending = bookings.filter(waiting);
+  const approved = bookings.filter((b) => b.status === "confirmed");
+
+  async function reopenDay() {
+    if (!whole) return;
+    setReopening(true);
+    await reopenBlock(whole.id);
+    router.refresh();
+    setReopening(false);
+    setFlash("Day reopened.");
+  }
 
   return (
     <>
@@ -404,58 +295,91 @@ function DayList({
             day: "numeric",
           })}
         </p>
-        {/* Nothing is left to block on a day that has gone; a day with
-            requests on it can only have its other times blocked — the
-            form locks the requested ones. */}
         {!isPast ? (
-          <button
-            type="button"
-            onClick={onBlock}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-cocoa-700/15 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
-          >
-            <IconPlus className="h-3 w-3" />
-            {hasRequests ? "Block other times" : whole ? "Block" : "Block this day"}
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {whole ? (
+              <button
+                type="button"
+                onClick={reopenDay}
+                disabled={reopening}
+                className="inline-flex items-center gap-1 rounded-full bg-cocoa-900 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-cream-50 transition hover:bg-cocoa-700 disabled:opacity-50"
+              >
+                {reopening ? "Reopening…" : "Reopen day"}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              // A day closed whole takes nothing more until it's reopened.
+              disabled={Boolean(whole)}
+              onClick={() => setBlocking((v) => !v)}
+              aria-pressed={blocking}
+              title={whole ? "Reopen the day first" : undefined}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-40",
+                blocking
+                  ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                  : "border-cocoa-700/20 bg-white text-cocoa-700 hover:border-maroon-700 hover:text-maroon-800",
+              )}
+            >
+              <IconLock className="h-3 w-3" />
+              Block Schedule
+            </button>
+          </div>
         ) : null}
       </header>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
-        {empty ? (
+        {flash ? (
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-xs font-medium text-maroon-800">
+            <IconCheck className="h-3.5 w-3.5" />
+            {flash}
+          </p>
+        ) : null}
+
+        <AnimatePresence initial={false}>
+          {blocking && !whole ? (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="rounded-2xl border border-cocoa-700/12 bg-white/70 p-3">
+                <p className="mb-2 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                  Block Schedule
+                </p>
+                <BlockScheduleForm
+                  date={day}
+                  bookings={allBookings}
+                  blocks={blocks}
+                  onDone={(m) => {
+                    setFlash(m);
+                    setBlocking(false);
+                  }}
+                  onCancel={() => setBlocking(false)}
+                />
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
+        {whole ? (
+          <p className="rounded-2xl bg-cocoa-900/[0.08] px-3 py-2.5 text-xs text-cocoa-700">
+            <span className="font-semibold text-ink-900">Blocked whole day.</span> Customers
+            can&rsquo;t book it. Reopen the day to block only certain slots instead.
+          </p>
+        ) : null}
+
+        {pending.length === 0 && approved.length === 0 ? (
           <p className="text-xs text-ink-400">
-            {isPast
-              ? "Nothing happened on this day."
-              : "Nothing on this day yet — every time is open to customers."}
+            No pending or approved bookings on this day.
           </p>
         ) : null}
 
         {pending.length > 0 ? (
           <Section title="Pending" count={pending.length} tone="pending">
             {pending.map((b) => (
-              <li key={b.id} className="rounded-xl border border-gold-500/30 bg-cream-50 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink-900">{b.name}</p>
-                    <TopicLine notes={b.notes} />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => focusBooking(b.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-maroon-800 px-2.5 py-1 text-[0.6rem] font-medium uppercase tracking-[0.12em] text-cream-50 transition hover:bg-maroon-700"
-                  >
-                    Answer <IconArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-                <p className="mt-1.5 flex flex-wrap gap-1">
-                  {preferredTimesOf(b).map((t, i) => (
-                    <span
-                      key={t}
-                      className="rounded-full bg-gold-500/15 px-2 py-0.5 text-[0.62rem] font-medium text-cocoa-900"
-                    >
-                      {i + 1}. {to12h(t)}
-                    </span>
-                  ))}
-                </p>
-              </li>
+              <Item key={b.id} booking={b} tone="pending" />
             ))}
           </Section>
         ) : null}
@@ -463,87 +387,60 @@ function DayList({
         {approved.length > 0 ? (
           <Section title="Approved" count={approved.length} tone="confirmed">
             {approved.map((b) => (
-              <li key={b.id} className="rounded-xl border border-emerald-600/20 bg-cream-50 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink-900">{b.name}</p>
-                    <TopicLine notes={b.notes} />
-                  </div>
-                  <p className="shrink-0 text-xs font-medium text-emerald-800">
-                    {formatTime(b.scheduled_at)}
-                  </p>
-                </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.65rem]">
-                  {b.meeting_link ? (
-                    <a
-                      href={b.meeting_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="max-w-full truncate text-maroon-800 underline"
-                    >
-                      Meeting link
-                    </a>
-                  ) : null}
-                  <a
-                    href={googleCalendarUrl(b)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-ink-400 transition hover:text-maroon-800"
-                  >
-                    Add to Google Calendar
-                    <IconArrowUpRight className="h-3 w-3" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => focusBooking(b.id)}
-                    className="text-ink-400 underline transition hover:text-maroon-800"
-                  >
-                    View
-                  </button>
-                </div>
-              </li>
-            ))}
-          </Section>
-        ) : null}
-
-        {blocks.length > 0 ? (
-          <Section title={whole ? "Closed all day" : "Blocked"} count={whole ? null : slots.length} tone="blocked">
-            <li className="rounded-xl border border-cocoa-700/12 bg-cream-50 p-3">
-              {blocks[0]?.reason ? (
-                <p className="text-xs text-ink-700">{blocks[0].reason}</p>
-              ) : null}
-              <div className={cn("flex flex-wrap gap-1.5", blocks[0]?.reason && "mt-2")}>
-                {(whole ? [whole] : slots).map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => onReopen(b.id)}
-                    title="Reopen"
-                    className="inline-flex items-center gap-1 rounded-full border border-cocoa-700/15 bg-white px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
-                  >
-                    <IconClose className="h-3 w-3" />
-                    {b.time === null ? "Reopen day" : to12h(b.time)}
-                  </button>
-                ))}
-              </div>
-            </li>
-          </Section>
-        ) : null}
-
-        {closed.length > 0 ? (
-          <Section title="Rejected or expired" count={closed.length} tone="closed">
-            {closed.map((b) => (
-              <li key={b.id} className="flex items-center justify-between gap-2 rounded-xl bg-bone-100/70 px-3 py-2">
-                <p className="min-w-0 truncate text-xs text-ink-700">{b.name}</p>
-                <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-ink-400">
-                  {hasLapsed(b) ? "Expired" : b.status === "rejected" ? "Rejected" : b.status}
-                </span>
-              </li>
+              <Item key={b.id} booking={b} tone="confirmed" />
             ))}
           </Section>
         ) : null}
       </div>
     </>
+  );
+}
+
+/** One request; clicking it opens it in the list below, on its own tab. */
+function Item({ booking, tone }: { booking: Booking; tone: "pending" | "confirmed" }) {
+  const { topic } = splitTopic(notesWithoutPreferred(booking.notes));
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => focusBooking(booking.id, tone === "pending" ? "pending" : "approved")}
+        className={cn(
+          "group block w-full rounded-xl border bg-cream-50 p-3 text-left transition hover:shadow-soft",
+          tone === "pending"
+            ? "border-amber-300/70 hover:border-amber-500"
+            : "border-emerald-600/25 hover:border-emerald-600/60",
+        )}
+      >
+        <span className="flex items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-ink-900">{booking.name}</span>
+            {topic ? (
+              <span className="block truncate text-[0.68rem] text-maroon-800">{topic}</span>
+            ) : null}
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-400 transition group-hover:text-maroon-800">
+            {tone === "pending" ? "Answer" : "View"}
+            <IconArrowRight className="h-3 w-3" />
+          </span>
+        </span>
+        <span className="mt-1.5 flex flex-wrap gap-1">
+          {tone === "pending" ? (
+            preferredTimesOf(booking).map((t, i) => (
+              <span
+                key={t}
+                className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-950"
+              >
+                {i + 1}. {to12h(t)}
+              </span>
+            ))
+          ) : (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.62rem] font-semibold text-emerald-900">
+              {formatManila(booking.scheduled_at, { hour: "numeric", minute: "2-digit" })}
+            </span>
+          )}
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -554,41 +451,40 @@ function Section({
   children,
 }: {
   title: string;
-  count: number | null;
-  tone: "pending" | "confirmed" | "blocked" | "closed";
+  count: number;
+  tone: "pending" | "confirmed";
   children: React.ReactNode;
 }) {
   return (
     <section>
       <p className="mb-1.5 flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-        <span className={cn("h-1.5 w-1.5 rounded-full", DOT[tone])} />
+        <span className={cn("h-2 w-2 rounded-full", DOT[tone])} />
         {title}
-        {count !== null ? <span className="text-ink-400/80">· {count}</span> : null}
+        <span className="text-ink-400/80">· {count}</span>
       </p>
       <ul className="space-y-2">{children}</ul>
     </section>
   );
 }
 
-function TopicLine({ notes }: { notes?: string | null }) {
-  const { topic } = splitTopic(notesWithoutPreferred(notes));
-  if (!topic) return null;
-  return <p className="truncate text-[0.68rem] text-maroon-800">{topic}</p>;
-}
-
 const DOT = {
   pending: "bg-amber-500",
-  confirmed: "bg-emerald-500",
-  blocked: "bg-cocoa-700",
-  closed: "bg-ink-400/50",
+  confirmed: "bg-emerald-600",
+  blocked: "bg-cocoa-900",
 } as const;
 
-function Count({ tone, n }: { tone: "pending" | "confirmed"; n: number }) {
+/** A day's count, loud enough to read from the month at a glance. */
+function Count({ tone, n }: { tone: "pending" | "confirmed" | "blocked"; n: number }) {
   return (
     <span
+      title={tone === "pending" ? "Pending" : tone === "confirmed" ? "Approved" : "Slots blocked"}
       className={cn(
-        "inline-flex h-4 min-w-[1rem] items-center justify-center rounded px-1 text-[0.58rem] font-bold tabular-nums",
-        tone === "pending" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900",
+        "inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full px-1 text-[0.62rem] font-bold tabular-nums shadow-sm",
+        tone === "pending"
+          ? "bg-amber-400 text-amber-950"
+          : tone === "confirmed"
+            ? "bg-emerald-600 text-white"
+            : "bg-cocoa-900 text-cream-50",
       )}
     >
       {n}
@@ -596,7 +492,7 @@ function Count({ tone, n }: { tone: "pending" | "confirmed"; n: number }) {
   );
 }
 
-function LegendDot({
+function Legend({
   tone,
   children,
 }: {
@@ -605,7 +501,7 @@ function LegendDot({
 }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-      <span className={cn("h-1.5 w-1.5 rounded-full", DOT[tone])} />
+      <span className={cn("h-2.5 w-2.5 rounded-full", DOT[tone])} />
       {children}
     </span>
   );
@@ -623,9 +519,4 @@ function buildMonthGrid(cursor: Date) {
     cells.push({ date: d });
   }
   return cells;
-}
-
-/** A booking's time on Manila's clock, whatever the admin's device is set to. */
-function formatTime(iso: string) {
-  return formatManila(iso, { hour: "numeric", minute: "2-digit" });
 }

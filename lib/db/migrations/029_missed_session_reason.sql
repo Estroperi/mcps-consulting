@@ -23,7 +23,7 @@ alter table public.lead_meetings
   drop constraint if exists lead_meetings_missed_reason_check;
 alter table public.lead_meetings
   add constraint lead_meetings_missed_reason_check
-  check (missed_reason is null or (attendance = 'no_show' and length(missed_reason) between 2 and 300));
+  check (missed_reason is null or (attendance = 'no_show' and length(missed_reason) between 2 and 1000));
 
 -- Supabase's API reads the new column straight away.
 notify pgrst, 'reload schema';

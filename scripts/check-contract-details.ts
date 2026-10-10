@@ -6,7 +6,7 @@
  * The New Project form fills its details from these; a wrong read here
  * would put a project on the wrong company, so each written form is pinned.
  */
-import { extractContractDetails, extractSignedDate } from "../lib/clairea/documents";
+import { extractContractDetails, extractProposalDetails, extractSignedDate } from "../lib/clairea/documents";
 
 const cases: Array<{ name: string; text: string; org: string | null; title?: string | null; emails?: string[] }> = [
   {
@@ -61,6 +61,54 @@ for (const c of cases) {
   if (!ok) bad++;
   console.log(ok ? "PASS" : "FAIL", c.name, "→", JSON.stringify({ org, title: d.title?.value ?? null, emails: d.emails, ev: d.organization?.evidence }));
 }
+// A proposal letter in the shape MCPS signs as its contract — invented
+// names, the sample's layout (date, addressee, lettered interventions,
+// investment, terms of payment, the letterhead footer between pages).
+const LETTER = `March 03, 2026
+Ms. Ana R. Cruz
+Chief People Officer
+SAMPLECO
+Lot 4, Rizal Avenue,
+Pasig City, Metro Manila 1600, Philippines
+Dear Ms. Ana,
+Thank you for meeting with us last February 10, 2026.
+A. Discovery and Diagnostic Exercises (virtual)
+B. Design and Delivery of the following Leadership Interventions:
+a. 1-Day Strategy and alignment session in April 2026
+b. 4x .5-day Team Coaching Sessions for the Key Leaders from April to
+July 2026
+“Made for Courageous and Purposeful Solutions”
+Tina Sioson | HR Consultant
+(+63) 917 000 0000
+C. Design and Delivery of the following HR Interventions:
+a. 1 batch of 2-days HR Team Mentoring Sessions for May 2026
+These Interventions are envisioned to run face to face.
+For the above engagement the investment cost will be Four Hundred Thousand
+Peso only. Note: applicable taxes not included. (Php400,000.00).
+Terms of Payment will be:
+50% upon contract signing (Php200,000.00)
+50% after the last session (Php200,000.00)
+Incidentals: shall be under the accountability of the client.
+Agreed and Approved by Date: __________`;
+const p = extractProposalDetails(LETTER);
+const expectP: Array<[string, unknown, unknown]> = [
+  ["proposal date", p.proposalDate?.value, "2026-03-03"],
+  ["contact person", p.contactPerson?.value, "Ms. Ana R. Cruz"],
+  ["position", p.contactPosition?.value, "Chief People Officer"],
+  ["company", p.company?.value, "SAMPLECO"],
+  ["address", p.address?.value, "Lot 4, Rizal Avenue, Pasig City, Metro Manila 1600, Philippines"],
+  ["investment", p.investment?.amount, 400000],
+  ["sessions", p.sessions?.count, 1 + 4 + 2],
+  ["title", p.title?.value, "SAMPLECO · Leadership and HR Interventions"],
+  ["terms", p.paymentTerms?.value.split("\n").length, 2],
+  ["no signing date", extractSignedDate(LETTER), null],
+];
+for (const [name, got, want] of expectP) {
+  const ok = got === want;
+  if (!ok) bad++;
+  console.log(ok ? "PASS" : "FAIL", `proposal ${name}`, ok ? "" : `→ ${JSON.stringify(got)}`);
+}
+
 // "made this 12th day of June, 2026" is a signing date too.
 const signed = extractSignedDate(cases[1].text);
 if (signed?.date !== "2026-06-12") {

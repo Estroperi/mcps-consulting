@@ -8,6 +8,7 @@ import {
   extractMeetingCount,
   extractSignedDate,
   extractContractDetails,
+  extractProposalDetails,
 } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
@@ -61,20 +62,24 @@ export async function POST(req: Request) {
     });
   }
 
-  // Only worth reading a session count out of something that reads like
-  // a contract. Pulling "6 workshops" out of a proposal would seed the
-  // plan from a document nobody has signed.
+  // Everything is read whatever the verdict (client, 10 October 2026: no
+  // more "this doesn't look like a contract" — MCPS's contracts are signed
+  // proposal letters, which the classifier calls proposals). What can't be
+  // read comes back empty and the form asks the admin to encode it.
   const { text, error: readError } = await extractText(buf, mimeType, file.name);
-  const meetings =
-    analysis.label === "contract" ? extractMeetingCount(text) : null;
-  // The signing date, read the same way and for the same reason: it is
-  // the engagement's date started.
-  const signedDate =
-    analysis.label === "contract" ? extractSignedDate(text) : null;
-  // Who it's with and what it's called. Read whatever the verdict, since
-  // the admin can overrule it ("It is a contract — continue anyway") and
-  // the form fills in from these either way; an empty answer means the
-  // admin encodes them by hand.
+  const proposal = extractProposalDetails(text);
+  // The interventions' session count when the letter lists them; the
+  // plainly-stated forms ("ten (10) sessions") otherwise.
+  const meetings = proposal.sessions
+    ? {
+        count: proposal.sessions.count,
+        evidence: proposal.sessions.items.join("; "),
+        confidence: "medium" as const,
+      }
+    : extractMeetingCount(text);
+  // The signing date — "Agreed and Approved by Date: ___" is usually
+  // blank on the scanned copy, and then the admin enters it.
+  const signedDate = extractSignedDate(text);
   const details = extractContractDetails(text);
 
   return NextResponse.json({
@@ -92,5 +97,8 @@ export async function POST(req: Request) {
     // enters the date.
     signedDate,
     details,
+    proposal,
+    /** Nothing readable at all: a scan or a photo. */
+    unreadable: !text.trim(),
   });
 }

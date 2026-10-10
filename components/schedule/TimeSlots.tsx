@@ -20,6 +20,10 @@ interface TimeSlotsProps {
   loading?: boolean;
   /** Maximum number of choices the user can pick. */
   max?: number;
+  /** The fewest choices a request needs. */
+  min?: number;
+  /** Smaller type and spacing, for the column beside the calendar. */
+  compact?: boolean;
 }
 
 const DEFAULT_SLOTS = BOOKABLE_SLOTS;
@@ -34,11 +38,13 @@ export function TimeSlots({
   past = [],
   loading = false,
   max = 3,
+  min = 1,
+  compact = false,
 }: TimeSlotsProps) {
   if (!date) {
     return (
-      <div className="rounded-3xl border border-dashed border-ink-900/15 p-8 text-center">
-        <p className="text-ink-400">Pick a date to see available times.</p>
+      <div className={cn("rounded-3xl border border-dashed border-ink-900/15 text-center", compact ? "p-5" : "p-8")}>
+        <p className={cn("text-ink-400", compact && "text-sm")}>Pick a date to see available times.</p>
       </div>
     );
   }
@@ -59,9 +65,9 @@ export function TimeSlots({
       ).length;
 
   return (
-    <div className="rounded-3xl border border-ink-900/8 bg-blush-50 p-5 shadow-warm-glow sm:p-7">
+    <div className={cn("rounded-3xl border border-ink-900/8 bg-blush-50 shadow-warm-glow", compact ? "p-4 sm:p-5" : "p-5 sm:p-7")}>
       <div className="flex items-baseline justify-between">
-        <h3 className="font-display text-xl text-ink-900">{dayLabel}</h3>
+        <h3 className={cn("font-display text-ink-900", compact ? "text-lg" : "text-xl")}>{dayLabel}</h3>
         <span className="text-xs uppercase tracking-[0.22em] text-ink-400">
           {loading ? "Checking…" : "PHT (UTC+8)"}
         </span>
@@ -73,10 +79,10 @@ export function TimeSlots({
           day.
         </p>
       ) : (
-        <p className="mt-2 text-sm text-ink-400">
-          Pick up to{" "}
+        <p className={cn("mt-2 text-ink-400", compact ? "text-xs" : "text-sm")}>
+          Pick{" "}
           <span className="font-semibold text-maroon-800">
-            {max} time choices
+            {min > 1 && min < max ? `${min} or ${max} times` : `up to ${max} time choices`}
           </span>
           . Each one is a{" "}
           <span className="font-semibold text-maroon-800">
@@ -86,7 +92,7 @@ export function TimeSlots({
         </p>
       )}
 
-      <motion.div layout className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <motion.div layout className={cn("grid grid-cols-3 sm:grid-cols-4", compact ? "mt-3 gap-1.5" : "mt-5 gap-2")}>
         {DEFAULT_SLOTS.map((s) => {
           const isTaken = taken.includes(s);
           // Unavailable and booked look the same to a customer, but they
@@ -121,7 +127,8 @@ export function TimeSlots({
               // what everyone sees — signed in or not — and it has to
               // read at a glance which times are still there to ask for.
               className={cn(
-                "relative rounded-xl border px-3 py-3 text-sm transition-all",
+                "relative rounded-xl border transition-all",
+                compact ? "px-2 py-2 text-xs" : "px-3 py-3 text-sm",
                 off
                   ? "cursor-not-allowed border-ink-900/5 bg-ink-900/[0.04] font-normal text-ink-400/45"
                   : isSelected
@@ -145,7 +152,7 @@ export function TimeSlots({
         })}
       </motion.div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400">
+      <div className={cn("flex flex-wrap items-center justify-between gap-2 text-xs text-ink-400", compact ? "mt-3" : "mt-4")}>
         <span className="inline-flex items-center gap-3">
           {fullDay ? (
             "This date is closed."
@@ -163,7 +170,7 @@ export function TimeSlots({
           )}
         </span>
         <span>
-          {selected.length} of {max} picked.
+          {selected.length} of {max} picked{min > 1 && selected.length < min ? ` — at least ${min}` : ""}.
         </span>
       </div>
     </div>

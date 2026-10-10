@@ -7,12 +7,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { Meeting } from "@/lib/db/store";
 import { meetingLabel } from "@/lib/meetings";
-import {
-  IconCalendar,
-  IconChevronLeft,
-  IconChevronRight,
-  IconClose,
-} from "@/components/icons/Icon";
+import { IconChevronLeft, IconChevronRight, IconClose } from "@/components/icons/Icon";
 import {
   cellYmd,
   formatManila,
@@ -29,27 +24,32 @@ export function hourLabel(h: number) {
   return h > 12 ? `${h - 12}:00 PM` : h === 12 ? "12:00 PM" : `${h}:00 AM`;
 }
 
+const W = 296;
+
 /**
- * A calendar that slides in at the side, for one session.
+ * A pop-up calendar for one session's date and time.
  *
  * The client asked (9 October 2026) for each "Set a schedule first" in the
- * Session Tracker to be clickable and to pop a calendar up beside it for
- * that session — rather than the admin scrolling to the engagement
- * calendar, which only ever books the next session in order. A date, a
- * time, Confirm. Portalled to the page body: the tracker sits inside an
- * animated (transformed) card, where a fixed panel would be placed
- * relative to the card instead of the window.
+ * Session Tracker to be clickable, and then (10 October) for it to open as
+ * a pop-up calendar, like a date picker, rather than a panel at the side:
+ * it opens against the button that was clicked — a month, then the
+ * session times for the picked day, then Set. Drawn into the page body: the
+ * tracker sits inside an animated (transformed) card, where a fixed panel
+ * would be placed relative to the card instead of the window.
  */
-export function ScheduleDrawer({
+export function SchedulePopover({
   leadId,
   meeting,
   meetings,
+  anchor,
   onClose,
 }: {
   leadId: string;
   meeting: Meeting;
-  /** The whole plan — so the calendar shows the other sessions' days. */
+  /** The whole plan — so the calendar marks the other sessions' days. */
   meetings: Meeting[];
+  /** Where the clicked button is on screen. */
+  anchor: DOMRect | null;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -68,6 +68,8 @@ export function ScheduleDrawer({
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [mounted, setMounted] = React.useState(false);
+  const panel = React.useRef<HTMLDivElement>(null);
+  const [pos, setPos] = React.useState<{ top: number; left: number } | null>(null);
 
   React.useEffect(() => setMounted(true), []);
   React.useEffect(() => {
@@ -75,6 +77,23 @@ export function ScheduleDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // Below the button, its right edges lined up; above it when there's no
+  // room underneath; always inside the window.
+  React.useLayoutEffect(() => {
+    if (!mounted) return;
+    const h = panel.current?.offsetHeight ?? 380;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (!anchor || vw < 480) {
+      setPos({ top: Math.max(12, (vh - h) / 2), left: Math.max(12, (vw - W) / 2) });
+      return;
+    }
+    const left = Math.min(Math.max(12, anchor.right - W), vw - W - 12);
+    const below = anchor.bottom + 8;
+    const top = below + h > vh - 12 ? Math.max(12, anchor.top - h - 8) : below;
+    setPos({ top, left });
+  }, [mounted, anchor, day]);
 
   // The engagement's other sessions, by day — dotted on the grid, and
   // their hours taken on that day.
@@ -90,6 +109,13 @@ export function ScheduleDrawer({
 
   const grid = React.useMemo(() => buildMonthGrid(cursor), [cursor]);
   const monthLabel = cursor.toLocaleString("en-US", { month: "long", year: "numeric" });
+  const taken = new Set(day ? others.get(day) ?? [] : []);
+  // A time picked on one day may be gone or taken on the next one clicked.
+  const pickedOk =
+    day !== null &&
+    hour !== null &&
+    !taken.has(hour) &&
+    (manilaInstant(day, `${hour}:00`)?.getTime() ?? 0) > Date.now();
 
   function move(months: number) {
     const next = new Date(cursor);
@@ -126,148 +152,125 @@ export function ScheduleDrawer({
 
   if (!mounted) return null;
 
-  const taken = new Set(day ? others.get(day) ?? [] : []);
-  // A time picked on one day may be gone or taken on the next one clicked.
-  const pickedOk =
-    day !== null &&
-    hour !== null &&
-    !taken.has(hour) &&
-    (manilaInstant(day, `${hour}:00`)?.getTime() ?? 0) > Date.now();
-
   return createPortal(
-    <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`Set a schedule for ${meetingLabel(meeting)}`}>
-      <motion.button
-        type="button"
-        aria-label="Close"
-        onClick={onClose}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="absolute inset-0 h-full w-full cursor-default bg-cocoa-900/25"
-      />
-      <motion.aside
-        initial={{ x: "100%" }}
-        animate={{ x: 0 }}
-        transition={{ type: "spring", stiffness: 380, damping: 36 }}
-        className="absolute inset-y-0 right-0 flex w-full max-w-[24rem] flex-col bg-cream-50 shadow-2xl"
+    <div className="fixed inset-0 z-[60]" onMouseDown={onClose}>
+      <motion.div
+        ref={panel}
+        role="dialog"
+        aria-label={`Set a schedule for ${meetingLabel(meeting)}`}
+        onMouseDown={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: -4, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.14 }}
+        style={{ width: W, top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+        className="absolute rounded-2xl border border-cocoa-700/15 bg-cream-50 p-3 shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-cocoa-700/10 px-5 py-4">
-          <div>
-            <p className="inline-flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">
-              <IconCalendar className="h-3.5 w-3.5" />
-              {meeting.scheduledAt ? "Change the schedule" : "Set a schedule"}
+        <div className="flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
+              {meetingLabel(meeting)}
             </p>
-            <h3 className="mt-1 font-display text-xl text-ink-900">{meetingLabel(meeting)}</h3>
-            <p className="mt-0.5 text-xs text-ink-400">Pick a date, then a time · PHT</p>
+            <p className="font-display text-base text-ink-900">{monthLabel}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-400 transition hover:bg-bone-100 hover:text-ink-900"
-          >
-            <IconClose className="h-4 w-4" />
-          </button>
-        </header>
-
-        <div className="flex-1 overflow-y-auto px-5 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => move(-1)}
               aria-label="Previous month"
-              className="grid h-8 w-8 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 transition hover:border-maroon-700/40"
+              className="grid h-7 w-7 place-items-center rounded-full text-ink-700 transition hover:bg-bone-100"
             >
               <IconChevronLeft className="h-4 w-4" />
             </button>
-            <p className="font-display text-lg text-ink-900">{monthLabel}</p>
             <button
               type="button"
               onClick={() => move(1)}
               aria-label="Next month"
-              className="grid h-8 w-8 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 transition hover:border-maroon-700/40"
+              className="grid h-7 w-7 place-items-center rounded-full text-ink-700 transition hover:bg-bone-100"
             >
               <IconChevronRight className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="grid h-7 w-7 place-items-center rounded-full text-ink-400 transition hover:bg-bone-100 hover:text-ink-900"
+            >
+              <IconClose className="h-3.5 w-3.5" />
+            </button>
           </div>
+        </div>
 
-          <div className="mt-3 grid grid-cols-7 gap-1 text-center">
-            {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-              <span key={i} className="py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-ink-400">
-                {d}
-              </span>
-            ))}
-            {grid.map((cell, i) => {
-              const k = cellYmd(cell.date);
-              const inMonth = cell.date.getMonth() === cursor.getMonth();
-              const past = k < todayKey;
-              const on = k === day;
-              const busyDay = others.has(k);
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  disabled={past}
-                  onClick={() => {
-                    setDay(k);
-                    setError(null);
-                  }}
-                  aria-pressed={on}
-                  className={cn(
-                    "relative grid h-9 place-items-center rounded-xl text-xs transition",
-                    on
-                      ? "bg-maroon-800 font-semibold text-cream-50"
-                      : past
-                        ? "cursor-not-allowed text-ink-400/40"
-                        : inMonth
-                          ? "text-ink-900 hover:bg-maroon-50"
-                          : "text-ink-400/70 hover:bg-maroon-50",
-                    k === todayKey && !on && "ring-1 ring-inset ring-maroon-700/50",
-                  )}
-                >
-                  {cell.date.getDate()}
-                  {busyDay ? (
-                    <span
-                      className={cn(
-                        "absolute bottom-1 h-1 w-1 rounded-full",
-                        on ? "bg-cream-50" : "bg-sky-500",
-                      )}
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-2 inline-flex items-center gap-1.5 text-[0.62rem] text-ink-400">
-            <span className="h-1 w-1 rounded-full bg-sky-500" /> Another session of this project
-          </p>
+        <div className="mt-2 grid grid-cols-7 text-center">
+          {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
+            <span key={d} className="py-1 text-[0.62rem] font-semibold text-ink-400">
+              {d}
+            </span>
+          ))}
+          {grid.map((cell, i) => {
+            const k = cellYmd(cell.date);
+            const inMonth = cell.date.getMonth() === cursor.getMonth();
+            const past = k < todayKey;
+            const on = k === day;
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={past}
+                onClick={() => {
+                  setDay(k);
+                  setError(null);
+                }}
+                aria-pressed={on}
+                className={cn(
+                  "relative mx-auto grid h-8 w-8 place-items-center rounded-lg text-xs transition",
+                  on
+                    ? "bg-maroon-800 font-semibold text-cream-50"
+                    : past
+                      ? "cursor-not-allowed text-ink-400/35"
+                      : inMonth
+                        ? "font-medium text-ink-900 hover:bg-maroon-50"
+                        : "text-ink-400/70 hover:bg-maroon-50",
+                  k === todayKey && !on && "ring-1 ring-inset ring-maroon-700/60",
+                )}
+              >
+                {cell.date.getDate()}
+                {others.has(k) ? (
+                  <span
+                    className={cn(
+                      "absolute bottom-0.5 h-1 w-1 rounded-full",
+                      on ? "bg-cream-50" : "bg-sky-500",
+                    )}
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="mt-5 border-t border-cocoa-700/10 pt-4">
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-              {day
-                ? formatManila(manilaInstant(day) ?? day, { weekday: "long", month: "long", day: "numeric" })
-                : "Pick a date first"}
+        {day ? (
+          <div className="mt-2 border-t border-cocoa-700/10 pt-2">
+            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+              {formatManila(manilaInstant(day) ?? day, { weekday: "short", month: "short", day: "numeric" })} · time
             </p>
-            <div className="mt-2 grid grid-cols-4 gap-1.5">
+            <div className="mt-1.5 grid grid-cols-4 gap-1">
               {SESSION_HOURS.map((h) => {
-                const gone = day
-                  ? (manilaInstant(day, `${h}:00`)?.getTime() ?? 0) <= Date.now()
-                  : false;
+                const gone = (manilaInstant(day, `${h}:00`)?.getTime() ?? 0) <= Date.now();
                 const clash = taken.has(h);
                 return (
                   <button
                     key={h}
                     type="button"
-                    disabled={!day || gone || clash || busy}
+                    disabled={gone || clash || busy}
                     onClick={() => setHour(hour === h ? null : h)}
                     aria-pressed={hour === h}
                     title={clash ? "Another session of this project is at this time" : gone ? "Already passed" : undefined}
                     className={cn(
-                      "rounded-full border px-2 py-1.5 text-[0.7rem] transition disabled:cursor-not-allowed",
-                      hour === h && day && !gone && !clash
+                      "rounded-md border px-1 py-1 text-[0.65rem] font-medium transition disabled:cursor-not-allowed",
+                      hour === h && !gone && !clash
                         ? "border-maroon-800 bg-maroon-800 text-cream-50"
                         : clash
                           ? "border-cocoa-700/10 text-ink-400/50 line-through"
-                          : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700 disabled:opacity-40",
+                          : "border-cocoa-700/15 text-ink-900 hover:border-maroon-700 disabled:opacity-40",
                     )}
                   >
                     {hourLabel(h)}
@@ -276,34 +279,31 @@ export function ScheduleDrawer({
               })}
             </div>
           </div>
-        </div>
+        ) : null}
 
-        <footer className="border-t border-cocoa-700/10 px-5 py-4">
-          {error ? <p className="mb-2 text-xs text-maroon-800">{error}</p> : null}
-          <p className="mb-3 text-xs text-ink-700">
-            {pickedOk && day && hour !== null
-              ? `${meetingLabel(meeting)} · ${formatManila(manilaInstant(day) ?? day, {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                })} · ${hourLabel(hour)}`
-              : "No date and time picked yet."}
-          </p>
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="btn-ghost">
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={busy || !pickedOk}
-              className="btn-primary disabled:pointer-events-none disabled:opacity-40"
-            >
-              {busy ? "Saving…" : "Confirm"}
-            </button>
-          </div>
-        </footer>
-      </motion.aside>
+        {error ? <p className="mt-2 text-[0.7rem] text-maroon-800">{error}</p> : null}
+
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setDay(null);
+              setHour(null);
+            }}
+            className="text-xs font-medium text-maroon-800 hover:underline"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={busy || !pickedOk}
+            className="rounded-full bg-maroon-800 px-4 py-1.5 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
+          >
+            {busy ? "Saving…" : "Set schedule"}
+          </button>
+        </div>
+      </motion.div>
     </div>,
     document.body,
   );

@@ -201,21 +201,46 @@ export const ATTENDANCE_LABEL: Record<MeetingAttendance, string> = {
   no_show: "Didn't push through",
 };
 
-/** The reasons a session doesn't push through, for the tracker's list. */
+/**
+ * The core reasons a session doesn't push through, for its no-show report
+ * (client, 10 October 2026). The admin ticks every one that applies;
+ * "Others" adds their own words. Stored joined with "; " in
+ * missed_reason (migration 029).
+ */
 export const OTHER_REASON = "Others";
-export const MISSED_REASONS = [
+export const NO_SHOW_REASONS = [
+  "Last-minute cancellation due to an emergency",
+  "Unforeseen circumstances",
+  "Client no-show",
+  "Participants unavailable due to work demands",
   "Client asked to reschedule",
-  "Participants unavailable",
   "Coach Tina unavailable",
-  "Holiday or office closure",
-  "Weather or emergency",
-  "Technical problems (internet, platform)",
+  "Holiday, office closure or work suspension",
+  "Weather disturbance or natural calamity",
+  "Technical problems (internet, platform or power)",
+  "Venue not available",
   OTHER_REASON,
 ] as const;
 
-/** The reason as it is stored: the list's words, or "Others: <the admin's words>". */
-export function missedReasonText(choice: string, other: string): string {
-  return choice === OTHER_REASON ? `${OTHER_REASON}: ${other.trim()}` : choice;
+/** The reasons as stored: the list's words, and "Others: …" for the admin's own. */
+export function reasonsText(picked: string[], other: string): string {
+  return picked
+    .map((r) => (r === OTHER_REASON ? `${OTHER_REASON}: ${other.trim()}` : r))
+    .join("; ");
+}
+
+/** The stored reasons back as ticks, and the admin's own words. */
+export function reasonsFrom(stored: string | null | undefined): { picked: string[]; other: string } {
+  const parts = (stored ?? "").split(";").map((x) => x.trim()).filter(Boolean);
+  const picked: string[] = [];
+  let other = "";
+  for (const part of parts) {
+    if (part.startsWith(`${OTHER_REASON}:`)) {
+      picked.push(OTHER_REASON);
+      other = part.slice(OTHER_REASON.length + 1).trim();
+    } else picked.push(part);
+  }
+  return { picked, other };
 }
 
 /**

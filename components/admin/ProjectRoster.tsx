@@ -62,11 +62,13 @@ export function ProjectRoster({
   leadId,
   rows,
   courses,
+  className,
 }: {
   leadId: string;
   rows: RosterRow[];
   /** The project's connected courses, in the order the progress columns use. */
   courses: { id: string; title: string }[];
+  className?: string;
 }) {
   const [open, setOpen] = React.useState(false);
   // The pop-up is drawn into <body>: the card sits inside an animated
@@ -79,17 +81,17 @@ export function ProjectRoster({
 
   return (
     <>
-      <div className="card p-5">
-        <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-ink-900">
+      <div className={cn("card flex flex-col p-4", className)}>
+        <p className="text-center text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-900">
           Enrolled employees
         </p>
         {rows.length === 0 ? (
-          <p className="mt-3 text-center text-xs text-ink-400">
+          <p className="mb-3 mt-3 text-center text-xs text-ink-400">
             No one yet. Add the client&rsquo;s employees so they can open this
             project&rsquo;s courses.
           </p>
         ) : (
-          <ul className="mt-3 space-y-1.5 text-sm text-ink-700">
+          <ul className="mb-3 mt-3 space-y-1.5 text-sm text-ink-700">
             {preview.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2">
                 <span className="truncate">{r.name}</span>
@@ -106,7 +108,7 @@ export function ProjectRoster({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="mt-4 w-full rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
+          className="mt-auto w-full rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700"
         >
           {rows.length === 0 ? "Add participants" : "View all"}
         </button>

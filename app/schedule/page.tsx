@@ -7,6 +7,8 @@ import { TimeSlots } from "@/components/schedule/TimeSlots";
 import { BookingForm, type RebookDetails } from "@/components/schedule/BookingForm";
 
 const MAX_PICKS = 3;
+/** One time alone leaves the team nothing to choose from (client, 10 October 2026). */
+const MIN_PICKS = 2;
 
 export default function SchedulePage() {
   const [date, setDate] = React.useState<Date | null>(null);
@@ -136,17 +138,26 @@ export default function SchedulePage() {
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
           </>
         }
-        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and up to three times that work for you, and we'll confirm one in your inbox."
+        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and two or three times that work for you, and we'll confirm one in your inbox."
       />
 
       <section className="container-x pb-24 pt-10 md:pt-12">
+        {/* The calendar on the left; the times for the picked day above
+            "Your details" on the right, both kept compact so the column
+            reads about as tall as the calendar (client, 10 October 2026). */}
         <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
+          <div className="lg:col-span-7">
             <Calendar
               selected={date}
               onSelect={handleSelectDate}
               isDisabled={isUnavailable}
             />
+          </div>
+
+          {/* As tall as the calendar on a wide screen: the details scroll
+              inside their card rather than run the column past it. */}
+          <div className="lg:relative lg:col-span-5">
+          <div className="flex flex-col gap-4 lg:absolute lg:inset-0">
             <TimeSlots
               date={date}
               selected={times}
@@ -157,19 +168,16 @@ export default function SchedulePage() {
               past={past}
               loading={loadingSlots}
               max={MAX_PICKS}
+              min={MIN_PICKS}
+              compact
             />
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="card sticky top-28 p-7">
-              <h2 className="font-display text-2xl text-ink-900">Your details</h2>
-              <p className="mt-1 text-sm text-ink-400">
-                We'll send a confirmation and meeting link to your inbox.
-              </p>
-              <div className="mt-6">
+            <div className="card min-h-0 p-5 sm:p-6 lg:flex-1 lg:overflow-y-auto">
+              <h2 className="font-display text-xl text-ink-900">Your details</h2>
+              <div className="mt-4">
                 <BookingForm
                   date={date}
                   times={times}
+                  minTimes={MIN_PICKS}
                   onReset={reset}
                   onConflict={() => {
                     setTimes([]);
@@ -185,6 +193,7 @@ export default function SchedulePage() {
                 />
               </div>
             </div>
+          </div>
           </div>
         </div>
       </section>

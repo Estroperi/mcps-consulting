@@ -14,7 +14,9 @@ import {
 } from "@/lib/schedule/preferred";
 import { formatManila } from "@/lib/time/manila";
 import { splitTopic } from "@/lib/schedule/topics";
-import { IconArrowRight, IconClose, IconSend } from "@/components/icons/Icon";
+import { OTHER_REJECTION, REJECTION_REASONS } from "@/lib/schedule/rejection";
+import { focusBooking } from "@/components/admin/BookingsList";
+import { IconArrowRight, IconArrowUpRight, IconClose, IconSend } from "@/components/icons/Icon";
 
 type Row = Booking & {
   meeting_link?: string;
@@ -74,10 +76,13 @@ type Provider = (typeof PROVIDERS)[number]["id"];
 export function BookingRow({
   booking,
   highlight = false,
+  faded = false,
 }: {
   booking: Row;
   /** Opened from the calendar's day list — flashes so the eye finds it. */
   highlight?: boolean;
+  /** Expired or completed, at the end of All. */
+  faded?: boolean;
 }) {
   const router = useRouter();
   const picks = preferredTimesOf(booking);
@@ -91,7 +96,9 @@ export function BookingRow({
     (booking.meeting_provider as Provider) ?? "meet",
   );
   const [link, setLink] = React.useState("");
-  const [reason, setReason] = React.useState("");
+  const [reasonChoice, setReasonChoice] = React.useState("");
+  const [otherReason, setOtherReason] = React.useState("");
+  const reason = reasonChoice === OTHER_REJECTION ? otherReason : reasonChoice;
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -113,7 +120,7 @@ export function BookingRow({
     minute: "2-digit",
   });
 
-  async function send(payload: Record<string, unknown>) {
+  async function send(payload: Record<string, unknown>, after?: () => void) {
     setBusy(true);
     setError(null);
     try {
@@ -129,6 +136,7 @@ export function BookingRow({
         return;
       }
       router.refresh();
+      after?.();
     } catch {
       setError("Network error — check your connection.");
       setBusy(false);
@@ -147,14 +155,18 @@ export function BookingRow({
 
   function sendRejection() {
     if (!rejecting || !reason.trim()) return;
-    void send({ status: "rejected", rejection_reason: reason.trim() });
+    // Straight to the Rejected list once it's sent (client, 10 October 2026).
+    void send({ status: "rejected", rejection_reason: reason.trim() }, () =>
+      focusBooking(booking.id, "rejected"),
+    );
   }
 
   return (
     <article
       id={`booking-${booking.id}`}
       className={cn(
-        "scroll-mt-28 rounded-2xl border border-cocoa-700/8 bg-bone-50 p-4 transition-shadow hover:shadow-soft md:p-5",
+        "scroll-mt-28 rounded-2xl border border-cocoa-700/8 bg-bone-50 p-4 transition hover:shadow-soft md:p-5",
+        faded && "opacity-55 hover:opacity-90",
         highlight && "ring-2 ring-maroon-700 ring-offset-2 ring-offset-cream-50",
       )}
     >
@@ -312,17 +324,46 @@ export function BookingRow({
           {rejecting ? (
             <div className="mt-4">
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-                Reject with a reason
+                Pick a reason
               </p>
-              <div className="mt-2 flex flex-wrap items-stretch gap-2">
-                <input
-                  type="text"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  maxLength={500}
-                  placeholder="e.g., Coach Tina is in a workshop that day"
-                  className="min-w-[14rem] flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
-                />
+              {/* A list to pick from, and Others for anything it doesn't
+                  cover (client, 10 October 2026). */}
+              <div role="radiogroup" className="mt-2 flex flex-wrap gap-1.5">
+                {REJECTION_REASONS.map((r) => {
+                  const on = reasonChoice === r;
+                  return (
+                    <button
+                      key={r}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={busy}
+                      onClick={() => setReasonChoice(on ? "" : r)}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-left text-xs transition",
+                        on
+                          ? "border-cocoa-900 bg-cocoa-900 text-cream-50"
+                          : "border-cocoa-700/15 bg-white text-cocoa-700 hover:border-maroon-700/40",
+                        r === OTHER_REJECTION && !on && "border-dashed",
+                      )}
+                    >
+                      {r}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-stretch justify-end gap-2">
+                {reasonChoice === OTHER_REJECTION ? (
+                  <input
+                    type="text"
+                    value={otherReason}
+                    onChange={(e) => setOtherReason(e.target.value)}
+                    maxLength={500}
+                    autoFocus
+                    placeholder="Write the reason the customer will see"
+                    className="min-w-[14rem] flex-1 rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+                  />
+                ) : null}
                 <button
                   type="button"
                   onClick={sendRejection}
@@ -368,6 +409,14 @@ export function BookingRow({
           ) : (
             <span className="text-ink-400">No meeting link on file</span>
           )}
+          <a
+            href={googleCalendarUrl(booking)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-ink-400 transition hover:text-maroon-800"
+          >
+            Add to Google Calendar <IconArrowUpRight className="h-3 w-3" />
+          </a>
         </div>
       ) : booking.status === "rejected" ? (
         <p className="mt-3 text-xs text-ink-700">
@@ -377,4 +426,31 @@ export function BookingRow({
       ) : null}
     </article>
   );
+}
+
+/**
+ * A Google Calendar quick-add link for an approved meeting — no OAuth: it
+ * opens Google Calendar's own "Create event" form, filled in.
+ */
+function googleCalendarUrl(b: Row): string {
+  const start = new Date(b.scheduled_at);
+  const end = new Date(start.getTime() + b.duration_minutes * 60 * 1000);
+  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const details = [
+    `Client: ${b.name}`,
+    `Email: ${b.email}`,
+    b.organization ? `Organization: ${b.organization}` : "",
+    b.notes ? `\nNotes:\n${b.notes}` : "",
+    b.meeting_link ? `\nMeeting link: ${b.meeting_link}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `MCPS · ${b.name}`,
+    dates: `${fmt(start)}/${fmt(end)}`,
+    details,
+    location: b.meeting_link ?? "Online",
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }

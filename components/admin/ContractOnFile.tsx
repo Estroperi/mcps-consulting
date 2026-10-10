@@ -1,5 +1,5 @@
 import { cn, formatDate } from "@/lib/utils";
-import type { ProjectLeadDoc } from "@/lib/db/store";
+import type { LeadContractInfo, ProjectLeadDoc } from "@/lib/db/store";
 import { docLabel } from "@/lib/db/store";
 import { IconCheck, IconClose, IconArrowRight } from "@/components/icons/Icon";
 
@@ -21,13 +21,18 @@ import { IconCheck, IconClose, IconArrowRight } from "@/components/icons/Icon";
 export function ContractOnFile({
   leadId,
   docs,
+  contract: info,
 }: {
   leadId: string;
   docs: ProjectLeadDoc[];
+  /** What the contract says, read or encoded when the project was opened. */
+  contract?: LeadContractInfo | null;
 }) {
   const contract = docs.find((d) => docLabel(d) === "contract");
+  const rows = contractRows(info);
 
   return (
+    <div className="space-y-3">
     <div
       className={cn(
         "flex flex-wrap items-center gap-4 rounded-2xl border p-4 md:p-5",
@@ -66,5 +71,44 @@ export function ContractOnFile({
         </a>
       ) : null}
     </div>
+
+    {/* The contract's details (client, 10 October 2026). */}
+    {rows.length ? (
+      <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3 md:p-5">
+        {rows.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">{label}</dt>
+            <dd className="mt-0.5 whitespace-pre-line text-ink-900">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : null}
+    </div>
   );
+}
+
+function contractRows(c?: LeadContractInfo | null): Array<[string, string]> {
+  if (!c) return [];
+  const date = (iso?: string | null) =>
+    iso
+      ? new Date(`${iso.slice(0, 10)}T12:00:00+08:00`).toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "Asia/Manila",
+        })
+      : null;
+  const rows: Array<[string, string | null | undefined]> = [
+    ["Contact person", [c.contactPerson, c.contactPosition].filter(Boolean).join(", ") || null],
+    ["Company address", c.companyAddress],
+    ["Proposal date", date(c.proposalDate)],
+    [
+      "Investment",
+      c.investmentAmount != null
+        ? `₱${c.investmentAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })} (taxes not included)`
+        : null,
+    ],
+    ["Terms of payment", c.paymentTerms],
+  ];
+  return rows.filter((r): r is [string, string] => Boolean(r[1]));
 }

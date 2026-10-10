@@ -802,6 +802,164 @@ export function extractContractDetails(text: string): ContractDetails {
   return { organization, emails, title };
 }
 
+/* ─── The proposal letter MCPS signs as its contract ─────────────────── */
+
+/**
+ * What the New Project form reads off the contract (client, 10 October
+ * 2026). MCPS's contracts are proposal letters — the sample was the
+ * Twinbee one: a date, the client's signatory with their position,
+ * company and address, the interventions with their session counts, the
+ * investment, the terms of payment, and "Agreed and Approved by" for the
+ * client to sign.
+ */
+export type ProposalDetails = {
+  /** The letter's own date, "YYYY-MM-DD". */
+  proposalDate: ContractField | null;
+  contactPerson: ContractField | null;
+  contactPosition: ContractField | null;
+  company: ContractField | null;
+  address: ContractField | null;
+  /** Pesos, before taxes. */
+  investment: (ContractField & { amount: number }) | null;
+  paymentTerms: ContractField | null;
+  /** The interventions, one per line. */
+  scope: ContractField | null;
+  /** Sessions the interventions add up to, and what each one counted. */
+  sessions: { count: number; items: string[] } | null;
+  /** A name for the engagement, from the interventions' headings. */
+  title: ContractField | null;
+};
+
+/** The letterhead's footer, repeated on every page of the PDF. */
+const FOOTER =
+  /^(?:[“"]?made for courageous and purposeful solutions[”"]?|tina sioson\s*\|.*|\(\+?63\)[\d\s]+)$/i;
+const HONORIFIC = /^(?:mr|ms|mrs|dr|atty|engr|prof)\.?\s/i;
+
+function wholeDate(line: string): string | null {
+  for (const form of DATE_FORMS) {
+    const re = new RegExp(`^${form.re.source}$`, "i");
+    const m = re.exec(line.trim());
+    if (!m) continue;
+    const read = form.read(m);
+    if (read !== "ambiguous") return isoDate(...read);
+  }
+  return null;
+}
+
+/** How many sessions one intervention line buys, when it says. */
+function sessionsIn(item: string): number | null {
+  const times = /(\d+)\s*x\b/i.exec(item);
+  if (times) return Number(times[1]);
+  const batch = /(\d+)\s*batch(?:es)?\s+of\s+(\d+)\s*-?\s*days?/i.exec(item);
+  if (batch) return Number(batch[1]) * Number(batch[2]);
+  const days = /\b(\d+)\s*-?\s*days?\b/i.exec(item);
+  if (days) return Number(days[1]);
+  return null;
+}
+
+export function extractProposalDetails(text: string): ProposalDetails {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter((l) => l && !FOOTER.test(l));
+  const out: ProposalDetails = {
+    proposalDate: null,
+    contactPerson: null,
+    contactPosition: null,
+    company: null,
+    address: null,
+    investment: null,
+    paymentTerms: null,
+    scope: null,
+    sessions: null,
+    title: null,
+  };
+
+  // The letter's date, then who it is addressed to, down to "Dear …".
+  const dateAt = lines.slice(0, 15).findIndex((l) => wholeDate(l));
+  if (dateAt >= 0) {
+    out.proposalDate = { value: wholeDate(lines[dateAt])!, evidence: lines[dateAt] };
+    const dear = lines.findIndex((l, i) => i > dateAt && /^dear\b/i.test(l));
+    const block = dear > dateAt ? lines.slice(dateAt + 1, dear).slice(0, 8) : [];
+    if (block.length >= 2 && (HONORIFIC.test(block[0]) || /^[A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*)+$/.test(block[0]))) {
+      out.contactPerson = { value: block[0], evidence: block[0] };
+      let next = 1;
+      // A position is a short line with no digits; a company follows it.
+      if (block.length >= 3 && block[1].length <= 60 && !/\d/.test(block[1])) {
+        out.contactPosition = { value: block[1], evidence: block[1] };
+        next = 2;
+      }
+      if (block[next]) out.company = { value: block[next].replace(/[,\s]+$/, ""), evidence: block[next] };
+      const addr = block.slice(next + 1);
+      if (addr.length) {
+        const value = addr.join(" ").replace(/\s*,\s*/g, ", ").replace(/,\s*$/, "");
+        out.address = { value, evidence: addr.join(" / ") };
+      }
+    }
+  }
+
+  // The interventions: lettered items and their lettered sub-items, until
+  // the letter moves on to where, who and how much.
+  const startScope = lines.findIndex((l) => /^A\.\s/.test(l));
+  if (startScope >= 0) {
+    const items: string[] = [];
+    for (let i = startScope; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^(?:these|the above|for the above|terms of payment)\b/i.test(l)) break;
+      if (/^(?:[A-Z]|[a-z])\.\s/.test(l)) items.push(l);
+      else if (items.length) items[items.length - 1] += ` ${l}`;
+    }
+    if (items.length) {
+      out.scope = { value: items.join("\n"), evidence: items[0] };
+      const counted = items
+        .filter((l) => /^[a-z]\.\s/.test(l))
+        .map((l) => ({ l, n: sessionsIn(l) }))
+        .filter((x): x is { l: string; n: number } => x.n !== null && x.n > 0 && x.n <= 50);
+      if (counted.length) {
+        out.sessions = {
+          count: counted.reduce((s, x) => s + x.n, 0),
+          items: counted.map((x) => `${x.n} · ${x.l.replace(/^[a-z]\.\s*/, "")}`),
+        };
+      }
+      const kinds = items
+        .map((l) => /design and delivery of the following (.+?) interventions/i.exec(l)?.[1])
+        .filter((k): k is string => Boolean(k));
+      if (kinds.length && out.company) {
+        const joined = kinds.length > 1 ? `${kinds.slice(0, -1).join(", ")} and ${kinds[kinds.length - 1]}` : kinds[0];
+        out.title = {
+          value: `${out.company.value} · ${joined} Interventions`,
+          evidence: kinds.map((k) => `${k} Interventions`).join(", "),
+        };
+      }
+    }
+  }
+
+  // The investment: the figure after "investment", in pesos.
+  const flat = lines.join(" ");
+  // The first peso figure within a few sentences of "investment" — the
+  // sample spells it out in words first, then gives it in brackets.
+  const inv = /investment(?: cost)?[\s\S]{0,300}?(?:php|₱)\s?([\d,]+(?:\.\d{1,2})?)/i.exec(flat);
+  if (inv) {
+    const amount = Number(inv[1].replace(/,/g, ""));
+    if (Number.isFinite(amount) && amount > 0) {
+      out.investment = { value: `₱${amount.toLocaleString("en-PH", { minimumFractionDigits: 2 })}`, amount, evidence: tidySentence(inv[0]) };
+    }
+  }
+
+  // The terms of payment: the lines under "Terms of Payment" with a share.
+  const terms = lines.findIndex((l) => /^terms of payment\b/i.test(l));
+  if (terms >= 0) {
+    const parts: string[] = [];
+    for (const l of lines.slice(terms + 1, terms + 8)) {
+      if (/%/.test(l)) parts.push(l.replace(/\s*\(/, " (").replace(/\)\s*$/, ")"));
+      else if (parts.length) break;
+    }
+    if (parts.length) out.paymentTerms = { value: parts.join("\n"), evidence: lines[terms] };
+  }
+
+  return out;
+}
+
 /* ─── Optional LLM refinement (off by default) ───────────────────────── */
 
 /**

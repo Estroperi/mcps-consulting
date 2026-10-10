@@ -55,6 +55,11 @@ export default async function CourseDetailPage({ params }: RouteProps) {
 
   const access = await courseAccessFor(user.email);
   if (!access.courseIds.has(course.id)) redirect("/dashboard/courses");
+  // Shared, but not opened with a session code yet: back to the hub, with
+  // the code prompt open for this course (client, 10 October 2026).
+  if (!access.unlocked.has(course.id)) {
+    redirect(`/dashboard/courses?unlock=${encodeURIComponent(course.id)}`);
+  }
   const sharedBy = access.via.get(course.id) ?? [];
 
   // Seeded courses have a hand-written curriculum; a published one lists
@@ -69,7 +74,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
     curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
   // Only other courses this person can open.
   const related = (await fullCatalog())
-    .filter((c) => access.courseIds.has(c.id) && c.id !== course.id)
+    .filter((c) => access.unlocked.has(c.id) && c.id !== course.id)
     .slice(0, 3);
 
   return (

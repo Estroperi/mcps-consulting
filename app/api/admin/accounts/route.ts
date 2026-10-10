@@ -5,8 +5,8 @@ import { NewAccountBody } from "@/lib/admin/account-form";
 
 /**
  * POST /api/admin/accounts — the admin adding an account from Manage User
- * Accounts (the client's request of 8 October 2026): a staff member, or a
- * customer signed up on their behalf. It can sign in straight away with
+ * Accounts: an accountant (the client's list of 10 October 2026 — customers
+ * register themselves). It can sign in straight away with
  * the temporary password the admin sets and passes on.
  */
 export async function POST(req: Request) {

@@ -30,10 +30,11 @@ export type AccountRow = {
 type Tab = "customers" | "staff" | "deleted";
 
 /**
- * The three lists of Manage User Accounts, a search across them, and what
- * the admin does with them: add an account, edit one (8 October 2026), and
- * deactivate a staff account or switch it back on (7 October). Deactivating
- * asks first, in the row itself; adding and editing open one form.
+ * The three lists of Manage User Accounts and a search across them. Since
+ * the client's list of 10 October 2026: Add account makes an accountant;
+ * Customers is a list to read, with no Edit; a staff row has Edit only,
+ * and Block / Unblock lives at the foot of that form. The staff list shows
+ * every account with its status — Active or Blocked.
  */
 export function AccountsBoard({
   initialTab,
@@ -52,9 +53,7 @@ export function AccountsBoard({
   const pathname = usePathname() ?? "/admin/accounts";
   const [tab, setTab] = React.useState<Tab>(initialTab);
   const [query, setQuery] = React.useState("");
-  const [dialog, setDialog] = React.useState<
-    { mode: "add"; role: RoleId } | { mode: "edit"; row: AccountRow } | null
-  >(null);
+  const [dialog, setDialog] = React.useState<{ mode: "add" } | { mode: "edit"; row: AccountRow } | null>(null);
   const closeDialog = React.useCallback(() => setDialog(null), []);
   const refresh = React.useCallback(() => router.refresh(), [router]);
   const edit = (row: AccountRow) => setDialog({ mode: "edit", row });
@@ -131,7 +130,11 @@ export function AccountsBoard({
         </label>
         <button
           type="button"
-          onClick={() => setDialog({ mode: "add", role: tab === "staff" ? "accountant" : "client" })}
+          onClick={() => {
+            setDialog({ mode: "add" });
+            // A new account is an accountant, so it lands on Staff.
+            if (tab !== "staff") choose("staff");
+          }}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2.5 text-sm font-semibold text-cream-50 shadow-soft transition hover:bg-maroon-700"
         >
           <IconPlus className="h-4 w-4" /> Add account
@@ -143,7 +146,6 @@ export function AccountsBoard({
         open={dialog !== null}
         mode={dialog?.mode ?? "add"}
         account={dialog?.mode === "edit" ? dialog.row : null}
-        defaultRole={dialog?.mode === "add" ? dialog.role : undefined}
         isSelf={dialog?.mode === "edit" && dialog.row.id === selfId}
         onClose={closeDialog}
         onSaved={refresh}
@@ -166,9 +168,9 @@ export function AccountsBoard({
             {rows.map((r) => (
               <li key={r.id}>
                 {tab === "staff" ? (
-                  <StaffRow row={r} self={r.id === selfId} onChanged={refresh} onEdit={() => edit(r)} />
+                  <StaffRow row={r} self={r.id === selfId} onEdit={() => edit(r)} />
                 ) : (
-                  <PersonRow row={r} tab={tab} onEdit={tab === "customers" ? () => edit(r) : undefined} />
+                  <PersonRow row={r} tab={tab} />
                 )}
               </li>
             ))}
@@ -180,18 +182,18 @@ export function AccountsBoard({
 }
 
 const GRID: Record<Tab, string> = {
-  customers: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem_3.5rem]",
+  customers: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
   deleted: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
-  staff: "sm:grid-cols-[minmax(0,1.6fr)_7rem_7.5rem_minmax(0,1.2fr)]",
+  staff: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_7.5rem_6rem]",
 };
 
 function HeaderRow({ tab }: { tab: Tab }) {
   const cols =
     tab === "staff"
-      ? ["Name", "Role", "Status", ""]
+      ? ["Name", "Company", "Role", "Status", ""]
       : tab === "deleted"
         ? ["Name", "Company", "Country", "Joined", "Deleted"]
-        : ["Name", "Company", "Country", "Joined", "Last sign-in", ""];
+        : ["Name", "Company", "Country", "Joined", "Last sign-in"];
   return (
     <div
       className={cn(
@@ -241,8 +243,8 @@ function EditButton({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
-/** A customer, live or deleted. On a phone the columns become labelled lines. */
-function PersonRow({ row, tab, onEdit }: { row: AccountRow; tab: Tab; onEdit?: () => void }) {
+/** A customer, live or deleted — read-only. On a phone the columns become labelled lines. */
+function PersonRow({ row, tab }: { row: AccountRow; tab: Tab }) {
   const last = tab === "deleted" ? row.deleted ?? "—" : row.lastSignIn ?? "—";
   return (
     <div className={cn("grid gap-2 px-5 py-4 sm:items-center sm:gap-4", GRID[tab])}>
@@ -253,11 +255,6 @@ function PersonRow({ row, tab, onEdit }: { row: AccountRow; tab: Tab; onEdit?: (
       <Cell label={tab === "deleted" ? "Deleted" : "Last sign-in"}>
         {tab === "deleted" ? <span className="font-medium text-maroon-800">{last}</span> : last}
       </Cell>
-      {onEdit ? (
-        <div className="flex sm:justify-end">
-          <EditButton name={row.name} onClick={onEdit} />
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -271,119 +268,41 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+/** A staff account: Edit opens the form, where Block / Unblock lives. */
 function StaffRow({
   row,
   self,
-  onChanged,
   onEdit,
 }: {
   row: AccountRow;
   self: boolean;
-  onChanged: () => void;
   onEdit: () => void;
 }) {
-  const [asking, setAsking] = React.useState(false);
-  const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const active = row.status === "active";
-
-  async function apply(next: boolean) {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch(`/api/admin/accounts/${encodeURIComponent(row.id)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ active: next }),
-      });
-      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (!res.ok || !j.ok) {
-        setError(j.error ?? "That didn't work. Try again.");
-        return;
-      }
-      setAsking(false);
-      onChanged();
-    } catch {
-      setError("Network error — check your connection.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="px-5 py-4">
       <div className={cn("grid gap-2 sm:items-center sm:gap-4", GRID.staff)}>
         <Who row={row} faded={!active} />
+        <Cell label="Company">{row.company ?? "—"}</Cell>
         <Cell label="Role">{row.role}</Cell>
         <Cell label="Status">
           <span
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-              active ? "bg-emerald-50 text-emerald-800" : "bg-bone-100 text-ink-400",
+              active ? "bg-emerald-50 text-emerald-800" : "bg-cocoa-900 text-cream-50",
             )}
           >
-            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-emerald-600" : "bg-ink-400")} />
-            {active ? "Active" : "Deactivated"}
+            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-emerald-600" : "bg-cream-50")} />
+            {active ? "Active" : "Blocked"}
           </span>
         </Cell>
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
           <EditButton name={row.name} onClick={onEdit} />
-          {self ? (
-            <span className="text-xs text-ink-400">You</span>
-          ) : asking ? null : active ? (
-            <button
-              type="button"
-              onClick={() => setAsking(true)}
-              className="rounded-full border border-maroon-800/40 px-4 py-1.5 text-xs font-semibold text-maroon-800 transition hover:bg-maroon-800 hover:text-cream-50"
-            >
-              Deactivate
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => apply(true)}
-              className="rounded-full border border-cocoa-700/20 bg-white px-4 py-1.5 text-xs font-semibold text-ink-900 transition hover:border-maroon-700/40 disabled:opacity-60"
-            >
-              {busy ? "Saving…" : "Reactivate"}
-            </button>
-          )}
+          {self ? <span className="text-xs text-ink-400">You</span> : null}
         </div>
       </div>
-
-      {asking ? (
-        <div role="alertdialog" aria-label={`Deactivate ${row.name}?`} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-maroon-800/20 bg-maroon-50/60 px-4 py-3">
-          <p className="text-sm text-ink-900">
-            Deactivate <span className="font-semibold">{row.name}</span>? They&rsquo;ll be signed out and
-            can&rsquo;t sign in until you reactivate the account.
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setAsking(false)}
-              className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-xs font-medium text-ink-900 disabled:opacity-60"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => apply(false)}
-              className="rounded-full bg-maroon-800 px-4 py-1.5 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-60"
-            >
-              {busy ? "Deactivating…" : "Yes, deactivate"}
-            </button>
-          </div>
-        </div>
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-2 text-xs font-medium text-maroon-800">
-          {error}
-        </p>
-      ) : null}
       {!active && row.deactivated ? (
-        <p className="mt-1 text-xs text-ink-400">Deactivated {row.deactivated}</p>
+        <p className="mt-1 text-xs text-ink-400">Blocked {row.deactivated}</p>
       ) : null}
     </div>
   );

@@ -6,9 +6,8 @@ import { EventRegistrations } from "@/lib/db/store";
 import { formatEventDate, type Event } from "@/data/events";
 import { allEvents } from "@/lib/events-live";
 import { getCustomerContext } from "@/lib/dashboard";
-import { PageHero } from "@/components/layout/PageHero";
 import { Reveal } from "@/components/ui/Reveal";
-import { MyProfileBar } from "@/components/account/MyProfileBar";
+import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -58,26 +57,17 @@ export default async function DashboardEventsPage() {
     .sort((a, b) => byStart(b, a));
 
   return (
-    <>
-      <PageHero
-        eyebrow="My profile"
-        title={
-          <>
-            Your <span className="accent-ital gradient-text">events</span>.
-          </>
-        }
-        description="The webinars you've reserved a seat at. The join link goes to your email 24 hours before each one."
-      >
-        <Link href="/events" className="btn-ghost">
-          Browse upcoming events <IconArrowRight />
-        </Link>
-      </PageHero>
-
-      <section className="container-x pb-24">
-        <MyProfileBar
-          user={user}
-          pendingAppointments={ctx.pendingAppointments}
-          openInvoices={ctx.openInvoices}
+    <ProfileShell user={user} active="events">
+        <SectionHead
+          title="Events"
+          note="The webinars you've registered for."
+          action={
+            <>
+              <Link href="/events" className="btn-ghost">
+                Browse upcoming events <IconArrowRight />
+              </Link>
+            </>
+          }
         />
 
         {registered.length === 0 ? (
@@ -127,8 +117,7 @@ export default async function DashboardEventsPage() {
             ) : null}
           </>
         )}
-      </section>
-    </>
+    </ProfileShell>
   );
 }
 

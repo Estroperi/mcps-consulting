@@ -99,6 +99,8 @@ export default async function MeetingDetailPage({
         </div>
       </Reveal>
 
+      {/* A no-show report has no files to share (client, 10 October 2026). */}
+      {meeting.attendance !== "no_show" ? (
       <Reveal>
         <div className="mt-6">
           <MeetingFiles
@@ -109,6 +111,7 @@ export default async function MeetingDetailPage({
           />
         </div>
       </Reveal>
+      ) : null}
     </>
   );
 }

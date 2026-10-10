@@ -109,9 +109,37 @@ export async function POST(req: Request) {
     );
   }
 
+  // What's already off this day (client, 10 October 2026): a day closed
+  // whole takes nothing more until it's reopened, and a day with blocked
+  // slots can't be closed whole until those slots are reopened.
+  const existing = (await ScheduleBlocks.listUpcoming()).filter((b) => b.date === date);
+  if (existing.some((b) => b.time === null)) {
+    return NextResponse.json(
+      { ok: false, error: "This whole day is already blocked. Reopen it first." },
+      { status: 409 },
+    );
+  }
+  if (wholeDay && existing.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Some slots on this day are already blocked, so the whole day can't be. Reopen them first.",
+      },
+      { status: 409 },
+    );
+  }
+  const already = new Set(existing.map((b) => b.time));
+  const fresh = times.filter((t) => !already.has(t));
+  if (!wholeDay && fresh.length === 0) {
+    return NextResponse.json(
+      { ok: false, error: "Those times are already blocked." },
+      { status: 409 },
+    );
+  }
+
   const { created } = await ScheduleBlocks.create({
     date,
-    times,
+    times: wholeDay ? [] : fresh,
     reason,
     created_by: staff.name ?? staff.email,
   });

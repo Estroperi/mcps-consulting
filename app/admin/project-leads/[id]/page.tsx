@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectLeads, ProjectAccess, Enrollments, accountsByEmail } from "@/lib/db/store";
+import { ProjectLeads, ProjectAccess, Enrollments, SessionCheckins, accountsByEmail } from "@/lib/db/store";
 import { fullCatalog } from "@/lib/catalog";
 import { ProjectRoster, type RosterRow } from "@/components/admin/ProjectRoster";
 import { Reveal } from "@/components/ui/Reveal";
@@ -28,12 +28,16 @@ export default async function ProjectLeadDetail({
 
   // The roster and the courses it opens (the client's review of
   // 3 October 2026). Read loosely: until migration 025 runs both are empty.
-  const [participants, links, accounts, catalog] = await Promise.all([
+  const [participants, links, accounts, catalog, checkins] = await Promise.all([
     ProjectAccess.participants(lead.id).catch(() => []),
     ProjectAccess.links().catch(() => []),
     accountsByEmail().catch(() => null),
     fullCatalog().catch(() => []),
+    SessionCheckins.forLead(lead.id).catch(() => null),
   ]);
+  // How many attendees typed each held session's code.
+  const checkinCounts: Record<string, number> = {};
+  for (const c of checkins ?? []) checkinCounts[c.meetingId] = (checkinCounts[c.meetingId] ?? 0) + 1;
   const connected = links
     .filter((l) => l.lead_id === lead.id)
     .map((l) => catalog.find((c) => c.id === l.course_id))
@@ -82,23 +86,24 @@ export default async function ProjectLeadDetail({
           Back to project leads
         </Link>
 
-        <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
-              {lead.status}
-            </span>
-            <h1 className="mt-2 font-display text-display-md text-ink-900">
-              {lead.title}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-400">{lead.summary}</p>
-          </div>
+        <div className="mt-5">
+          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+            {lead.status}
+          </span>
+          <h1 className="mt-2 font-display text-display-md text-ink-900">
+            {lead.title}
+          </h1>
+          <p className="mt-2 max-w-3xl text-sm text-ink-400">{lead.summary}</p>
         </div>
       </Reveal>
 
-      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
-      <div className="min-w-0">
+      {/* Laid out to fit the screen (client, 10 October 2026): three
+          smaller cards across the top, all the same width; under them the
+          Session Tracker, and beside it — as wide as "Date started" — the
+          calendar with the enrolled employees and the connected courses
+          under it, the column ending where the tracker ends. */}
       <Reveal>
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
           <InfoCard
             label="Customer"
             value={lead.customerName}
@@ -123,84 +128,68 @@ export default async function ProjectLeadDetail({
         </div>
       </Reveal>
 
-      {/* The plan comes before the paperwork: what the engagement owes
-          and how far along it is, is the thing you open this page for. */}
-      <Reveal>
-        <div className="mt-8">
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        {/* The plan comes before the paperwork: what the engagement owes
+            and how far along it is, is the thing you open this page for. */}
+        <div className="min-w-0 lg:col-span-2">
           <MeetingPlan
             leadId={lead.id}
             leadTitle={lead.title}
             contracted={lead.contractedMeetings}
             meetings={lead.meetings}
+            courses={connected.map((c) => ({ id: c.id, title: c.title }))}
+            checkins={checkinCounts}
           />
         </div>
-      </Reveal>
 
-      {/* Calendar sits directly under the plan, as in the sketch: the
-          table says which session is next, this is where it gets a date. */}
-      {lead.contractedMeetings > 0 ? (
-        <Reveal>
-          <div className="mt-6">
+        <aside className="flex min-w-0 flex-col gap-4">
+          {lead.contractedMeetings > 0 ? (
             <LeadCalendar leadId={lead.id} meetings={lead.meetings} />
+          ) : null}
+          {/* The client's people and the courses they can open. */}
+          <div className="grid flex-1 grid-cols-2 gap-4">
+            <ProjectRoster
+              leadId={lead.id}
+              rows={roster}
+              courses={connected.map((c) => ({ id: c.id, title: c.title }))}
+              className="h-full"
+            />
+            <div className="card flex h-full flex-col p-4">
+              <p className="text-center text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-900">
+                Connected courses
+              </p>
+              {connected.length === 0 ? (
+                <p className="mt-3 text-center text-xs text-ink-400">
+                  None yet. Open a course in Courses and grant this company access.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-1.5">
+                  {connected.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        href={`/admin/courses/${encodeURIComponent(c.id)}`}
+                        className="group flex items-center justify-between gap-1 rounded-xl border border-cocoa-700/10 bg-white px-2.5 py-1.5 transition hover:border-maroon-700/30"
+                      >
+                        <span className="min-w-0 truncate text-xs font-medium text-ink-900">{c.title}</span>
+                        <IconArrowRight className="h-3 w-3 shrink-0 text-maroon-800 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
-        </Reveal>
-      ) : null}
+        </aside>
+      </div>
 
-      {/* The contract, and nothing else. The document library and the
+      {/* The contract, and what it says. The document library and the
           checklist that used to sit here are gone: everything shared with
-          a client now belongs to the session it was shared at, so a flat
-          list beside the plan was showing the same files a second time
-          and burying the one document the engagement actually hangs off.
-          Same strip the Finance console shows, for the same reason. */}
+          a client belongs to the session it was shared at. */}
       <Reveal>
         <div className="mt-6">
-          <ContractOnFile leadId={lead.id} docs={lead.docs} />
+          <ContractOnFile leadId={lead.id} docs={lead.docs} contract={lead.contract ?? null} />
         </div>
       </Reveal>
-      </div>
-
-      {/* The client's people and the courses they can open — beside the
-          engagement, as in the client's sketch. */}
-      <aside className="space-y-4 xl:sticky xl:top-28 xl:self-start">
-        <Reveal>
-          <ProjectRoster
-            leadId={lead.id}
-            rows={roster}
-            courses={connected.map((c) => ({ id: c.id, title: c.title }))}
-          />
-        </Reveal>
-        <Reveal>
-          <div className="card p-5">
-            <p className="font-display text-base text-ink-900">Connected courses</p>
-            <p className="text-[0.7rem] text-ink-400">Served with the Learning Hub</p>
-            {connected.length === 0 ? (
-              <p className="mt-3 text-xs text-ink-400">
-                None yet. Open a course in Courses and grant this company access.
-              </p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {connected.map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      href={`/admin/courses/${encodeURIComponent(c.id)}`}
-                      className="group flex items-center justify-between gap-2 rounded-xl border border-cocoa-700/10 bg-white px-3 py-2 transition hover:border-maroon-700/30"
-                    >
-                      <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-ink-900">{c.title}</span>
-                        <span className="block truncate text-[0.7rem] text-ink-400">{c.category}</span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-maroon-800">
-                        View <IconArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </Reveal>
-      </aside>
-      </div>
     </>
   );
 }
@@ -219,16 +208,16 @@ function InfoCard({
   icon?: "mail" | "calendar";
 }) {
   const inner = (
-    <div className="card h-full p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+    <div className="card h-full px-5 py-3.5">
+      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
         {label}
       </p>
-      <p className="mt-2 inline-flex items-center gap-2 font-display text-lg text-ink-900">
+      <p className="mt-1 inline-flex items-center gap-2 font-display text-base text-ink-900">
         {icon === "mail" ? <IconMail className="h-4 w-4 text-maroon-800" /> : null}
         {icon === "calendar" ? <IconCalendar className="h-4 w-4 text-maroon-800" /> : null}
         {value}
       </p>
-      {sub ? <p className="mt-1 text-xs text-ink-400">{sub}</p> : null}
+      {sub ? <p className="mt-0.5 truncate text-[0.7rem] text-ink-400">{sub}</p> : null}
     </div>
   );
 

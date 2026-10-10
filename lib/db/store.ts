@@ -259,6 +259,25 @@ export type ProjectLead = {
    */
   contractedMeetings: number;
   meetings: Meeting[];
+  /** What the contract says beyond the basics (migration 030). */
+  contract?: LeadContractInfo | null;
+};
+
+/**
+ * The details the New Project form reads off the contract (client,
+ * 10 October 2026, from the sample Twinbee proposal): who signed for the
+ * client and where they are, the proposal's date, the investment and how
+ * it is paid. Columns of project_leads since migration 030; empty before.
+ */
+export type LeadContractInfo = {
+  contactPerson?: string | null;
+  contactPosition?: string | null;
+  companyAddress?: string | null;
+  /** "YYYY-MM-DD", the date the proposal letter carries. */
+  proposalDate?: string | null;
+  /** Pesos, before taxes. */
+  investmentAmount?: number | null;
+  paymentTerms?: string | null;
 };
 
 export type MeetingAttendance = "present" | "no_show";
@@ -290,6 +309,13 @@ export type Meeting = {
    * that was held, or one marked before the reasons existed.
    */
   missedReason?: string | null;
+  /**
+   * The code attendees type to open the session's course (client,
+   * 10 October 2026). Issued when the session is marked held; migration 030.
+   */
+  accessCode?: string | null;
+  /** The connected course the code opens; null opens all of them. */
+  courseId?: string | null;
   minutes?: string | null;
   aiSummary?: string | null;
   minutesLocked: boolean;
@@ -583,6 +609,8 @@ type FileShape = {
   project_participants: ProjectParticipant[];
   /** Courses connected to each project — see ProjectAccess. */
   project_courses: ProjectCourseLink[];
+  /** Attendees who typed a session's code — see SessionCheckins. */
+  session_checkins?: SessionCheckin[];
 };
 
 /**
@@ -1873,6 +1901,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     console_events: s.console_events ?? [],
     project_participants: s.project_participants ?? [],
     project_courses: s.project_courses ?? [],
+    session_checkins: s.session_checkins ?? [],
   };
 }
 
@@ -3379,6 +3408,14 @@ function rowToLead(r: Record<string, unknown>): ProjectLead {
     meetings: ((r.meetings as Record<string, unknown>[] | null) ?? [])
       .map(rowToMeeting)
       .sort((a, b) => a.seq - b.seq),
+    contract: {
+      contactPerson: (r.contact_person as string) ?? null,
+      contactPosition: (r.contact_position as string) ?? null,
+      companyAddress: (r.company_address as string) ?? null,
+      proposalDate: (r.proposal_date as string) ?? null,
+      investmentAmount: r.investment_amount == null ? null : Number(r.investment_amount),
+      paymentTerms: (r.payment_terms as string) ?? null,
+    },
   };
 }
 
@@ -3394,6 +3431,8 @@ function rowToMeeting(r: Record<string, unknown>): Meeting {
     attendanceMarkedBy: (r.attendance_marked_by as string) ?? null,
     replacesMeetingId: (r.replaces_meeting_id as string) ?? null,
     missedReason: (r.missed_reason as string) ?? null,
+    accessCode: (r.access_code as string) ?? null,
+    courseId: (r.course_id as string) ?? null,
     minutes: (r.minutes as string) ?? null,
     aiSummary: (r.ai_summary as string) ?? null,
     minutesLocked: Boolean(r.minutes_locked),
@@ -3415,6 +3454,7 @@ function meetingToRow(m: Meeting): Record<string, unknown> {
     // Only when there is one: the column arrives with migration 029, and
     // naming it before then would fail every insert of a new session.
     ...(m.missedReason ? { missed_reason: m.missedReason } : {}),
+    ...(m.accessCode ? { access_code: m.accessCode, course_id: m.courseId ?? null } : {}),
     minutes: m.minutes ?? null,
     ai_summary: m.aiSummary ?? null,
     minutes_locked: m.minutesLocked,
@@ -3433,7 +3473,23 @@ function leadToRow(l: ProjectLead): Record<string, unknown> {
     status: l.status,
     started_at: l.startedAt,
     summary: l.summary,
+    // Only when there is something: the columns arrive with migration 030.
+    ...(contractRow(l.contract) ?? {}),
   };
+}
+
+/** The contract's columns, or null when there is nothing to write. */
+function contractRow(c?: LeadContractInfo | null): Record<string, unknown> | null {
+  if (!c) return null;
+  const row: Record<string, unknown> = {
+    contact_person: c.contactPerson?.trim() || null,
+    contact_position: c.contactPosition?.trim() || null,
+    company_address: c.companyAddress?.trim() || null,
+    proposal_date: c.proposalDate || null,
+    investment_amount: c.investmentAmount ?? null,
+    payment_terms: c.paymentTerms?.trim() || null,
+  };
+  return Object.values(row).some((v) => v !== null) ? row : null;
 }
 
 /**
@@ -3572,7 +3628,9 @@ export const ProjectLeads = {
     summary: string;
     /** When the contract was signed; the day the lead is opened if not given. */
     startedAt?: string;
-  }): Promise<{ ok: true; lead: ProjectLead }> {
+    /** What else the contract says — kept once migration 030 has run. */
+    contract?: LeadContractInfo | null;
+  }): Promise<{ ok: true; lead: ProjectLead; contractSaved: boolean }> {
     const lead: ProjectLead = {
       id: `lead-${uuid()}`,
       title: input.title.trim(),
@@ -3588,19 +3646,29 @@ export const ProjectLeads = {
       // read. Left at zero so the console asks rather than guesses.
       contractedMeetings: 0,
       meetings: [],
+      contract: input.contract ?? null,
     };
 
     const sb = getSupabaseAdmin();
     if (sb) {
       const { error } = await sb.from("project_leads").insert(leadToRow(lead));
-      if (error) throw error;
-      return { ok: true, lead };
+      if (!error) return { ok: true, lead, contractSaved: true };
+      // Before migration 030 the contract's columns aren't there: the
+      // project is still opened, without them, and the caller says so.
+      if (lead.contract && SCHEMA_GAP.has(String(error.code))) {
+        const { error: again } = await sb
+          .from("project_leads")
+          .insert(leadToRow({ ...lead, contract: null }));
+        if (again) throw again;
+        return { ok: true, lead: { ...lead, contract: null }, contractSaved: false };
+      }
+      throw error;
     }
 
     const file = await readFileStore();
     file.project_leads.unshift(lead);
     await writeFileStore(file);
-    return { ok: true, lead };
+    return { ok: true, lead, contractSaved: true };
   },
 
   async addDoc(
@@ -4906,7 +4974,12 @@ export const Meetings = {
     markedBy: string,
     /** Why it didn't push through — kept only with no_show. */
     missedReason?: string | null,
-  ): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
+    /** Held: the connected course its code opens (null: all of them). */
+    courseId?: string | null,
+  ): Promise<
+    | { ok: true; meeting: Meeting; codeIssued: boolean }
+    | { ok: false; reason: string }
+  > {
     const lead = await ProjectLeads.byId(leadId);
     if (!lead) return { ok: false, reason: "not_found" };
 
@@ -4916,18 +4989,23 @@ export const Meetings = {
     if (!meeting.scheduledAt) return { ok: false, reason: "not_scheduled" };
 
     const why = attendance === "no_show" ? missedReason?.trim() || null : null;
+    // A held session gets the code its attendees type to open the course
+    // used that day (client, 10 October 2026).
+    const code = attendance === "present" ? makeSessionCode(lead.meetings) : null;
     const patch = {
       attendance,
       attendance_marked_at: new Date().toISOString(),
       attendance_marked_by: markedBy,
       ...(why ? { missed_reason: why } : {}),
     };
+    const codePatch = code ? { access_code: code, course_id: courseId ?? null } : {};
+    let codeIssued = Boolean(code);
 
     const sb = getSupabaseAdmin();
     if (sb) {
       const { error } = await sb
         .from("lead_meetings")
-        .update(patch)
+        .update({ ...patch, ...codePatch })
         .eq("id", meetingId);
       // The reason column comes with migration 029. Until it has run the
       // whole update is refused, so nothing is half-recorded — the console
@@ -4935,7 +5013,13 @@ export const Meetings = {
       if (error && why && /missed_reason/.test(`${error.message} ${error.details ?? ""}`)) {
         return { ok: false, reason: "needs_migration" };
       }
-      if (error) throw error;
+      // The code's columns come with migration 030: attendance is still
+      // recorded without them, and the code can be issued once it runs.
+      if (error && code && SCHEMA_GAP.has(String(error.code))) {
+        const { error: again } = await sb.from("lead_meetings").update(patch).eq("id", meetingId);
+        if (again) throw again;
+        codeIssued = false;
+      } else if (error) throw error;
     } else {
       const file = await readFileStore();
       const target = file.project_leads
@@ -4946,19 +5030,64 @@ export const Meetings = {
       target.attendanceMarkedAt = patch.attendance_marked_at;
       target.attendanceMarkedBy = markedBy;
       target.missedReason = why;
+      if (code) {
+        target.accessCode = code;
+        target.courseId = courseId ?? null;
+      }
       await writeFileStore(file);
     }
 
     return {
       ok: true,
+      codeIssued,
       meeting: {
         ...meeting,
         attendance,
         attendanceMarkedAt: patch.attendance_marked_at,
         attendanceMarkedBy: markedBy,
         missedReason: why,
+        ...(codeIssued ? { accessCode: code, courseId: courseId ?? null } : {}),
       },
     };
+  },
+
+  /**
+   * Issue (or re-point) a held session's code: a new code when it has
+   * none — a session marked held before codes existed — and the course it
+   * opens. A code already handed out keeps its letters; only its course
+   * can change.
+   */
+  async issueCode(
+    leadId: string,
+    meetingId: string,
+    courseId: string | null,
+  ): Promise<{ ok: true; code: string } | { ok: false; reason: string }> {
+    const lead = await ProjectLeads.byId(leadId);
+    if (!lead) return { ok: false, reason: "not_found" };
+    const meeting = lead.meetings.find((m) => m.id === meetingId);
+    if (!meeting) return { ok: false, reason: "not_found" };
+    if (meeting.attendance !== "present") return { ok: false, reason: "not_held" };
+    const code = meeting.accessCode || makeSessionCode(lead.meetings);
+
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb
+        .from("lead_meetings")
+        .update({ access_code: code, course_id: courseId })
+        .eq("id", meetingId);
+      if (error && SCHEMA_GAP.has(String(error.code))) return { ok: false, reason: "needs_migration" };
+      if (error) throw error;
+      return { ok: true, code };
+    }
+    const file = await readFileStore();
+    const target = file.project_leads
+      .find((l) => l.id === leadId)
+      ?.meetings.find((m) => m.id === meetingId);
+    if (!target) return { ok: false, reason: "not_found" };
+    target.accessCode = code;
+    target.courseId = courseId;
+    await writeFileStore(file);
+    return { ok: true, code };
   },
 
   /** Put a date on a session. Re-datable until attendance is recorded. */
@@ -5050,7 +5179,13 @@ export const Meetings = {
 export async function saveMeetingWriteUp(
   leadId: string,
   meetingId: string,
-  patch: { minutes?: string; aiSummary?: string | null; lock?: boolean },
+  patch: {
+    minutes?: string;
+    aiSummary?: string | null;
+    lock?: boolean;
+    /** A no-show report's reasons, joined — migration 029's column. */
+    missedReason?: string | null;
+  },
 ): Promise<{ ok: true; meeting: Meeting } | { ok: false; reason: string }> {
   const lead = await ProjectLeads.byId(leadId);
   if (!lead) return { ok: false, reason: "not_found" };
@@ -5063,7 +5198,8 @@ export async function saveMeetingWriteUp(
   if (!meeting.scheduledAt) return { ok: false, reason: "not_scheduled" };
   if (!meeting.attendance) return { ok: false, reason: "not_marked" };
 
-  const editingText = patch.minutes !== undefined || patch.aiSummary !== undefined;
+  const editingText =
+    patch.minutes !== undefined || patch.aiSummary !== undefined || patch.missedReason !== undefined;
   if (meeting.minutesLocked && editingText) {
     return { ok: false, reason: "locked" };
   }
@@ -5073,12 +5209,14 @@ export async function saveMeetingWriteUp(
     minutes: patch.minutes ?? meeting.minutes,
     aiSummary: patch.aiSummary === undefined ? meeting.aiSummary : patch.aiSummary,
     minutesLocked: patch.lock ? true : meeting.minutesLocked,
+    missedReason: patch.missedReason === undefined ? meeting.missedReason : patch.missedReason,
   };
 
   const row: Record<string, unknown> = {};
   if (patch.minutes !== undefined) row.minutes = patch.minutes;
   if (patch.aiSummary !== undefined) row.ai_summary = patch.aiSummary;
   if (patch.lock) row.minutes_locked = true;
+  if (patch.missedReason !== undefined) row.missed_reason = patch.missedReason;
 
   const sb = getSupabaseAdmin();
   if (sb) {
@@ -5086,6 +5224,10 @@ export async function saveMeetingWriteUp(
       .from("lead_meetings")
       .update(row)
       .eq("id", meetingId);
+    // The reasons' column is migration 029's.
+    if (error && patch.missedReason !== undefined && isMissingColumn(error, "missed_reason")) {
+      return { ok: false, reason: "needs_migration" };
+    }
     if (error) throw error;
     return { ok: true, meeting: next };
   }
@@ -5098,9 +5240,135 @@ export async function saveMeetingWriteUp(
   if (patch.minutes !== undefined) target.minutes = patch.minutes;
   if (patch.aiSummary !== undefined) target.aiSummary = patch.aiSummary;
   if (patch.lock) target.minutesLocked = true;
+  if (patch.missedReason !== undefined) target.missedReason = patch.missedReason;
   await writeFileStore(file);
   return { ok: true, meeting: next };
 }
+
+/**
+ * A session's code: six characters from a set with no look-alikes (no
+ * 0/O, 1/I/L), different from every other code on the engagement.
+ */
+function makeSessionCode(meetings: Meeting[]): string {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const taken = new Set(meetings.map((m) => m.accessCode).filter(Boolean));
+  for (;;) {
+    const bytes = new Uint8Array(6);
+    globalThis.crypto.getRandomValues(bytes);
+    const code = Array.from(bytes, (b) => chars[b % chars.length]).join("");
+    if (!taken.has(code)) return code;
+  }
+}
+
+/* ─── API: Session check-ins ─────────────────────────────────────────── */
+
+/**
+ * An attendee typing a held session's code (client, 10 October 2026).
+ * The code opens the course used that day, and the entry is their own
+ * attendance for the session. Table `session_checkins` (migration 030);
+ * until it runs every read returns null — the code gate is off and courses
+ * open as they did before — and adding one says which migration to run.
+ */
+export type SessionCheckin = {
+  id: string;
+  leadId: string;
+  meetingId: string;
+  /** The course the code opened; null when it opened all of them. */
+  courseId: string | null;
+  userId: string | null;
+  email: string;
+  createdAt: string;
+};
+
+function rowToCheckin(r: Record<string, unknown>): SessionCheckin {
+  return {
+    id: r.id as string,
+    leadId: r.lead_id as string,
+    meetingId: r.meeting_id as string,
+    courseId: (r.course_id as string) ?? null,
+    userId: (r.user_id as string) ?? null,
+    email: r.email as string,
+    createdAt: (r.created_at as string) ?? new Date().toISOString(),
+  };
+}
+
+export const SessionCheckins = {
+  /** One person's check-ins, or null when the table isn't there yet. */
+  async forEmail(email: string): Promise<SessionCheckin[] | null> {
+    const e = email.trim().toLowerCase();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("session_checkins").select("*").eq("email", e);
+      if (error) {
+        if (isMissingTable(error)) return null;
+        throw error;
+      }
+      return (data ?? []).map((r) => rowToCheckin(r as Record<string, unknown>));
+    }
+    const file = await readFileStore();
+    return (file.session_checkins ?? []).filter((c) => c.email === e);
+  },
+
+  /** An engagement's check-ins, or null when the table isn't there yet. */
+  async forLead(leadId: string): Promise<SessionCheckin[] | null> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("session_checkins").select("*").eq("lead_id", leadId);
+      if (error) {
+        if (isMissingTable(error)) return null;
+        throw error;
+      }
+      return (data ?? []).map((r) => rowToCheckin(r as Record<string, unknown>));
+    }
+    const file = await readFileStore();
+    return (file.session_checkins ?? []).filter((c) => c.leadId === leadId);
+  },
+
+  /** Record one; typing the same session's code twice records it once. */
+  async add(input: {
+    leadId: string;
+    meetingId: string;
+    courseId: string | null;
+    userId: string | null;
+    email: string;
+  }): Promise<{ ok: true; created: boolean } | { ok: false; reason: "needs_migration" }> {
+    const checkin: SessionCheckin = {
+      id: `chk-${uuid()}`,
+      leadId: input.leadId,
+      meetingId: input.meetingId,
+      courseId: input.courseId,
+      userId: input.userId,
+      email: input.email.trim().toLowerCase(),
+      createdAt: new Date().toISOString(),
+    };
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("session_checkins").insert({
+        id: checkin.id,
+        lead_id: checkin.leadId,
+        meeting_id: checkin.meetingId,
+        course_id: checkin.courseId,
+        user_id: checkin.userId,
+        email: checkin.email,
+      });
+      if (error) {
+        if (isMissingTable(error)) return { ok: false, reason: "needs_migration" };
+        // Already checked in to this session: that's fine.
+        if (String(error.code) === "23505") return { ok: true, created: false };
+        throw error;
+      }
+      return { ok: true, created: true };
+    }
+    const file = await readFileStore();
+    const list = (file.session_checkins ??= []);
+    if (list.some((c) => c.meetingId === checkin.meetingId && c.email === checkin.email)) {
+      return { ok: true, created: false };
+    }
+    list.push(checkin);
+    await writeFileStore(file);
+    return { ok: true, created: true };
+  },
+};
 
 function newMeeting(leadId: string, seq: number): Meeting {
   return {

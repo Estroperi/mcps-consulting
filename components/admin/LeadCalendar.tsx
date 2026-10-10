@@ -12,11 +12,8 @@ import {
   meetingTone,
   requiredNextBooking,
 } from "@/lib/meetings";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconClock,
-} from "@/components/icons/Icon";
+import { IconChevronLeft, IconChevronRight } from "@/components/icons/Icon";
+import { SESSION_HOURS, hourLabel } from "@/components/admin/ScheduleDrawer";
 import {
   cellYmd,
   formatManila,
@@ -33,21 +30,19 @@ type Props = {
 
 /** Manila. Sessions are booked in the coach's working day, not the reader's. */
 const TZ_OFFSET = "+08:00";
-const HOURS = [8, 9, 10, 11, 13, 14, 15, 16];
 
 /**
- * The engagement's own calendar.
+ * The engagement's own calendar, sized for the column beside the Session
+ * Tracker (client, 10 October 2026): as wide as the "Date started" card
+ * above it, each day a number with a coloured dot per session.
  *
  * Colour means something different here than on the bookings console, on
  * purpose. There, colour answers "is this session approved?" — a question
  * about the request. Here it answers "did it happen?" — a question about
- * delivery, which is what a project lead is actually tracking. The two
- * views share their dates and nothing else, so a session that didn't push
- * through never leaks into
- * the booking calendar as a status it has no concept of.
+ * delivery, which is what a project lead is actually tracking.
  *
- * Days already gone are greyed like the neighbouring months' days, so it
- * is plain which dates a session can still be set on.
+ * Clicking a day lists its sessions and offers the next unscheduled one a
+ * time. Days already gone are greyed like the neighbouring months' days.
  */
 export function LeadCalendar({ leadId, meetings }: Props) {
   const router = useRouter();
@@ -71,18 +66,12 @@ export function LeadCalendar({ leadId, meetings }: Props) {
 
   const grid = React.useMemo(() => buildMonthGrid(cursor), [cursor]);
   const todayKey = manilaYmd();
-  const monthLabel = cursor.toLocaleString("en-US", {
-    month: "long",
-    year: "numeric",
-  });
+  const monthLabel = cursor.toLocaleString("en-US", { month: "long", year: "numeric" });
 
-  // Which session a click on an empty day would book. The plan is ordered,
-  // so this is simply the next one without a date — the admin never has to
-  // tell the system which meeting they meant.
+  // Which session a click on an empty day would book: the next one in the
+  // plan without a date.
   const nextToBook =
-    requiredNextBooking(meetings) ??
-    deliveryOrder(meetings).find((m) => !m.scheduledAt) ??
-    null;
+    requiredNextBooking(meetings) ?? deliveryOrder(meetings).find((m) => !m.scheduledAt) ?? null;
 
   const selectedMeetings = selectedKey ? byDay.get(selectedKey) ?? [] : [];
 
@@ -103,18 +92,12 @@ export function LeadCalendar({ leadId, meetings }: Props) {
     setError(null);
     try {
       const scheduledAt = `${dayISO}T${String(hour).padStart(2, "0")}:00:00${TZ_OFFSET}`;
-      const res = await fetch(
-        `/api/admin/project-leads/${leadId}/meetings/${nextToBook.id}`,
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "schedule", scheduledAt }),
-        },
-      );
-      const j = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        message?: string;
-      };
+      const res = await fetch(`/api/admin/project-leads/${leadId}/meetings/${nextToBook.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "schedule", scheduledAt }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string };
       if (!res.ok || !j.ok) {
         setError(j.message ?? "Couldn't set that time.");
         return;
@@ -136,54 +119,40 @@ export function LeadCalendar({ leadId, meetings }: Props) {
   );
 
   return (
-    <article className="card overflow-hidden p-6 md:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => move(-1)}
-            aria-label="Previous month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
-          >
-            <IconChevronLeft className="h-4 w-4" />
-          </button>
-          <h2 className="font-display text-2xl text-ink-900">{monthLabel}</h2>
-          <button
-            type="button"
-            onClick={() => move(1)}
-            aria-label="Next month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
-          >
-            <IconChevronRight className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCursor(manilaMonthStart());
-              setSelectedKey(null);
-            }}
-            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
-          >
-            Today
-          </button>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
-            <IconClock className="h-3 w-3 text-maroon-800" />
-            8:00 AM – 5:00 PM PHT
-          </span>
-          <Legend tone="booked">Booked</Legend>
-          <Legend tone="present">{ATTENDANCE_LABEL.present}</Legend>
-          <Legend tone="no_show">{ATTENDANCE_LABEL.no_show}</Legend>
-        </div>
+    <article className="card overflow-hidden p-4">
+      <header className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => move(-1)}
+          aria-label="Previous month"
+          className="grid h-7 w-7 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+        >
+          <IconChevronLeft className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCursor(manilaMonthStart());
+            setSelectedKey(null);
+          }}
+          title="Back to this month"
+          className="font-display text-base text-ink-900"
+        >
+          {monthLabel}
+        </button>
+        <button
+          type="button"
+          onClick={() => move(1)}
+          aria-label="Next month"
+          className="grid h-7 w-7 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+        >
+          <IconChevronRight className="h-3.5 w-3.5" />
+        </button>
       </header>
 
-      <div className="mt-6 grid grid-cols-7 gap-px overflow-hidden rounded-2xl bg-cocoa-700/10">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-          <div
-            key={d}
-            className="bg-bone-50 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400"
-          >
+      <div className="mt-3 grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-cocoa-700/10">
+        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+          <div key={i} className="bg-bone-50 py-1 text-center text-[0.58rem] font-semibold text-ink-400">
             {d}
           </div>
         ))}
@@ -195,11 +164,8 @@ export function LeadCalendar({ leadId, meetings }: Props) {
           const isToday = k === todayKey;
           const isSelected = k === selectedKey;
           const past = k < todayKey;
-          // An empty past day can't be booked — a session cannot be
-          // scheduled for a date that has already gone.
           const bookable = Boolean(nextToBook) && !past;
           const clickable = dayMeetings.length > 0 || bookable;
-          // Gone days are greyed like the neighbouring months' days.
           const muted = !isCurrentMonth || past;
 
           return (
@@ -208,49 +174,44 @@ export function LeadCalendar({ leadId, meetings }: Props) {
               type="button"
               disabled={!clickable}
               onClick={() => setSelectedKey(isSelected ? null : k)}
+              aria-label={`${cell.date.toDateString()}${dayMeetings.length ? `, ${dayMeetings.length} session(s)` : ""}`}
               className={cn(
-                "relative min-h-[5.5rem] bg-cream-50 p-2 text-left transition",
+                "flex h-10 flex-col items-center justify-start bg-cream-50 pt-1 transition",
                 muted && "bg-bone-50/40",
                 clickable
-                  ? "cursor-pointer hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
+                  ? "cursor-pointer hover:bg-cream-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
                   : "cursor-default",
-                isSelected && "ring-2 ring-inset ring-maroon-700",
+                isSelected && "bg-maroon-50 ring-2 ring-inset ring-maroon-700",
               )}
             >
               <span
                 className={cn(
-                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
+                  "grid h-5 w-5 place-items-center rounded-full text-[0.68rem] font-medium",
                   muted ? "text-ink-400/60" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
                 {cell.date.getDate()}
               </span>
-
-              <div className="mt-2 flex flex-col gap-1">
-                {dayMeetings.slice(0, 2).map((m) => (
-                  <span
-                    key={m.id}
-                    className={cn(
-                      "block truncate rounded-md px-1.5 py-0.5 text-[0.62rem] font-medium",
-                      TONE[meetingTone(m)].chip,
-                    )}
-                  >
-                    {formatTime(m.scheduledAt!)} · {shortLabel(m)}
-                  </span>
-                ))}
-                {dayMeetings.length > 2 ? (
-                  <span className="block text-[0.62rem] text-ink-400">
-                    +{dayMeetings.length - 2} more
-                  </span>
-                ) : null}
-              </div>
+              {dayMeetings.length ? (
+                <span className="mt-0.5 flex gap-0.5">
+                  {dayMeetings.slice(0, 3).map((m) => (
+                    <span key={m.id} className={cn("h-1.5 w-1.5 rounded-full", TONE[meetingTone(m)].dot)} />
+                  ))}
+                </span>
+              ) : null}
             </button>
           );
         })}
       </div>
 
-      {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <Legend tone="booked">Booked</Legend>
+        <Legend tone="present">{ATTENDANCE_LABEL.present}</Legend>
+        <Legend tone="no_show">{ATTENDANCE_LABEL.no_show}</Legend>
+      </div>
+
+      {error ? <p className="mt-2 text-xs text-maroon-800">{error}</p> : null}
 
       <AnimatePresence mode="wait">
         {selectedKey ? (
@@ -261,9 +222,9 @@ export function LeadCalendar({ leadId, meetings }: Props) {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <div className="mt-5 rounded-2xl border border-cocoa-700/12 bg-bone-50/60 p-5">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
-                {new Date(`${selectedKey}T00:00:00`).toLocaleDateString("en-PH", {
+            <div className="mt-3 rounded-xl border border-cocoa-700/12 bg-bone-50/60 p-3">
+              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                {formatManila(manilaInstant(selectedKey) ?? selectedKey, {
                   weekday: "long",
                   month: "long",
                   day: "numeric",
@@ -271,93 +232,70 @@ export function LeadCalendar({ leadId, meetings }: Props) {
               </p>
 
               {selectedMeetings.length > 0 ? (
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-2 space-y-1.5">
                   {selectedMeetings.map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex flex-wrap items-center gap-2 text-sm"
-                    >
+                    <li key={m.id} className="flex flex-wrap items-center gap-1.5 text-xs">
                       <span
                         className={cn(
-                          "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.16em]",
+                          "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.12em]",
                           TONE[meetingTone(m)].chip,
                         )}
                       >
                         {TONE[meetingTone(m)].label}
                       </span>
                       <span className="text-ink-900">{meetingLabel(m)}</span>
-                      <span className="text-ink-400">
-                        {formatTime(m.scheduledAt!)}
-                      </span>
+                      <span className="text-ink-400">{formatTime(m.scheduledAt!)}</span>
                     </li>
                   ))}
                 </ul>
               ) : null}
 
-              {/* Booking offers the next unscheduled session by name rather
-                  than asking which one — the plan is ordered, so there is
-                  only ever one right answer. */}
               {nextToBook && selectedKey >= todayKey ? (
-                <div className="mt-4 border-t border-cocoa-700/10 pt-4">
-                  <p className="text-sm text-ink-900">
-                    Set a time for{" "}
-                    <span className="font-semibold">
-                      {meetingLabel(nextToBook)}
-                    </span>
+                <div className="mt-2.5 border-t border-cocoa-700/10 pt-2.5">
+                  <p className="text-xs text-ink-900">
+                    Set a time for <span className="font-semibold">{meetingLabel(nextToBook)}</span>
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {HOURS.map((h) => {
-                      // Earlier today — a session can't be set in the past.
-                      const gone =
-                        (manilaInstant(selectedKey, `${h}:00`)?.getTime() ?? 0) <= Date.now();
+                  <div className="mt-2 grid grid-cols-4 gap-1">
+                    {SESSION_HOURS.map((h) => {
+                      const gone = (manilaInstant(selectedKey, `${h}:00`)?.getTime() ?? 0) <= Date.now();
+                      const clash = takenOnSelected.has(h);
                       return (
-                      <button
-                        key={h}
-                        type="button"
-                        aria-pressed={pickedHour === h}
-                        disabled={busy || takenOnSelected.has(h) || gone}
-                        onClick={() => setPickedHour(pickedHour === h ? null : h)}
-                        title={gone ? "This time has already passed" : undefined}
-                        className={cn(
-                          "rounded-full border px-3 py-1.5 text-xs transition",
-                          takenOnSelected.has(h)
-                            ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50 line-through"
-                            : gone
-                            ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50"
-                            : pickedHour === h
-                              ? "border-maroon-800 bg-maroon-800 text-cream-50"
-                              : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700 hover:text-maroon-800",
-                          busy && "opacity-40",
-                        )}
-                      >
-                        {hourLabel(h)}
-                      </button>
+                        <button
+                          key={h}
+                          type="button"
+                          aria-pressed={pickedHour === h}
+                          disabled={busy || clash || gone}
+                          onClick={() => setPickedHour(pickedHour === h ? null : h)}
+                          title={gone ? "This time has already passed" : undefined}
+                          className={cn(
+                            "rounded-md border px-1 py-1 text-[0.62rem] transition",
+                            clash
+                              ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50 line-through"
+                              : gone
+                                ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50"
+                                : pickedHour === h
+                                  ? "border-maroon-800 bg-maroon-800 text-cream-50"
+                                  : "border-cocoa-700/20 text-ink-900 hover:border-maroon-700",
+                          )}
+                        >
+                          {hourLabel(h)}
+                        </button>
                       );
                     })}
                   </div>
-                  <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
-                    {pickedHour !== null ? (
-                      <p className="mr-auto text-xs text-ink-400">
-                        {meetingLabel(nextToBook)} at {hourLabel(pickedHour)}
-                      </p>
-                    ) : null}
+                  <div className="mt-2 flex justify-end">
                     <button
                       type="button"
                       onClick={() => pickedHour !== null && schedule(selectedKey, pickedHour)}
                       disabled={busy || pickedHour === null}
-                      className={cn(
-                        "btn-primary",
-                        (busy || pickedHour === null) && "pointer-events-none opacity-40",
-                      )}
+                      className="rounded-full bg-maroon-800 px-3.5 py-1.5 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
                     >
                       {busy ? "Saving…" : "Confirm"}
                     </button>
                   </div>
                 </div>
               ) : selectedMeetings.length === 0 ? (
-                <p className="mt-3 text-sm text-ink-400">
-                  Every session in the plan already has a date.
-                </p>
+                <p className="mt-2 text-xs text-ink-400">Every session in the plan already has a date.</p>
               ) : null}
             </div>
           </motion.div>
@@ -369,41 +307,16 @@ export function LeadCalendar({ leadId, meetings }: Props) {
 
 /* ─── Tones ──────────────────────────────────────────────────────────── */
 
-const TONE: Record<
-  ReturnType<typeof meetingTone>,
-  { chip: string; dot: string; label: string }
-> = {
-  booked: {
-    chip: "bg-sky-100 text-sky-900",
-    dot: "bg-sky-500",
-    label: "Booked",
-  },
-  present: {
-    chip: "bg-emerald-100 text-emerald-900",
-    dot: "bg-emerald-500",
-    label: ATTENDANCE_LABEL.present,
-  },
-  no_show: {
-    chip: "bg-rose-100 text-rose-900",
-    dot: "bg-rose-500",
-    label: ATTENDANCE_LABEL.no_show,
-  },
-  unscheduled: {
-    chip: "bg-bone-100 text-ink-400",
-    dot: "bg-cocoa-400",
-    label: "Unscheduled",
-  },
+const TONE: Record<ReturnType<typeof meetingTone>, { chip: string; dot: string; label: string }> = {
+  booked: { chip: "bg-sky-100 text-sky-900", dot: "bg-sky-500", label: "Booked" },
+  present: { chip: "bg-emerald-100 text-emerald-900", dot: "bg-emerald-500", label: ATTENDANCE_LABEL.present },
+  no_show: { chip: "bg-rose-100 text-rose-900", dot: "bg-rose-500", label: ATTENDANCE_LABEL.no_show },
+  unscheduled: { chip: "bg-bone-100 text-ink-400", dot: "bg-cocoa-400", label: "Unscheduled" },
 };
 
-function Legend({
-  tone,
-  children,
-}: {
-  tone: "booked" | "present" | "no_show";
-  children: React.ReactNode;
-}) {
+function Legend({ tone, children }: { tone: "booked" | "present" | "no_show"; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+    <span className="inline-flex items-center gap-1 text-[0.58rem] uppercase tracking-[0.14em] text-ink-400">
       <span className={cn("h-1.5 w-1.5 rounded-full", TONE[tone].dot)} />
       {children}
     </span>
@@ -426,17 +339,7 @@ function buildMonthGrid(cursor: Date) {
   return cells;
 }
 
-function hourLabel(h: number) {
-  return h > 12 ? `${h - 12}:00 PM` : h === 12 ? "12:00 PM" : `${h}:00 AM`;
-}
-
 /** A session's time on Manila's clock, the day it was booked in. */
 function formatTime(iso: string) {
   return formatManila(iso, { hour: "numeric", minute: "2-digit" }, "en-PH");
-}
-
-/** Calendar cells are narrow — "3rd" reads where "3rd meeting" truncates. */
-function shortLabel(m: Meeting): string {
-  const full = meetingLabel(m);
-  return full.replace(/\s*meeting$/i, "");
 }

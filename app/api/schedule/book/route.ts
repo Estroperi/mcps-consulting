@@ -93,6 +93,15 @@ export async function POST(req: Request) {
     ...new Set([parsed.data.time, ...(parsed.data.times ?? [])]),
   ].slice(0, 3);
 
+  // Two or three times, never one: a single time leaves the team nothing
+  // to choose from (client, 10 October 2026). The picker says so first.
+  if (preferred_times.length < 2) {
+    return NextResponse.json(
+      { ok: false, error: "Pick at least two times so the team can choose one." },
+      { status: 400 },
+    );
+  }
+
   // A time that has already gone can't be asked for. The picker greys
   // those out; this holds for a page left open past them.
   const now = Date.now();

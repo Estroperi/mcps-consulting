@@ -1,22 +1,26 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Meetings, ProjectLeads, Audit } from "@/lib/db/store";
+import { Meetings, ProjectLeads, ProjectAccess, Audit } from "@/lib/db/store";
 import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import { ATTENDANCE_LABEL, meetingLabel } from "@/lib/meetings";
 
 export const runtime = "nodejs";
 
 /**
- * One session: put a date on it, or record whether it pushed through.
+ * One session: put a date on it, record whether it pushed through, or
+ * issue its code.
  *
  * Attendance is deliberately not part of a general-purpose update. It is
  * written once and never revised, so it gets its own action rather than
  * riding along in a patch that also moves dates.
  *
- * A session that didn't push through comes with why, from the tracker's
- * list, and where it goes instead (client, 9 October 2026): the
- * replacement session is created here, already on its new date — or
- * unscheduled, when the admin will set the date later.
+ *   Held                the session gets a code (client, 10 October 2026)
+ *                       that its attendees type to open the course used
+ *                       that day — the course picked here, or all of the
+ *                       project's connected courses.
+ *   Didn't push through the rescheduled session is created here, on its
+ *                       new date or unscheduled; why it didn't push
+ *                       through is written in its no-show report.
  */
 const Body = z.discriminatedUnion("action", [
   z.object({
@@ -28,18 +32,25 @@ const Body = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("attendance"),
     attendance: z.enum(["present", "no_show"]),
-    /** Why it didn't push through. Required with no_show. */
+    /** Older pages sent the reason here; it now lives in the no-show report. */
     reason: z.string().trim().min(2).max(300).optional(),
     /** When the replacement is; null or absent leaves it to be set later. */
     rescheduleAt: z.string().datetime({ offset: true }).nullable().optional(),
+    /** Held: the connected course the code opens; absent or null — all. */
+    courseId: z.string().min(1).nullable().optional(),
+  }),
+  z.object({
+    action: z.literal("code"),
+    courseId: z.string().min(1).nullable(),
   }),
 ]);
 
 const CONFLICT: Record<string, string> = {
   already_marked: "Attendance was already recorded and can't be changed.",
   not_scheduled: "Give this session a date before marking attendance.",
+  not_held: "Only a session that was held has a code.",
   needs_migration:
-    "Saving a reason needs migration 029 — run it in the Supabase SQL editor, then save again.",
+    "This needs the latest migrations (029 and 030) — run them in the Supabase SQL editor, then try again.",
 };
 
 export async function PATCH(
@@ -66,6 +77,9 @@ export async function PATCH(
     return NextResponse.json({ ok: false, error: "not_found" }, { status: 404 });
   }
 
+  const status = (reason: string) =>
+    reason === "not_found" ? 404 : reason === "needs_migration" ? 503 : 409;
+
   if (parsed.data.action === "schedule") {
     const result = await Meetings.schedule(
       ctx.params.id,
@@ -75,19 +89,36 @@ export async function PATCH(
     if (!result.ok) {
       return NextResponse.json(
         { ok: false, error: result.reason, message: CONFLICT[result.reason] },
-        { status: result.reason === "not_found" ? 404 : 409 },
+        { status: status(result.reason) },
       );
     }
     return NextResponse.json({ ok: true });
   }
 
-  const { attendance, reason, rescheduleAt } = parsed.data;
-  if (attendance === "no_show" && !reason) {
-    return NextResponse.json(
-      { ok: false, error: "reason", message: "Pick why the session didn't push through." },
-      { status: 400 },
-    );
+  // The code's course has to be one this project shares.
+  const courseId = parsed.data.courseId ?? null;
+  if (courseId) {
+    const links = await ProjectAccess.links().catch(() => []);
+    if (!links.some((l) => l.lead_id === lead.id && l.course_id === courseId)) {
+      return NextResponse.json(
+        { ok: false, error: "course", message: "That course isn't connected to this project." },
+        { status: 400 },
+      );
+    }
   }
+
+  if (parsed.data.action === "code") {
+    const result = await Meetings.issueCode(ctx.params.id, ctx.params.meetingId, courseId);
+    if (!result.ok) {
+      return NextResponse.json(
+        { ok: false, error: result.reason, message: CONFLICT[result.reason] },
+        { status: status(result.reason) },
+      );
+    }
+    return NextResponse.json({ ok: true, code: result.code });
+  }
+
+  const { attendance, reason, rescheduleAt } = parsed.data;
   if (attendance === "no_show" && rescheduleAt && new Date(rescheduleAt).getTime() <= Date.now()) {
     return NextResponse.json(
       { ok: false, error: "past", message: "The new date has to be later than now." },
@@ -101,14 +132,12 @@ export async function PATCH(
     attendance,
     user!.name ?? user!.email,
     reason,
+    courseId,
   );
   if (!result.ok) {
     return NextResponse.json(
       { ok: false, error: result.reason, message: CONFLICT[result.reason] },
-      {
-        status:
-          result.reason === "not_found" ? 404 : result.reason === "needs_migration" ? 503 : 409,
-      },
+      { status: status(result.reason) },
     );
   }
 
@@ -136,18 +165,20 @@ export async function PATCH(
     entity_id: ctx.params.id,
     summary:
       `Marked ${meetingLabel(meeting)} on ${lead.title} as ` +
-      `${ATTENDANCE_LABEL[attendance].toLowerCase()}` +
-      (attendance === "no_show" ? ` (${reason})` : "") +
-      ".",
+      `${ATTENDANCE_LABEL[attendance].toLowerCase()}.`,
     meta: {
       lead_title: lead.title,
       meeting_id: meeting.id,
       attendance,
-      ...(attendance === "no_show"
-        ? { reason: reason ?? "", rescheduled_to: rescheduled ?? "set later" }
-        : {}),
+      ...(attendance === "no_show" ? { rescheduled_to: rescheduled ?? "set later" } : {}),
+      ...(result.codeIssued ? { code_course: courseId ?? "all connected courses" } : {}),
     },
   });
 
-  return NextResponse.json({ ok: true, meeting: result.meeting, rescheduled });
+  return NextResponse.json({
+    ok: true,
+    meeting: result.meeting,
+    rescheduled,
+    code: result.codeIssued ? result.meeting.accessCode : null,
+  });
 }

@@ -3,41 +3,33 @@ import { PASSWORD_MIN } from "@/lib/accounts";
 import { isCountry } from "@/lib/countries";
 
 /**
- * What the admin's Add account and Edit account forms send — one shape for
- * both, checked the same way on the server. The roles an admin can give
- * are the three the system has; "employee" accounts made before stay as
- * they are unless the admin picks another.
+ * What the admin's Add account and Edit account forms send, checked the
+ * same way on the server.
+ *
+ * Since the client's list of 10 October 2026 the admin only adds staff,
+ * and staff means an accountant: customers register themselves, and there
+ * is no role to choose. Every field is required, the company included.
+ * Editing changes the name, the email and the company — never the role —
+ * and is for staff only; customers are a list to read.
  */
-export const ROLE_CHOICES = ["client", "accountant", "admin"] as const;
-
-const details = {
+const names = {
   first_name: z.string().trim().min(1, "Enter the first name.").max(120),
   last_name: z.string().trim().min(1, "Enter the last name.").max(120),
   email: z.string().trim().email("Enter a valid email address."),
-  role: z.enum(["client", "accountant", "admin", "employee"], {
-    errorMap: () => ({ message: "Choose a role." }),
-  }),
-  country: z
-    .string()
-    .trim()
-    .max(80)
-    .optional()
-    .nullable()
-    .refine((c) => !c || isCountry(c), "Choose a country or region from the list."),
-  organization: z.string().trim().max(160).optional().nullable(),
+  organization: z.string().trim().min(1, "Enter the company name.").max(160),
 };
 
 export const NewAccountBody = z.object({
-  ...details,
+  ...names,
+  /** Accepted for older pages; anything but accountant is refused. */
+  role: z.literal("accountant", { errorMap: () => ({ message: "New accounts are accountants." }) }).default("accountant"),
+  country: z
+    .string()
+    .trim()
+    .min(1, "Choose a country or region.")
+    .max(80)
+    .refine((c) => isCountry(c), "Choose a country or region from the list."),
   password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the temporary password.`).max(200),
 });
 
-export const EditAccountBody = z.object({
-  ...details,
-  /** Blank keeps the password the person has. */
-  password: z
-    .string()
-    .max(200)
-    .optional()
-    .refine((p) => !p || p.length >= PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the new password.`),
-});
+export const EditAccountBody = z.object(names);
