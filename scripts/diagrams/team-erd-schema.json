@@ -838,6 +838,20 @@
           "name": "mee_missedreason",
           "type": "varchar",
           "pk": false
+        },
+        {
+          "name": "mee_accesscode",
+          "type": "bpchar",
+          "pk": false
+        },
+        {
+          "name": "course_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
         }
       ]
     },
@@ -988,6 +1002,36 @@
         {
           "name": "proj_createdat",
           "type": "timestamp",
+          "pk": false
+        },
+        {
+          "name": "proj_contactperson",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_contactposition",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_companyaddress",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "proj_proposaldate",
+          "type": "date",
+          "pk": false
+        },
+        {
+          "name": "proj_investment",
+          "type": "numeric",
+          "pk": false
+        },
+        {
+          "name": "proj_paymentterms",
+          "type": "varchar",
           "pk": false
         }
       ]
@@ -1141,6 +1185,44 @@
         {
           "name": "opt_sequence",
           "type": "int4",
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_sessioncheckin",
+      "columns": [
+        {
+          "name": "chk_id",
+          "type": "int4",
+          "pk": true
+        },
+        {
+          "name": "mee_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_meeting",
+            "column": "mee_id"
+          }
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "chk_email",
+          "type": "varchar",
+          "pk": false
+        },
+        {
+          "name": "chk_createdat",
+          "type": "timestamp",
           "pk": false
         }
       ]

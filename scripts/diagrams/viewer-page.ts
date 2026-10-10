@@ -65,15 +65,15 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 7, date: "9 October 2026", what: "MP-08 adds the discussion topic, the admin's day list, disabled choices and booking again; MP-09 starts from the contract and records why a session didn't push through" },
-  activity: { n: 2, date: "9 October 2026", what: "MP-08 adds the discussion topic, the admin's day list, disabled choices and booking again; MP-09 starts from the contract and records why a session didn't push through" },
-  dfd: { n: 5, date: "9 October 2026", what: "9.0 discussion topic and booking again; 10.0 contract first, registered customer, session schedule, reason not pushed through; 14.0 date list and picked time" },
-  usecase: { n: 2, date: "9 October 2026", what: "Select Discussion Topic, Book Again, Reschedule Session" },
+  sequence: { n: 8, date: "10 October 2026", what: "MP-06 opens a course with the session code and ends at the certificate; MP-08 selects the rejection reason; MP-09 issues the course code, adds the AI's recommendations and the no-show report; MP-11 adds accountants and blocks or unblocks staff" },
+  activity: { n: 3, date: "10 October 2026", what: "MP-06 opens a course with the session code and ends at the certificate; MP-08 selects the rejection reason; MP-09 issues the course code, adds the AI's recommendations and the no-show report; MP-11 adds accountants and blocks or unblocks staff" },
+  dfd: { n: 6, date: "10 October 2026", what: "7.0 session code and certificate; 10.0 course code, no-show reasons and report, shared minutes; 11.0 accountant details, block and unblock; 14.0 rejection reason, block and reopen schedule" },
+  usecase: { n: 3, date: "10 October 2026", what: "Enter Session Code, View Certificate, Issue Course Code, Write No-Show Report; Add Accountant Account, Block or Unblock Staff Account" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 3, date: "9 October 2026", what: "tbl_appointment app_topic and app_description; tbl_meeting mee_missedreason" },
+  "team-erd": { n: 4, date: "10 October 2026", what: "tbl_project contract details; tbl_meeting mee_accesscode and course_id; tbl_sessioncheckin, new; 28 tables" },
 };
 
 type Slide = {

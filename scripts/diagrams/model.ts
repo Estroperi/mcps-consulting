@@ -94,6 +94,18 @@ export const STORES: Array<{ id: string; name: string }> = [
  *   17.0  MANAGE PROFILE, new: every role changes its own password; the
  *         customer sees their profile and progress, adds their company and
  *         can delete the account; the accountant sees their name and email
+ *
+ * ── The client's list of 10 October 2026 ──────────────────────────────
+ *
+ *   7.0   a shared course opens with the code shown at a held session,
+ *         which records the attendee's check-in in D7; a finished course
+ *         gives a certificate
+ *   10.0  a held session issues its course code; one that didn't push
+ *         through takes its no-show reasons and a report drafted from them;
+ *         minutes and reports are shared with the customer
+ *   11.0  the admin adds accountants only, and blocks or unblocks staff
+ *   14.0  the rejection reason picked from a list; Block Schedule blocks a
+ *         whole day or certain slots, and a blocked slot or day reopens
  */
 export const PROCESSES: Process[] = [
   {
@@ -184,14 +196,22 @@ export const PROCESSES: Process[] = [
     // admin reads in the roster is written to D4.
     num: "7.0",
     name: "ENROLL COURSE",
+    // Since 10 October a course opens with the code shown at a held
+    // session: the code is checked against D7 and the check-in written
+    // there, as the attendee's attendance. A finished course gives a
+    // certificate.
     left: [
       { with: "customer", dir: "in", label: "Course Selection" },
+      { with: "customer", dir: "in", label: "Session Code" },
       { with: "customer", dir: "out", label: "Course Access" },
       { with: "customer", dir: "in", label: "Completed Lesson" },
       { with: "customer", dir: "out", label: "Course Progress" },
+      { with: "customer", dir: "out", label: "Certificate" },
     ],
     right: [
       { with: "D7", dir: "in", label: "Course Access List" },
+      { with: "D7", dir: "in", label: "Held Session Codes" },
+      { with: "D7", dir: "out", label: "Session Check-In" },
       { with: "D4", dir: "in", label: "Course Details" },
       { with: "D4", dir: "out", label: "Enrollee Details" },
       { with: "D4", dir: "out", label: "Lesson Progress" },
@@ -244,7 +264,11 @@ export const PROCESSES: Process[] = [
     // Since 9 October the contract comes first (its details encoded by
     // hand when they can't be read), the customer is picked from the
     // registered users, and a session that didn't push through takes a
-    // reason before it is rescheduled.
+    // reason before it is rescheduled. Since 10 October a held session
+    // issues the course code its attendees type, and one that didn't push
+    // through is rescheduled, then its no-show reasons are ticked and a
+    // formal report drafted from them; minutes and reports are shared with
+    // the customer.
     left: [
       { with: "admin", dir: "in", label: "Attached Project Document" },
       { with: "admin", dir: "in", label: "Encoded Project Details" },
@@ -252,7 +276,10 @@ export const PROCESSES: Process[] = [
       { with: "admin", dir: "in", label: "New Project Lead" },
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
-      { with: "admin", dir: "in", label: "Reason Not Pushed Through" },
+      { with: "admin", dir: "out", label: "Course Code" },
+      { with: "admin", dir: "in", label: "No-Show Reasons" },
+      { with: "admin", dir: "out", label: "Drafted No-Show Report" },
+      { with: "admin", dir: "in", label: "Edited No-Show Report" },
       { with: "admin", dir: "in", label: "Session Minutes" },
       { with: "admin", dir: "in", label: "Roster Member Details" },
       { with: "admin", dir: "in", label: "Connected Course Selection" },
@@ -262,6 +289,7 @@ export const PROCESSES: Process[] = [
       { with: "customer", dir: "out", label: "Document List" },
       { with: "customer", dir: "out", label: "Project Progress" },
       { with: "customer", dir: "out", label: "Issued Invoice" },
+      { with: "customer", dir: "out", label: "Shared Minutes and Report" },
     ],
     right: [
       { with: "D1", dir: "in", label: "Registered Customer List" },
@@ -269,6 +297,7 @@ export const PROCESSES: Process[] = [
       { with: "D7", dir: "out", label: "Document Details" },
       { with: "D7", dir: "out", label: "Meeting Plan Records" },
       { with: "D7", dir: "out", label: "Attendance Details" },
+      { with: "D7", dir: "out", label: "Course Code Details" },
       { with: "D7", dir: "out", label: "Session Minutes Records" },
       { with: "D7", dir: "out", label: "Updated Project Status" },
       { with: "D7", dir: "out", label: "Roster Details" },
@@ -282,15 +311,17 @@ export const PROCESSES: Process[] = [
     // Since 7 October: customers and staff listed apart, staff
     // deactivated (and reactivated), and the accounts customers deleted
     // kept in their own list — the admin is told when one is deleted.
-    // Since 8 October the admin adds and edits accounts again.
+    // Since 8 October the admin adds and edits accounts again; since 10
+    // October the account added is an accountant's, customers are only
+    // listed, and a staff account is blocked or unblocked from Edit.
     num: "11.0",
     name: "MANAGE USER ACCOUNT",
     left: [
       { with: "admin", dir: "out", label: "User Account List" },
-      { with: "admin", dir: "in", label: "New Account Details" },
+      { with: "admin", dir: "in", label: "New Accountant Details" },
       { with: "admin", dir: "in", label: "Account Update" },
-      { with: "admin", dir: "in", label: "Deactivation Request" },
-      { with: "admin", dir: "in", label: "Reactivation Request" },
+      { with: "admin", dir: "in", label: "Block Request" },
+      { with: "admin", dir: "in", label: "Unblock Request" },
       { with: "admin", dir: "out", label: "Account Deletion Notice" },
       { with: "admin", dir: "out", label: "Deleted Account List" },
     ],
@@ -344,12 +375,16 @@ export const PROCESSES: Process[] = [
     num: "14.0",
     name: "MANAGE APPOINTMENT",
     // Since 9 October the admin opens a date to see everything on it, and
-    // picking a time disables the other choices.
+    // picking a time disables the other choices. Since 10 October the
+    // rejection reason is picked from a list, and Block Schedule blocks the
+    // whole day or certain slots — a blocked one reopens on a click.
     left: [
       { with: "admin", dir: "in", label: "Selected Date" },
       { with: "admin", dir: "in", label: "Chosen Time" },
       { with: "admin", dir: "in", label: "Approval Decision" },
-      { with: "admin", dir: "in", label: "Blocked Slot" },
+      { with: "admin", dir: "in", label: "Rejection Reason" },
+      { with: "admin", dir: "in", label: "Blocked Schedule" },
+      { with: "admin", dir: "in", label: "Reopened Schedule" },
       { with: "admin", dir: "out", label: "Appointment List" },
       { with: "customer", dir: "out", label: "Booking Decision" },
       { with: "admin", dir: "in", label: "Meeting Link Details" },

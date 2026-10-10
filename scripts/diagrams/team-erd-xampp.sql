@@ -309,7 +309,9 @@ CREATE TABLE `tbl_meeting` (
   `mee_summary` text DEFAULT NULL,
   `mee_minuteslocked` tinyint(1) DEFAULT NULL,
   `mee_createdat` datetime DEFAULT NULL,
-  `mee_missedreason` varchar(300) DEFAULT NULL
+  `mee_missedreason` varchar(1000) DEFAULT NULL,
+  `mee_accesscode` char(6) DEFAULT NULL,
+  `course_id` int(15) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -360,7 +362,13 @@ CREATE TABLE `tbl_project` (
   `proj_status` enum('draft','active','completed') DEFAULT NULL,
   `proj_contractmeetings` int(4) DEFAULT NULL,
   `proj_datestarted` date DEFAULT NULL,
-  `proj_createdat` datetime DEFAULT NULL
+  `proj_createdat` datetime DEFAULT NULL,
+  `proj_contactperson` varchar(100) DEFAULT NULL,
+  `proj_contactposition` varchar(100) DEFAULT NULL,
+  `proj_companyaddress` varchar(300) DEFAULT NULL,
+  `proj_proposaldate` date DEFAULT NULL,
+  `proj_investment` decimal(14,2) DEFAULT NULL,
+  `proj_paymentterms` varchar(1000) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -418,6 +426,20 @@ CREATE TABLE `tbl_sectionoption` (
   `opt_text` varchar(300) DEFAULT NULL,
   `opt_correct` tinyint(1) DEFAULT NULL,
   `opt_sequence` int(4) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_sessioncheckin`
+--
+
+CREATE TABLE `tbl_sessioncheckin` (
+  `chk_id` int(15) NOT NULL,
+  `mee_id` int(15) DEFAULT NULL,
+  `user_id` int(15) DEFAULT NULL,
+  `chk_email` varchar(60) DEFAULT NULL,
+  `chk_createdat` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -593,7 +615,9 @@ ALTER TABLE `tbl_lessonprogress`
 ALTER TABLE `tbl_meeting`
   ADD PRIMARY KEY (`mee_id`),
   ADD KEY `idx_tbl_meeting_proj_id` (`proj_id`),
-  ADD KEY `idx_tbl_meeting_mee_replaced` (`mee_replaced`);
+  ADD KEY `idx_tbl_meeting_mee_replaced` (`mee_replaced`),
+  ADD UNIQUE KEY `uq_tbl_meeting_proj_id_mee_accesscode` (`proj_id`,`mee_accesscode`),
+  ADD KEY `idx_tbl_meeting_course_id` (`course_id`);
 
 --
 -- Indexes for table `tbl_newsletter`
@@ -647,6 +671,14 @@ ALTER TABLE `tbl_projectparticipant`
 ALTER TABLE `tbl_sectionoption`
   ADD PRIMARY KEY (`opt_id`),
   ADD KEY `idx_tbl_sectionoption_sect_id` (`sect_id`);
+
+--
+-- Indexes for table `tbl_sessioncheckin`
+--
+ALTER TABLE `tbl_sessioncheckin`
+  ADD PRIMARY KEY (`chk_id`),
+  ADD UNIQUE KEY `uq_tbl_sessioncheckin_mee_id_chk_email` (`mee_id`,`chk_email`),
+  ADD KEY `idx_tbl_sessioncheckin_user_id` (`user_id`);
 
 --
 -- Indexes for table `tbl_subscriber`
@@ -774,7 +806,8 @@ ALTER TABLE `tbl_lessonprogress`
 --
 ALTER TABLE `tbl_meeting`
   ADD CONSTRAINT `fk_22_tbl_meeting_proj_id` FOREIGN KEY (`proj_id`) REFERENCES `tbl_project` (`proj_id`),
-  ADD CONSTRAINT `fk_23_tbl_meeting_mee_replaced` FOREIGN KEY (`mee_replaced`) REFERENCES `tbl_meeting` (`mee_id`);
+  ADD CONSTRAINT `fk_23_tbl_meeting_mee_replaced` FOREIGN KEY (`mee_replaced`) REFERENCES `tbl_meeting` (`mee_id`),
+  ADD CONSTRAINT `fk_42_tbl_meeting_course_id` FOREIGN KEY (`course_id`) REFERENCES `tbl_course` (`course_id`);
 
 --
 -- Constraints for table `tbl_payment`
@@ -816,6 +849,13 @@ ALTER TABLE `tbl_projectparticipant`
 --
 ALTER TABLE `tbl_sectionoption`
   ADD CONSTRAINT `fk_04_tbl_sectionoption_sect_id` FOREIGN KEY (`sect_id`) REFERENCES `tbl_coursesection` (`sect_id`);
+
+--
+-- Constraints for table `tbl_sessioncheckin`
+--
+ALTER TABLE `tbl_sessioncheckin`
+  ADD CONSTRAINT `fk_43_tbl_sessioncheckin_mee_id` FOREIGN KEY (`mee_id`) REFERENCES `tbl_meeting` (`mee_id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_44_tbl_sessioncheckin_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`);
 
 --
 -- Constraints for table `tbl_subscriber`

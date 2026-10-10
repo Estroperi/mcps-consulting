@@ -11,6 +11,11 @@
  * Manage Profile for every role. The base use cases are the major
  * processes (major.ts), named as the paper names them.
  *
+ * The client's list of 10 October 2026 added a course's session code and
+ * its certificate to Enroll Course; the course code and the no-show report
+ * to Mark Attendance; and made Manage User Account add accountants only and
+ * block or unblock staff.
+ *
  * ── Notation (the lecture's) ─────────────────────────────────────────
  *
  * Stick-figure actors outside one system boundary; use cases as ovals
@@ -82,7 +87,11 @@ export const USE_CASES: UseCase[] = [
   base("enroll", "Enroll Course", L, 750),
   base("book", "Book an Appointment", L, 858),
   base("pay", "Send Payment", L, 962),
-  step("lesson", "Mark Lesson Done", L2, 750),
+  // Since 10 October 2026 a course opens with the session's code, and a
+  // finished one gives a certificate.
+  { ...step("code", "Enter Session Code", L2 - 52, 632), ry: 21 },
+  { ...step("lesson", "Mark Lesson Done", L2 - 52, 690), ry: 21 },
+  { ...step("cert", "View Certificate", L2, 748), ry: 21 },
   // Since 9 October 2026 a booking says what it is about, and a
   // rejected one can be booked again from its saved details.
   { ...step("avail", "Check Availability", L2, 806), ry: 21 },
@@ -101,22 +110,25 @@ export const USE_CASES: UseCase[] = [
   step("delete", "Delete Account", M + 140, 425),
 
   /* Manage Project Progress's steps, below it */
-  step("contract", "Attach/View Contract and Documents", M - 210, 690),
-  step("attend", "Mark Attendance", M - 100, 765),
+  step("contract", "Attach/View Contract and Documents", M - 150, 690),
+  step("connect", "Connect Course", M - 90, 765),
   step("minutes", "Record Minutes of Meeting", M + 100, 765),
   step("roster", "Manage Team Roster", M + 210, 690),
-  step("connect", "Connect Course", M, 840),
-  // A session that didn't push through: its reason, then its new date.
-  step("resched", "Reschedule Session", M - 95, 922),
+  step("attend", "Mark Attendance", M, 840),
+  // Since 10 October 2026: a held session issues its course code; one that
+  // didn't push through is rescheduled and gets a no-show report.
+  { ...step("resched", "Reschedule Session", M - 112, 935), ry: 21 },
+  { ...step("coursecode", "Issue Course Code", M + 112, 935), ry: 21 },
+  { ...step("noshow", "Write No-Show Report", M, 1003), ry: 21 },
 
   /* The admin's own, above the band */
   base("accounts", "Manage User Account", R, 112),
   base("content", "Manage Services Content", R, 190),
   base("appt", "Manage Appointment", R, 262),
   base("inquiry", "Manage Inquiry", R, 328),
-  { ...step("add", "Add Account", R2, 74), ry: 21 },
-  { ...step("editacc", "Edit Account", R2, 123), ry: 21 },
-  { ...step("deactivate", "Deactivate Staff Account", R2, 172), ry: 21 },
+  { ...step("add", "Add Accountant Account", R2, 74), ry: 21 },
+  { ...step("editacc", "Edit Staff Account", R2, 123), ry: 21 },
+  { ...step("deactivate", "Block or Unblock Staff Account", R2, 172), ry: 21 },
   { ...step("deleted", "View Deleted Accounts", R2, 221), ry: 21 },
   { ...step("grant", "Grant Course Access", R2, 270), ry: 21 },
   { ...step("decide", "Approve or Reject Appointment", R2, 319), ry: 21 },
@@ -146,7 +158,9 @@ export const LINKS: Link[] = [
 export const RELS: Rel[] = [
   { kind: "extend", from: "subscribe", to: "vsc" },
   { kind: "extend", from: "feedback", to: "vsc" },
+  { kind: "extend", from: "code", to: "enroll", label: [418, 701] },
   { kind: "extend", from: "lesson", to: "enroll" },
+  { kind: "extend", from: "cert", to: "enroll" },
   { kind: "include", from: "book", to: "avail" },
   { kind: "include", from: "book", to: "slot" },
   { kind: "include", from: "book", to: "topic" },
@@ -155,11 +169,13 @@ export const RELS: Rel[] = [
   { kind: "extend", from: "password", to: "profile" },
   { kind: "extend", from: "delete", to: "profile" },
   { kind: "include", from: "project", to: "contract" },
-  { kind: "include", from: "project", to: "attend" },
+  { kind: "include", from: "project", to: "attend", label: [860, 712] },
   { kind: "include", from: "project", to: "minutes" },
-  { kind: "extend", from: "resched", to: "attend", label: [718, 846] },
+  { kind: "extend", from: "resched", to: "attend" },
+  { kind: "extend", from: "coursecode", to: "attend" },
+  { kind: "extend", from: "noshow", to: "attend" },
   { kind: "extend", from: "roster", to: "project" },
-  { kind: "extend", from: "connect", to: "project" },
+  { kind: "extend", from: "connect", to: "project", label: [790, 730] },
   { kind: "extend", from: "add", to: "accounts" },
   { kind: "extend", from: "editacc", to: "accounts" },
   { kind: "extend", from: "deactivate", to: "accounts" },

@@ -34,7 +34,7 @@ const data: { schema: string; tables: Table[] } = JSON.parse(
 const COLUMNS: string[][] = [
   ["tbl_newsletter", "tbl_category", "tbl_course", "tbl_courselesson", "tbl_coursesection", "tbl_sectionoption"],
   ["tbl_content", "tbl_contenttag", "tbl_feedback", "tbl_subscriber", "tbl_event", "tbl_eventregistration", "tbl_enrollment", "tbl_lessonprogress"],
-  ["tbl_user", "tbl_appointment", "tbl_blockedschedule", "tbl_inquiry"],
+  ["tbl_user", "tbl_appointment", "tbl_blockedschedule", "tbl_inquiry", "tbl_sessioncheckin"],
   ["tbl_project", "tbl_projectparticipant", "tbl_projectcourse", "tbl_meeting", "tbl_projectdocument"],
   ["tbl_invoice", "tbl_invoiceitem", "tbl_installment", "tbl_payment"],
 ];

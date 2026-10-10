@@ -16,33 +16,34 @@
 
 with layout (table_name, x, y) as (
   values
-    ('tbl_appointment', 1030, 1067),
-    ('tbl_blockedschedule', 270, 1188),
-    ('tbl_category', 1070, 33),
-    ('tbl_content', 520, 704),
-    ('tbl_contenttag', 480, 528),
-    ('tbl_course', 700, 154),
-    ('tbl_courselesson', 480, 220),
-    ('tbl_coursesection', 220, 0),
-    ('tbl_enrollment', 50, 352),
-    ('tbl_event', 920, 759),
-    ('tbl_eventregistration', 990, 561),
-    ('tbl_feedback', 340, 1001),
-    ('tbl_inquiry', 280, 792),
-    ('tbl_installment', 10, 814),
-    ('tbl_invoice', 270, 440),
-    ('tbl_invoiceitem', 10, 572),
-    ('tbl_lessonprogress', 10, 187),
-    ('tbl_meeting', 1540, 880),
-    ('tbl_newsletter', 1090, 242),
-    ('tbl_payment', 10, 1122),
-    ('tbl_project', 1560, 363),
-    ('tbl_projectcourse', 1340, 22),
-    ('tbl_projectdocument', 1340, 484),
-    ('tbl_projectparticipant', 1330, 198),
-    ('tbl_sectionoption', 0, 0),
-    ('tbl_subscriber', 1300, 748),
-    ('tbl_user', 1270, 1023)
+    ('tbl_appointment', 1700, 1034),
+    ('tbl_blockedschedule', 1470, 1166),
+    ('tbl_category', 1200, 1177),
+    ('tbl_content', 470, 198),
+    ('tbl_contenttag', 150, 165),
+    ('tbl_course', 1160, 770),
+    ('tbl_courselesson', 970, 836),
+    ('tbl_coursesection', 920, 1122),
+    ('tbl_enrollment', 1190, 550),
+    ('tbl_event', 1650, 22),
+    ('tbl_eventregistration', 580, 0),
+    ('tbl_feedback', 20, 286),
+    ('tbl_inquiry', 1410, 946),
+    ('tbl_installment', 0, 1177),
+    ('tbl_invoice', 220, 913),
+    ('tbl_invoiceitem', 240, 385),
+    ('tbl_lessonprogress', 950, 539),
+    ('tbl_meeting', 440, 979),
+    ('tbl_newsletter', 30, 0),
+    ('tbl_payment', 0, 517),
+    ('tbl_project', 1220, 88),
+    ('tbl_projectcourse', 960, 308),
+    ('tbl_projectdocument', 430, 737),
+    ('tbl_projectparticipant', 1380, 748),
+    ('tbl_sectionoption', 650, 1078),
+    ('tbl_sessioncheckin', 560, 374),
+    ('tbl_subscriber', 1700, 275),
+    ('tbl_user', 1680, 418)
 )
 select format(
   'localStorage.setItem(%L, %L); location.reload();',
@@ -53,4 +54,4 @@ from layout l
 join pg_namespace s on s.nspname = 'mcps_consulting'
 join pg_class c on c.relnamespace = s.oid and c.relname = l.table_name and c.relkind = 'r'
 group by s.oid
-having count(*) = 27;
+having count(*) = 28;
