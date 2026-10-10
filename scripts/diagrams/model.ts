@@ -106,6 +106,14 @@ export const STORES: Array<{ id: string; name: string }> = [
  *   11.0  the admin adds accountants only, and blocks or unblocks staff
  *   14.0  the rejection reason picked from a list; Block Schedule blocks a
  *         whole day or certain slots, and a blocked slot or day reopens
+ *
+ * ── The client's list of 11 October 2026 ──────────────────────────────
+ *
+ *   7.0   the e-certificate is shown and downloaded as a PDF
+ *   9.0   one or more discussion topics, and three times
+ *   10.0  the roster takes registered users only (read from D1), and a held
+ *         session lists its attendees from the check-ins in D7
+ *   11.0  Block / Unblock reads Deactivate / Activate
  */
 export const PROCESSES: Process[] = [
   {
@@ -206,7 +214,7 @@ export const PROCESSES: Process[] = [
       { with: "customer", dir: "out", label: "Course Access" },
       { with: "customer", dir: "in", label: "Completed Lesson" },
       { with: "customer", dir: "out", label: "Course Progress" },
-      { with: "customer", dir: "out", label: "Certificate" },
+      { with: "customer", dir: "out", label: "E-Certificate" },
     ],
     right: [
       { with: "D7", dir: "in", label: "Course Access List" },
@@ -238,7 +246,7 @@ export const PROCESSES: Process[] = [
     // Others), and booking again after a rejection from the saved request.
     left: [
       { with: "customer", dir: "in", label: "Preferred Slot" },
-      { with: "customer", dir: "in", label: "Discussion Topic" },
+      { with: "customer", dir: "in", label: "Discussion Topics" },
       { with: "customer", dir: "in", label: "Booking Description" },
       { with: "customer", dir: "out", label: "Current Status" },
       { with: "customer", dir: "in", label: "Rebook Request" },
@@ -277,6 +285,7 @@ export const PROCESSES: Process[] = [
       { with: "admin", dir: "in", label: "Meeting Plan Details" },
       { with: "admin", dir: "in", label: "Attendance Record" },
       { with: "admin", dir: "out", label: "Course Code" },
+      { with: "admin", dir: "out", label: "Session Attendee List" },
       { with: "admin", dir: "in", label: "No-Show Reasons" },
       { with: "admin", dir: "out", label: "Drafted No-Show Report" },
       { with: "admin", dir: "in", label: "Edited No-Show Report" },
@@ -298,6 +307,7 @@ export const PROCESSES: Process[] = [
       { with: "D7", dir: "out", label: "Meeting Plan Records" },
       { with: "D7", dir: "out", label: "Attendance Details" },
       { with: "D7", dir: "out", label: "Course Code Details" },
+      { with: "D7", dir: "in", label: "Session Check-Ins" },
       { with: "D7", dir: "out", label: "Session Minutes Records" },
       { with: "D7", dir: "out", label: "Updated Project Status" },
       { with: "D7", dir: "out", label: "Roster Details" },
@@ -313,15 +323,16 @@ export const PROCESSES: Process[] = [
     // kept in their own list — the admin is told when one is deleted.
     // Since 8 October the admin adds and edits accounts again; since 10
     // October the account added is an accountant's, customers are only
-    // listed, and a staff account is blocked or unblocked from Edit.
+    // listed, and a staff account is deactivated or activated from Edit
+    // (it read Block / Unblock on 10 October).
     num: "11.0",
     name: "MANAGE USER ACCOUNT",
     left: [
       { with: "admin", dir: "out", label: "User Account List" },
       { with: "admin", dir: "in", label: "New Accountant Details" },
       { with: "admin", dir: "in", label: "Account Update" },
-      { with: "admin", dir: "in", label: "Block Request" },
-      { with: "admin", dir: "in", label: "Unblock Request" },
+      { with: "admin", dir: "in", label: "Deactivation Request" },
+      { with: "admin", dir: "in", label: "Activation Request" },
       { with: "admin", dir: "out", label: "Account Deletion Notice" },
       { with: "admin", dir: "out", label: "Deleted Account List" },
     ],

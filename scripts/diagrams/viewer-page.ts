@@ -65,10 +65,10 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 8, date: "10 October 2026", what: "MP-06 opens a course with the session code and ends at the certificate; MP-08 selects the rejection reason; MP-09 issues the course code, adds the AI's recommendations and the no-show report; MP-11 adds accountants and blocks or unblocks staff" },
-  activity: { n: 3, date: "10 October 2026", what: "MP-06 opens a course with the session code and ends at the certificate; MP-08 selects the rejection reason; MP-09 issues the course code, adds the AI's recommendations and the no-show report; MP-11 adds accountants and blocks or unblocks staff" },
-  dfd: { n: 6, date: "10 October 2026", what: "7.0 session code and certificate; 10.0 course code, no-show reasons and report, shared minutes; 11.0 accountant details, block and unblock; 14.0 rejection reason, block and reopen schedule" },
-  usecase: { n: 3, date: "10 October 2026", what: "Enter Session Code, View Certificate, Issue Course Code, Write No-Show Report; Add Accountant Account, Block or Unblock Staff Account" },
+  sequence: { n: 9, date: "11 October 2026", what: "MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile" },
+  activity: { n: 4, date: "11 October 2026", what: "MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile" },
+  dfd: { n: 7, date: "11 October 2026", what: "7.0 e-certificate; 9.0 discussion topics; 10.0 contact person search, registered users on the roster, 10.11 View Session Attendees (10.12–10.21 renumbered); 11.0 deactivate or activate" },
+  usecase: { n: 4, date: "11 October 2026", what: "Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },

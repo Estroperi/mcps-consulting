@@ -67,7 +67,7 @@
 <polyline points="1299.4,102 1308.1,99.5 1300.5,94.7" fill="none" stroke="#000" stroke-width="1.2"/>
 <line x1="1209" y1="119.7" x2="1298.1" y2="116" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
 <polyline points="1290,120 1298.1,116 1289.7,112.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1190.6" y1="158.3" x2="1319.3" y2="129.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<line x1="1196" y1="157.1" x2="1319.3" y2="129.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
 <polyline points="1312.1,134.5 1319.3,129.1 1310.5,127.4" fill="none" stroke="#000" stroke-width="1.2"/>
 <line x1="1173" y1="203.3" x2="1340.5" y2="134.4" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
 <polyline points="1334.3,141 1340.5,134.4 1331.5,134.2" fill="none" stroke="#000" stroke-width="1.2"/>
@@ -106,13 +106,13 @@
 <ellipse cx="540" cy="690" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="540" text-anchor="middle" font-size="11.5"><tspan x="540" y="694">Mark Lesson Done</tspan></text>
 <ellipse cx="592" cy="748" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="752">View Certificate</tspan></text>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="745.3">View and Download</tspan><tspan x="592" y="758.8">E-Certificate</tspan></text>
 <ellipse cx="592" cy="806" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="810">Check Availability</tspan></text>
 <ellipse cx="592" cy="855" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="859">Select Slot</tspan></text>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="852.3">Select Three Time</tspan><tspan x="592" y="865.8">Slots</tspan></text>
 <ellipse cx="592" cy="904" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="901.3">Select Discussion</tspan><tspan x="592" y="914.8">Topic</tspan></text>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="901.3">Select Discussion</tspan><tspan x="592" y="914.8">Topics</tspan></text>
 <ellipse cx="592" cy="953" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="957">Book Again</tspan></text>
 <ellipse cx="860" cy="490" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
@@ -155,8 +155,8 @@
 <text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="71.3">Add Accountant</tspan><tspan x="1130" y="84.8">Account</tspan></text>
 <ellipse cx="1130" cy="123" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="127">Edit Staff Account</tspan></text>
-<ellipse cx="1130" cy="172" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="169.3">Block or Unblock</tspan><tspan x="1130" y="182.8">Staff Account</tspan></text>
+<ellipse cx="1130" cy="172" rx="94" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="169.3">Deactivate or Activate</tspan><tspan x="1130" y="182.8">Staff Account</tspan></text>
 <ellipse cx="1130" cy="221" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="225">View Deleted Accounts</tspan></text>
 <ellipse cx="1130" cy="270" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
@@ -197,7 +197,7 @@
 <rect x="756.5" y="723.5" width="67" height="13" fill="#fff"/><text x="790" y="734" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="1220.6" y="85.3" width="67" height="13" fill="#fff"/><text x="1254.1" y="95.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="1220.1" y="111.4" width="67" height="13" fill="#fff"/><text x="1253.6" y="121.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1221.4" y="137.2" width="67" height="13" fill="#fff"/><text x="1254.9" y="147.7" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1224.2" y="136.6" width="67" height="13" fill="#fff"/><text x="1257.7" y="147.1" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="1223.2" y="162.4" width="67" height="13" fill="#fff"/><text x="1256.7" y="172.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="1222.2" y="225.5" width="67" height="13" fill="#fff"/><text x="1255.7" y="236" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="1218.3" y="285.7" width="73.1" height="13" fill="#fff"/><text x="1254.8" y="296.2" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>

@@ -53,6 +53,16 @@
  *   11.0  11.3 block or unblock; 11.4 adds an accountant
  *   14.0  14.6 selects the rejection reason; 14.7 blocks or reopens
  *
+ * ── The client's list of 11 October 2026 ─────────────────────────────
+ *
+ *   7.0   7.6 shows the e-certificate and downloads it as a PDF
+ *   9.0   one or more discussion topics
+ *   10.0  10.3 searches the contact person among the registered users;
+ *         10.5 adds registered users to the roster (read from D1); 10.11
+ *         views a held session's attendees, so 10.11–10.20 became
+ *         10.12–10.21
+ *   11.0  11.3 deactivates or activates
+ *
  * Everything balances against level 1 except the password reset on 2.0,
  * which level 1 leaves off on purpose.
  *
@@ -308,7 +318,8 @@ export const LEVEL2: Level2[] = [
       "Records and saved there as the attendee's check-in. Starting a course " +
       "saves the enrollee (7.4); ticking a lesson done saves it and works out " +
       "the percentage the admin reads in the team roster (7.5); a finished " +
-      "course gives a certificate (7.6). Nothing is paid: courses are not sold.",
+      "course gives an e-certificate (7.6), shown and downloaded as a PDF. " +
+      "Nothing is paid: courses are not sold.",
     subs: [
       {
         num: "7.1",
@@ -357,8 +368,8 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "7.6",
-        name: "VIEW CERTIFICATE",
-        left: [{ with: "customer", dir: "out", label: "Certificate" }],
+        name: "VIEW AND DOWNLOAD E-CERTIFICATE",
+        left: [{ with: "customer", dir: "out", label: "E-Certificate" }],
       },
     ],
   },
@@ -414,7 +425,7 @@ export const LEVEL2: Level2[] = [
       {
         num: "9.3",
         name: "SELECT DISCUSSION TOPIC",
-        left: [{ with: "customer", dir: "in", label: "Discussion Topic" }],
+        left: [{ with: "customer", dir: "in", label: "Discussion Topics" }],
         down: [{ to: "9.4", label: "Chosen Topic" }],
       },
       {
@@ -456,13 +467,16 @@ export const LEVEL2: Level2[] = [
       "customer's, numbered in the order they happen. Since 9 October 2026 " +
       "the contract comes first (10.1): what it can't tell is encoded by " +
       "hand (10.2), and the customer is picked from the registered users " +
-      "(10.3). Each session gets its schedule (10.8). Since 10 October a " +
-      "held session issues the course code its attendees type (10.10), and " +
-      "its minutes are written up (10.12) with the AI's summary and " +
+      "(10.3) — since 11 October the contact person is searched there and " +
+      "their registered email filled in; the roster takes registered users " +
+      "only (10.5). Each session gets its schedule (10.8). Since 10 October a " +
+      "held session issues the course code its attendees type (10.10) — " +
+      "whoever typed it is listed as its attendees (10.11) — and " +
+      "its minutes are written up (10.13) with the AI's summary and " +
       "recommendations and shared with the customer. One that didn't push " +
-      "through is rescheduled (10.13), its no-show reasons ticked (10.14), " +
-      "and a formal report drafted from them (10.15) — the AI writes it, the " +
-      "admin edits it — then shared (10.16). Reading the contract happens " +
+      "through is rescheduled (10.14), its no-show reasons ticked (10.15), " +
+      "and a formal report drafted from them (10.16) — the AI writes it, the " +
+      "admin edits it — then shared (10.17). Reading the contract happens " +
       "inside 10.1 and updating the progress inside 10.9. The contract still " +
       "reaches the accountant from 10.1.",
     subs: [
@@ -484,7 +498,7 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "10.3",
-        name: "SELECT CUSTOMER FROM REGISTERED USERS",
+        name: "SEARCH CONTACT PERSON IN REGISTERED USERS",
         left: [{ with: "admin", dir: "in", label: "Selected Customer" }],
         right: [{ with: "D1", dir: "in", label: "Registered Customer List" }],
         down: [{ to: "10.4", label: "Selected Customer" }],
@@ -497,9 +511,12 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "10.5",
-        name: "MANAGE TEAM ROSTER",
+        name: "ADD REGISTERED USERS TO TEAM ROSTER",
         left: [{ with: "admin", dir: "in", label: "Roster Member Details" }],
-        right: [{ with: "D7", dir: "out", label: "Roster Details" }],
+        right: [
+          { with: "D1", dir: "in", label: "Registered Customer List" },
+          { with: "D7", dir: "out", label: "Roster Details" },
+        ],
       },
       {
         num: "10.6",
@@ -529,7 +546,7 @@ export const LEVEL2: Level2[] = [
         ],
         down: [
           { to: "10.10", label: "Held Session" },
-          { to: "10.13", label: "Session Not Held" },
+          { to: "10.14", label: "Session Not Held" },
         ],
       },
       {
@@ -537,15 +554,22 @@ export const LEVEL2: Level2[] = [
         name: "ISSUE COURSE CODE",
         left: [{ with: "admin", dir: "out", label: "Course Code" }],
         right: [{ with: "D7", dir: "out", label: "Course Code Details" }],
+        down: [{ to: "10.11", label: "Issued Code" }],
       },
       {
         num: "10.11",
+        name: "VIEW SESSION ATTENDEES",
+        left: [{ with: "admin", dir: "out", label: "Session Attendee List" }],
+        right: [{ with: "D7", dir: "in", label: "Session Check-Ins" }],
+      },
+      {
+        num: "10.12",
         name: "SHARE PROJECT DOCUMENT",
         left: [{ with: "admin", dir: "in", label: "Attached Project Document" }],
         right: [{ with: "D7", dir: "out", label: "Document Details" }],
       },
       {
-        num: "10.12",
+        num: "10.13",
         name: "RECORD SESSION MINUTES",
         left: [
           { with: "admin", dir: "in", label: "Session Minutes" },
@@ -554,36 +578,36 @@ export const LEVEL2: Level2[] = [
         right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
       },
       {
-        num: "10.13",
+        num: "10.14",
         name: "RESCHEDULE SESSION",
         left: [{ with: "admin", dir: "in", label: "Meeting Plan Details" }],
         right: [{ with: "D7", dir: "out", label: "Meeting Plan Records" }],
-        down: [{ to: "10.14", label: "Rescheduled Session" }],
-      },
-      {
-        num: "10.14",
-        name: "SELECT NO-SHOW REASONS",
-        left: [{ with: "admin", dir: "in", label: "No-Show Reasons" }],
-        right: [{ with: "D7", dir: "out", label: "Attendance Details" }],
-        down: [{ to: "10.15", label: "No-Show Reasons" }],
+        down: [{ to: "10.15", label: "Rescheduled Session" }],
       },
       {
         num: "10.15",
+        name: "SELECT NO-SHOW REASONS",
+        left: [{ with: "admin", dir: "in", label: "No-Show Reasons" }],
+        right: [{ with: "D7", dir: "out", label: "Attendance Details" }],
+        down: [{ to: "10.16", label: "No-Show Reasons" }],
+      },
+      {
+        num: "10.16",
         name: "DRAFT NO-SHOW REPORT",
         left: [
           { with: "admin", dir: "out", label: "Drafted No-Show Report" },
           { with: "admin", dir: "in", label: "Edited No-Show Report" },
         ],
-        down: [{ to: "10.16", label: "No-Show Report" }],
+        down: [{ to: "10.17", label: "No-Show Report" }],
       },
       {
-        num: "10.16",
+        num: "10.17",
         name: "SHARE NO-SHOW REPORT",
         left: [{ with: "customer", dir: "out", label: "Shared Minutes and Report" }],
         right: [{ with: "D7", dir: "out", label: "Session Minutes Records" }],
       },
       {
-        num: "10.17",
+        num: "10.18",
         name: "VIEW TEAM COURSE PROGRESS",
         left: [{ with: "admin", dir: "out", label: "Team Course Progress" }],
         right: [
@@ -592,14 +616,14 @@ export const LEVEL2: Level2[] = [
         ],
       },
       {
-        num: "10.18",
+        num: "10.19",
         name: "VIEW PROJECT LIST",
         left: [{ with: "customer", dir: "out", label: "Project Progress" }],
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
-        down: [{ to: "10.19", label: "Project List" }],
+        down: [{ to: "10.20", label: "Project List" }],
       },
       {
-        num: "10.19",
+        num: "10.20",
         name: "VIEW PROJECT DOCUMENT",
         left: [
           { with: "customer", dir: "in", label: "Selected Project" },
@@ -608,7 +632,7 @@ export const LEVEL2: Level2[] = [
         right: [{ with: "D7", dir: "in", label: "Stored Project Records" }],
       },
       {
-        num: "10.20",
+        num: "10.21",
         name: "VIEW ISSUED INVOICE",
         left: [{ with: "customer", dir: "out", label: "Issued Invoice" }],
         right: [{ with: "D8", dir: "in", label: "Invoice Details" }],
@@ -625,9 +649,9 @@ export const LEVEL2: Level2[] = [
       "the admin's profile menu. Customers and staff are listed apart in " +
       "11.1; since 10 October 2026 customers are only listed. Editing a " +
       "staff account (11.2) changes the name, email and company, never the " +
-      "role. Block or Unblock sits at the foot of the same form (11.3), never " +
-      "for the admin's own account; refusing or restoring its sign-in happens " +
-      "inside that step, and an unblocked account signs in as before. Adding " +
+      "role. Deactivate or Activate sits at the foot of the same form (11.3), " +
+      "never for the admin's own account; refusing or restoring its sign-in " +
+      "happens inside that step, and an activated account signs in as before. Adding " +
       "an account (11.4) makes an accountant: it checks the details and that " +
       "the email is free, and sets a temporary password the person changes " +
       "in Manage Profile. " +
@@ -652,10 +676,10 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "11.3",
-        name: "BLOCK OR UNBLOCK STAFF ACCOUNT",
+        name: "DEACTIVATE OR ACTIVATE STAFF ACCOUNT",
         left: [
-          { with: "admin", dir: "in", label: "Block Request" },
-          { with: "admin", dir: "in", label: "Unblock Request" },
+          { with: "admin", dir: "in", label: "Deactivation Request" },
+          { with: "admin", dir: "in", label: "Activation Request" },
         ],
         right: [{ with: "D1", dir: "out", label: "Updated Account Status" }],
       },

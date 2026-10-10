@@ -14,7 +14,9 @@
  * The client's list of 10 October 2026 added a course's session code and
  * its certificate to Enroll Course; the course code and the no-show report
  * to Mark Attendance; and made Manage User Account add accountants only and
- * block or unblock staff.
+ * block or unblock staff. The list of 11 October 2026 renamed that to
+ * deactivate or activate, made the certificate an e-certificate that
+ * downloads, and let a booking take three times and several topics.
  *
  * ── Notation (the lecture's) ─────────────────────────────────────────
  *
@@ -91,12 +93,12 @@ export const USE_CASES: UseCase[] = [
   // finished one gives a certificate.
   { ...step("code", "Enter Session Code", L2 - 52, 632), ry: 21 },
   { ...step("lesson", "Mark Lesson Done", L2 - 52, 690), ry: 21 },
-  { ...step("cert", "View Certificate", L2, 748), ry: 21 },
+  { ...step("cert", "View and Download E-Certificate", L2, 748), ry: 21 },
   // Since 9 October 2026 a booking says what it is about, and a
   // rejected one can be booked again from its saved details.
   { ...step("avail", "Check Availability", L2, 806), ry: 21 },
-  { ...step("slot", "Select Slot", L2, 855), ry: 21 },
-  { ...step("topic", "Select Discussion Topic", L2, 904), ry: 21 },
+  { ...step("slot", "Select Three Time Slots", L2, 855), ry: 21 },
+  { ...step("topic", "Select Discussion Topics", L2, 904), ry: 21 },
   { ...step("rebook", "Book Again", L2, 953), ry: 21 },
 
   /* Shared by all three, in the middle band */
@@ -128,7 +130,7 @@ export const USE_CASES: UseCase[] = [
   base("inquiry", "Manage Inquiry", R, 328),
   { ...step("add", "Add Accountant Account", R2, 74), ry: 21 },
   { ...step("editacc", "Edit Staff Account", R2, 123), ry: 21 },
-  { ...step("deactivate", "Block or Unblock Staff Account", R2, 172), ry: 21 },
+  { ...step("deactivate", "Deactivate or Activate Staff Account", R2, 172), rx: 94, ry: 21 },
   { ...step("deleted", "View Deleted Accounts", R2, 221), ry: 21 },
   { ...step("grant", "Grant Course Access", R2, 270), ry: 21 },
   { ...step("decide", "Approve or Reject Appointment", R2, 319), ry: 21 },

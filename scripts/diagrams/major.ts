@@ -153,13 +153,21 @@ const en = (id: string, row: number, col: number): ANode => ({ id, kind: "end", 
 const e = (from: string, to: string, guard?: string): AEdge => ({ from, to, guard });
 
 /*
+ * The client's list of 11 October 2026: MP-06 shows the e-certificate and
+ * downloads it as a PDF; MP-08 picks three times and one or more topics;
+ * MP-09 finds the contact person among the registered users, adds
+ * registered users to the roster, and lists the attendees of a held
+ * session; MP-11 reads Deactivate / Activate; MP-14 opens from Manage
+ * profile.
+ *
  * The client's list of 10 October 2026: MP-06 opens a shared course with
  * the code shown at the session (which records the attendee's check-in)
  * and ends at the certificate; MP-08 picks the rejection reason from a
  * list; MP-09 issues a held session's course code, writes up minutes with
  * the AI's recommendations, and gives a session that didn't push through a
  * no-show report drafted by the AI; MP-11 adds accountants only, keeps
- * customers as a list to read, and blocks or unblocks staff from Edit.
+ * customers as a list to read, and blocks or unblocks staff from Edit
+ * (Deactivate / Activate since 11 October).
  *
  * The client's list of 9 October 2026 redrew two: MP-08 picks a
  * discussion topic (or Others and a description), opens the admin's day
@@ -571,9 +579,11 @@ export const MAJORS: Major[] = [
         a("mark", 16, 0, "Mark Lesson Done", "Customer"),
         a("prog", 17, 0, "Update Course Progress", "System"),
         d("more", 18, 0),
-        a("cert", 19, 0, "View Certificate", "Customer"),
-        mg("m", 20, 0),
-        en("e", 21, 0),
+        a("cert", 19, 0, "View E-Certificate", "Customer"),
+        d("dl", 20, 0),
+        a("pdf", 21, 1, "Download E-Certificate PDF", "Customer"),
+        mg("m", 22, 0),
+        en("e", 23, 0),
       ],
       edges: [
         e("s", "open"), e("open", "list"), e("list", "any"),
@@ -592,7 +602,10 @@ export const MAJORS: Major[] = [
         e("take", "mark"), e("mark", "prog"), e("prog", "more"),
         e("more", "cert", "all lessons done"),
         e("more", "mles", "lessons remaining"),
-        e("cert", "m"),
+        e("cert", "dl"),
+        e("dl", "pdf", "download"),
+        e("dl", "m", "view only"),
+        e("pdf", "m"),
         e("m", "e"),
       ],
     },
@@ -616,17 +629,21 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "saveLessonProgress(lesson)" },
         { from: "web", to: "web", kind: "self", text: "updateCourseProgress()" },
         { from: "web", to: "cust", kind: "return", text: "Course Progress" },
-        { from: "cust", to: "web", kind: "call", text: "viewCertificate(courseId)" },
-        { from: "web", to: "cust", kind: "return", text: "Certificate" },
+        { from: "cust", to: "web", kind: "call", text: "viewECertificate(courseId)" },
+        { from: "web", to: "cust", kind: "return", text: "E-Certificate" },
+        { from: "cust", to: "web", kind: "call", text: "downloadECertificatePdf(courseId)" },
+        { from: "web", to: "web", kind: "self", text: "generateCertificatePdf()" },
+        { from: "web", to: "cust", kind: "return", text: "E-Certificate PDF" },
         { from: "web", to: "cust", kind: "return", text: "No Shared Courses" },
       ],
       fragments: [
-        { kind: "alt", guard: "courses shared", from: 4, to: 20, elses: [{ from: 20, guard: "no courses shared" }] },
+        { kind: "alt", guard: "courses shared", from: 4, to: 23, elses: [{ from: 23, guard: "no courses shared" }] },
         { kind: "opt", guard: "course locked", from: 6, to: 11 },
         { kind: "loop", guard: "while the code is invalid", from: 6, to: 10 },
         { kind: "opt", guard: "code invalid", from: 10, to: 10 },
         { kind: "loop", guard: "while lessons remain", from: 14, to: 17 },
-        { kind: "opt", guard: "all lessons done", from: 18, to: 19 },
+        { kind: "opt", guard: "all lessons done", from: 18, to: 22 },
+        { kind: "opt", guard: "download", from: 20, to: 22 },
       ],
     },
   },
@@ -714,9 +731,9 @@ export const MAJORS: Major[] = [
         mg("mstart", 1, 0),
         a("check", 2, 0, "Check Availability", "Customer"),
         d("slot", 3, 0),
-        a("sel", 4, 0, "Select Date and Time", "Customer"),
+        a("sel", 4, 0, "Select Date and Three Times", "Customer"),
         a("none", 4, 1, "Show No Available Slot", "System"),
-        a("topic", 5, 0, "Select Discussion Topic", "Customer"),
+        a("topic", 5, 0, "Select Discussion Topics", "Customer"),
         en("e2", 5, 1),
         d("other", 6, 0),
         a("desc", 7, -1, "Describe Reason for Booking", "Customer"),
@@ -744,7 +761,7 @@ export const MAJORS: Major[] = [
         e("slot", "none", "no slot available"),
         e("none", "e2"),
         e("sel", "topic"), e("topic", "other"),
-        e("other", "mtopic", "topic on the list"),
+        e("other", "mtopic", "topics on the list"),
         e("other", "desc", "Others"),
         e("desc", "mtopic"),
         e("mtopic", "sub"), e("sub", "vb"), e("vb", "dec"),
@@ -764,10 +781,10 @@ export const MAJORS: Major[] = [
         { from: "cust", to: "web", kind: "call", text: "checkAvailability(month)" },
         { from: "web", to: "db", kind: "call", text: "readBookedAndBlockedTimes()" },
         { from: "db", to: "web", kind: "return", text: "Available Slots" },
-        { from: "cust", to: "web", kind: "call", text: "selectDateAndTime(date, times)" },
-        { from: "cust", to: "web", kind: "call", text: "selectDiscussionTopic(topic)" },
+        { from: "cust", to: "web", kind: "call", text: "selectDateAndThreeTimes(date, times)" },
+        { from: "cust", to: "web", kind: "call", text: "selectDiscussionTopics(topics)" },
         { from: "cust", to: "web", kind: "call", text: "describeReasonForBooking(description)" },
-        { from: "cust", to: "web", kind: "call", text: "submitBookingRequest(date, times, topic, description)" },
+        { from: "cust", to: "web", kind: "call", text: "submitBookingRequest(date, times, topics, description)" },
         { from: "web", to: "db", kind: "call", text: "saveBookingRequest()" },
         { from: "admin", to: "web", kind: "call", text: "viewBookingsForSelectedDate(date)" },
         { from: "web", to: "db", kind: "call", text: "readBookingsAndBlockedTimes(date)" },
@@ -823,9 +840,9 @@ export const MAJORS: Major[] = [
         d("dread", 3, 0),
         a("encode", 4, 1, "Encode Project Details", "Admin"),
         mg("mread", 5, 0),
-        a("selcust", 6, 0, "Select Customer from Registered Users", "Admin"),
+        a("selcust", 6, 0, "Search Contact Person in Registered Users", "Admin"),
         a("add", 7, 0, "Add New Project", "Admin"),
-        a("roster", 8, 0, "Manage Team Roster", "Admin"),
+        a("roster", 8, 0, "Add Registered Users to Team Roster", "Admin"),
         a("connect", 9, 0, "Connect Course to Project", "Admin"),
         a("plan", 10, 0, "Set Meeting Plan", "Admin"),
         mg("mnext", 11, 0),
@@ -836,21 +853,22 @@ export const MAJORS: Major[] = [
         a("resched", 15, -2, "Reschedule Session", "Admin"),
         a("code", 16, 0, "Issue Course Code", "System"),
         a("reasons", 16, -2, "Select No-Show Reasons", "Admin"),
-        fk("both", 17, 0),
+        a("att", 17, 0, "View Session Attendees", "Admin"),
         a("draft", 17, -2, "Draft No-Show Report", "AI Service"),
-        a("share", 18, -1, "Share Project Document", "Admin"),
-        a("minutes", 18, 1, "Record Session Minutes", "Admin"),
+        fk("both", 18, 0),
         a("sharer", 18, -2, "Share No-Show Report", "Admin"),
-        d("useai", 19, 1),
-        a("sum", 20, 2, "Summarize Minutes with Recommendations", "AI Service"),
-        mg("m1", 21, 1),
-        jn("done", 22, 0),
-        mg("mout", 23, 0),
-        d("more", 24, 0),
-        a("team", 25, 0, "View Team Course Progress", "Admin"),
-        a("vlist", 26, 0, "View Project List", "Customer"),
-        a("vdoc", 27, 0, "View Project Document", "Customer"),
-        en("e", 28, 0),
+        a("share", 19, -1, "Share Project Document", "Admin"),
+        a("minutes", 19, 1, "Record Session Minutes", "Admin"),
+        d("useai", 20, 1),
+        a("sum", 21, 2, "Summarize Minutes with Recommendations", "AI Service"),
+        mg("m1", 22, 1),
+        jn("done", 23, 0),
+        mg("mout", 24, 0),
+        d("more", 25, 0),
+        a("team", 26, 0, "View Team Course Progress", "Admin"),
+        a("vlist", 27, 0, "View Project List", "Customer"),
+        a("vdoc", 28, 0, "View Project Document", "Customer"),
+        en("e", 29, 0),
       ],
       edges: [
         e("s", "attach"), e("attach", "readc"), e("readc", "dread"),
@@ -864,7 +882,7 @@ export const MAJORS: Major[] = [
         e("present", "resched", "didn't push through"),
         e("resched", "reasons"), e("reasons", "draft"), e("draft", "sharer"),
         e("sharer", "mout"),
-        e("prog", "code"), e("code", "both"),
+        e("prog", "code"), e("code", "att"), e("att", "both"),
         e("both", "share"), e("both", "minutes"),
         e("minutes", "useai"),
         e("useai", "sum", "use AI summarizer"),
@@ -887,10 +905,10 @@ export const MAJORS: Major[] = [
         { from: "admin", to: "web", kind: "call", text: "encodeProjectDetails(details)" },
         { from: "web", to: "db", kind: "call", text: "readRegisteredUsers()" },
         { from: "db", to: "web", kind: "return", text: "Registered Users" },
-        { from: "admin", to: "web", kind: "call", text: "selectCustomerFromRegisteredUsers(userId)" },
+        { from: "admin", to: "web", kind: "call", text: "searchContactPersonInRegisteredUsers(name)" },
         { from: "admin", to: "web", kind: "call", text: "addNewProject(details)" },
         { from: "web", to: "db", kind: "call", text: "saveProjectAndContract()" },
-        { from: "admin", to: "web", kind: "call", text: "manageTeamRoster(employees)" },
+        { from: "admin", to: "web", kind: "call", text: "addRegisteredUsersToTeamRoster(users)" },
         { from: "admin", to: "web", kind: "call", text: "connectCourseToProject(courseIds)" },
         { from: "web", to: "db", kind: "call", text: "saveRosterAndConnectedCourses()" },
         { from: "admin", to: "web", kind: "call", text: "setMeetingPlan(sessionCount)" },
@@ -900,6 +918,9 @@ export const MAJORS: Major[] = [
         { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(attendance, course)" },
         { from: "web", to: "db", kind: "call", text: "updateProjectProgress()" },
         { from: "web", to: "db", kind: "call", text: "issueCourseCode()" },
+        { from: "admin", to: "web", kind: "call", text: "viewSessionAttendees(sessionId)" },
+        { from: "web", to: "db", kind: "call", text: "readSessionCheckIns(sessionId)" },
+        { from: "db", to: "web", kind: "return", text: "Session Attendees" },
         { from: "admin", to: "web", kind: "call", text: "shareProjectDocument(file)" },
         { from: "admin", to: "web", kind: "call", text: "recordSessionMinutes(notes)" },
         { from: "web", to: "ai", kind: "call", text: "summarizeMinutesWithRecommendations(notes)" },
@@ -922,9 +943,9 @@ export const MAJORS: Major[] = [
       ],
       fragments: [
         { kind: "opt", guard: "details unreadable", from: 3, to: 3 },
-        { kind: "loop", guard: "while sessions remain", from: 14, to: 29 },
-        { kind: "alt", guard: "held", from: 17, to: 29, elses: [{ from: 24, guard: "didn't push through" }] },
-        { kind: "opt", guard: "use AI summarizer", from: 21, to: 22 },
+        { kind: "loop", guard: "while sessions remain", from: 14, to: 32 },
+        { kind: "alt", guard: "held", from: 17, to: 32, elses: [{ from: 27, guard: "didn't push through" }] },
+        { kind: "opt", guard: "use AI summarizer", from: 24, to: 25 },
       ],
     },
   },
@@ -1018,11 +1039,12 @@ export const MAJORS: Major[] = [
     num: "MP-11",
     name: "Manage User Account",
     covers: ["11.0"],
-    what: "Seeing every account — customers (a list to read) and staff listed apart — adding an accountant, editing a staff account and blocking or unblocking it, and reading the accounts customers have deleted.",
+    what: "Seeing every account — customers (a list to read) and staff listed apart — adding an accountant, editing a staff account and deactivating or activating it, and reading the accounts customers have deleted.",
     why: "The admin opens it from the profile menu (the client's lists of 7 and 8 October 2026). A new account signs in on Login (MP-02) with the temporary password set here, and a deactivated one is what that sign-in refuses. A customer deletes their own account in Manage Profile (MP-14), which is what puts it on the deleted list and rings the admin's bell.",
     /* Three ways in from the list (client, 10 October 2026): select a
-       staff account and edit it — Block or Unblock sits at the foot of the
-       form — add an accountant, or read the deleted accounts. Customers
+       staff account and edit it — Deactivate or Activate (Block or
+       Unblock until 11 October) sits at the foot of the form — add an
+       accountant, or read the deleted accounts. Customers
        are a list to read. A new account that fails the check ends with
        the error — the form stays open to fix it. */
     activity: {
@@ -1041,8 +1063,8 @@ export const MAJORS: Major[] = [
         d("dst", 7, -1),
         a("create", 7, 2, "Create Accountant Account", "System"),
         a("aerr", 7, 3, "Show Account Error", "System"),
-        a("unblock", 8, -2, "Unblock Staff Account", "Admin"),
-        a("block", 8, -1, "Block Staff Account", "Admin"),
+        a("unblock", 8, -2, "Activate Staff Account", "Admin"),
+        a("block", 8, -1, "Deactivate Staff Account", "Admin"),
         a("restore", 9, -2, "Restore Sign-In Access", "System"),
         a("revoke", 9, -1, "Revoke Sign-In Access", "System"),
         mg("mstat", 10, -1),
@@ -1059,9 +1081,9 @@ export const MAJORS: Major[] = [
         e("what", "vd", "deleted accounts"),
         e("sel", "edit"), e("edit", "act"),
         e("act", "m", "save changes"),
-        e("act", "dst", "block or unblock"),
+        e("act", "dst", "deactivate or activate"),
         e("dst", "block", "account active"),
-        e("dst", "unblock", "account blocked"),
+        e("dst", "unblock", "account deactivated"),
         e("block", "revoke"), e("revoke", "mstat"),
         e("unblock", "restore"), e("restore", "mstat"),
         e("mstat", "m"),
@@ -1083,9 +1105,9 @@ export const MAJORS: Major[] = [
         { from: "web", to: "admin", kind: "return", text: "Customer and Staff Lists" },
         { from: "admin", to: "web", kind: "call", text: "selectStaffAccount(userId)" },
         { from: "admin", to: "web", kind: "call", text: "editAccountDetails(name, email, company)" },
-        { from: "admin", to: "web", kind: "call", text: "blockStaffAccount(userId)" },
+        { from: "admin", to: "web", kind: "call", text: "deactivateStaffAccount(userId)" },
         { from: "web", to: "web", kind: "self", text: "revokeSignInAccess()" },
-        { from: "admin", to: "web", kind: "call", text: "unblockStaffAccount(userId)" },
+        { from: "admin", to: "web", kind: "call", text: "activateStaffAccount(userId)" },
         { from: "web", to: "web", kind: "self", text: "restoreSignInAccess()" },
         { from: "web", to: "db", kind: "call", text: "saveToUserRecords()" },
         { from: "web", to: "admin", kind: "return", text: "Updated Account List" },
@@ -1114,8 +1136,8 @@ export const MAJORS: Major[] = [
           from: 6,
           to: 10,
           elses: [
-            { from: 7, guard: "block an active account" },
-            { from: 9, guard: "unblock a blocked account" },
+            { from: 7, guard: "deactivate an active account" },
+            { from: 9, guard: "activate a deactivated account" },
           ],
         },
         { kind: "alt", guard: "details valid", from: 15, to: 17, elses: [{ from: 17, guard: "email in use or details missing" }] },
@@ -1270,7 +1292,7 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("open", 1, 0, "Open Profile", "User"),
+        a("open", 1, 0, "Open Manage Profile", "User"),
         a("disp", 2, 0, "Display Profile Details", "System"),
         d("what", 3, 0),
         a("myp", 4, -1, "View My Profile and Progress", "Customer"),
@@ -1314,7 +1336,7 @@ export const MAJORS: Major[] = [
     sequence: {
       lifelines: [USER, ADMIN, WEB, DB],
       messages: [
-        { from: "user", to: "web", kind: "call", text: "openProfile()" },
+        { from: "user", to: "web", kind: "call", text: "openManageProfile()" },
         { from: "web", to: "db", kind: "call", text: "readProfileDetails(userId)" },
         { from: "db", to: "web", kind: "return", text: "Profile Details" },
         { from: "web", to: "user", kind: "return", text: "Name, Email and Company" },
