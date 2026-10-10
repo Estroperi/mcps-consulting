@@ -106,25 +106,26 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
   }
 
   return (
-    <article className="card overflow-hidden p-6 md:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    // Compact (client, 11 October 2026: the calendar was overwhelming).
+    <article className="card overflow-hidden p-4 md:p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => move(-1)}
             aria-label="Previous month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+            className="grid h-7 w-7 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
           >
-            <IconChevronLeft className="h-4 w-4" />
+            <IconChevronLeft className="h-3.5 w-3.5" />
           </button>
-          <h2 className="font-display text-2xl text-ink-900">{monthLabel}</h2>
+          <h2 className="font-display text-lg text-ink-900">{monthLabel}</h2>
           <button
             type="button"
             onClick={() => move(1)}
             aria-label="Next month"
-            className="grid h-9 w-9 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
+            className="grid h-7 w-7 place-items-center rounded-full border border-cocoa-700/10 bg-bone-50 text-ink-900 transition hover:border-maroon-700/40"
           >
-            <IconChevronRight className="h-4 w-4" />
+            <IconChevronRight className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
@@ -132,7 +133,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               setCursor(manilaMonthStart());
               setSelectedKey(null);
             }}
-            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
+            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
           >
             Today
           </button>
@@ -144,11 +145,11 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
         </div>
       </header>
 
-      <div className="mt-6 grid grid-cols-7 gap-px overflow-hidden rounded-2xl bg-cocoa-700/10">
+      <div className="mt-4 grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-cocoa-700/10">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <div
             key={d}
-            className="bg-bone-50 py-2 text-center text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400"
+            className="bg-bone-50 py-1.5 text-center text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-ink-400"
           >
             {d}
           </div>
@@ -171,7 +172,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               disabled={!hasBookings}
               onClick={() => setSelectedKey(isSelected ? null : dKey)}
               className={cn(
-                "relative min-h-[5.5rem] bg-cream-50 p-2 text-left transition",
+                "relative min-h-[3.1rem] bg-cream-50 p-1.5 text-left transition",
                 muted && "bg-bone-50/40",
                 hasBookings
                   ? "cursor-pointer hover:bg-cream-100 hover:shadow-soft focus:outline-none focus:ring-2 focus:ring-inset focus:ring-maroon-700"
@@ -181,7 +182,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
             >
               <span
                 className={cn(
-                  "inline-flex h-6 w-6 items-center justify-center rounded-full text-[0.72rem] font-medium",
+                  "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-medium",
                   muted ? "text-ink-400/60" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
@@ -190,21 +191,21 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               </span>
 
               {hasBookings ? (
-                <div className="mt-2 flex flex-col gap-1">
-                  {dayBookings.slice(0, 2).map((b) => (
+                <div className="mt-1 flex flex-col gap-0.5">
+                  {dayBookings.slice(0, 1).map((b) => (
                     <span
                       key={b.id}
                       className={cn(
-                        "block truncate rounded-md px-1.5 py-0.5 text-[0.62rem] font-medium",
+                        "block truncate rounded px-1 py-px text-[0.55rem] font-medium",
                         appointmentStatus(bookingStatus(b)).chip,
                       )}
                     >
                       {formatTime(b.scheduled_at)} · {b.type}
                     </span>
                   ))}
-                  {dayBookings.length > 2 ? (
-                    <span className="block text-[0.62rem] text-ink-400">
-                      +{dayBookings.length - 2} more
+                  {dayBookings.length > 1 ? (
+                    <span className="block text-[0.55rem] text-ink-400">
+                      +{dayBookings.length - 1} more
                     </span>
                   ) : null}
                 </div>
@@ -220,7 +221,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="mt-6 overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50"
+            className="mt-4 overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50"
           >
             <header className="flex items-center justify-between border-b border-cocoa-700/8 px-5 py-3">
               <div className="inline-flex items-center gap-2">

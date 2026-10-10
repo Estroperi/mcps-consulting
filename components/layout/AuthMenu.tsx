@@ -52,8 +52,8 @@ export function useSiteUser(): { user: SiteUser | null; loaded: boolean } {
 
 /**
  * Header account widget: Log in / Sign up for guests, and for a customer
- * the menu the client listed on 7 October 2026 — their name and email at
- * the top (which opens My profile), then Manage profile and Log out.
+ * their name and email at the top, then Manage profile (which opens My
+ * profile) and Log out — "View my profile" went on 11 October 2026.
  */
 export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: boolean }) {
   const pathname = usePathname();
@@ -159,11 +159,10 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
                   <p className="truncate text-sm text-ink-900">{user.email}</p>
                 </div>
               ) : (
-                <Link
-                  href="/dashboard"
-                  role="menuitem"
-                  className="group flex items-center gap-3 border-b border-cocoa-700/5 px-4 py-3 transition hover:bg-maroon-50/60"
-                >
+                // Who is signed in — no "View my profile" link under it any
+                // more: Manage profile and Log out are the menu (client, 11
+                // October 2026), and Manage profile opens My profile.
+                <div className="flex items-center gap-3 border-b border-cocoa-700/5 px-4 py-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maroon-100 font-display text-xs text-maroon-800">
                     {initials(user.name ?? user.email)}
                   </span>
@@ -172,11 +171,8 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
                       {user.name ?? user.email.split("@")[0]}
                     </span>
                     <span className="block truncate text-xs text-ink-400">{user.email}</span>
-                    <span className="mt-0.5 block text-xs font-semibold text-maroon-800 group-hover:underline">
-                      View my profile
-                    </span>
                   </span>
-                </Link>
+                </div>
               )}
               {isStaff ? null : (
                 <div className="p-1.5">

@@ -9,6 +9,8 @@ import {
   extractSignedDate,
   extractContractDetails,
   extractProposalDetails,
+  describeProject,
+  draftDescriptionWithClaude,
 } from "@/lib/clairea/documents";
 
 export const runtime = "nodejs";
@@ -52,7 +54,8 @@ export async function POST(req: Request) {
     declared: "contract",
   });
 
-  if (await isAiEnabled()) {
+  const ai = await isAiEnabled();
+  if (ai) {
     analysis = await analyzeWithClaude({
       filename: file.name,
       mimeType,
@@ -81,6 +84,14 @@ export async function POST(req: Request) {
   // blank on the scanned copy, and then the admin enters it.
   const signedDate = extractSignedDate(text);
   const details = extractContractDetails(text);
+  // The paragraph under the project's name, in the XYZ Company shape the
+  // client asked every project to have (11 October 2026): Claude's when the
+  // AI layer is on, the letter's own lists otherwise.
+  let description = describeProject(proposal, text);
+  if (ai && text.trim()) {
+    const drafted = await draftDescriptionWithClaude(text, description?.value ?? null);
+    if (drafted) description = { value: drafted, evidence: "drafted by the AI from the contract" };
+  }
 
   return NextResponse.json({
     ok: true,
@@ -98,6 +109,7 @@ export async function POST(req: Request) {
     signedDate,
     details,
     proposal,
+    description,
     /** Nothing readable at all: a scan or a photo. */
     unreadable: !text.trim(),
   });

@@ -23,7 +23,8 @@ export type HubCourse = {
 /**
  * The Learning Hub's courses. A locked one asks for the session code when
  * clicked (client, 10 October 2026); an open one goes to the course; a
- * finished one also offers its certificate.
+ * finished one says "View your e-cert" and opens its certificate straight
+ * away, where it downloads as a PDF (11 October 2026).
  */
 export function LearningHubGrid({
   courses,
@@ -88,6 +89,11 @@ export function LearningHubGrid({
                 <p className="mt-1 text-[0.65rem] uppercase tracking-[0.2em] text-ink-400">
                   {course.progress}% complete
                 </p>
+                {done && !course.locked ? (
+                  <span className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-gold-500/50 bg-gold-500/10 px-3 py-1 text-[0.7rem] font-semibold text-cocoa-900">
+                    <IconStar className="h-3.5 w-3.5" /> View your e-cert
+                  </span>
+                ) : null}
               </div>
             </article>
           );
@@ -103,18 +109,18 @@ export function LearningHubGrid({
                   {body}
                 </button>
               ) : (
-                <Link href={`/learning-hub/${course.id}`} className="group block h-full">
+                // Finished: the course opens on its e-cert.
+                <Link
+                  href={
+                    done
+                      ? `/dashboard/courses/${encodeURIComponent(course.id)}/certificate`
+                      : `/learning-hub/${course.id}`
+                  }
+                  className="group block h-full"
+                >
                   {body}
                 </Link>
               )}
-              {done && !course.locked ? (
-                <Link
-                  href={`/dashboard/courses/${encodeURIComponent(course.id)}/certificate`}
-                  className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-full border border-gold-500/50 bg-gold-500/10 px-4 py-2 text-xs font-semibold text-cocoa-900 transition hover:bg-gold-500/20"
-                >
-                  <IconStar className="h-3.5 w-3.5" /> View certificate
-                </Link>
-              ) : null}
             </div>
           );
         })}

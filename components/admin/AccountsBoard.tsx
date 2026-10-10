@@ -33,8 +33,9 @@ type Tab = "customers" | "staff" | "deleted";
  * The three lists of Manage User Accounts and a search across them. Since
  * the client's list of 10 October 2026: Add account makes an accountant;
  * Customers is a list to read, with no Edit; a staff row has Edit only,
- * and Block / Unblock lives at the foot of that form. The staff list shows
- * every account with its status — Active or Blocked.
+ * and Deactivate / Activate lives at the foot of that form (it read Block /
+ * Unblock until 11 October 2026). The staff list shows every account with
+ * its status — Active or Deactivated.
  */
 export function AccountsBoard({
   initialTab,
@@ -268,7 +269,7 @@ function Cell({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-/** A staff account: Edit opens the form, where Block / Unblock lives. */
+/** A staff account: Edit opens the form, where Deactivate / Activate lives. */
 function StaffRow({
   row,
   self,
@@ -293,16 +294,18 @@ function StaffRow({
             )}
           >
             <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-emerald-600" : "bg-cream-50")} />
-            {active ? "Active" : "Blocked"}
+            {active ? "Active" : "Deactivated"}
           </span>
         </Cell>
+        {/* "You" before Edit, so every row's Edit lines up on the right
+            (client, 11 October 2026). */}
         <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <EditButton name={row.name} onClick={onEdit} />
           {self ? <span className="text-xs text-ink-400">You</span> : null}
+          <EditButton name={row.name} onClick={onEdit} />
         </div>
       </div>
       {!active && row.deactivated ? (
-        <p className="mt-1 text-xs text-ink-400">Blocked {row.deactivated}</p>
+        <p className="mt-1 text-xs text-ink-400">Deactivated {row.deactivated}</p>
       ) : null}
     </div>
   );

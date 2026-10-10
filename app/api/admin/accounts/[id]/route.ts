@@ -53,12 +53,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 }
 
 /**
- * POST /api/admin/accounts/[id] — Block and Unblock, at the foot of a staff
+ * POST /api/admin/accounts/[id] — Deactivate and Activate, at the foot of a staff
  * account's Edit form (client, 10 October 2026; it was Deactivate on the
- * row). A blocked account can't sign in and is signed out on its next
- * page; unblocked, it signs in again with the same email and password,
- * its records untouched. Customers aren't blocked here — they delete their
- * own accounts — and nobody can block themselves.
+ * row). A deactivated account can't sign in and is signed out on its next
+ * page; activated again, it signs in with the same email and password,
+ * its records untouched. Customers aren't deactivated here — they delete their
+ * own accounts — and nobody can deactivate themselves.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
@@ -68,14 +68,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
   if (params.id === user.id) {
-    return NextResponse.json({ ok: false, error: "You can't block your own account." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "You can't deactivate your own account." }, { status: 400 });
   }
 
   const result = await Accounts.setStaffActive(params.id, parsed.data.active);
   if (!result.ok) {
     if (result.reason === "not_set_up") {
       return NextResponse.json(
-        { ok: false, error: "Accounts can't be blocked yet: run migration 027 in the Supabase SQL editor first." },
+        { ok: false, error: "Accounts can't be deactivated yet: run migration 027 in the Supabase SQL editor first." },
         { status: 503 },
       );
     }

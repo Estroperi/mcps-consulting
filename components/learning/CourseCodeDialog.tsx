@@ -16,11 +16,14 @@ export function CourseCodeDialog({
   open,
   course,
   onClose,
+  intro,
 }: {
   open: boolean;
   /** The course they clicked; null when entering a code on its own. */
   course: { id: string; title: string } | null;
   onClose: () => void;
+  /** Said instead of the usual line — the pop-up after a held session uses it. */
+  intro?: React.ReactNode;
 }) {
   const router = useRouter();
   const [mounted, setMounted] = React.useState(false);
@@ -107,7 +110,9 @@ export function CourseCodeDialog({
               Enter the session code
             </h2>
             <p className="mt-1 text-sm text-ink-400">
-              {course ? (
+              {intro ? (
+                intro
+              ) : course ? (
                 <>
                   <span className="font-medium text-ink-900">{course.title}</span> opens with the code
                   Coach Tina&rsquo;s team shows at your session. Typing it also records your attendance.
@@ -135,6 +140,11 @@ export function CourseCodeDialog({
             <button type="submit" disabled={busy || code.trim().length < 4} className="btn-primary mt-4 w-full justify-center disabled:opacity-50">
               {busy ? "Checking…" : course ? "Open the course" : "Check in"}
             </button>
+            {intro ? (
+              <button type="button" onClick={onClose} className="mt-2 w-full text-center text-xs text-ink-400 underline hover:text-maroon-800">
+                Later
+              </button>
+            ) : null}
           </motion.form>
         </motion.div>
       ) : null}

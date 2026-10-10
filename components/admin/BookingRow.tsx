@@ -13,7 +13,7 @@ import {
   openTimesOf,
 } from "@/lib/schedule/preferred";
 import { formatManila } from "@/lib/time/manila";
-import { splitTopic } from "@/lib/schedule/topics";
+import { splitTopic, topicList } from "@/lib/schedule/topics";
 import { OTHER_REJECTION, REJECTION_REASONS } from "@/lib/schedule/rejection";
 import { focusBooking } from "@/components/admin/BookingsList";
 import { IconArrowRight, IconArrowUpRight, IconClose, IconSend } from "@/components/icons/Icon";
@@ -195,10 +195,12 @@ export function BookingRow({
 
       {topic ? (
         <p className="mt-3 text-xs text-ink-700">
-          <span className="text-ink-400">Topic · </span>
-          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 font-medium text-maroon-800">
-            {topic}
-          </span>
+          <span className="text-ink-400">{topicList(topic).length > 1 ? "Topics · " : "Topic · "}</span>
+          {topicList(topic).map((t) => (
+            <span key={t} className="mr-1 inline-block rounded-full bg-maroon-50 px-2.5 py-0.5 font-medium text-maroon-800">
+              {t}
+            </span>
+          ))}
         </p>
       ) : null}
       {notes ? (

@@ -49,14 +49,17 @@ export default async function AppointmentsPage() {
           note="Every session you've requested, and where each one stands."
           action={
             <>
-              <Link href="/schedule" className="btn-primary">
-                Book a session <IconArrowRight />
+              <Link
+                href="/schedule"
+                className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700"
+              >
+                Book a session <IconArrowRight className="h-3.5 w-3.5" />
               </Link>
             </>
           }
         />
 
-        <RevealStagger className="grid gap-4 sm:grid-cols-3">
+        <RevealStagger className="grid gap-3 sm:grid-cols-3">
           <CountCard
             label="Pending"
             value={pending.length}
@@ -91,8 +94,8 @@ export default async function AppointmentsPage() {
 
         {ctx.bookings.length === 0 ? (
           <Reveal>
-            <div className="mt-10 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-12 text-center">
-              <p className="font-script text-3xl -rotate-2 text-maroon-700/80">
+            <div className="mt-5 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
+              <p className="font-script text-2xl -rotate-2 text-maroon-700/80">
                 nothing booked yet
               </p>
               <p className="mx-auto mt-3 max-w-md text-sm text-ink-400">
@@ -108,16 +111,14 @@ export default async function AppointmentsPage() {
         ) : (
           <>
             <Reveal>
-              <div className="mt-10">
+              <div className="mt-5">
                 <AppointmentsCalendar bookings={ctx.bookings} />
               </div>
             </Reveal>
 
             {/* Upcoming, in full */}
             <Reveal>
-              <h2 className="mt-14 font-display text-display-md text-ink-900">
-                Upcoming.
-              </h2>
+              <h3 className="mt-8 font-display text-xl text-ink-900">Upcoming</h3>
             </Reveal>
             {upcoming.length === 0 ? (
               <Reveal>
@@ -133,12 +134,12 @@ export default async function AppointmentsPage() {
                 </p>
               </Reveal>
             ) : (
-              <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {upcoming.map((b) => (
                   <Reveal key={b.id}>
                     <article
                       className={cn(
-                        "card h-full p-6",
+                        "card h-full p-4",
                         b.status === "pending" &&
                           "border-gold-500/40 bg-gold-500/[0.04]",
                       )}
@@ -148,7 +149,7 @@ export default async function AppointmentsPage() {
                           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
                             {b.type} · {b.duration_minutes} min
                           </p>
-                          <p className="mt-2 font-display text-xl text-ink-900">
+                          <p className="mt-1.5 font-display text-lg text-ink-900">
                             {formatManila(b.scheduled_at, {
                               weekday: "long",
                               month: "long",
@@ -199,10 +200,8 @@ export default async function AppointmentsPage() {
             {/* History */}
             {past.length > 0 ? (
               <Reveal>
-                <h2 className="mt-16 font-display text-display-md text-ink-900">
-                  History.
-                </h2>
-                <ul className="mt-6 divide-y divide-cocoa-700/8 overflow-hidden rounded-3xl border border-cocoa-700/8 bg-bone-50">
+                <h3 className="mt-8 font-display text-xl text-ink-900">History</h3>
+                <ul className="mt-3 divide-y divide-cocoa-700/8 overflow-hidden rounded-3xl border border-cocoa-700/8 bg-bone-50">
                   {past.map((b) => (
                     <li key={b.id} className="px-5 py-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -270,25 +269,26 @@ function CountCard({
     <RevealItem>
       <article
         className={cn(
-          "card p-6",
+          "card flex items-center gap-3 px-4 py-3",
           tone === "pending" && value > 0 && "border-gold-500/40",
         )}
       >
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "grid h-10 w-10 place-items-center rounded-2xl",
-              appointmentStatus(tone).chip,
-            )}
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        {/* Smaller than they were (client, 11 October 2026): one row each. */}
+        <span
+          className={cn(
+            "grid h-8 w-8 shrink-0 place-items-center rounded-xl",
+            appointmentStatus(tone).chip,
+          )}
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
             {label}
           </p>
+          <p className="truncate text-[0.7rem] text-ink-400">{sub}</p>
         </div>
-        <p className="mt-4 font-display text-3xl text-ink-900">{value}</p>
-        <p className="mt-1 text-xs text-ink-400">{sub}</p>
+        <p className="font-display text-2xl text-ink-900 tabular-nums">{value}</p>
       </article>
     </RevealItem>
   );

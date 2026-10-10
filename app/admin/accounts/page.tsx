@@ -50,8 +50,8 @@ function toRow(a: Account): AccountRow {
  * client's list of 7 October 2026). Customers and staff are listed apart:
  *
  *   Customers         every active customer account
- *   Staff             every worker account, Active or Blocked; Edit holds
- *                     Block / Unblock (never your own)
+ *   Staff             every worker account, Active or Deactivated; Edit holds
+ *                     Deactivate / Activate (never your own)
  *   Deleted accounts  customers who deleted their own account — the bell
  *                     tells the admin when one does
  *

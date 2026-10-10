@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { Bookings } from "@/lib/db/store";
 import { getCurrentUser } from "@/lib/auth";
 import { hasLapsed, notesWithoutPreferred } from "@/lib/schedule/preferred";
-import { splitTopic } from "@/lib/schedule/topics";
+import { splitTopic, topicList } from "@/lib/schedule/topics";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +47,9 @@ export async function GET(req: Request) {
       last_name: cut === -1 ? "" : booking.name.trim().slice(cut + 1),
       org: booking.organization ?? "",
       topic,
+      // Every topic picked last time, and the notes — only the date and
+      // times are picked again (client, 11 October 2026).
+      topics: topicList(topic),
       notes: rest,
       was: booking.scheduled_at,
       status: lapsed ? "expired" : "rejected",

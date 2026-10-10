@@ -15,7 +15,8 @@ import {
   meetingLabel,
   suggestReschedule,
 } from "@/lib/meetings";
-import { SchedulePopover, SESSION_HOURS, hourLabel } from "@/components/admin/ScheduleDrawer";
+import { SchedulePopover, SESSION_HOURS, takenHours } from "@/components/admin/ScheduleDrawer";
+import { CalendarPopover, hourLabel } from "@/components/ui/CreamCalendar";
 import { IconCalendar, IconCheck, IconClose } from "@/components/icons/Icon";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 
@@ -54,13 +55,15 @@ type Props = {
  */
 const TITLE = "Session Tracker";
 
-/** What the admin fills in when a session didn't push through. */
+/**
+ * What the admin fills in when a session didn't push through: the new
+ * date and time of the session that replaces it. Always both — "set the
+ * date later" went with the client's list of 11 October 2026.
+ */
 type MissedDraft = {
   /** The replacement's day, "YYYY-MM-DD" in Manila. */
   date: string;
   hour: number | null;
-  /** No date agreed yet — the replacement is made unscheduled. */
-  later: boolean;
 };
 
 /**
@@ -96,6 +99,8 @@ export function MeetingPlan({
   const [heldCourse, setHeldCourse] = React.useState<Record<string, string>>({});
   const [scheduling, setScheduling] = React.useState<{ id: string; rect: DOMRect | null } | null>(null);
   const [codeFor, setCodeFor] = React.useState<string | null>(null);
+  /** An older "didn't push through" being rescheduled from the prompt below the table. */
+  const [replacing, setReplacing] = React.useState<{ id: string; rect: DOMRect | null } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -110,18 +115,16 @@ export function MeetingPlan({
   function missedProblem(m: Meeting): string | null {
     const d = missed[m.id];
     const label = meetingLabel(m);
-    if (d && !d.later) {
-      if (!d.date || d.hour === null) {
-        return `Pick the new date and time for the ${label}, or tick "Set the new date later".`;
-      }
-      const at = manilaInstant(d.date, `${d.hour}:00`)?.getTime() ?? 0;
-      if (at <= Date.now()) return `The new date for the ${label} has to be later than now.`;
+    if (!d || !d.date || d.hour === null) {
+      return `Pick the new date and time for the ${label}.`;
     }
+    const at = manilaInstant(d.date, `${d.hour}:00`)?.getTime() ?? 0;
+    if (at <= Date.now()) return `The new date for the ${label} has to be later than now.`;
     return null;
   }
 
   async function saveAttendance() {
-    // Every staged "didn't push through" needs its new date (or "later")
+    // Every staged "didn't push through" needs its new date and time
     // before anything is written — attendance can't be undone.
     for (const [id, a] of Object.entries(draft)) {
       const m = meetings.find((x) => x.id === id);
@@ -142,8 +145,7 @@ export function MeetingPlan({
         const extra =
           attendance === "no_show"
             ? {
-                rescheduleAt:
-                  !d || d.later ? null : `${d.date}T${String(d.hour).padStart(2, "0")}:00:00+08:00`,
+                rescheduleAt: d ? `${d.date}T${String(d.hour).padStart(2, "0")}:00:00+08:00` : null,
               }
             : { courseId: heldCourse[meetingId] || null };
         const res = await fetch(
@@ -185,19 +187,25 @@ export function MeetingPlan({
     }
   }
 
-  async function addReplacement(forMeetingId: string) {
+  async function addReplacement(forMeetingId: string, day: string, hour: number) {
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/admin/project-leads/${leadId}/meetings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "add_replacement", forMeetingId }),
+        body: JSON.stringify({
+          action: "add_replacement",
+          forMeetingId,
+          scheduledAt: `${day}T${String(hour).padStart(2, "0")}:00:00+08:00`,
+        }),
       });
       if (!res.ok) {
-        setError("Couldn't add the session.");
+        const j = (await res.json().catch(() => ({}))) as { message?: string };
+        setError(j.message ?? "Couldn't add the session.");
         return;
       }
+      setReplacing(null);
       router.refresh();
     } catch {
       setError("Network error.");
@@ -283,7 +291,6 @@ export function MeetingPlan({
                           [m.id]: {
                             date: s.date,
                             hour: SESSION_HOURS.includes(s.hour) ? s.hour : 10,
-                            later: false,
                           },
                         }));
                       }
@@ -294,6 +301,7 @@ export function MeetingPlan({
                 {draft[m.id] === "no_show" && missed[m.id] ? (
                   <MissedDetails
                     meeting={m}
+                    meetings={meetings}
                     value={missed[m.id]}
                     disabled={busy}
                     onChange={(v) => setMissed((md) => ({ ...md, [m.id]: v }))}
@@ -366,10 +374,11 @@ export function MeetingPlan({
                     key={m.id}
                     type="button"
                     disabled={busy}
-                    onClick={() => addReplacement(m.id)}
-                    className="rounded-full bg-maroon-800 px-3.5 py-1.5 text-xs font-medium text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
+                    onClick={(e) => setReplacing({ id: m.id, rect: e.currentTarget.getBoundingClientRect() })}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-3.5 py-1.5 text-xs font-medium text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
                   >
-                    Add replacement for {meetingLabel(m)}
+                    <IconCalendar className="h-3.5 w-3.5" />
+                    Reschedule the {meetingLabel(m)}
                   </button>
                 ))}
               </div>
@@ -385,6 +394,22 @@ export function MeetingPlan({
           meetings={meetings}
           anchor={scheduling?.rect ?? null}
           onClose={() => setScheduling(null)}
+        />
+      ) : null}
+
+      {replacing && !readOnly ? (
+        <CalendarPopover
+          anchor={replacing.rect}
+          onClose={() => setReplacing(null)}
+          eyebrow={`Replacement for the ${meetingLabel(meetings.find((x) => x.id === replacing.id) ?? meetings[0])}`}
+          label="New date and time"
+          value={{ day: null, hour: null }}
+          withTime
+          minDay={manilaYmd()}
+          taken={takenHours(meetings)}
+          busy={busy}
+          error={error}
+          onConfirm={(day, hour) => hour !== null && addReplacement(replacing.id, day, hour)}
         />
       ) : null}
 
@@ -647,73 +672,79 @@ function MeetingRow({
 }
 
 /**
- * Under a session staged as "didn't push through": its new date —
- * suggested a week on, changeable, or left for later. Why it didn't push
- * through goes in its no-show report, under "add details".
+ * Under a session staged as "didn't push through": the date and time of
+ * the session that replaces it — suggested a week on, at the same hour —
+ * picked on the same pop-up calendar as "Set a schedule first" (client,
+ * 11 October 2026). The replacement is made for this session when the
+ * attendance is saved. Why it didn't push through goes in its no-show
+ * report, under "add details".
  */
 function MissedDetails({
   meeting,
+  meetings,
   value,
   disabled,
   onChange,
 }: {
   meeting: Meeting;
+  meetings: Meeting[];
   value: MissedDraft;
   disabled: boolean;
   onChange: (v: MissedDraft) => void;
 }) {
-  const todayKey = manilaYmd();
+  const [anchor, setAnchor] = React.useState<DOMRect | null>(null);
+  const [open, setOpen] = React.useState(false);
+  const taken = React.useMemo(() => takenHours(meetings, meeting.id), [meetings, meeting.id]);
+  const picked = value.date && value.hour !== null;
   return (
     <tr className="border-b border-cocoa-700/8">
       <td colSpan={6} className="pb-4">
-        <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
-          <div>
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
-              {meetingLabel(meeting)} rescheduled to
-            </p>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              <input
-                type="date"
-                value={value.date}
-                min={todayKey}
-                disabled={disabled || value.later}
-                onChange={(e) => onChange({ ...value, date: e.target.value })}
-                aria-label="New date"
-                className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
-              />
-              <select
-                value={value.hour ?? ""}
-                disabled={disabled || value.later}
-                onChange={(e) =>
-                  onChange({ ...value, hour: e.target.value === "" ? null : Number(e.target.value) })
-                }
-                aria-label="New time"
-                className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700 disabled:opacity-40"
-              >
-                <option value="">Time…</option>
-                {SESSION_HOURS.map((h) => (
-                  <option key={h} value={h}>
-                    {hourLabel(h)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <label className="inline-flex items-center gap-2 pb-1.5 text-xs text-ink-700">
-            <input
-              type="checkbox"
-              checked={value.later}
-              disabled={disabled}
-              onChange={(e) => onChange({ ...value, later: e.target.checked })}
-              className="h-4 w-4 accent-maroon-800"
-            />
-            Set the new date later
-          </label>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
+          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+            {meetingLabel(meeting)} rescheduled to
+          </p>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={(e) => {
+              setAnchor(e.currentTarget.getBoundingClientRect());
+              setOpen(true);
+            }}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition disabled:opacity-40",
+              picked
+                ? "border-maroon-700/30 bg-cream-50 text-ink-900 hover:border-maroon-700"
+                : "border-maroon-700/30 bg-maroon-50 text-maroon-800 hover:border-maroon-700",
+            )}
+          >
+            <IconCalendar className="h-3.5 w-3.5 text-maroon-800" />
+            {picked
+              ? `${formatManila(manilaInstant(value.date) ?? value.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${hourLabel(value.hour!)}`
+              : "Pick the new date and time"}
+          </button>
           <p className="w-full text-[0.65rem] text-ink-400">
-            Suggested a week on, at the same time. The reasons go in its no-show report — open
-            &ldquo;add details&rdquo; once saved.
+            Suggested a week on, at the same time — click to change it. The new session is made as
+            the replacement for the {meetingLabel(meeting)}. The reasons go in its no-show report —
+            open &ldquo;add details&rdquo; once saved.
           </p>
         </div>
+        {open ? (
+          <CalendarPopover
+            anchor={anchor}
+            onClose={() => setOpen(false)}
+            eyebrow={`Replacement for the ${meetingLabel(meeting)}`}
+            label={`New date for the ${meetingLabel(meeting)}`}
+            value={{ day: value.date || null, hour: value.hour }}
+            withTime
+            minDay={manilaYmd()}
+            taken={taken}
+            onConfirm={(day, hour) => {
+              onChange({ date: day, hour });
+              setOpen(false);
+            }}
+            onClear={() => onChange({ date: "", hour: null })}
+          />
+        ) : null}
       </td>
     </tr>
   );

@@ -15,6 +15,8 @@ export type RebookDetails = {
   last_name: string;
   org: string;
   topic: string | null;
+  /** Every topic picked last time (one or more since 11 October 2026). */
+  topics?: string[];
   notes: string;
   was: string;
   status: "rejected" | "expired";
@@ -53,8 +55,9 @@ export function BookingForm({
   const [email, setEmail] = React.useState("");
   const [org, setOrg] = React.useState("");
   const [notes, setNotes] = React.useState("");
-  const [topic, setTopic] = React.useState<string>("");
-  const isOther = topic === OTHER_TOPIC;
+  // One or more topics (client, 11 October 2026).
+  const [topics, setTopics] = React.useState<string[]>([]);
+  const isOther = topics.includes(OTHER_TOPIC);
   const [status, setStatus] = React.useState<Status>("idle");
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   /** null until the session check answers, so a signed-in customer never
@@ -102,9 +105,11 @@ export function BookingForm({
     if (rebook.first_name) setFirstName(rebook.first_name);
     if (rebook.last_name) setLastName(rebook.last_name);
     setOrg(rebook.org);
-    const known = (BOOKING_TOPICS as readonly string[]).includes(rebook.topic ?? "");
+    const listed = (rebook.topics ?? (rebook.topic ? [rebook.topic] : [])).filter((t) =>
+      (BOOKING_TOPICS as readonly string[]).includes(t),
+    );
     // A request from before the topic list keeps its words under Others.
-    setTopic(known ? (rebook.topic as string) : rebook.notes ? OTHER_TOPIC : "");
+    setTopics(listed.length ? listed : rebook.notes ? [OTHER_TOPIC] : []);
     setNotes(rebook.notes);
   }, [rebook]);
 
@@ -113,7 +118,7 @@ export function BookingForm({
     times.length >= minTimes &&
     Boolean(name) &&
     /.+@.+\..+/.test(email) &&
-    Boolean(topic) &&
+    topics.length > 0 &&
     (!isOther || notes.trim().length > 0);
 
   async function submitBooking() {
@@ -141,7 +146,7 @@ export function BookingForm({
           last_name: lastName.trim(),
           email,
           org: org || undefined,
-          topic,
+          topics,
           notes: notes.trim() || undefined,
         }),
       });
@@ -213,7 +218,7 @@ export function BookingForm({
             setStatus("idle");
             setOrg("");
             setNotes("");
-            setTopic("");
+            setTopics([]);
             setErrorMsg(null);
             onReset();
           }}
@@ -266,7 +271,7 @@ export function BookingForm({
         />
       </div>
 
-      <TopicPicker value={topic} onChange={setTopic} />
+      <TopicPicker value={topics} onChange={setTopics} />
 
       <Field
         label={isOther ? "Tell us what you'd like to discuss" : "Anything else we should know? (optional)"}
@@ -397,35 +402,39 @@ function RebookNote({ rebook }: { rebook: RebookDetails }) {
       ) : rebook.status === "expired" ? (
         <p className="mt-1 text-xs text-ink-700">That request&rsquo;s date passed before it was answered.</p>
       ) : null}
-      <p className="mt-1 text-xs text-ink-400">Just pick a new date and up to three times on the calendar.</p>
+      <p className="mt-1 text-xs text-ink-400">
+        Just pick a new date and three times on the calendar — your topics and notes are kept, and
+        you can still change them.
+      </p>
     </div>
   );
 }
 
-/** The usual reasons people book Coach Tina, and Others for the rest. */
+/** The usual reasons people book Coach Tina, and Others for the rest — one or more. */
 function TopicPicker({
   value,
   onChange,
 }: {
-  value: string;
-  onChange: (v: string) => void;
+  value: string[];
+  onChange: (v: string[]) => void;
 }) {
   return (
     <fieldset>
       <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
         What would you like to discuss with Coach Tina?
         <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
+        <span className="ml-1.5 normal-case tracking-normal text-ink-400/80">Pick one or more</span>
       </legend>
-      <div role="radiogroup" className="mt-2 flex flex-wrap gap-1.5">
+      <div role="group" className="mt-2 flex flex-wrap gap-1.5">
         {BOOKING_TOPICS.map((t) => {
-          const on = value === t;
+          const on = value.includes(t);
           return (
             <button
               key={t}
               type="button"
-              role="radio"
+              role="checkbox"
               aria-checked={on}
-              onClick={() => onChange(on ? "" : t)}
+              onClick={() => onChange(on ? value.filter((x) => x !== t) : [...value, t])}
               className={cn(
                 "rounded-full border px-2.5 py-1 text-[0.7rem] font-medium transition",
                 on

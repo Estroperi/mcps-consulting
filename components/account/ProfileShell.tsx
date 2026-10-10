@@ -6,6 +6,8 @@ import { allEvents } from "@/lib/events-live";
 import { computeProgress } from "@/lib/meetings";
 import { CompanyField } from "@/components/account/CompanyField";
 import { ProfileNav, type ProfileSection } from "@/components/account/ProfileNav";
+import { SessionCodePrompt } from "@/components/learning/SessionCodePrompt";
+import { pendingSessionCodes } from "@/lib/learning/access";
 import { IconLocation, IconMail } from "@/components/icons/Icon";
 
 /**
@@ -27,13 +29,16 @@ export async function ProfileShell({
   active: ProfileSection;
   children: React.ReactNode;
 }) {
-  const [account, ctx, enrollments, owned, onRoster, events] = await Promise.all([
+  const [account, ctx, enrollments, owned, onRoster, events, codes] = await Promise.all([
     Accounts.get(user.id).catch(() => null),
     getCustomerContext(user),
     Enrollments.listForUser(user.id).catch(() => []),
     ProjectLeads.listForCustomer(user.email).catch(() => []),
     ProjectAccess.leadsForEmail(user.email).catch(() => [] as string[]),
     allEvents().catch(() => []),
+    // Held sessions still waiting for this person's code — they get a
+    // pop-up asking for it (client, 11 October 2026).
+    pendingSessionCodes(user.email).catch(() => []),
   ]);
 
   const name = account?.name || user.name || user.email.split("@")[0];
@@ -129,6 +134,7 @@ export async function ProfileShell({
           <div className="min-w-0">{children}</div>
         </div>
       </section>
+      <SessionCodePrompt pending={codes} />
     </>
   );
 }
@@ -142,10 +148,14 @@ function Stat({ value, label }: { value: number; label: string }) {
   );
 }
 
-/** The section heading each part of My profile opens with. */
+/**
+ * The top of each part of My profile. The side menu already names the
+ * section, so it isn't repeated as a heading (client, 11 October 2026) —
+ * only kept for screen readers — and what's left is the section's own
+ * button, when it has one.
+ */
 export function SectionHead({
   title,
-  note,
   action,
 }: {
   title: string;
@@ -153,12 +163,9 @@ export function SectionHead({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 className="font-display text-3xl text-ink-900">{title}</h2>
-        {note ? <p className="mt-1 max-w-2xl text-sm text-ink-400">{note}</p> : null}
-      </div>
-      {action}
-    </div>
+    <>
+      <h2 className="sr-only">{title}</h2>
+      {action ? <div className="mb-4 flex flex-wrap items-center justify-end gap-2">{action}</div> : null}
+    </>
   );
 }

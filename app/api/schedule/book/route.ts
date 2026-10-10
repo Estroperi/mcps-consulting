@@ -33,6 +33,8 @@ const Body = z.object({
   /** What it's about, from the form's list. "Others" needs the notes to
    *  say what. Optional so an older page still books. */
   topic: z.enum(BOOKING_TOPICS).optional(),
+  /** Since 11 October 2026 the customer can pick more than one. */
+  topics: z.array(z.enum(BOOKING_TOPICS)).max(BOOKING_TOPICS.length).optional(),
 });
 
 export async function POST(req: Request) {
@@ -79,8 +81,9 @@ export async function POST(req: Request) {
 
   const session = sessionOption(parsed.data.type);
 
+  const topics = [...new Set([...(parsed.data.topics ?? []), ...(parsed.data.topic ? [parsed.data.topic] : [])])];
   // "Others" is only a topic once the customer has said what it is.
-  if (parsed.data.topic === OTHER_TOPIC && !parsed.data.notes?.trim()) {
+  if (topics.includes(OTHER_TOPIC) && !parsed.data.notes?.trim()) {
     return NextResponse.json(
       { ok: false, error: "Tell us what you'd like to discuss." },
       { status: 400 },
@@ -93,11 +96,12 @@ export async function POST(req: Request) {
     ...new Set([parsed.data.time, ...(parsed.data.times ?? [])]),
   ].slice(0, 3);
 
-  // Two or three times, never one: a single time leaves the team nothing
-  // to choose from (client, 10 October 2026). The picker says so first.
-  if (preferred_times.length < 2) {
+  // Exactly three times (client, 11 October 2026: "strictly 3"; it was two
+  // or three on 10 October), so the team always has three to choose from.
+  // The picker says so first.
+  if (preferred_times.length < 3) {
     return NextResponse.json(
-      { ok: false, error: "Pick at least two times so the team can choose one." },
+      { ok: false, error: "Pick three times so the team can choose one." },
       { status: 400 },
     );
   }
@@ -125,7 +129,7 @@ export async function POST(req: Request) {
     name: parsed.data.name,
     email,
     organization: parsed.data.org,
-    notes: notesWithTopic(parsed.data.topic, parsed.data.notes),
+    notes: notesWithTopic(topics.join("; ") || undefined, parsed.data.notes),
     user_id,
     preferred_times,
   });

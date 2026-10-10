@@ -20,6 +20,14 @@ export type RosterRow = {
   overall: number | null;
 };
 
+/** A registered user who can be put on the roster. */
+export type RosterPerson = {
+  id: string;
+  name: string;
+  email: string;
+  organization: string | null;
+};
+
 const STATUS: Record<RosterStatus, { label: string; tone: string; title: string }> = {
   active: {
     label: "Active access",
@@ -56,16 +64,21 @@ function initials(name: string): string {
  * people who can open the courses connected to this project, and how far
  * each of them is through those courses. The card shows the first few;
  * "View all" opens the roster, where people are added, removed and their
- * progress read.
+ * progress read. Since 11 October 2026 only registered users can be added,
+ * picked from suggestions as their name or email is typed, and removing
+ * someone asks first.
  */
 export function ProjectRoster({
   leadId,
   rows,
   courses,
+  people = [],
   className,
 }: {
   leadId: string;
   rows: RosterRow[];
+  /** The registered users who can be added. */
+  people?: RosterPerson[];
   /** The project's connected courses, in the order the progress columns use. */
   courses: { id: string; title: string }[];
   className?: string;
@@ -118,7 +131,7 @@ export function ProjectRoster({
         ? createPortal(
             <AnimatePresence>
               {open ? (
-                <RosterDialog leadId={leadId} rows={rows} courses={courses} onClose={() => setOpen(false)} />
+                <RosterDialog leadId={leadId} rows={rows} courses={courses} people={people} onClose={() => setOpen(false)} />
               ) : null}
             </AnimatePresence>,
             document.body,
@@ -132,11 +145,13 @@ function RosterDialog({
   leadId,
   rows,
   courses,
+  people,
   onClose,
 }: {
   leadId: string;
   rows: RosterRow[];
   courses: { id: string; title: string }[];
+  people: RosterPerson[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -144,18 +159,23 @@ function RosterDialog({
   const [list, setList] = React.useState(rows);
   const [query, setQuery] = React.useState("");
   const [adding, setAdding] = React.useState(rows.length === 0);
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [confirming, setConfirming] = React.useState<RosterRow | null>(null);
+  // Remounted after each add, so the boxes start empty.
+  const [addKey, setAddKey] = React.useState(0);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => setList(rows), [rows]);
 
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (confirming) setConfirming(null);
+      else onClose();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, confirming]);
 
   // The page behind stays put while the roster is open.
   React.useEffect(() => {
@@ -177,23 +197,21 @@ function RosterDialog({
       ? null
       : Math.round(withProgress.reduce((s, r) => s + (r.overall ?? 0), 0) / withProgress.length);
 
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
+  async function add(person: RosterPerson) {
     setBusy("add");
     setError(null);
     try {
       const res = await fetch(`/api/admin/project-leads/${encodeURIComponent(leadId)}/participants`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name: person.name, email: person.email }),
       });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !j.ok) {
         setError(j.error ?? "Couldn't add them. Try again.");
         return;
       }
-      setName("");
-      setEmail("");
+      setAddKey((k) => k + 1);
       router.refresh();
     } catch {
       setError("Network error — check your connection.");
@@ -203,7 +221,6 @@ function RosterDialog({
   }
 
   async function remove(row: RosterRow) {
-    if (!window.confirm(`Remove ${row.name} from this project? They lose access to its courses.`)) return;
     setBusy(row.id);
     setError(null);
     try {
@@ -217,6 +234,7 @@ function RosterDialog({
         return;
       }
       setList((prev) => prev.filter((r) => r.id !== row.id));
+      setConfirming(null);
       router.refresh();
     } catch {
       setError("Network error — check your connection.");
@@ -242,7 +260,7 @@ function RosterDialog({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 6, scale: 0.98 }}
         transition={{ duration: 0.18 }}
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-cream-50 shadow-warm-glow"
+        className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-cream-50 shadow-warm-glow"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
@@ -304,38 +322,13 @@ function RosterDialog({
         </div>
 
         {tab === "members" && adding ? (
-          <form
-            onSubmit={add}
-            className="mx-5 mt-4 grid gap-2 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-3 sm:mx-6 sm:grid-cols-[1fr_1fr_auto]"
-          >
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              maxLength={120}
-              placeholder="Full name"
-              className="rounded-xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm outline-none focus:border-maroon-700"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              maxLength={200}
-              placeholder="Work email"
-              className="rounded-xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm outline-none focus:border-maroon-700"
-            />
-            <button
-              type="submit"
-              disabled={busy === "add"}
-              className="rounded-xl bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700 disabled:opacity-50"
-            >
-              {busy === "add" ? "Adding…" : "Add"}
-            </button>
-            <p className="text-[0.7rem] text-ink-400 sm:col-span-3">
-              They open the project&rsquo;s courses by signing up or logging in with this email.
-            </p>
-          </form>
+          <AddParticipant
+            key={addKey}
+            people={people}
+            onRoster={new Set(list.map((r) => r.email.toLowerCase()))}
+            busy={busy === "add"}
+            onAdd={add}
+          />
         ) : null}
 
         <div className="px-5 pt-4 sm:px-6">
@@ -358,10 +351,215 @@ function RosterDialog({
 
         <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-5 pb-5 sm:px-6 sm:pb-6">
           {tab === "members" ? (
-            <MembersList rows={shown} total={list.length} query={query} busy={busy} onRemove={remove} />
+            <MembersList rows={shown} total={list.length} query={query} busy={busy} onRemove={setConfirming} />
           ) : (
             <ProgressList rows={shown} total={list.length} query={query} courses={courses} average={average} />
           )}
+        </div>
+
+        <AnimatePresence>
+          {confirming ? (
+            <ConfirmRemove
+              row={confirming}
+              busy={busy === confirming.id}
+              onCancel={() => setConfirming(null)}
+              onConfirm={() => remove(confirming)}
+            />
+          ) : null}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+/**
+ * Adding someone to the roster (client, 11 October 2026): only a
+ * registered user can be added. Typing in either box — full name or
+ * registered email — drops down the registered users it matches, like a
+ * browser's suggestions; picking one fills in both. Add stays off until a
+ * registered user is picked.
+ */
+function AddParticipant({
+  people,
+  onRoster,
+  busy,
+  onAdd,
+}: {
+  people: RosterPerson[];
+  /** Emails already on the roster — not offered again. */
+  onRoster: Set<string>;
+  busy: boolean;
+  onAdd: (p: RosterPerson) => void;
+}) {
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [focus, setFocus] = React.useState<"name" | "email" | null>(null);
+  const [picked, setPicked] = React.useState<RosterPerson | null>(null);
+
+  const free = people.filter((p) => !onRoster.has(p.email.toLowerCase()));
+  const q = (focus === "email" ? email : name).trim().toLowerCase();
+  const suggestions = q
+    ? free
+        .filter((p) =>
+          focus === "email"
+            ? p.email.toLowerCase().includes(q)
+            : p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) || p.name.toLowerCase().includes(q),
+        )
+        .slice(0, 6)
+    : [];
+
+  // Typing the whole of a registered name or email counts as picking it.
+  React.useEffect(() => {
+    if (picked && picked.name === name && picked.email === email) return;
+    const byEmail = free.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
+    const byName = free.filter((p) => p.name.toLowerCase() === name.trim().toLowerCase());
+    if (byEmail && (!name.trim() || byEmail.name.toLowerCase() === name.trim().toLowerCase())) {
+      setPicked(byEmail);
+      if (!name.trim()) setName(byEmail.name);
+    } else if (byName.length === 1 && !email.trim()) {
+      setPicked(byName[0]);
+      setEmail(byName[0].email);
+    } else setPicked(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, email]);
+
+  function pick(p: RosterPerson) {
+    setPicked(p);
+    setName(p.name);
+    setEmail(p.email);
+    setFocus(null);
+  }
+
+  const list = (which: "name" | "email") =>
+    focus === which && suggestions.length > 0 ? (
+      <ul
+        role="listbox"
+        className="absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-xl border border-cocoa-700/12 bg-cream-50 p-1 shadow-soft"
+      >
+        {suggestions.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              role="option"
+              aria-selected={false}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => pick(p)}
+              className="block w-full rounded-lg px-3 py-1.5 text-left transition hover:bg-maroon-50"
+            >
+              <span className="block text-sm text-ink-900">{p.name}</span>
+              <span className="block truncate text-xs text-ink-400">
+                {p.email}
+                {p.organization ? ` · ${p.organization}` : ""}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    ) : null;
+
+  const typed = Boolean(name.trim() || email.trim());
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (picked) onAdd(picked);
+      }}
+      className="mx-5 mt-4 grid gap-2 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-3 sm:mx-6 sm:grid-cols-[1fr_1fr_auto]"
+    >
+      <div className="relative">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onFocus={() => setFocus("name")}
+          onBlur={() => window.setTimeout(() => setFocus((f) => (f === "name" ? null : f)), 150)}
+          required
+          maxLength={120}
+          autoComplete="off"
+          placeholder="Full name"
+          aria-label="Full name"
+          className="w-full rounded-xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm outline-none focus:border-maroon-700"
+        />
+        {list("name")}
+      </div>
+      <div className="relative">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onFocus={() => setFocus("email")}
+          onBlur={() => window.setTimeout(() => setFocus((f) => (f === "email" ? null : f)), 150)}
+          required
+          maxLength={200}
+          autoComplete="off"
+          placeholder="Registered email"
+          aria-label="Registered email"
+          className="w-full rounded-xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm outline-none focus:border-maroon-700"
+        />
+        {list("email")}
+      </div>
+      <button
+        type="submit"
+        disabled={busy || !picked}
+        className="rounded-xl bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
+      >
+        {busy ? "Adding…" : "Add"}
+      </button>
+      <p className={cn("text-[0.7rem] sm:col-span-3", typed && !picked ? "text-maroon-800" : "text-ink-400")}>
+        {picked
+          ? `${picked.name} is a registered user — they open the project's courses with ${picked.email}.`
+          : typed
+            ? "Only registered users can be added. Pick the person from the suggestions — if they aren't there, they need to sign up first."
+            : "Search the registered users by name or email; picking one fills in both."}
+      </p>
+    </form>
+  );
+}
+
+/** "Are you sure?" before someone is taken off the roster. */
+function ConfirmRemove({
+  row,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  row: RosterRow;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="absolute inset-0 z-30 grid place-items-center bg-cocoa-900/30 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <motion.div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Remove participant"
+        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl"
+      >
+        <h3 className="font-display text-lg text-ink-900">Remove this participant?</h3>
+        <p className="mt-1.5 text-sm text-ink-700">
+          Are you sure you want to remove <span className="font-semibold">{row.name}</span> ({row.email})
+          from this project? They lose access to its courses.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="btn-ghost px-4 py-2 text-sm">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="rounded-full bg-maroon-800 px-4 py-2 text-sm font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-50"
+          >
+            {busy ? "Removing…" : "Remove"}
+          </button>
         </div>
       </motion.div>
     </motion.div>
@@ -389,7 +587,7 @@ function MembersList({
     <div className="overflow-hidden rounded-2xl border border-cocoa-700/10 bg-white">
       <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_3rem] gap-3 bg-bone-50 px-4 py-3 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400 sm:grid">
         <span>Participant name</span>
-        <span>Email address</span>
+        <span>Registered email</span>
         <span>Access status</span>
         <span className="text-right">Actions</span>
       </div>

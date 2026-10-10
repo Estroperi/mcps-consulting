@@ -45,9 +45,10 @@ function makePassword(): string {
  *         and the temporary password has a Copy button at the end of its
  *         box once there is something in it.
  *   Edit  a staff account's first and last name, email and company. The
- *         role can't be changed. Block sits at the foot of the form and
- *         turns into Unblock: a blocked account can't sign in, and an
- *         unblocked one signs in again with its old email and password.
+ *         role can't be changed. Deactivate sits at the foot of the form
+ *         and turns into Activate (11 October 2026; it read Block /
+ *         Unblock): a deactivated account can't sign in, and one activated
+ *         again signs in with its old email and password.
  */
 export function AccountDialog({
   open,
@@ -387,13 +388,14 @@ export function AccountDialog({
                   </button>
                 </div>
 
-                {/* Block, at the foot of the form, turning into Unblock. */}
+                {/* Deactivate, at the foot of the form, turning into Activate
+                    (client, 11 October 2026 — it read Block / Unblock). */}
                 {mode === "edit" && !isSelf ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-4">
                     <p className="text-xs text-ink-400">
                       {blocked
-                        ? "Blocked — this account can't sign in. Unblock it and they sign in with the same email and password."
-                        : "Blocking stops this account signing in until you unblock it. Nothing in it is changed."}
+                        ? "Deactivated — this account can't sign in. Activate it and they sign in with the same email and password."
+                        : "Deactivating stops this account signing in until you activate it again. Nothing in it is changed."}
                     </p>
                     <button
                       type="button"
@@ -406,7 +408,7 @@ export function AccountDialog({
                           : "border border-maroon-800/50 text-maroon-800 hover:bg-maroon-800 hover:text-cream-50",
                       )}
                     >
-                      {blocking ? "Saving…" : blocked ? "Unblock" : "Block"}
+                      {blocking ? "Saving…" : blocked ? "Activate" : "Deactivate"}
                     </button>
                   </div>
                 ) : null}

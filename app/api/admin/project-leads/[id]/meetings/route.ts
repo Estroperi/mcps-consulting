@@ -14,7 +14,12 @@ export const runtime = "nodejs";
  */
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("set_plan"), count: z.number().int().min(0).max(200) }),
-  z.object({ action: z.literal("add_replacement"), forMeetingId: z.string().min(1) }),
+  z.object({
+    action: z.literal("add_replacement"),
+    forMeetingId: z.string().min(1),
+    /** Its date and time, picked on the calendar (client, 11 October 2026). */
+    scheduledAt: z.string().datetime({ offset: true }).optional(),
+  }),
 ]);
 
 export async function POST(req: Request, ctx: { params: { id: string } }) {
@@ -69,6 +74,13 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
     });
   }
 
+  const at = parsed.data.scheduledAt;
+  if (at && new Date(at).getTime() <= Date.now()) {
+    return NextResponse.json(
+      { ok: false, error: "past", message: "The new date has to be later than now." },
+      { status: 400 },
+    );
+  }
   const result = await Meetings.addReplacement(
     ctx.params.id,
     parsed.data.forMeetingId,
@@ -79,6 +91,7 @@ export async function POST(req: Request, ctx: { params: { id: string } }) {
       { status: result.reason === "not_found" ? 404 : 409 },
     );
   }
+  if (at) await Meetings.schedule(ctx.params.id, result.meeting.id, at);
 
   await Audit.log({
     actor_name: user!.name ?? user!.email,

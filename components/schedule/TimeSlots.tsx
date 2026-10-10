@@ -82,7 +82,7 @@ export function TimeSlots({
         <p className={cn("mt-2 text-ink-400", compact ? "text-xs" : "text-sm")}>
           Pick{" "}
           <span className="font-semibold text-maroon-800">
-            {min > 1 && min < max ? `${min} or ${max} times` : `up to ${max} time choices`}
+            {min >= max ? `${max} times` : min > 1 ? `${min} or ${max} times` : `up to ${max} time choices`}
           </span>
           . Each one is a{" "}
           <span className="font-semibold text-maroon-800">
@@ -170,7 +170,8 @@ export function TimeSlots({
           )}
         </span>
         <span>
-          {selected.length} of {max} picked{min > 1 && selected.length < min ? ` — at least ${min}` : ""}.
+          {selected.length} of {max} picked
+          {min > 1 && selected.length < min ? (min >= max ? ` — pick ${min - selected.length} more` : ` — at least ${min}`) : ""}.
         </span>
       </div>
     </div>

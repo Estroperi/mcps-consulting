@@ -72,7 +72,7 @@ export default async function DashboardEventsPage() {
 
         {registered.length === 0 ? (
           <Reveal>
-            <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
+            <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
               <p className="font-script text-2xl text-maroon-700/80 -rotate-2">
                 Not signed up for any events yet.
               </p>
@@ -84,7 +84,7 @@ export default async function DashboardEventsPage() {
         ) : (
           <>
             <Reveal>
-              <h2 className="font-display text-display-md text-ink-900">
+              <h2 className="font-display text-xl text-ink-900">
                 Coming up.
               </h2>
             </Reveal>
@@ -108,7 +108,7 @@ export default async function DashboardEventsPage() {
             {past.length > 0 ? (
               <>
                 <Reveal>
-                  <h2 className="mt-16 font-display text-display-md text-ink-900">
+                  <h2 className="mt-8 font-display text-xl text-ink-900">
                     Past.
                   </h2>
                 </Reveal>

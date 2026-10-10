@@ -6,7 +6,7 @@
  * The New Project form fills its details from these; a wrong read here
  * would put a project on the wrong company, so each written form is pinned.
  */
-import { extractContractDetails, extractProposalDetails, extractSignedDate } from "../lib/clairea/documents";
+import { describeProject, extractContractDetails, extractProposalDetails, extractSignedDate } from "../lib/clairea/documents";
 
 const cases: Array<{ name: string; text: string; org: string | null; title?: string | null; emails?: string[] }> = [
   {
@@ -102,6 +102,14 @@ const expectP: Array<[string, unknown, unknown]> = [
   ["title", p.title?.value, "SAMPLECO · Leadership and HR Interventions"],
   ["terms", p.paymentTerms?.value.split("\n").length, 2],
   ["no signing date", extractSignedDate(LETTER), null],
+  // The project description, in the XYZ Company shape (11 October 2026).
+  [
+    "description",
+    describeProject(p, LETTER)?.value,
+    "Leadership and HR interventions program for SAMPLECO. The scope includes 7 sessions: " +
+      "1-Day Strategy and alignment session; 4x .5-day Team Coaching Sessions for the Key Leaders; " +
+      "and 1 batch of 2-days HR Team Mentoring Sessions. The project timeline runs from April 2026 to July 2026.",
+  ],
 ];
 for (const [name, got, want] of expectP) {
   const ok = got === want;

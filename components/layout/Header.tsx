@@ -187,7 +187,7 @@ function MobileSheet({ pathname, user }: { pathname: string; user: SiteUser | nu
 /**
  * The account part of the phone menu. The desktop menu sits in the bar,
  * which a phone hides — without this a customer on a phone had no way to
- * My profile, Manage profile or Log out at all.
+ * Manage profile or Log out at all.
  */
 function MobileAccount({ user, pathname }: { user: SiteUser | null | undefined; pathname: string }) {
   if (user === undefined) return null;
@@ -207,15 +207,17 @@ function MobileAccount({ user, pathname }: { user: SiteUser | null | undefined; 
   if (user.role !== "client") return null;
   return (
     <div className="mt-4 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-2">
-      <Link href="/dashboard" className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
+      {/* Who is signed in; Manage profile and Log out are the menu (client,
+          11 October 2026 — no "View my profile"). */}
+      <div className="flex items-center gap-3 rounded-2xl px-3 py-2.5">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maroon-100 font-display text-xs text-maroon-800">
           {initials(user.name ?? user.email)}
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-ink-900">{user.name ?? user.email.split("@")[0]}</span>
-          <span className="block text-xs font-semibold text-maroon-800">My profile</span>
+          <span className="block truncate text-xs text-ink-400">{user.email}</span>
         </span>
-      </Link>
+      </div>
       <Link href="/dashboard/manage-profile" className="block rounded-2xl px-3 py-2.5 text-sm text-ink-900">
         Manage profile
       </Link>

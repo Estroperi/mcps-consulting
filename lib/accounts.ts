@@ -8,7 +8,7 @@ export const PASSWORD_MIN = 8;
 
 /** What a staff member the admin has deactivated sees when signing in. */
 export const DEACTIVATED_MESSAGE =
-  "This account has been blocked. Ask the admin to unblock it.";
+  "This account has been deactivated. Ask the admin to activate it.";
 
 /**
  * Supabase's own sign-in errors, in the site's words. A deactivated

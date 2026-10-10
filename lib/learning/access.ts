@@ -1,5 +1,6 @@
 import "server-only";
-import { ProjectAccess, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
+import { ProjectAccess, ProjectLeads, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
+import { meetingLabel } from "@/lib/meetings";
 
 /**
  * Who can open which course in the Learning Hub.
@@ -88,4 +89,50 @@ export async function courseAccessFor(email: string | null | undefined): Promise
 /** Shared with them, and opened with a session code. */
 export async function canOpenCourse(email: string | null | undefined, courseId: string): Promise<boolean> {
   return (await courseAccessFor(email)).unlocked.has(courseId);
+}
+
+/** A held session whose code this person hasn't typed yet. */
+export type PendingSessionCode = {
+  meetingId: string;
+  projectTitle: string;
+  /** "3rd meeting", or the session's own title. */
+  label: string;
+  heldAt: string;
+};
+
+/**
+ * The held sessions of this person's projects that ask for their code
+ * (client, 11 October 2026): the admin added them to the roster, marked
+ * the session held, and the consultant has the code — so a pop-up asks for
+ * it, and typing it opens the course and records their attendance. Only
+ * sessions with a code, held in the last 30 days, that they haven't
+ * checked in to. Empty until migration 030 has run.
+ */
+export async function pendingSessionCodes(email: string | null | undefined): Promise<PendingSessionCode[]> {
+  const e = (email ?? "").trim().toLowerCase();
+  if (!e) return [];
+  const [projects, onRoster, checkins] = await Promise.all([
+    ProjectAccess.projects(),
+    ProjectAccess.leadsForEmail(e),
+    SessionCheckins.forEmail(e).catch(() => null),
+  ]);
+  if (checkins === null) return [];
+  const done = new Set(checkins.map((c) => c.meetingId));
+  // The company's enrolled employees — and the project's own customer, who
+  // opens its courses the same way.
+  const mine = projects.filter(
+    (p) => p.status === "active" && (onRoster.includes(p.id) || p.customerEmail.trim().toLowerCase() === e),
+  );
+  const since = Date.now() - 30 * 86_400_000;
+  const out: PendingSessionCode[] = [];
+  for (const p of mine) {
+    const lead = await ProjectLeads.byId(p.id).catch(() => null);
+    for (const m of lead?.meetings ?? []) {
+      if (m.attendance !== "present" || !m.accessCode || done.has(m.id)) continue;
+      const at = new Date(m.scheduledAt ?? m.attendanceMarkedAt ?? 0).getTime();
+      if (at < since) continue;
+      out.push({ meetingId: m.id, projectTitle: p.title, label: meetingLabel(m), heldAt: m.scheduledAt ?? m.attendanceMarkedAt ?? "" });
+    }
+  }
+  return out.sort((a, b) => b.heldAt.localeCompare(a.heldAt));
 }

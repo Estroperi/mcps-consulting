@@ -119,6 +119,14 @@ export async function PATCH(
   }
 
   const { attendance, reason, rescheduleAt } = parsed.data;
+  // A session that didn't push through is rescheduled as it's marked —
+  // "set the date later" went with the client's list of 11 October 2026.
+  if (attendance === "no_show" && !rescheduleAt) {
+    return NextResponse.json(
+      { ok: false, error: "reschedule", message: "Pick the new date and time for the session." },
+      { status: 400 },
+    );
+  }
   if (attendance === "no_show" && rescheduleAt && new Date(rescheduleAt).getTime() <= Date.now()) {
     return NextResponse.json(
       { ok: false, error: "past", message: "The new date has to be later than now." },

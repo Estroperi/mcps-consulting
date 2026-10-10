@@ -1,94 +1,87 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { Accounts, Enrollments } from "@/lib/db/store";
-import { findCourse } from "@/lib/catalog";
-import { courseAccessFor } from "@/lib/learning/access";
-import { PrintButton } from "@/components/learning/PrintButton";
-import { IconChevronLeft } from "@/components/icons/Icon";
+import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
+import { CERT_SIGNER, CERT_SIGNER_TITLE, certificateFor } from "@/lib/learning/certificate";
+import { IconArrowRight, IconChevronLeft } from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Certificate" };
+export const metadata: Metadata = { title: "E-certificate" };
 export const dynamic = "force-dynamic";
 
 /**
- * A certificate of completion, for a course finished in full — what My
- * profile's "Certificates" count counts (client's draft, 10 October 2026).
- * Printed or saved as a PDF from the browser; only the certificate prints.
+ * A finished course's e-certificate, in the Learning Hub of My profile:
+ * clicking a completed course opens it here straight away, and Download
+ * saves it as a PDF (client, 11 October 2026).
  */
 export default async function CertificatePage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/dashboard/courses/${encodeURIComponent(params.id)}/certificate`);
   if (user.role !== "client") redirect("/dashboard");
 
-  const course = await findCourse(params.id);
-  if (!course) notFound();
-  const [access, enrollments, account] = await Promise.all([
-    courseAccessFor(user.email),
-    Enrollments.listForUser(user.id),
-    Accounts.get(user.id).catch(() => null),
-  ]);
-  const enrolment = enrollments.find((e) => e.course_id === course.id);
-  if (!access.unlocked.has(course.id) || !enrolment || enrolment.progress < 100) {
-    redirect("/dashboard/courses");
-  }
-
-  const name = account?.name || user.name || user.email;
-  const issued = new Date().toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "Asia/Manila",
-  });
+  const cert = await certificateFor(user, params.id);
+  if (!cert) redirect("/dashboard/courses");
 
   return (
-    <section className="container-x pb-20 pt-28 md:pt-32">
-      {/* Only the certificate goes to the printer. */}
-      <style>{`@media print {
-        body * { visibility: hidden !important; }
-        .certificate, .certificate * { visibility: visible !important; }
-        .certificate { position: fixed; inset: 0; margin: 0; border-radius: 0; box-shadow: none; }
-        @page { size: A4 landscape; margin: 0; }
-      }`}</style>
+    <ProfileShell user={user} active="courses">
+      <SectionHead
+        title={`E-certificate · ${cert.courseTitle}`}
+        action={
+          <>
+            <Link
+              href="/dashboard/courses"
+              className="mr-auto inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-maroon-800 transition hover:text-maroon-700"
+            >
+              <IconChevronLeft className="h-4 w-4" /> Learning Hub
+            </Link>
+            <Link
+              href={`/learning-hub/${encodeURIComponent(cert.courseId)}`}
+              className="rounded-full border border-cocoa-700/15 bg-white px-4 py-2 text-xs font-medium text-ink-900 transition hover:border-maroon-700/40"
+            >
+              Open the course
+            </Link>
+            <a
+              href={`/api/learning/certificate/${encodeURIComponent(cert.courseId)}`}
+              download
+              className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700"
+            >
+              Download PDF <IconArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </>
+        }
+      />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/dashboard/courses"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
-        >
-          <IconChevronLeft className="h-4 w-4" /> Back to the Learning Hub
-        </Link>
-        <PrintButton />
-      </div>
-
-      <article className="certificate relative mx-auto aspect-[1.414] w-full max-w-4xl overflow-hidden rounded-3xl border-[10px] border-double border-maroon-800/80 bg-cream-50 p-[6%] text-center shadow-warm-glow">
-        <div aria-hidden className="pointer-events-none absolute inset-3 rounded-2xl border border-gold-500/60" />
-        <p className="text-xs font-semibold uppercase tracking-[0.4em] text-maroon-800">MCPS Consulting</p>
-        <h1 className="mt-4 font-display text-4xl text-ink-900 md:text-5xl">Certificate of Completion</h1>
-        <p className="mt-6 text-sm text-ink-400 md:text-base">This certifies that</p>
-        <p className="mt-2 font-display text-3xl font-semibold text-maroon-800 md:text-4xl">{name}</p>
-        <p className="mt-5 text-sm text-ink-400 md:text-base">has completed every lesson of the course</p>
-        <p className="mt-2 font-display text-2xl text-ink-900 md:text-3xl">{course.title}</p>
-        <p className="mt-1 text-xs uppercase tracking-[0.2em] text-ink-400">
-          {course.category} · {course.level}
+      <article className="relative mx-auto aspect-[1.414] w-full max-w-3xl overflow-hidden rounded-2xl border-[8px] border-double border-maroon-800/80 bg-cream-50 px-[6%] py-[5%] text-center shadow-soft">
+        <div aria-hidden className="pointer-events-none absolute inset-2.5 rounded-xl border border-gold-500/60" />
+        <p className="text-[0.62rem] font-semibold uppercase tracking-[0.4em] text-maroon-800">MCPS Consulting</p>
+        <h1 className="mt-3 font-display text-3xl text-ink-900 md:text-4xl">Certificate of Completion</h1>
+        <p className="mt-4 text-xs text-ink-400 md:text-sm">This certifies that</p>
+        <p className="mt-1.5 font-display text-2xl font-semibold text-maroon-800 md:text-3xl">{cert.name}</p>
+        <p className="mt-3 text-xs text-ink-400 md:text-sm">has completed every lesson of the course</p>
+        <p className="mt-1.5 font-display text-xl text-ink-900 md:text-2xl">{cert.courseTitle}</p>
+        <p className="mt-1 text-[0.6rem] uppercase tracking-[0.2em] text-ink-400">
+          {cert.category} · {cert.level}
         </p>
 
-        <div className="mt-[7%] grid grid-cols-2 gap-10 text-left">
+        <div className="mt-[6%] grid grid-cols-2 gap-8 text-center">
           <div>
-            <p className="font-display text-lg text-ink-900">{issued}</p>
-            <p className="mt-1 border-t border-ink-900/30 pt-1 text-xs uppercase tracking-[0.18em] text-ink-400">Date issued</p>
+            <p className="font-display text-base text-ink-900">{cert.issued}</p>
+            <p className="mt-1 border-t border-ink-900/30 pt-1 text-[0.58rem] uppercase tracking-[0.18em] text-ink-400">
+              Date issued
+            </p>
           </div>
           <div>
-            <p className="font-display text-lg text-ink-900">Ma. Cristina Palmario – Sioson</p>
-            <p className="mt-1 border-t border-ink-900/30 pt-1 text-xs uppercase tracking-[0.18em] text-ink-400">
-              Leadership Coach and Human Capital Consultant
+            <p className="font-display text-base text-ink-900">{CERT_SIGNER}</p>
+            <p className="mt-1 border-t border-ink-900/30 pt-1 text-[0.58rem] uppercase tracking-[0.18em] text-ink-400">
+              {CERT_SIGNER_TITLE}
             </p>
           </div>
         </div>
-        <p className="absolute inset-x-0 bottom-[5%] text-[0.7rem] italic text-ink-400">
+        <p className="absolute inset-x-0 bottom-[6%] text-[0.62rem] italic text-ink-400">
           &ldquo;Made for Courageous and Purposeful Solutions&rdquo;
         </p>
+        <p className="absolute inset-x-0 bottom-[3%] text-[0.5rem] text-ink-400">Certificate no. {cert.number}</p>
       </article>
-    </section>
+    </ProfileShell>
   );
 }

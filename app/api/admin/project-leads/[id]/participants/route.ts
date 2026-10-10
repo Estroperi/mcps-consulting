@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { ProjectAccess } from "@/lib/db/store";
+import { Accounts, ProjectAccess } from "@/lib/db/store";
 
 export const runtime = "nodejs";
 
@@ -12,8 +12,9 @@ const Body = z.object({
 
 /**
  * POST /api/admin/project-leads/[id]/participants — add one of the
- * client's employees to the project's roster. They can open the project's
- * connected courses once they sign in with this email.
+ * client's employees to the project's roster. Since 11 October 2026 only a
+ * registered user can be added — an open customer account with this email
+ * — and they open the project's connected courses by signing in with it.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   let staff;
@@ -31,6 +32,16 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" },
+      { status: 400 },
+    );
+  }
+
+  const account = (await Accounts.list()).find(
+    (a) => a.email.toLowerCase() === parsed.data.email && a.role === "client" && a.status === "active",
+  );
+  if (!account) {
+    return NextResponse.json(
+      { ok: false, error: "Only registered users can be added — that email has no customer account yet." },
       { status: 400 },
     );
   }

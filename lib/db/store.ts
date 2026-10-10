@@ -5145,10 +5145,25 @@ export const Meetings = {
       return { ok: false, reason: "already_replaced" };
     }
 
+    // Named after the planned session it ultimately stands in for: when a
+    // replacement doesn't push through either, the next one is still the
+    // "Replacement for 2nd meeting", not a replacement for the 8th row of
+    // the plan (client, 11 October 2026). It still points at the session it
+    // directly follows, so the tracker lists the chain in order.
+    let root = missed;
+    for (let hops = 0; root.replacesMeetingId && hops < 50; hops++) {
+      const up = lead.meetings.find((m) => m.id === root.replacesMeetingId);
+      if (!up) break;
+      root = up;
+    }
+    const rootName = root.title.trim() && !/^replacement for /i.test(root.title.trim())
+      ? root.title.trim()
+      : `${ordinalSeq(root.seq)} meeting`;
+
     const seq = lead.meetings.reduce((max, m) => Math.max(max, m.seq), 0) + 1;
     const meeting: Meeting = {
       ...newMeeting(leadId, seq),
-      title: `Replacement for ${ordinalSeq(missed.seq)} meeting`,
+      title: `Replacement for ${rootName}`,
       replacesMeetingId: forMeetingId,
     };
 

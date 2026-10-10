@@ -42,3 +42,14 @@ export function splitTopic(notes?: string | null): { topic: string | null; rest:
   if (!m) return { topic: null, rest: text };
   return { topic: m[1], rest: text.slice(m[0].length).trim() };
 }
+
+/**
+ * The topics in a stored topic line. Since 11 October 2026 a customer can
+ * pick more than one; they're kept on the same line, joined with "; ".
+ */
+export function topicList(topic: string | null | undefined): string[] {
+  return (topic ?? "")
+    .split(";")
+    .map((t) => t.trim())
+    .filter(Boolean);
+}

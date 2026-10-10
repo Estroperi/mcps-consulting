@@ -74,7 +74,7 @@ export default async function ProjectAndBillingPage() {
 
         {/* Project documentation */}
         <Reveal>
-          <h2 className="font-display text-display-md text-ink-900">
+          <h2 className="font-display text-xl text-ink-900">
             Your <span className="accent-ital gradient-text">project documentation</span>.
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
@@ -101,7 +101,7 @@ export default async function ProjectAndBillingPage() {
 
         {/* Billing */}
         <Reveal>
-          <h2 className="mt-16 font-display text-display-md text-ink-900">
+          <h2 className="mt-8 font-display text-xl text-ink-900">
             Billing.
           </h2>
         </Reveal>
@@ -139,13 +139,13 @@ export default async function ProjectAndBillingPage() {
 
         {/* Invoices */}
         <Reveal>
-          <h3 className="mt-12 font-display text-2xl text-ink-900">
+          <h3 className="mt-6 font-display text-lg text-ink-900">
             Invoices.
           </h3>
         </Reveal>
         {open.length === 0 ? (
           <Reveal>
-            <div className="mt-6 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
+            <div className="mt-6 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
               <p className="font-script text-2xl -rotate-2 text-maroon-700/80">
                 nothing billed to you
               </p>
@@ -171,7 +171,7 @@ export default async function ProjectAndBillingPage() {
 
         {/* Receipts */}
         <Reveal>
-          <h3 className="mt-12 font-display text-2xl text-ink-900">
+          <h3 className="mt-6 font-display text-lg text-ink-900">
             Receipts.
           </h3>
           <p className="mt-2 max-w-2xl text-sm text-ink-400">
@@ -242,7 +242,7 @@ function Figure({
         <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
           {label}
         </p>
-        <p className="mt-1 font-display text-3xl tabular-nums text-ink-900">
+        <p className="mt-1 font-display text-2xl tabular-nums text-ink-900">
           {value}
         </p>
         <p className="mt-1 text-xs text-ink-400">{sub}</p>

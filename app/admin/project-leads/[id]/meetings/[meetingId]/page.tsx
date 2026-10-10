@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ProjectLeads, isAiEnabled, hasAiKey, Settings } from "@/lib/db/store";
+import {
+  ProjectAccess,
+  ProjectLeads,
+  SessionCheckins,
+  isAiEnabled,
+  hasAiKey,
+  Settings,
+} from "@/lib/db/store";
+import { fullCatalog } from "@/lib/catalog";
+import { formatManila } from "@/lib/time/manila";
 import { Reveal } from "@/components/ui/Reveal";
 import { MeetingWriteUp } from "@/components/admin/MeetingWriteUp";
 import { MeetingFiles } from "@/components/admin/MeetingFiles";
@@ -28,7 +37,22 @@ export default async function MeetingDetailPage({
   const gate = detailState(meeting);
   if (!gate.open) redirect(`/admin/project-leads/${lead.id}`);
 
-  const [aiOn, settings] = await Promise.all([isAiEnabled(), Settings.get()]);
+  const held = meeting.attendance === "present";
+  const [aiOn, settings, checkins, roster, catalog] = await Promise.all([
+    isAiEnabled(),
+    Settings.get(),
+    held ? SessionCheckins.forLead(lead.id).catch(() => null) : Promise.resolve(null),
+    held ? ProjectAccess.participants(lead.id).catch(() => []) : Promise.resolve([]),
+    held && meeting.courseId ? fullCatalog().catch(() => []) : Promise.resolve([]),
+  ]);
+  // Who typed this session's code — its attendance list (client, 11
+  // October 2026), kept apart from the course they opened.
+  const attended = (checkins ?? [])
+    .filter((c) => c.meetingId === meeting.id)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const nameOf = (email: string) => roster.find((p) => p.email.toLowerCase() === email)?.name ?? email;
+  const notYet = roster.filter((p) => !attended.some((c) => c.email === p.email.toLowerCase()));
+  const courseTitle = meeting.courseId ? catalog.find((c) => c.id === meeting.courseId)?.title ?? null : null;
   const aiReason = !hasAiKey()
     ? "No API key configured, so the summarizer can't run."
     : !settings.ai_enabled
@@ -85,6 +109,64 @@ export default async function MeetingDetailPage({
           />
         </div>
       </Reveal>
+
+      {/* Held: who attended — everyone who typed the session's code. */}
+      {held ? (
+        <Reveal>
+          <section className="card mt-8 p-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl text-ink-900">Attendees</h2>
+                <p className="mt-1 text-xs text-ink-400">
+                  The enrolled employees who typed this session&rsquo;s code
+                  {meeting.accessCode ? (
+                    <>
+                      {" "}
+                      <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 font-mono font-bold tracking-[0.12em] text-emerald-900">
+                        {meeting.accessCode}
+                      </span>
+                    </>
+                  ) : null}{" "}
+                  — it opened {courseTitle ?? "the project's courses"} for them and is their attendance.
+                </p>
+              </div>
+              <p className="font-display text-2xl tabular-nums text-ink-900">
+                {attended.length}
+                <span className="text-sm text-ink-400"> / {roster.length} enrolled</span>
+              </p>
+            </div>
+            {checkins === null ? (
+              <p className="mt-4 rounded-2xl bg-gold-500/10 px-4 py-3 text-xs text-cocoa-900">
+                Attendance by code starts once migration 030 has run in Supabase.
+              </p>
+            ) : attended.length === 0 ? (
+              <p className="mt-4 rounded-2xl border border-dashed border-cocoa-700/15 px-4 py-6 text-center text-xs text-ink-400">
+                No one has typed the code yet.
+              </p>
+            ) : (
+              <ol className="mt-4 divide-y divide-cocoa-700/8 overflow-hidden rounded-2xl border border-cocoa-700/10 bg-white">
+                {attended.map((c, i) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                    <span className="min-w-0">
+                      <span className="mr-2 text-xs tabular-nums text-ink-400">{i + 1}.</span>
+                      <span className="font-medium text-ink-900">{nameOf(c.email)}</span>
+                      <span className="ml-2 text-xs text-ink-400">{c.email}</span>
+                    </span>
+                    <span className="text-xs text-ink-400">
+                      Present · {formatManila(c.createdAt, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {checkins !== null && notYet.length > 0 ? (
+              <p className="mt-3 text-xs text-ink-400">
+                Not checked in: {notYet.map((p) => p.name).join(", ")}
+              </p>
+            ) : null}
+          </section>
+        </Reveal>
+      ) : null}
 
       <Reveal>
         <div className="mt-8">

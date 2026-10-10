@@ -65,7 +65,7 @@ export default async function DashboardCoursesPage({
 
       {courses.length === 0 ? (
         <Reveal>
-          <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
+          <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
             <p className="font-script text-2xl text-maroon-700/80 -rotate-2">
               No courses shared with you yet.
             </p>

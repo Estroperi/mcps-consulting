@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ProjectLeads, ProjectAccess, Enrollments, SessionCheckins, accountsByEmail } from "@/lib/db/store";
+import { ProjectLeads, ProjectAccess, Enrollments, SessionCheckins, Accounts, accountsByEmail } from "@/lib/db/store";
 import { fullCatalog } from "@/lib/catalog";
-import { ProjectRoster, type RosterRow } from "@/components/admin/ProjectRoster";
+import { ProjectRoster, type RosterPerson, type RosterRow } from "@/components/admin/ProjectRoster";
 import { Reveal } from "@/components/ui/Reveal";
 import { ContractOnFile } from "@/components/admin/ContractOnFile";
 import { MeetingPlan } from "@/components/admin/MeetingPlan";
@@ -28,13 +28,20 @@ export default async function ProjectLeadDetail({
 
   // The roster and the courses it opens (the client's review of
   // 3 October 2026). Read loosely: until migration 025 runs both are empty.
-  const [participants, links, accounts, catalog, checkins] = await Promise.all([
+  const [participants, links, accounts, catalog, checkins, registered] = await Promise.all([
     ProjectAccess.participants(lead.id).catch(() => []),
     ProjectAccess.links().catch(() => []),
     accountsByEmail().catch(() => null),
     fullCatalog().catch(() => []),
     SessionCheckins.forLead(lead.id).catch(() => null),
+    Accounts.list().catch(() => []),
   ]);
+  // Who can be put on the roster: registered customer accounts that are
+  // open (client, 11 October 2026 — no one who hasn't signed up).
+  const people: RosterPerson[] = registered
+    .filter((a) => a.role === "client" && a.status === "active")
+    .map((a) => ({ id: a.id, name: a.name || a.email, email: a.email, organization: a.organization }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   // How many attendees typed each held session's code.
   const checkinCounts: Record<string, number> = {};
   for (const c of checkins ?? []) checkinCounts[c.meetingId] = (checkinCounts[c.meetingId] ?? 0) + 1;
@@ -152,6 +159,7 @@ export default async function ProjectLeadDetail({
               leadId={lead.id}
               rows={roster}
               courses={connected.map((c) => ({ id: c.id, title: c.title }))}
+              people={people}
               className="h-full"
             />
             <div className="card flex h-full flex-col p-4">

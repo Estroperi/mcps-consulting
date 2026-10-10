@@ -59,15 +59,15 @@ export function DeleteAccount({ email }: { email: string }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-xl text-sm text-ink-400">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 text-xs text-ink-400">
           Deleting your account signs you out and removes your access to your appointments, courses
           and billing here. It can&rsquo;t be undone.
         </p>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-full border border-maroon-800/40 px-5 py-2.5 text-sm font-semibold text-maroon-800 transition hover:bg-maroon-800 hover:text-cream-50"
+          className="shrink-0 rounded-full border border-maroon-800/40 px-4 py-1.5 text-xs font-semibold text-maroon-800 transition hover:bg-maroon-800 hover:text-cream-50"
         >
           Delete account
         </button>

@@ -7,8 +7,8 @@ import { TimeSlots } from "@/components/schedule/TimeSlots";
 import { BookingForm, type RebookDetails } from "@/components/schedule/BookingForm";
 
 const MAX_PICKS = 3;
-/** One time alone leaves the team nothing to choose from (client, 10 October 2026). */
-const MIN_PICKS = 2;
+/** Strictly three times (client, 11 October 2026; it was two or three on 10 October). */
+const MIN_PICKS = 3;
 
 export default function SchedulePage() {
   const [date, setDate] = React.useState<Date | null>(null);
@@ -138,7 +138,7 @@ export default function SchedulePage() {
             Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
           </>
         }
-        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and two or three times that work for you, and we'll confirm one in your inbox."
+        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and three times that work for you, and we'll confirm one in your inbox."
       />
 
       <section className="container-x pb-24 pt-10 md:pt-12">

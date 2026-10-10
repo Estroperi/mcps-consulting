@@ -22,17 +22,19 @@ export default async function ManageProfilePage() {
 
   return (
     <ProfileShell user={user} active="manage">
-      <SectionHead title="Manage Profile" note="Your password, and your account." />
-      <div className="grid gap-5 md:grid-cols-2">
-        <section className="card p-6">
-          <h3 className="font-display text-xl text-ink-900">Change password</h3>
-          <div className="mt-4">
+      <SectionHead title="Manage Profile" />
+      {/* The password, then a slim strip for deleting the account — it
+          took as much room as the password form (client, 11 October 2026). */}
+      <div className="grid max-w-2xl gap-4">
+        <section className="card p-5">
+          <h3 className="font-display text-lg text-ink-900">Change password</h3>
+          <div className="mt-3">
             <ChangePasswordForm />
           </div>
         </section>
-        <section className="card border-maroon-700/15 p-6">
-          <h3 className="font-display text-xl text-maroon-800">Delete account</h3>
-          <div className="mt-3">
+        <section className="card border-maroon-700/15 px-5 py-4">
+          <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800">Delete account</h3>
+          <div className="mt-1.5">
             <DeleteAccount email={user.email} />
           </div>
         </section>
