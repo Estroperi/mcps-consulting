@@ -71,11 +71,13 @@
 
   /* ── The stage: the whole diagram, fitted, never scrolled ── */
   main { position:relative; min-height:0; }
-  .slide { position:absolute; inset:0; padding:12px; display:flex; align-items:center; justify-content:center; container-type:size; }
+  .slide { position:absolute; inset:0; padding:8px; display:flex; align-items:center; justify-content:center; container-type:size; }
   .plate {
-    /* As wide as fits the width, as tall as fits the height, and never
-       blown up past half again its drawn size. */
-    width:min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 1.5px);
+    /* As wide as fits the width and as tall as fits the height — the
+       script sets --fit to exactly that (11 October 2026: every diagram
+       full screen, nothing to scroll); the container units are the same
+       sum for a browser that runs no script. */
+    width:var(--fit, min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 3px));
     aspect-ratio:var(--w) / var(--h);
     background:#fff; border:1px solid #cfc7c5; border-radius:3px;
     box-shadow:0 1px 2px var(--shadow), 0 8px 28px -12px var(--shadow);
@@ -85,11 +87,28 @@
   body.zoomed .slide { display:block; overflow:auto; padding:16px; }
   body.zoomed .plate { width:calc(var(--w) * var(--z, 1.25) * 1px); cursor:zoom-out; margin:0 auto; }
 
+  /* ── Full screen: the bar steps aside, the diagram takes the screen ── */
+  body.full { grid-template-rows:minmax(0,1fr); }
+  body.full .bar { display:none; }
+  body.full .slide { padding:4px; }
+  .mini {
+    display:none; position:fixed; right:12px; bottom:12px; z-index:20; gap:4px; align-items:center;
+    background:var(--bar); border:1px solid var(--line); border-radius:8px; padding:4px;
+    box-shadow:0 6px 20px -8px var(--shadow); opacity:.55; transition:opacity .15s;
+  }
+  .mini:hover, .mini:focus-within { opacity:1; }
+  .mini span { font:600 .78rem/1 var(--sans); padding:0 6px; white-space:nowrap; max-width:40vw; overflow:hidden; text-overflow:ellipsis; }
+  .mini button {
+    font:600 .8rem/1 var(--sans); color:var(--ink); background:transparent;
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer;
+  }
+  body.full .mini { display:flex; }
+
   /* ── Text slides, written the way the lecture writes them ── */
-  .slide[data-kind="html"] { overflow:auto; }
+  .slide[data-kind="html"] { overflow:hidden; }
   .card {
     background:var(--bar); border:1px solid var(--line); border-radius:6px;
-    width:min(100%, 1040px); max-height:100%; overflow:auto;
+    width:min(100%, 1040px); max-height:100%; overflow:hidden;
     padding:clamp(18px, 3.2cqh, 40px) clamp(18px, 4cqw, 52px);
     font-size:clamp(14px, 2.3cqh, 19px); box-shadow:0 8px 28px -14px var(--shadow);
   }
@@ -110,7 +129,7 @@
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Use Case Diagram</h1><span class="ver" title="Latest change: Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics">Version 4 · Updated 11 October 2026</span></div>
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Use Case Diagram</h1><span class="ver" title="Latest change: Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics">Version 5 · Updated 11 October 2026</span></div>
   <nav class="tabs" role="tablist" aria-label="Use Case Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="3 actors · 16 use cases · 30 include and extend" title="Use Case Diagram" aria-label="Use Case Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-changes" aria-controls="changes" aria-selected="false" data-caption="What changed" data-detail="Against the revised use case diagram in the paper" title="What changed on 7 October 2026" aria-label="What changed on 7 October 2026">What Changed</button><button class="tab word" type="button" role="tab" id="tab-list" aria-controls="list" aria-selected="false" data-caption="Each actor's use cases" data-detail="Read off the diagram" title="Each actor's use cases" aria-label="Each actor's use cases">Actors</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   <div class="key"><b>&lt;&lt;include&gt;&gt;</b> always part of it &middot; <b>&lt;&lt;extend&gt;&gt;</b> only sometimes</div>
@@ -119,6 +138,7 @@
     <button type="button" id="prev" aria-label="Previous">&larr;</button>
     <button type="button" id="next" aria-label="Next">&rarr;</button>
     <button type="button" id="zoom" aria-pressed="false">Zoom</button>
+    <button type="button" id="full" aria-pressed="false" title="Full screen (F)">Full screen</button>
   </div>
 </header>
 <main>
@@ -374,6 +394,12 @@
 <dl><dt>CUSTOMER</dt><dd>Register, View Services Content, Utilize AI Assistance and Send Inquiry, Register Event, Manage Profile, Log In, Manage Project Progress, Enroll Course, Book an Appointment, Send Payment</dd><dt>ADMIN</dt><dd>Manage User Account, Manage Services Content, Manage Appointment, Manage Inquiry, Manage Profile, Log In, Manage Project Progress</dd><dt>ACCOUNTANT</dt><dd>Manage Profile, Log In, Manage Project Progress, Manage Invoice and Payment, Generate Sales Report</dd></dl></div>
 </section>
 </main>
+<div class="mini" role="toolbar" aria-label="Full screen controls">
+  <span id="minicap"></span>
+  <button type="button" id="mprev" aria-label="Previous">&larr;</button>
+  <button type="button" id="mnext" aria-label="Next">&rarr;</button>
+  <button type="button" id="mexit">Exit full screen</button>
+</div>
 
 <script>
 (() => {
@@ -385,20 +411,71 @@
   const store = "mcps-viewer-usecase";
   let cur = 0;
 
+  const fullBtn = document.getElementById("full");
+  const minicap = document.getElementById("minicap");
+
+  /* Every diagram as big as the screen allows, whole, with nothing to
+     scroll (client, 11 October 2026): its width is worked out from the
+     space the slide has, so it holds whatever the browser does with
+     container units. */
+  function fit() {
+    const s = slides[cur];
+    if (!s || document.body.classList.contains("zoomed")) return;
+    const plate = s.querySelector(".plate");
+    const cs = getComputedStyle(s);
+    const W = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (plate) {
+      const w = parseFloat(plate.style.getPropertyValue("--w"));
+      const h = parseFloat(plate.style.getPropertyValue("--h"));
+      if (!(W > 0 && H > 0 && w > 0 && h > 0)) return;
+      plate.style.setProperty("--fit", Math.floor(Math.min(W, (H * w) / h, w * 3)) + "px");
+      return;
+    }
+    // A text slide: the type shrinks until the whole card fits.
+    const card = s.querySelector(".card");
+    if (!card) return;
+    card.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(card).fontSize);
+    while (card.scrollHeight > card.clientHeight + 1 && size > 10) {
+      size -= 0.5;
+      card.style.fontSize = size + "px";
+    }
+  }
+
   function setZoom(on) {
     const plate = slides[cur].querySelector(".plate");
     if (!plate) on = false;
     if (on) {
       // Bigger than it fits, and never smaller than it is drawn.
       const w = parseFloat(plate.style.getPropertyValue("--w"));
-      const fit = plate.getBoundingClientRect().width / w;
-      plate.style.setProperty("--z", String(Math.max(1.25, fit * 1.8)));
+      const fitNow = plate.getBoundingClientRect().width / w;
+      plate.style.setProperty("--z", String(Math.max(1.25, fitNow * 1.8)));
     }
     document.body.classList.toggle("zoomed", on);
     zoomBtn.setAttribute("aria-pressed", String(on));
     zoomBtn.textContent = on ? "Fit" : "Zoom";
     zoomBtn.disabled = !plate;
+    if (!on) requestAnimationFrame(fit);
   }
+
+  /* Full screen: the bar steps aside and the diagram takes the whole
+     screen; the browser's own full screen too, where the page is allowed
+     it. Esc or "Exit full screen" brings the bar back. */
+  function setFull(on) {
+    document.body.classList.toggle("full", on);
+    fullBtn.setAttribute("aria-pressed", String(on));
+    const el = document.documentElement;
+    try {
+      if (on && !document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) {}
+    requestAnimationFrame(fit);
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false);
+    else requestAnimationFrame(fit);
+  });
 
   function show(i, focus) {
     cur = (i + slides.length) % slides.length;
@@ -406,6 +483,7 @@
     tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === cur)); t.tabIndex = k === cur ? 0 : -1; });
     cap.textContent = tabs[cur].dataset.caption;
     det.textContent = tabs[cur].dataset.detail;
+    minicap.textContent = tabs[cur].dataset.caption;
     setZoom(false);
     tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
     if (focus) tabs[cur].focus();
@@ -417,6 +495,13 @@
   document.getElementById("prev").addEventListener("click", () => show(cur - 1));
   document.getElementById("next").addEventListener("click", () => show(cur + 1));
   zoomBtn.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+  fullBtn.addEventListener("click", () => setFull(!document.body.classList.contains("full")));
+  document.getElementById("mprev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("mnext").addEventListener("click", () => show(cur + 1));
+  document.getElementById("mexit").addEventListener("click", () => setFull(false));
+  window.addEventListener("resize", () => requestAnimationFrame(fit));
+  // The bar's height moves once its fonts load or it wraps: refit then too.
+  try { new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.querySelector("main")); } catch (e) {}
   document.querySelectorAll(".plate").forEach((p) => {
     p.tabIndex = 0;
     p.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
@@ -430,7 +515,11 @@
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "z" || e.key === "Z") setZoom(!document.body.classList.contains("zoomed"));
-    else if (e.key === "Escape") setZoom(false);
+    else if (e.key === "f" || e.key === "F") setFull(!document.body.classList.contains("full"));
+    else if (e.key === "Escape") {
+      if (document.body.classList.contains("zoomed")) setZoom(false);
+      else setFull(false);
+    }
   });
 
   const wanted = (location.hash || "").slice(1);

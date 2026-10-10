@@ -71,11 +71,13 @@
 
   /* ── The stage: the whole diagram, fitted, never scrolled ── */
   main { position:relative; min-height:0; }
-  .slide { position:absolute; inset:0; padding:12px; display:flex; align-items:center; justify-content:center; container-type:size; }
+  .slide { position:absolute; inset:0; padding:8px; display:flex; align-items:center; justify-content:center; container-type:size; }
   .plate {
-    /* As wide as fits the width, as tall as fits the height, and never
-       blown up past half again its drawn size. */
-    width:min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 1.5px);
+    /* As wide as fits the width and as tall as fits the height — the
+       script sets --fit to exactly that (11 October 2026: every diagram
+       full screen, nothing to scroll); the container units are the same
+       sum for a browser that runs no script. */
+    width:var(--fit, min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 3px));
     aspect-ratio:var(--w) / var(--h);
     background:#fff; border:1px solid #cfc7c5; border-radius:3px;
     box-shadow:0 1px 2px var(--shadow), 0 8px 28px -12px var(--shadow);
@@ -85,11 +87,28 @@
   body.zoomed .slide { display:block; overflow:auto; padding:16px; }
   body.zoomed .plate { width:calc(var(--w) * var(--z, 1.25) * 1px); cursor:zoom-out; margin:0 auto; }
 
+  /* ── Full screen: the bar steps aside, the diagram takes the screen ── */
+  body.full { grid-template-rows:minmax(0,1fr); }
+  body.full .bar { display:none; }
+  body.full .slide { padding:4px; }
+  .mini {
+    display:none; position:fixed; right:12px; bottom:12px; z-index:20; gap:4px; align-items:center;
+    background:var(--bar); border:1px solid var(--line); border-radius:8px; padding:4px;
+    box-shadow:0 6px 20px -8px var(--shadow); opacity:.55; transition:opacity .15s;
+  }
+  .mini:hover, .mini:focus-within { opacity:1; }
+  .mini span { font:600 .78rem/1 var(--sans); padding:0 6px; white-space:nowrap; max-width:40vw; overflow:hidden; text-overflow:ellipsis; }
+  .mini button {
+    font:600 .8rem/1 var(--sans); color:var(--ink); background:transparent;
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer;
+  }
+  body.full .mini { display:flex; }
+
   /* ── Text slides, written the way the lecture writes them ── */
-  .slide[data-kind="html"] { overflow:auto; }
+  .slide[data-kind="html"] { overflow:hidden; }
   .card {
     background:var(--bar); border:1px solid var(--line); border-radius:6px;
-    width:min(100%, 1040px); max-height:100%; overflow:auto;
+    width:min(100%, 1040px); max-height:100%; overflow:hidden;
     padding:clamp(18px, 3.2cqh, 40px) clamp(18px, 4cqw, 52px);
     font-size:clamp(14px, 2.3cqh, 19px); box-shadow:0 8px 28px -14px var(--shadow);
   }
@@ -110,7 +129,7 @@
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Activity Diagrams</h1><span class="ver" title="Latest change: MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile">Version 4 · Updated 11 October 2026</span></div>
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Activity Diagrams</h1><span class="ver" title="Latest change: Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile">Version 5 · Updated 11 October 2026</span></div>
   <nav class="tabs" role="tablist" aria-label="Activity Diagrams"><button class="tab word" type="button" role="tab" id="tab-mp-01" aria-controls="mp-01" aria-selected="true" data-caption="MP-01 · Register" data-detail="8 actions · 1 decision · level 1: 1.0" title="MP-01 Register" aria-label="MP-01 Register">01</button><button class="tab word" type="button" role="tab" id="tab-mp-02" aria-controls="mp-02" aria-selected="false" data-caption="MP-02 · Login" data-detail="15 actions · 4 decisions · level 1: 2.0" title="MP-02 Login" aria-label="MP-02 Login">02</button><button class="tab word" type="button" role="tab" id="tab-mp-03" aria-controls="mp-03" aria-selected="false" data-caption="MP-03 · View Services Content" data-detail="6 actions · 2 decisions · level 1: 3.0, 4.0" title="MP-03 View Services Content" aria-label="MP-03 View Services Content">03</button><button class="tab word" type="button" role="tab" id="tab-mp-04" aria-controls="mp-04" aria-selected="false" data-caption="MP-04 · Utilize AI Assistance and send Inquiry" data-detail="10 actions · 2 decisions · level 1: 5.0, 13.0" title="MP-04 Utilize AI Assistance and send Inquiry" aria-label="MP-04 Utilize AI Assistance and send Inquiry">04</button><button class="tab word" type="button" role="tab" id="tab-mp-05" aria-controls="mp-05" aria-selected="false" data-caption="MP-05 · Register Event" data-detail="9 actions · 1 decision · level 1: 6.0" title="MP-05 Register Event" aria-label="MP-05 Register Event">05</button><button class="tab word" type="button" role="tab" id="tab-mp-06" aria-controls="mp-06" aria-selected="false" data-caption="MP-06 · Enroll Course" data-detail="15 actions · 5 decisions · level 1: 7.0" title="MP-06 Enroll Course" aria-label="MP-06 Enroll Course">06</button><button class="tab word" type="button" role="tab" id="tab-mp-07" aria-controls="mp-07" aria-selected="false" data-caption="MP-07 · Send Payment" data-detail="11 actions · 1 decision · level 1: 8.0" title="MP-07 Send Payment" aria-label="MP-07 Send Payment">07</button><button class="tab word" type="button" role="tab" id="tab-mp-08" aria-controls="mp-08" aria-selected="false" data-caption="MP-08 · Book an Appointment" data-detail="17 actions · 4 decisions · level 1: 9.0, 14.0" title="MP-08 Book an Appointment" aria-label="MP-08 Book an Appointment">08</button><button class="tab word" type="button" role="tab" id="tab-mp-09" aria-controls="mp-09" aria-selected="false" data-caption="MP-09 · Manage Project Progress" data-detail="23 actions · 4 decisions · level 1: 10.0" title="MP-09 Manage Project Progress" aria-label="MP-09 Manage Project Progress">09</button><button class="tab word" type="button" role="tab" id="tab-mp-10" aria-controls="mp-10" aria-selected="false" data-caption="MP-10 · Manage Services Content" data-detail="11 actions · 2 decisions · level 1: 12.0" title="MP-10 Manage Services Content" aria-label="MP-10 Manage Services Content">10</button><button class="tab word" type="button" role="tab" id="tab-mp-11" aria-controls="mp-11" aria-selected="false" data-caption="MP-11 · Manage User Account" data-detail="15 actions · 4 decisions · level 1: 11.0" title="MP-11 Manage User Account" aria-label="MP-11 Manage User Account">11</button><button class="tab word" type="button" role="tab" id="tab-mp-12" aria-controls="mp-12" aria-selected="false" data-caption="MP-12 · Manage Invoice and Payment" data-detail="14 actions · 4 decisions · level 1: 15.0" title="MP-12 Manage Invoice and Payment" aria-label="MP-12 Manage Invoice and Payment">12</button><button class="tab word" type="button" role="tab" id="tab-mp-13" aria-controls="mp-13" aria-selected="false" data-caption="MP-13 · Generate Sales Report" data-detail="5 actions · 1 decision · level 1: 16.0" title="MP-13 Generate Sales Report" aria-label="MP-13 Generate Sales Report">13</button><button class="tab word" type="button" role="tab" id="tab-mp-14" aria-controls="mp-14" aria-selected="false" data-caption="MP-14 · Manage Profile" data-detail="12 actions · 4 decisions · level 1: 17.0" title="MP-14 Manage Profile" aria-label="MP-14 Manage Profile">14</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   <div class="key"><b>&#9670;</b> decision or merge &middot; <b>&#9644;</b> fork or join &middot; [guard] the condition on a branch</div>
@@ -119,6 +138,7 @@
     <button type="button" id="prev" aria-label="Previous">&larr;</button>
     <button type="button" id="next" aria-label="Next">&rarr;</button>
     <button type="button" id="zoom" aria-pressed="false">Zoom</button>
+    <button type="button" id="full" aria-pressed="false" title="Full screen (F)">Full screen</button>
   </div>
 </header>
 <main>
@@ -165,6 +185,12 @@
   <div class="plate" style="--w:1362;--h:778" title="Click to zoom in"><svg role="img" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" width="1362" height="778" viewBox="0 0 1362 778"><rect width="1362" height="778" fill="#fff"/><text x="24" y="36" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" font-style="normal" text-anchor="start" fill="#000">MP-14  MANAGE PROFILE</text><path d="M 549 79 L 549 113" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 113 L 546 107 L 552 107 Z" fill="#000"/><path d="M 549 155 L 549 189" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 189 L 546 183 L 552 183 Z" fill="#000"/><path d="M 549 231 L 549 265" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 265 L 546 259 L 552 259 Z" fill="#000"/><path d="M 531 283 L 344 283 Q 339 283 339 288 L 339 335" fill="none" stroke="#000" stroke-width="1"/><path d="M 339 335 L 336 329 L 342 329 Z" fill="#000"/><path d="M 549 301 L 549 335" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 335 L 546 329 L 552 329 Z" fill="#000"/><path d="M 567 283 L 964 283 Q 969 283 969 288 L 969 335.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 969 335.5 L 966 329.5 L 972 329.5 Z" fill="#000"/><path d="M 339 378 L 339 415" fill="none" stroke="#000" stroke-width="1"/><path d="M 339 415 L 336 409 L 342 409 Z" fill="#000"/><path d="M 321 433 L 134 433 Q 129 433 129 438 L 129 488.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 129 488.5 L 126 482.5 L 132 482.5 Z" fill="#000"/><path d="M 339 451 L 339 641" fill="none" stroke="#000" stroke-width="1"/><path d="M 339 641 L 336 635 L 342 635 Z" fill="#000"/><path d="M 129 530.5 L 129 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 129 565 L 126 559 L 132 559 Z" fill="#000"/><path d="M 129 607 L 129 643.5 Q 129 648.5 134 648.5 L 331.5 648.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 331.5 648.5 L 325.5 651.5 L 325.5 645.5 Z" fill="#000"/><path d="M 339 656 L 339 692.5 Q 339 697.5 344 697.5 L 541.5 697.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 541.5 697.5 L 535.5 700.5 L 535.5 694.5 Z" fill="#000"/><path d="M 549 378 L 549 412" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 412 L 546 406 L 552 406 Z" fill="#000"/><path d="M 549 454 L 549 491.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 491.5 L 546 485.5 L 552 485.5 Z" fill="#000"/><path d="M 549 527.5 L 549 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 565 L 546 559 L 552 559 Z" fill="#000"/><path d="M 567 509.5 L 754 509.5 Q 759 509.5 759 514.5 L 759 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 759 565 L 756 559 L 762 559 Z" fill="#000"/><path d="M 549 607 L 549 690" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 690 L 546 684 L 552 684 Z" fill="#000"/><path d="M 759 607 L 759 692.5 Q 759 697.5 754 697.5 L 556.5 697.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 556.5 697.5 L 562.5 694.5 L 562.5 700.5 Z" fill="#000"/><path d="M 969 377.5 L 969 415" fill="none" stroke="#000" stroke-width="1"/><path d="M 969 415 L 966 409 L 972 409 Z" fill="#000"/><path d="M 987 433 L 1174 433 Q 1179 433 1179 438 L 1179 488" fill="none" stroke="#000" stroke-width="1"/><path d="M 1179 488 L 1176 482 L 1182 482 Z" fill="#000"/><path d="M 969 451 L 969 641" fill="none" stroke="#000" stroke-width="1"/><path d="M 969 641 L 966 635 L 972 635 Z" fill="#000"/><path d="M 1179 531 L 1179 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 1179 565 L 1176 559 L 1182 559 Z" fill="#000"/><path d="M 1179 607 L 1179 643.5 Q 1179 648.5 1174 648.5 L 976.5 648.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 976.5 648.5 L 982.5 645.5 L 982.5 651.5 Z" fill="#000"/><path d="M 969 656 L 969 692.5 Q 969 697.5 964 697.5 L 556.5 697.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 556.5 697.5 L 562.5 694.5 L 562.5 700.5 Z" fill="#000"/><path d="M 549 705 L 549 739" fill="none" stroke="#000" stroke-width="1"/><path d="M 549 739 L 546 733 L 552 733 Z" fill="#000"/><circle cx="549" cy="71.5" r="7.5" fill="#000"/><rect x="463" y="113" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="549" y="134" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Open Manage Profile</text><rect x="463" y="189" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="549" y="210" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Display Profile Details</text><path d="M 549 265 L 567 283 L 549 301 L 531 283 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="253" y="335" width="172" height="43" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="339" y="350.25" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">View My Profile and</text><text x="339" y="362.75" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Progress</text><rect x="463" y="335" width="172" height="43" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="549" y="350.25" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Enter Current and New</text><text x="549" y="362.75" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Password</text><rect x="883" y="335.5" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="969" y="356.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Delete Account</text><path d="M 339 415 L 357 433 L 339 451 L 321 433 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="463" y="412" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="549" y="433" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Validate Current Password</text><path d="M 969 415 L 987 433 L 969 451 L 951 433 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="43" y="488.5" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="129" y="509.5" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Add Company</text><path d="M 549 491.5 L 567 509.5 L 549 527.5 L 531 509.5 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="1093" y="488" width="172" height="43" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="1179" y="503.25" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Archive Account and Sign</text><text x="1179" y="515.75" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Out</text><rect x="43" y="565" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="129" y="586" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Save Company</text><rect x="463" y="565" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="549" y="586" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Update Password</text><rect x="673" y="565" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="759" y="586" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Show Password Error</text><rect x="1093" y="565" width="172" height="42" rx="10" fill="#fff" stroke="#000" stroke-width="1"/><text x="1179" y="586" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="bold" font-style="normal" text-anchor="middle" fill="#000">Notify Admin of Deletion</text><path d="M 339 641 L 346.5 648.5 L 339 656 L 331.5 648.5 Z" fill="#fff" stroke="#000" stroke-width="1"/><path d="M 969 641 L 976.5 648.5 L 969 656 L 961.5 648.5 Z" fill="#fff" stroke="#000" stroke-width="1"/><path d="M 549 690 L 556.5 697.5 L 549 705 L 541.5 697.5 Z" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="549" cy="746.5" r="7.5" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="549" cy="746.5" r="4" fill="#000"/><rect x="413.28" y="268.5" width="110.72000000000001" height="11" fill="#fff"/><text x="521" y="277" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#000">[customer: my profile]</text><rect x="457.08" y="307.5" width="86.92" height="11" fill="#fff"/><text x="541" y="316" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#000">[change password]</text><rect x="574" y="268.5" width="129.76" height="11" fill="#fff"/><text x="577" y="277" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#000">[customer: delete account]</text><rect x="241.36" y="418.5" width="72.64" height="11" fill="#fff"/><text x="311" y="427" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#000">[adds company]</text><rect x="344" y="457.5" width="58.36000000000001" height="11" fill="#fff"/><text x="347" y="466" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#000">[no change]</text><rect x="423.76" y="534" width="120.24000000000001" height="11" fill="#fff"/><text x="541" y="542.5" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#000">[current password right]</text><rect x="574" y="495" width="120.24000000000001" height="11" fill="#fff"/><text x="577" y="503.5" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#000">[wrong current password]</text><rect x="994" y="418.5" width="67.88" height="11" fill="#fff"/><text x="997" y="427" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="start" fill="#000">[yes, delete]</text><rect x="919.92" y="457.5" width="44.080000000000005" height="11" fill="#fff"/><text x="961" y="466" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="normal" font-style="normal" text-anchor="end" fill="#000">[cancel]</text></svg></div>
 </section>
 </main>
+<div class="mini" role="toolbar" aria-label="Full screen controls">
+  <span id="minicap"></span>
+  <button type="button" id="mprev" aria-label="Previous">&larr;</button>
+  <button type="button" id="mnext" aria-label="Next">&rarr;</button>
+  <button type="button" id="mexit">Exit full screen</button>
+</div>
 
 <script>
 (() => {
@@ -176,20 +202,71 @@
   const store = "mcps-viewer-activity";
   let cur = 0;
 
+  const fullBtn = document.getElementById("full");
+  const minicap = document.getElementById("minicap");
+
+  /* Every diagram as big as the screen allows, whole, with nothing to
+     scroll (client, 11 October 2026): its width is worked out from the
+     space the slide has, so it holds whatever the browser does with
+     container units. */
+  function fit() {
+    const s = slides[cur];
+    if (!s || document.body.classList.contains("zoomed")) return;
+    const plate = s.querySelector(".plate");
+    const cs = getComputedStyle(s);
+    const W = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (plate) {
+      const w = parseFloat(plate.style.getPropertyValue("--w"));
+      const h = parseFloat(plate.style.getPropertyValue("--h"));
+      if (!(W > 0 && H > 0 && w > 0 && h > 0)) return;
+      plate.style.setProperty("--fit", Math.floor(Math.min(W, (H * w) / h, w * 3)) + "px");
+      return;
+    }
+    // A text slide: the type shrinks until the whole card fits.
+    const card = s.querySelector(".card");
+    if (!card) return;
+    card.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(card).fontSize);
+    while (card.scrollHeight > card.clientHeight + 1 && size > 10) {
+      size -= 0.5;
+      card.style.fontSize = size + "px";
+    }
+  }
+
   function setZoom(on) {
     const plate = slides[cur].querySelector(".plate");
     if (!plate) on = false;
     if (on) {
       // Bigger than it fits, and never smaller than it is drawn.
       const w = parseFloat(plate.style.getPropertyValue("--w"));
-      const fit = plate.getBoundingClientRect().width / w;
-      plate.style.setProperty("--z", String(Math.max(1.25, fit * 1.8)));
+      const fitNow = plate.getBoundingClientRect().width / w;
+      plate.style.setProperty("--z", String(Math.max(1.25, fitNow * 1.8)));
     }
     document.body.classList.toggle("zoomed", on);
     zoomBtn.setAttribute("aria-pressed", String(on));
     zoomBtn.textContent = on ? "Fit" : "Zoom";
     zoomBtn.disabled = !plate;
+    if (!on) requestAnimationFrame(fit);
   }
+
+  /* Full screen: the bar steps aside and the diagram takes the whole
+     screen; the browser's own full screen too, where the page is allowed
+     it. Esc or "Exit full screen" brings the bar back. */
+  function setFull(on) {
+    document.body.classList.toggle("full", on);
+    fullBtn.setAttribute("aria-pressed", String(on));
+    const el = document.documentElement;
+    try {
+      if (on && !document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) {}
+    requestAnimationFrame(fit);
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false);
+    else requestAnimationFrame(fit);
+  });
 
   function show(i, focus) {
     cur = (i + slides.length) % slides.length;
@@ -197,6 +274,7 @@
     tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === cur)); t.tabIndex = k === cur ? 0 : -1; });
     cap.textContent = tabs[cur].dataset.caption;
     det.textContent = tabs[cur].dataset.detail;
+    minicap.textContent = tabs[cur].dataset.caption;
     setZoom(false);
     tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
     if (focus) tabs[cur].focus();
@@ -208,6 +286,13 @@
   document.getElementById("prev").addEventListener("click", () => show(cur - 1));
   document.getElementById("next").addEventListener("click", () => show(cur + 1));
   zoomBtn.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+  fullBtn.addEventListener("click", () => setFull(!document.body.classList.contains("full")));
+  document.getElementById("mprev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("mnext").addEventListener("click", () => show(cur + 1));
+  document.getElementById("mexit").addEventListener("click", () => setFull(false));
+  window.addEventListener("resize", () => requestAnimationFrame(fit));
+  // The bar's height moves once its fonts load or it wraps: refit then too.
+  try { new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.querySelector("main")); } catch (e) {}
   document.querySelectorAll(".plate").forEach((p) => {
     p.tabIndex = 0;
     p.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
@@ -221,7 +306,11 @@
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "z" || e.key === "Z") setZoom(!document.body.classList.contains("zoomed"));
-    else if (e.key === "Escape") setZoom(false);
+    else if (e.key === "f" || e.key === "F") setFull(!document.body.classList.contains("full"));
+    else if (e.key === "Escape") {
+      if (document.body.classList.contains("zoomed")) setZoom(false);
+      else setFull(false);
+    }
   });
 
   const wanted = (location.hash || "").slice(1);
