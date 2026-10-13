@@ -269,7 +269,7 @@ export const MAJORS: Major[] = [
     num: "MP-02",
     name: "Login",
     covers: ["2.0"],
-    what: "Getting into the system — signing in, being sent to the page the account's role allows (the customer's My profile, the consultant's console, the finance console), being refused when the consultant has deactivated the account, and getting back in through the emailed reset link after forgetting the password.",
+    what: "Getting into the system — signing in, being sent to the page the account's role allows (the customer's My profile, the consultant's console, the finance console), being refused when the consultant has blocked or deactivated the account, and getting back in through the emailed reset link after forgetting the password.",
     why: "Its own diagram since the team asked for Register and Login apart: 2.0 LOG IN at level 1.",
     /* "User" is whoever is signing in: a customer, the consultant or the
        accountant all come through the same page, and the role is only
@@ -310,10 +310,10 @@ export const MAJORS: Major[] = [
         e("s", "open"), e("open", "mreset"), e("mreset", "mretry"), e("mretry", "creds"),
         e("creds", "check"), e("check", "valid"),
         e("valid", "role", "credentials match"),
-        e("valid", "err", "wrong or deactivated"),
+        e("valid", "err", "wrong, blocked or deactivated"),
         e("role", "which"),
         e("which", "cd", "customer"),
-        e("which", "ac", "admin"),
+        e("which", "ac", "consultant"),
         e("which", "fc", "accountant"),
         e("cd", "m3"), e("ac", "m3"), e("fc", "m3"), e("m3", "e"),
         e("err", "retry"),
@@ -353,14 +353,14 @@ export const MAJORS: Major[] = [
       ],
       fragments: [
         { kind: "loop", guard: "until the credentials match", from: 2, to: 17 },
-        { kind: "alt", guard: "credentials match", from: 5, to: 17, elses: [{ from: 9, guard: "wrong or deactivated" }] },
+        { kind: "alt", guard: "credentials match", from: 5, to: 17, elses: [{ from: 9, guard: "wrong, blocked or deactivated" }] },
         {
           kind: "alt",
           guard: "customer",
           from: 6,
           to: 8,
           elses: [
-            { from: 7, guard: "admin" },
+            { from: 7, guard: "consultant" },
             { from: 8, guard: "accountant" },
           ],
         },
