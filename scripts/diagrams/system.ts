@@ -2,7 +2,7 @@
  * The system-wide activity and sequence diagrams.
  *
  * One of each, for the whole system, with three partitions: Customer,
- * Admin, Accountant. Not one per process — a reader should be able to
+ * Consultant, Accountant. Not one per process — a reader should be able to
  * see the whole workflow on one sheet, which is what the swimlane is
  * for and what the per-process set could never show.
  *
@@ -71,7 +71,7 @@ export type SysLane = { id: string; name: string; cols: number };
 
 export const LANES: SysLane[] = [
   { id: "customer", name: "CUSTOMER", cols: 8 },
-  { id: "admin", name: "ADMIN", cols: 6 },
+  { id: "admin", name: "CONSULTANT", cols: 6 },
   { id: "accountant", name: "ACCOUNTANT", cols: 5 },
 ];
 
@@ -132,7 +132,7 @@ n("c-reg", "customer", 4, 2, "action", "Register");
 n("c-in", "customer", 3, 3, "decision");
 n("c-login", "customer", 3, LOGIN, "action", "Log In");
 /* Columns run left to right in no particular order except one: the
-   branches that hand off to the admin sit nearest the admin lane, so
+   branches that hand off to the consultant sit nearest the consultant lane, so
    those arrows are a short hop rather than a line across the page. */
 n("c-fork", "customer", 0, FORK, "fork");
 
@@ -152,7 +152,7 @@ n("c-book", "customer", 5, 6, "action", "Book an Appointment");
 n("c-dec", "customer", 5, 11, "object", "Booking Decision", "sent");
 n("c-status", "customer", 5, 12, "action", "View Appointment Status");
 
-/* A course opens once the admin has held its session and given out the
+/* A course opens once the consultant has held its session and given out the
    code (10 October 2026) — the customer's branch waits for it. */
 n("c-course", "customer", 6, 13, "action", "Enroll Course");
 
@@ -163,7 +163,7 @@ n("c-vlist", "customer", 7, 6, "action", "View Project List");
 n("c-prog", "customer", 7, 14, "object", "Project Progress", "updated");
 n("c-inv", "customer", 7, 15, "object", "Issued Invoice", "issued");
 n("c-vinv", "customer", 7, 16, "action", "View Issued Invoice");
-n("c-pay", "customer", 7, 17, "action", "Send Payment");
+n("c-pay", "customer", 7, 17, "action", "Send Invoice Payment");
 
 n("c-join", "customer", 0, JOIN, "join");
 n("c-end", "customer", 3, END, "end");
@@ -278,7 +278,7 @@ export type SysMessage = {
 
 export const SEQ_LIFELINES = [
   { id: "customer", name: "CUSTOMER", actor: true },
-  { id: "admin", name: "ADMIN", actor: true },
+  { id: "admin", name: "CONSULTANT", actor: true },
   { id: "accountant", name: "ACCOUNTANT", actor: true },
   { id: "web", name: ": Web System", actor: false },
   { id: "db", name: ": Database", actor: false },

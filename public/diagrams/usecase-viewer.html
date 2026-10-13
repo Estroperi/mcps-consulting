@@ -129,8 +129,8 @@
 </style>
 
 <header class="bar">
-  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Use Case Diagram</h1><span class="ver" title="Latest change: Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics">Version 5 · Updated 11 October 2026</span></div>
-  <nav class="tabs" role="tablist" aria-label="Use Case Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="3 actors · 16 use cases · 30 include and extend" title="Use Case Diagram" aria-label="Use Case Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-changes" aria-controls="changes" aria-selected="false" data-caption="What changed" data-detail="Against the revised use case diagram in the paper" title="What changed on 7 October 2026" aria-label="What changed on 7 October 2026">What Changed</button><button class="tab word" type="button" role="tab" id="tab-list" aria-controls="list" aria-selected="false" data-caption="Each actor's use cases" data-detail="Read off the diagram" title="Each actor's use cases" aria-label="Each actor's use cases">Actors</button></nav>
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Use Case Diagram</h1><span class="ver" title="Latest change: Redrawn from the team's diagram: CONSULTANT for ADMIN, every step hung off its primary use case, Register extends Log In, Send Invoice Payment, Block/Unblock and Deactivate/Activate Account; Manage Profile kept from the backlog">Version 6 · Updated 13 October 2026</span></div>
+  <nav class="tabs" role="tablist" aria-label="Use Case Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="3 actors · 16 use cases · 26 include and extend" title="Use Case Diagram" aria-label="Use Case Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-changes" aria-controls="changes" aria-selected="false" data-caption="What changed" data-detail="Redrawn from the team's updated diagram" title="What changed on 13 October 2026" aria-label="What changed on 13 October 2026">What Changed</button><button class="tab word" type="button" role="tab" id="tab-list" aria-controls="list" aria-selected="false" data-caption="Each actor's use cases" data-detail="Read off the diagram" title="Each actor's use cases" aria-label="Each actor's use cases">Actors</button></nav>
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   <div class="key"><b>&lt;&lt;include&gt;&gt;</b> always part of it &middot; <b>&lt;&lt;extend&gt;&gt;</b> only sometimes</div>
   
@@ -143,93 +143,83 @@
 </header>
 <main>
 <section class="slide" role="tabpanel" id="diagram" data-kind="svg" aria-label="Use Case Diagram">
-  <div class="plate" style="--w:1720;--h:1060" title="Click to zoom in"><svg role="img" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" width="1720" height="1060" viewBox="0 0 1720 1060" font-family="Arial, Helvetica, sans-serif" fill="#000"><title>Use Case Diagram, MCPS Consulting</title><rect width="1720" height="1060" fill="#fff"/>
-<rect x="175" y="18" width="1370" height="1025" fill="none" stroke="#000" stroke-width="1.4"/>
-<text x="860" y="40" text-anchor="middle" font-size="13" font-weight="bold">A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting</text>
-<line x1="98" y1="532" x2="246.6" y2="106.2" stroke="#000" stroke-width="1"/>
+  <div class="plate" style="--w:1890;--h:1060" title="Click to zoom in"><svg role="img" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" width="1890" height="1060" viewBox="0 0 1890 1060" font-family="Arial, Helvetica, sans-serif" fill="#000"><title>Use Case Diagram, MCPS Consulting</title><rect width="1890" height="1060" fill="#fff"/>
+<rect x="175" y="18" width="1540" height="1025" fill="none" stroke="#000" stroke-width="1.4"/>
+<text x="945" y="40" text-anchor="middle" font-size="13" font-weight="bold">A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting</text>
+<line x1="98" y1="532" x2="852.2" y2="473.5" stroke="#000" stroke-width="1"/>
+<line x1="98" y1="532" x2="852" y2="551.5" stroke="#000" stroke-width="1"/>
 <line x1="98" y1="532" x2="245.4" y2="205.6" stroke="#000" stroke-width="1"/>
 <line x1="98" y1="532" x2="243.5" y2="304.7" stroke="#000" stroke-width="1"/>
 <line x1="98" y1="532" x2="239.9" y2="402.6" stroke="#000" stroke-width="1"/>
-<line x1="98" y1="532" x2="762.1" y2="491.2" stroke="#000" stroke-width="1"/>
-<line x1="98" y1="532" x2="762" y2="549.5" stroke="#000" stroke-width="1"/>
-<line x1="98" y1="532" x2="762.3" y2="607.8" stroke="#000" stroke-width="1"/>
-<line x1="98" y1="532" x2="242.9" y2="737.6" stroke="#000" stroke-width="1"/>
 <line x1="98" y1="532" x2="245.2" y2="844.5" stroke="#000" stroke-width="1"/>
+<line x1="98" y1="532" x2="852.4" y2="629.5" stroke="#000" stroke-width="1"/>
+<line x1="98" y1="532" x2="242.9" y2="737.6" stroke="#000" stroke-width="1"/>
 <line x1="98" y1="532" x2="246.5" y2="947.8" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="1481.6" y2="124.6" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="1484.3" y2="201.1" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="1488.4" y2="270.2" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="1492.7" y2="330.1" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="956.9" y2="486.1" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="956.1" y2="544.7" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="344" x2="955.1" y2="603.5" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="744" x2="955.3" y2="496.3" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="744" x2="956.3" y2="555.1" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="744" x2="957.1" y2="613.7" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="744" x2="1486.1" y2="852" stroke="#000" stroke-width="1"/>
-<line x1="1624" y1="744" x2="1482" y2="949.6" stroke="#000" stroke-width="1"/>
+<line x1="98" y1="532" x2="852.8" y2="398.3" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1047.2" y2="548.6" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1046.2" y2="626.9" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1650.1" y2="125.4" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1651.8" y2="202.5" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1658.1" y2="336.4" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1654.4" y2="273.1" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="414" x2="1048" y2="395.5" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="754" x2="1046.5" y2="556.8" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="754" x2="1047.4" y2="635" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="754" x2="1656.7" y2="852.5" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="754" x2="1652.3" y2="949.7" stroke="#000" stroke-width="1"/>
+<line x1="1794" y1="754" x2="1044.2" y2="402.4" stroke="#000" stroke-width="1"/>
+<line x1="950" y1="499" x2="950" y2="525" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="946.3,516.8 950,525 953.7,516.8" fill="none" stroke="#000" stroke-width="1.2"/>
 <line x1="518.4" y1="169" x2="419.6" y2="181.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
 <polyline points="427.3,176.4 419.6,181.1 428.2,183.7" fill="none" stroke="#000" stroke-width="1.2"/>
 <line x1="520.6" y1="219.6" x2="416.7" y2="204.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
 <polyline points="425.4,202.1 416.7,204.6 424.3,209.4" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="506.1" y1="651" x2="373.1" y2="725.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="378.5,718.5 373.1,725.8 382.1,724.9" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="485.9" y1="705.5" x2="398" y2="730.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="404.9,724.8 398,730.6 406.9,731.8" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="512" y1="748.6" x2="428" y2="749.3" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="436.2,745.5 428,749.3 436.2,752.9" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="409.5" y1="842.2" x2="528.2" y2="818.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="520.8,823.9 528.2,818.7 519.4,816.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="427.9" y1="856.9" x2="512.1" y2="855.9" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="503.9,859.7 512.1,855.9 503.8,852.3" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="412.6" y1="872.5" x2="525.5" y2="892.3" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="516.8,894.5 525.5,892.3 518,887.3" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="545.1" y1="936" x2="389.3" y2="879.5" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="398.3,878.8 389.3,879.5 395.8,885.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="762.1" y1="444.6" x2="810" y2="466.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="801,466.6 810,466.8 804.1,460" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="860" y1="391" x2="860" y2="463" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="856.3,454.8 860,463 863.7,454.8" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="957.9" y1="444.6" x2="910" y2="466.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="915.9,460 910,466.8 919,466.6" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="815" y1="634" x2="748" y2="669.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="753.5,662.6 748,669.8 756.9,669.1" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="860" y1="637" x2="860" y2="817" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="856.3,808.8 860,817 863.7,808.8" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="877.2" y1="636.6" x2="945.4" y2="742.4" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="937.9,737.5 945.4,742.4 944,733.5" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="771.7" y1="914.9" x2="834.3" y2="861.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="830.4,869.9 834.3,861.8 825.7,864.3" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="948.3" y1="914.9" x2="885.7" y2="861.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="894.3,864.3 885.7,861.8 889.6,869.9" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="860" y1="982" x2="860" y2="863" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="863.7,871.2 860,863 856.3,871.2" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1021.8" y1="671.6" x2="917.4" y2="631.9" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="926.4,631.4 917.4,631.9 923.8,638.2" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="783.2" y1="742.3" x2="844.5" y2="636.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="843.6,645.6 844.5,636.7 837.2,641.9" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1200.2" y1="84.1" x2="1308.1" y2="99.5" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1299.4,102 1308.1,99.5 1300.5,94.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1209" y1="119.7" x2="1298.1" y2="116" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1290,120 1298.1,116 1289.7,112.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1196" y1="157.1" x2="1319.3" y2="129.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1312.1,134.5 1319.3,129.1 1310.5,127.4" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1173" y1="203.3" x2="1340.5" y2="134.4" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1334.3,141 1340.5,134.4 1331.5,134.2" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1182.5" y1="254.2" x2="1328.9" y2="209.9" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1322.1,215.8 1328.9,209.9 1320,208.8" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1317.8" y1="278.6" x2="1191.9" y2="305.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1199.1,300.4 1191.9,305.7 1200.7,307.5" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1173.9" y1="350.4" x2="1339.4" y2="284.2" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1333.1,290.7 1339.4,284.2 1330.4,283.9" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1315.2" y1="846.3" x2="1196.1" y2="823" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1204.8,820.9 1196.1,823 1203.4,828.1" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1206.3" y1="879.1" x2="1301.9" y2="870.4" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1294,874.8 1301.9,870.4 1293.4,867.5" fill="none" stroke="#000" stroke-width="1.2"/>
-<line x1="1297" y1="962" x2="1210" y2="962" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
-<polyline points="1218.2,958.3 1210,962 1218.2,965.7" fill="none" stroke="#000" stroke-width="1.2"/>
-<ellipse cx="330" cy="92" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="330" text-anchor="middle" font-size="11.5"><tspan x="330" y="96">Register</tspan></text>
+<line x1="421.4" y1="848.2" x2="517.9" y2="837.9" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="510.1,842.4 517.9,837.9 509.3,835.1" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="419.6" y1="868.9" x2="519.5" y2="881.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="510.9,883.8 519.5,881.1 511.8,876.5" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="544.1" y1="933.2" x2="390.5" y2="879.2" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="399.5,878.5 390.5,879.2 397,885.4" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="504.6" y1="713.2" x2="407.8" y2="733.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="415.1,728.3 407.8,733.6 416.6,735.5" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="512.8" y1="757" x2="427.1" y2="753.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="435.4,750.4 427.1,753.7 435.1,757.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="838" y1="335.2" x2="905" y2="371" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="896,370.4 905,371 899.5,363.9" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1062" y1="335.2" x2="995" y2="371" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1000.5,363.9 995,371 1004,370.4" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="894.4" y1="654.2" x2="796.7" y2="693.3" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="803,686.9 796.7,693.3 805.7,693.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="794.2" y1="773.1" x2="921.5" y2="657.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="917.8,666.1 921.5,657.8 912.9,660.6" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="936" y1="658.7" x2="831.9" y2="857.3" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="832.5,848.3 831.9,857.3 839,851.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1068.1" y1="857.3" x2="964" y2="658.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="971.1,664.3 964,658.7 964.6,667.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1105.8" y1="773.1" x2="978.5" y2="657.8" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="987.1,660.6 978.5,657.8 982.2,666.1" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="950" y1="659" x2="950" y2="945" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="946.3,936.8 950,945 953.7,936.8" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1103.3" y1="693.3" x2="1005.6" y2="654.2" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1014.6,653.9 1005.6,654.2 1011.9,660.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1370.2" y1="84.1" x2="1478.1" y2="99.5" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1469.4,102 1478.1,99.5 1470.5,94.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1379" y1="119.7" x2="1468.1" y2="116" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1460,120 1468.1,116 1459.7,112.7" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1360.6" y1="158.3" x2="1489.3" y2="129.1" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1482.1,134.5 1489.3,129.1 1480.5,127.4" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1373.1" y1="212.5" x2="1474.8" y2="200.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1467.1,205.2 1474.8,200.6 1466.2,197.9" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1467.6" y1="264.9" x2="1379.5" y2="267.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1387.6,263.7 1379.5,267.6 1387.8,271" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1361.9" y1="305.7" x2="1487.8" y2="278.6" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1480.5,283.9 1487.8,278.6 1478.9,276.8" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1481.1" y1="848.1" x2="1369.3" y2="829.5" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1378,827.2 1369.3,829.5 1376.8,834.5" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1375.1" y1="882.1" x2="1473.5" y2="871.7" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1465.7,876.2 1473.5,871.7 1464.9,868.9" fill="none" stroke="#000" stroke-width="1.2"/>
+<line x1="1467" y1="962" x2="1380" y2="962" stroke="#000" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="1388.2,958.3 1380,962 1388.2,965.7" fill="none" stroke="#000" stroke-width="1.2"/>
 <ellipse cx="330" cy="192" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="330" text-anchor="middle" font-size="11.5"><tspan x="330" y="196">View Services Content</tspan></text>
 <ellipse cx="330" cy="292" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
@@ -245,111 +235,99 @@
 <ellipse cx="330" cy="858" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
 <text x="330" text-anchor="middle" font-size="11.5"><tspan x="330" y="862">Book an Appointment</tspan></text>
 <ellipse cx="330" cy="962" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="330" text-anchor="middle" font-size="11.5"><tspan x="330" y="966">Send Payment</tspan></text>
-<ellipse cx="540" cy="632" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="540" text-anchor="middle" font-size="11.5"><tspan x="540" y="636">Enter Session Code</tspan></text>
-<ellipse cx="540" cy="690" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="540" text-anchor="middle" font-size="11.5"><tspan x="540" y="694">Mark Lesson Done</tspan></text>
-<ellipse cx="592" cy="748" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="745.3">View and Download</tspan><tspan x="592" y="758.8">E-Certificate</tspan></text>
-<ellipse cx="592" cy="806" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="810">Check Availability</tspan></text>
-<ellipse cx="592" cy="855" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="852.3">Select Three Time</tspan><tspan x="592" y="865.8">Slots</tspan></text>
-<ellipse cx="592" cy="904" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="901.3">Select Discussion</tspan><tspan x="592" y="914.8">Topics</tspan></text>
-<ellipse cx="592" cy="953" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="957">Book Again</tspan></text>
-<ellipse cx="860" cy="490" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="494">Manage Profile</tspan></text>
-<ellipse cx="860" cy="550" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="554">Log In</tspan></text>
-<ellipse cx="860" cy="610" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="614">Manage Project Progress</tspan></text>
-<ellipse cx="720" cy="425" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="720" text-anchor="middle" font-size="11.5"><tspan x="720" y="429">Add Company</tspan></text>
-<ellipse cx="860" cy="368" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="372">Change Password</tspan></text>
-<ellipse cx="1000" cy="425" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1000" text-anchor="middle" font-size="11.5"><tspan x="1000" y="429">Delete Account</tspan></text>
-<ellipse cx="710" cy="690" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="710" text-anchor="middle" font-size="11.5"><tspan x="710" y="687.3">Attach/View Contract</tspan><tspan x="710" y="700.8">and Documents</tspan></text>
-<ellipse cx="770" cy="765" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="770" text-anchor="middle" font-size="11.5"><tspan x="770" y="769">Connect Course</tspan></text>
-<ellipse cx="960" cy="765" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="960" text-anchor="middle" font-size="11.5"><tspan x="960" y="762.3">Record Minutes of</tspan><tspan x="960" y="775.8">Meeting</tspan></text>
-<ellipse cx="1070" cy="690" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1070" text-anchor="middle" font-size="11.5"><tspan x="1070" y="694">Manage Team Roster</tspan></text>
-<ellipse cx="860" cy="840" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="844">Mark Attendance</tspan></text>
-<ellipse cx="748" cy="935" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="748" text-anchor="middle" font-size="11.5"><tspan x="748" y="939">Reschedule Session</tspan></text>
-<ellipse cx="972" cy="935" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="972" text-anchor="middle" font-size="11.5"><tspan x="972" y="939">Issue Course Code</tspan></text>
-<ellipse cx="860" cy="1003" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="860" text-anchor="middle" font-size="11.5"><tspan x="860" y="1007">Write No-Show Report</tspan></text>
-<ellipse cx="1395" cy="112" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="116">Manage User Account</tspan></text>
-<ellipse cx="1395" cy="190" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="194">Manage Services Content</tspan></text>
-<ellipse cx="1395" cy="262" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="266">Manage Appointment</tspan></text>
-<ellipse cx="1395" cy="328" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="332">Manage Inquiry</tspan></text>
-<ellipse cx="1130" cy="74" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="71.3">Add Accountant</tspan><tspan x="1130" y="84.8">Account</tspan></text>
-<ellipse cx="1130" cy="123" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="127">Edit Staff Account</tspan></text>
-<ellipse cx="1130" cy="172" rx="94" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="169.3">Deactivate or Activate</tspan><tspan x="1130" y="182.8">Staff Account</tspan></text>
-<ellipse cx="1130" cy="221" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="225">View Deleted Accounts</tspan></text>
-<ellipse cx="1130" cy="270" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="274">Grant Course Access</tspan></text>
-<ellipse cx="1130" cy="319" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="316.3">Approve or Reject</tspan><tspan x="1130" y="329.8">Appointment</tspan></text>
-<ellipse cx="1130" cy="368" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="372">Block Schedule</tspan></text>
-<ellipse cx="1395" cy="862" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="859.3">Manage Invoice and</tspan><tspan x="1395" y="872.8">Payment</tspan></text>
-<ellipse cx="1395" cy="962" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1395" text-anchor="middle" font-size="11.5"><tspan x="1395" y="966">Generate Sales Report</tspan></text>
-<ellipse cx="1130" cy="810" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="807.3">Encode or Update</tspan><tspan x="1130" y="820.8">Invoice</tspan></text>
-<ellipse cx="1130" cy="886" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="890">Set Payment Plan</tspan></text>
-<ellipse cx="1130" cy="962" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
-<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="966">Select Report Period</tspan></text>
+<text x="330" text-anchor="middle" font-size="11.5"><tspan x="330" y="966">Send Invoice Payment</tspan></text>
+<ellipse cx="567" cy="700" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="567" text-anchor="middle" font-size="11.5"><tspan x="567" y="704">Enter Session Code</tspan></text>
+<ellipse cx="592" cy="760" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="757.3">Download</tspan><tspan x="592" y="770.8">E-Certificate</tspan></text>
+<ellipse cx="592" cy="830" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="827.3">Select Three Time</tspan><tspan x="592" y="840.8">Slots</tspan></text>
+<ellipse cx="592" cy="890" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="887.3">Select Discussion</tspan><tspan x="592" y="900.8">Topics</tspan></text>
+<ellipse cx="592" cy="950" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="592" text-anchor="middle" font-size="11.5"><tspan x="592" y="954">Book Again</tspan></text>
+<ellipse cx="950" cy="395" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="950" text-anchor="middle" font-size="11.5"><tspan x="950" y="399">Manage Profile</tspan></text>
+<ellipse cx="800" cy="315" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="800" text-anchor="middle" font-size="11.5"><tspan x="800" y="319">Edit Profile Details</tspan></text>
+<ellipse cx="1100" cy="315" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1100" text-anchor="middle" font-size="11.5"><tspan x="1100" y="319">Delete Account</tspan></text>
+<ellipse cx="950" cy="472" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="950" text-anchor="middle" font-size="11.5"><tspan x="950" y="476">Register</tspan></text>
+<ellipse cx="950" cy="552" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="950" text-anchor="middle" font-size="11.5"><tspan x="950" y="556">Log In</tspan></text>
+<ellipse cx="950" cy="632" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="950" text-anchor="middle" font-size="11.5"><tspan x="950" y="636">Manage Project Progress</tspan></text>
+<ellipse cx="750" cy="712" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="750" text-anchor="middle" font-size="11.5"><tspan x="750" y="709.3">Attach/View Contract</tspan><tspan x="750" y="722.8">and Documents</tspan></text>
+<ellipse cx="770" cy="795" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="770" text-anchor="middle" font-size="11.5"><tspan x="770" y="799">Connect Course</tspan></text>
+<ellipse cx="820" cy="880" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="820" text-anchor="middle" font-size="11.5"><tspan x="820" y="884">Mark Attendance</tspan></text>
+<ellipse cx="950" cy="968" rx="95" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="950" text-anchor="middle" font-size="11.5"><tspan x="950" y="965.3">Record Minutes/No-Show</tspan><tspan x="950" y="978.8">Report</tspan></text>
+<ellipse cx="1080" cy="880" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1080" text-anchor="middle" font-size="11.5"><tspan x="1080" y="884">Reschedule Session</tspan></text>
+<ellipse cx="1130" cy="795" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1130" text-anchor="middle" font-size="11.5"><tspan x="1130" y="799">Issue Course Code</tspan></text>
+<ellipse cx="1150" cy="712" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1150" text-anchor="middle" font-size="11.5"><tspan x="1150" y="716">Manage Employee List</tspan></text>
+<ellipse cx="1565" cy="112" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="116">Manage User Account</tspan></text>
+<ellipse cx="1565" cy="190" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="194">Manage Services Content</tspan></text>
+<ellipse cx="1565" cy="262" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="266">Manage Appointment</tspan></text>
+<ellipse cx="1565" cy="328" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="332">Manage Inquiry</tspan></text>
+<ellipse cx="1300" cy="74" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="78">Add/Edit Account</tspan></text>
+<ellipse cx="1300" cy="123" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="127">Block/Unblock Account</tspan></text>
+<ellipse cx="1300" cy="172" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="169.3">Deactivate/Activate</tspan><tspan x="1300" y="182.8">Account</tspan></text>
+<ellipse cx="1300" cy="221" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="225">Grant Course Access</tspan></text>
+<ellipse cx="1300" cy="270" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="267.3">Approve or Reject</tspan><tspan x="1300" y="280.8">Appointment</tspan></text>
+<ellipse cx="1300" cy="319" rx="80" ry="21" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="323">Block Schedule</tspan></text>
+<ellipse cx="1565" cy="862" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="859.3">Manage Invoice and</tspan><tspan x="1565" y="872.8">Payment</tspan></text>
+<ellipse cx="1565" cy="962" rx="98" ry="27" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1565" text-anchor="middle" font-size="11.5"><tspan x="1565" y="966">Generate Sales Report</tspan></text>
+<ellipse cx="1300" cy="818" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="815.3">Encode or Update</tspan><tspan x="1300" y="828.8">Invoice</tspan></text>
+<ellipse cx="1300" cy="890" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="894">Set Payment Plan</tspan></text>
+<ellipse cx="1300" cy="962" rx="80" ry="23" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="1300" text-anchor="middle" font-size="11.5"><tspan x="1300" y="966">Select Report Period</tspan></text>
+<rect x="916.5" y="505.5" width="67" height="13" fill="#fff"/><text x="950" y="516" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="435.5" y="168.5" width="67" height="13" fill="#fff"/><text x="469" y="179" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
 <rect x="435.1" y="205.6" width="67" height="13" fill="#fff"/><text x="468.6" y="216.1" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="384.5" y="694.5" width="67" height="13" fill="#fff"/><text x="418" y="705" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="408.5" y="711.5" width="67" height="13" fill="#fff"/><text x="442" y="722" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="436.5" y="742.4" width="67" height="13" fill="#fff"/><text x="470" y="752.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="432.3" y="823.9" width="73.1" height="13" fill="#fff"/><text x="468.9" y="834.4" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="433.4" y="849.9" width="73.1" height="13" fill="#fff"/><text x="470" y="860.4" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="432.5" y="875.9" width="73.1" height="13" fill="#fff"/><text x="469.1" y="886.4" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="433.7" y="901.2" width="67" height="13" fill="#fff"/><text x="467.2" y="911.7" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="752.6" y="449.2" width="67" height="13" fill="#fff"/><text x="786.1" y="459.7" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="826.5" y="420.5" width="67" height="13" fill="#fff"/><text x="860" y="431" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="900.4" y="449.2" width="67" height="13" fill="#fff"/><text x="933.9" y="459.7" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="744.9" y="645.4" width="73.1" height="13" fill="#fff"/><text x="781.5" y="655.9" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="823.5" y="705.5" width="73.1" height="13" fill="#fff"/><text x="860" y="716" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="874.7" y="683" width="73.1" height="13" fill="#fff"/><text x="911.3" y="693.5" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="769.5" y="881.9" width="67" height="13" fill="#fff"/><text x="803" y="892.4" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="883.5" y="881.9" width="67" height="13" fill="#fff"/><text x="917" y="892.4" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="826.5" y="916" width="67" height="13" fill="#fff"/><text x="860" y="926.5" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="936.1" y="645.3" width="67" height="13" fill="#fff"/><text x="969.6" y="655.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="756.5" y="723.5" width="67" height="13" fill="#fff"/><text x="790" y="734" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1220.6" y="85.3" width="67" height="13" fill="#fff"/><text x="1254.1" y="95.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1220.1" y="111.4" width="67" height="13" fill="#fff"/><text x="1253.6" y="121.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1224.2" y="136.6" width="67" height="13" fill="#fff"/><text x="1257.7" y="147.1" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1223.2" y="162.4" width="67" height="13" fill="#fff"/><text x="1256.7" y="172.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1222.2" y="225.5" width="67" height="13" fill="#fff"/><text x="1255.7" y="236" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1218.3" y="285.7" width="73.1" height="13" fill="#fff"/><text x="1254.8" y="296.2" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="1223.2" y="310.8" width="67" height="13" fill="#fff"/><text x="1256.7" y="321.3" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1219.1" y="828.2" width="73.1" height="13" fill="#fff"/><text x="1255.6" y="838.7" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
-<rect x="1220.6" y="868.3" width="67" height="13" fill="#fff"/><text x="1254.1" y="878.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
-<rect x="1217" y="955.5" width="73.1" height="13" fill="#fff"/><text x="1253.5" y="966" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="433.1" y="836.6" width="73.1" height="13" fill="#fff"/><text x="469.6" y="847.1" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="433" y="868.5" width="73.1" height="13" fill="#fff"/><text x="469.5" y="879" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="433.8" y="899.7" width="67" height="13" fill="#fff"/><text x="467.3" y="910.2" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="422.7" y="716.9" width="67" height="13" fill="#fff"/><text x="456.2" y="727.4" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="436.5" y="748.8" width="67" height="13" fill="#fff"/><text x="470" y="759.3" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="838" y="346.6" width="67" height="13" fill="#fff"/><text x="871.5" y="357.1" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="995" y="346.6" width="67" height="13" fill="#fff"/><text x="1028.5" y="357.1" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="809" y="667.3" width="73.1" height="13" fill="#fff"/><text x="845.6" y="677.8" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="838.5" y="693.5" width="67" height="13" fill="#fff"/><text x="872" y="704" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="847.4" y="751.5" width="73.1" height="13" fill="#fff"/><text x="884" y="762" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="982.5" y="751.5" width="67" height="13" fill="#fff"/><text x="1016" y="762" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="994.5" y="693.5" width="67" height="13" fill="#fff"/><text x="1028" y="704" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="913.5" y="795.5" width="73.1" height="13" fill="#fff"/><text x="950" y="806" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="1020.9" y="667.3" width="67" height="13" fill="#fff"/><text x="1054.4" y="677.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1390.6" y="85.3" width="67" height="13" fill="#fff"/><text x="1424.1" y="95.8" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1390.1" y="111.4" width="67" height="13" fill="#fff"/><text x="1423.6" y="121.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1391.4" y="137.2" width="67" height="13" fill="#fff"/><text x="1424.9" y="147.7" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1390.4" y="200" width="67" height="13" fill="#fff"/><text x="1423.9" y="210.5" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1387" y="259.8" width="73.1" height="13" fill="#fff"/><text x="1423.5" y="270.3" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="1391.3" y="285.7" width="67" height="13" fill="#fff"/><text x="1424.8" y="296.2" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1388.6" y="832.3" width="73.1" height="13" fill="#fff"/><text x="1425.2" y="842.8" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
+<rect x="1390.8" y="870.4" width="67" height="13" fill="#fff"/><text x="1424.3" y="880.9" text-anchor="middle" font-size="10.5">&lt;&lt;extend&gt;&gt;</text>
+<rect x="1387" y="955.5" width="73.1" height="13" fill="#fff"/><text x="1423.5" y="966" text-anchor="middle" font-size="10.5">&lt;&lt;include&gt;&gt;</text>
 <g stroke="#000" stroke-width="1.5" fill="none">
   <circle cx="82" cy="504" r="10" fill="#fff"/>
   <line x1="82" y1="514" x2="82" y2="546"/>
@@ -359,39 +337,40 @@
 </g>
 <text x="82" y="586" text-anchor="middle" font-weight="bold" font-size="12">CUSTOMER</text>
 <g stroke="#000" stroke-width="1.5" fill="none">
-  <circle cx="1640" cy="316" r="10" fill="#fff"/>
-  <line x1="1640" y1="326" x2="1640" y2="358"/>
-  <line x1="1622" y1="340" x2="1658" y2="340"/>
-  <line x1="1640" y1="358" x2="1626" y2="380"/>
-  <line x1="1640" y1="358" x2="1654" y2="380"/>
+  <circle cx="1810" cy="386" r="10" fill="#fff"/>
+  <line x1="1810" y1="396" x2="1810" y2="428"/>
+  <line x1="1792" y1="410" x2="1828" y2="410"/>
+  <line x1="1810" y1="428" x2="1796" y2="450"/>
+  <line x1="1810" y1="428" x2="1824" y2="450"/>
 </g>
-<text x="1640" y="398" text-anchor="middle" font-weight="bold" font-size="12">ADMIN</text>
+<text x="1810" y="468" text-anchor="middle" font-weight="bold" font-size="12">CONSULTANT</text>
 <g stroke="#000" stroke-width="1.5" fill="none">
-  <circle cx="1640" cy="716" r="10" fill="#fff"/>
-  <line x1="1640" y1="726" x2="1640" y2="758"/>
-  <line x1="1622" y1="740" x2="1658" y2="740"/>
-  <line x1="1640" y1="758" x2="1626" y2="780"/>
-  <line x1="1640" y1="758" x2="1654" y2="780"/>
+  <circle cx="1810" cy="726" r="10" fill="#fff"/>
+  <line x1="1810" y1="736" x2="1810" y2="768"/>
+  <line x1="1792" y1="750" x2="1828" y2="750"/>
+  <line x1="1810" y1="768" x2="1796" y2="790"/>
+  <line x1="1810" y1="768" x2="1824" y2="790"/>
 </g>
-<text x="1640" y="798" text-anchor="middle" font-weight="bold" font-size="12">ACCOUNTANT</text></svg></div>
+<text x="1810" y="808" text-anchor="middle" font-weight="bold" font-size="12">ACCOUNTANT</text></svg></div>
 </section>
-<section class="slide" role="tabpanel" id="changes" data-kind="html" aria-label="What changed on 7 October 2026" hidden>
+<section class="slide" role="tabpanel" id="changes" data-kind="html" aria-label="What changed on 13 October 2026" hidden>
   <div class="card"><h2>What changed</h2>
-<p class="sub">Against the revised use case diagram in the paper, for the client's reviews of 3, 4 and 7 October 2026.</p>
+<p class="sub">Redrawn from the team's updated use case diagram of 13 October 2026. Every use case an actor's line reaches is a primary use case, and each has a full description in the paper.</p>
 <dl>
-<dt>Manage Profile (new)</dt><dd>All three actors. Change Password extends it for everyone; Add Company and Delete Account extend it for the customer, whose profile also shows Track your progress.</dd>
-<dt>Manage User Account</dt><dd>Add Account, Edit Account, Deactivate Staff Account and View Deleted Accounts extend it. The system lists customers and staff apart, adds and edits accounts, and switches staff accounts off and on.</dd>
-<dt>Manage Project Progress</dt><dd>Manage Team Roster and Connect Course extend it, beside the three steps it already included. The customer and the accountant still take part.</dd>
-<dt>Enroll Course</dt><dd>Mark Lesson Done extends it. Send Payment no longer extends it: courses are shared through a project, not bought.</dd>
-<dt>Send Payment</dt><dd>The customer's own use case now — paying an invoice issued on their project.</dd>
-<dt>Manage Services Content</dt><dd>Grant Course Access extends it: a course is shared with companies from its own page.</dd>
-<dt>Register</dt><dd>Its own use case, not an extension of Log In — they are separate processes (1.0 and 2.0, MP-01 and MP-02).</dd>
+<dt>CONSULTANT</dt><dd>The actor that read ADMIN. The system's screens say Consultant too.</dd>
+<dt>Register</dt><dd>Extends Log In, as the team drew it: a visitor with no account registers from the Log In page.</dd>
+<dt>Manage Project Progress</dt><dd>Includes Attach/View Contract and Documents, Mark Attendance, and Record Minutes/No-Show Report; extended by Connect Course, Reschedule Session, Issue Course Code and Manage Employee List — the employees who may open the project's courses.</dd>
+<dt>Enroll Course</dt><dd>Extended by Enter Session Code (a synchronous course opens with the code the consultant gives out that day, which is also the attendance; an asynchronous one is open any time) and Download E-Certificate.</dd>
+<dt>Send Invoice Payment</dt><dd>It was Send Payment. Now the invoice alone: the customer opens an issued invoice and may pay it online, by GCash or Maya.</dd>
+<dt>Manage User Account</dt><dd>Extended by Add/Edit Account, Block/Unblock Account (a customer) and Deactivate/Activate Account (a staff member).</dd>
+<dt>Book an Appointment</dt><dd>Includes Select Three Time Slots and Select Discussion Topics; extended by Book Again.</dd>
+<dt>Manage Profile</dt><dd>Not on the team's drawing, but in their product backlog and in the system for all three actors, so it is kept, with Edit Profile Details and Delete Account extending it. Add it to the team's drawing, or drop it from the backlog — the two should match.</dd>
 </dl></div>
 </section>
 <section class="slide" role="tabpanel" id="list" data-kind="html" aria-label="Each actor's use cases" hidden>
   <div class="card"><h2>Each actor's use cases</h2>
 <p class="sub">The lines on the diagram, actor by actor.</p>
-<dl><dt>CUSTOMER</dt><dd>Register, View Services Content, Utilize AI Assistance and Send Inquiry, Register Event, Manage Profile, Log In, Manage Project Progress, Enroll Course, Book an Appointment, Send Payment</dd><dt>ADMIN</dt><dd>Manage User Account, Manage Services Content, Manage Appointment, Manage Inquiry, Manage Profile, Log In, Manage Project Progress</dd><dt>ACCOUNTANT</dt><dd>Manage Profile, Log In, Manage Project Progress, Manage Invoice and Payment, Generate Sales Report</dd></dl></div>
+<dl><dt>CUSTOMER</dt><dd>Register, Log In, View Services Content, Utilize AI Assistance and Send Inquiry, Register Event, Book an Appointment, Manage Project Progress, Enroll Course, Send Invoice Payment, Manage Profile</dd><dt>CONSULTANT</dt><dd>Log In, Manage Project Progress, Manage User Account, Manage Services Content, Manage Inquiry, Manage Appointment, Manage Profile</dd><dt>ACCOUNTANT</dt><dd>Log In, Manage Project Progress, Manage Invoice and Payment, Generate Sales Report, Manage Profile</dd></dl></div>
 </section>
 </main>
 <div class="mini" role="toolbar" aria-label="Full screen controls">

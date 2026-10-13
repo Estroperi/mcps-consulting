@@ -3,20 +3,36 @@
  *
  *   npx tsx scripts/diagrams/usecase.ts      → public/diagrams/usecase.svg
  *
- * Made new for the client's "major changes" list of 7 October 2026. It
- * draws what the system does after the reviews of 3, 4 and 7 October:
- * courses shared through a project's roster instead of sold, lessons
- * ticked done, the team roster and connected courses, Manage User Account
- * as customer and staff lists with deactivation and deleted accounts, and
- * Manage Profile for every role. The base use cases are the major
- * processes (major.ts), named as the paper names them.
+ * Redrawn for the team's paper of 13 October 2026 from the team's own
+ * updated diagram: actors CUSTOMER, CONSULTANT (it read ADMIN) and
+ * ACCOUNTANT, and every primary use case with its steps hung directly off
+ * it, as the team drew them —
  *
- * The client's list of 10 October 2026 added a course's session code and
- * its certificate to Enroll Course; the course code and the no-show report
- * to Mark Attendance; and made Manage User Account add accountants only and
- * block or unblock staff. The list of 11 October 2026 renamed that to
- * deactivate or activate, made the certificate an e-certificate that
- * downloads, and let a booking take three times and several topics.
+ *   Register            <<extend>> Log In (a visitor with no account
+ *                       registers from the Log In page)
+ *   View Services       Subscribe to Updates, Submit Feedback (extend)
+ *   Book an Appointment Select Three Time Slots, Select Discussion Topics
+ *                       (include); Book Again (extend)
+ *   Manage Project      Attach/View Contract and Documents, Mark Attendance,
+ *     Progress          Record Minutes/No-Show Report (include); Connect
+ *                       Course, Reschedule Session, Issue Course Code,
+ *                       Manage Employee List (extend)
+ *   Enroll Course       Enter Session Code (a synchronous course),
+ *                       Download E-Certificate (extend)
+ *   Send Invoice        the issued invoice, paid online if the customer
+ *     Payment           wants to (it was Send Payment)
+ *   Manage User Account Add/Edit Account, Block/Unblock Account,
+ *                       Deactivate/Activate Account (extend)
+ *   Manage Services     Grant Course Access (extend)
+ *   Manage Appointment  Approve or Reject Appointment (include), Block
+ *                       Schedule (extend)
+ *   Manage Invoice and  Encode or Update Invoice (include), Set Payment
+ *     Payment           Plan (extend)
+ *   Generate Sales      Select Report Period (include)
+ *
+ * Manage Profile is not on the team's drawing but is in their product
+ * backlog (and the system), so it is kept here for all three actors, with
+ * Edit Profile Details and Delete Account extending it.
  *
  * ── Notation (the lecture's) ─────────────────────────────────────────
  *
@@ -27,14 +43,14 @@
  *
  * ── Layout ────────────────────────────────────────────────────────────
  *
- * The customer stands on the left, the admin and the accountant on the
- * right. Each actor's own use cases sit in the column nearest them, with
- * their included and extending steps in the column beside, so every
- * actor's lines fan out without crossing the other columns. The three use
- * cases all three actors share — Manage Profile, Log In, Manage Project
- * Progress — sit in the middle, in a band the side columns leave empty so
- * the lines reaching them pass through open space. Their own steps hang
- * above and below them.
+ * The customer stands on the left, the consultant and the accountant on
+ * the right. Each actor's own use cases sit in the column nearest them,
+ * with their included and extending steps in the column beside, so every
+ * actor's lines fan out without crossing the other columns. The use cases
+ * more than one actor shares — Manage Profile, Log In, Manage Project
+ * Progress — sit in the middle with Register, which extends Log In, and
+ * Manage Project Progress's seven steps fan out below it. The sheet is as
+ * wide as a 16:9 screen, so it fills the viewer whole.
  *
  * Every coordinate below is checked before the sheet is written: no line
  * through an oval, no oval on another, no label on an oval or a label,
@@ -51,9 +67,9 @@ export type UseCase = { id: string; name: string; x: number; y: number; rx?: num
 export type Link = { actor: string; uc: string };
 export type Rel = { kind: "include" | "extend"; from: string; to: string; label?: Pt };
 
-const W = 1720;
+const W = 1890;
 const H = 1060;
-const BOUNDARY = { x: 175, y: 18, w: 1370, h: 1025 };
+const BOUNDARY = { x: 175, y: 18, w: 1540, h: 1025 };
 const TITLE =
   "A Web-Based Consultancy Management System featuring AI-Assisted Client and Project Operations for MCPS Consulting";
 
@@ -63,125 +79,108 @@ const STEP = { rx: 80, ry: 23 };
 
 const L = 330;
 const L2 = 592;
-const M = 860;
-const R2 = 1130;
-const R = 1395;
+const M = 950;
+const R2 = 1300;
+const R = 1565;
 
 export const ACTORS: Actor[] = [
   { id: "customer", name: "CUSTOMER", x: 82, y: 538, side: "left" },
-  { id: "admin", name: "ADMIN", x: 1640, y: 350, side: "right" },
-  { id: "accountant", name: "ACCOUNTANT", x: 1640, y: 750, side: "right" },
+  { id: "admin", name: "CONSULTANT", x: 1810, y: 420, side: "right" },
+  { id: "accountant", name: "ACCOUNTANT", x: 1810, y: 760, side: "right" },
 ];
 
 const base = (id: string, name: string, x: number, y: number): UseCase => ({ id, name, x, y, ...BASE });
 const step = (id: string, name: string, x: number, y: number): UseCase => ({ id, name, x, y, ...STEP });
 
 export const USE_CASES: UseCase[] = [
-  /* The customer's own, above the band */
-  base("register", "Register", L, 92),
+  /* The customer's own, above the middle */
   base("vsc", "View Services Content", L, 192),
   base("ai", "Utilize AI Assistance and Send Inquiry", L, 292),
   base("event", "Register Event", L, 392),
   step("subscribe", "Subscribe to Updates", L2, 160),
   step("feedback", "Submit Feedback", L2, 230),
 
-  /* The customer's own, below the band */
+  /* The customer's own, below the middle */
   base("enroll", "Enroll Course", L, 750),
   base("book", "Book an Appointment", L, 858),
-  base("pay", "Send Payment", L, 962),
-  // Since 10 October 2026 a course opens with the session's code, and a
-  // finished one gives a certificate.
-  { ...step("code", "Enter Session Code", L2 - 52, 632), ry: 21 },
-  { ...step("lesson", "Mark Lesson Done", L2 - 52, 690), ry: 21 },
-  { ...step("cert", "View and Download E-Certificate", L2, 748), ry: 21 },
-  // Since 9 October 2026 a booking says what it is about, and a
-  // rejected one can be booked again from its saved details.
-  { ...step("avail", "Check Availability", L2, 806), ry: 21 },
-  { ...step("slot", "Select Three Time Slots", L2, 855), ry: 21 },
-  { ...step("topic", "Select Discussion Topics", L2, 904), ry: 21 },
-  { ...step("rebook", "Book Again", L2, 953), ry: 21 },
+  base("pay", "Send Invoice Payment", L, 962),
+  { ...step("code", "Enter Session Code", L2 - 25, 700), ry: 21 },
+  { ...step("cert", "Download E-Certificate", L2, 760), ry: 21 },
+  { ...step("slot", "Select Three Time Slots", L2, 830), ry: 21 },
+  { ...step("topic", "Select Discussion Topics", L2, 890), ry: 21 },
+  { ...step("rebook", "Book Again", L2, 950), ry: 21 },
 
-  /* Shared by all three, in the middle band */
-  base("profile", "Manage Profile", M, 490),
-  base("login", "Log In", M, 550),
-  base("project", "Manage Project Progress", M, 610),
+  /* The middle: Manage Profile, Register over Log In, Manage Project Progress */
+  base("profile", "Manage Profile", M, 395),
+  step("editprof", "Edit Profile Details", M - 150, 315),
+  step("delete", "Delete Account", M + 150, 315),
+  base("register", "Register", M, 472),
+  base("login", "Log In", M, 552),
+  base("project", "Manage Project Progress", M, 632),
 
-  /* Manage Profile's steps, above it */
-  step("company", "Add Company", M - 140, 425),
-  step("password", "Change Password", M, 368),
-  step("delete", "Delete Account", M + 140, 425),
+  /* Manage Project Progress's seven steps, fanned out below it */
+  step("contract", "Attach/View Contract and Documents", M - 200, 712),
+  step("connect", "Connect Course", M - 180, 795),
+  step("attend", "Mark Attendance", M - 130, 880),
+  { ...step("minutes", "Record Minutes/No-Show Report", M, 968), rx: 95 },
+  step("resched", "Reschedule Session", M + 130, 880),
+  step("coursecode", "Issue Course Code", M + 180, 795),
+  step("roster", "Manage Employee List", M + 200, 712),
 
-  /* Manage Project Progress's steps, below it */
-  step("contract", "Attach/View Contract and Documents", M - 150, 690),
-  step("connect", "Connect Course", M - 90, 765),
-  step("minutes", "Record Minutes of Meeting", M + 100, 765),
-  step("roster", "Manage Team Roster", M + 210, 690),
-  step("attend", "Mark Attendance", M, 840),
-  // Since 10 October 2026: a held session issues its course code; one that
-  // didn't push through is rescheduled and gets a no-show report.
-  { ...step("resched", "Reschedule Session", M - 112, 935), ry: 21 },
-  { ...step("coursecode", "Issue Course Code", M + 112, 935), ry: 21 },
-  { ...step("noshow", "Write No-Show Report", M, 1003), ry: 21 },
-
-  /* The admin's own, above the band */
+  /* The consultant's own */
   base("accounts", "Manage User Account", R, 112),
   base("content", "Manage Services Content", R, 190),
   base("appt", "Manage Appointment", R, 262),
   base("inquiry", "Manage Inquiry", R, 328),
-  { ...step("add", "Add Accountant Account", R2, 74), ry: 21 },
-  { ...step("editacc", "Edit Staff Account", R2, 123), ry: 21 },
-  { ...step("deactivate", "Deactivate or Activate Staff Account", R2, 172), rx: 94, ry: 21 },
-  { ...step("deleted", "View Deleted Accounts", R2, 221), ry: 21 },
-  { ...step("grant", "Grant Course Access", R2, 270), ry: 21 },
-  { ...step("decide", "Approve or Reject Appointment", R2, 319), ry: 21 },
-  { ...step("block", "Block Schedule", R2, 368), ry: 21 },
+  { ...step("addedit", "Add/Edit Account", R2, 74), ry: 21 },
+  { ...step("blockacc", "Block/Unblock Account", R2, 123), ry: 21 },
+  { ...step("deactivate", "Deactivate/Activate Account", R2, 172), ry: 21 },
+  { ...step("grant", "Grant Course Access", R2, 221), ry: 21 },
+  { ...step("decide", "Approve or Reject Appointment", R2, 270), ry: 21 },
+  { ...step("block", "Block Schedule", R2, 319), ry: 21 },
 
-  /* The accountant's own, below the band */
+  /* The accountant's own */
   base("invoice", "Manage Invoice and Payment", R, 862),
   base("report", "Generate Sales Report", R, 962),
-  step("encode", "Encode or Update Invoice", R2, 810),
-  step("plan", "Set Payment Plan", R2, 886),
+  step("encode", "Encode or Update Invoice", R2, 818),
+  step("plan", "Set Payment Plan", R2, 890),
   step("period", "Select Report Period", R2, 962),
 ];
 
 export const LINKS: Link[] = [
-  ...["register", "vsc", "ai", "event", "profile", "login", "project", "enroll", "book", "pay"].map(
+  ...["register", "login", "vsc", "ai", "event", "book", "project", "enroll", "pay", "profile"].map(
     (uc) => ({ actor: "customer", uc }),
   ),
-  ...["accounts", "content", "appt", "inquiry", "profile", "login", "project"].map((uc) => ({
+  ...["login", "project", "accounts", "content", "inquiry", "appt", "profile"].map((uc) => ({
     actor: "admin",
     uc,
   })),
-  ...["profile", "login", "project", "invoice", "report"].map((uc) => ({ actor: "accountant", uc })),
+  ...["login", "project", "invoice", "report", "profile"].map((uc) => ({ actor: "accountant", uc })),
 ];
 
 /* include: from the use case to the step it always performs.
    extend:  from the optional step to the use case it extends. */
 export const RELS: Rel[] = [
+  { kind: "extend", from: "register", to: "login" },
   { kind: "extend", from: "subscribe", to: "vsc" },
   { kind: "extend", from: "feedback", to: "vsc" },
-  { kind: "extend", from: "code", to: "enroll", label: [418, 701] },
-  { kind: "extend", from: "lesson", to: "enroll" },
-  { kind: "extend", from: "cert", to: "enroll" },
-  { kind: "include", from: "book", to: "avail" },
   { kind: "include", from: "book", to: "slot" },
   { kind: "include", from: "book", to: "topic" },
   { kind: "extend", from: "rebook", to: "book" },
-  { kind: "extend", from: "company", to: "profile" },
-  { kind: "extend", from: "password", to: "profile" },
+  { kind: "extend", from: "code", to: "enroll" },
+  { kind: "extend", from: "cert", to: "enroll" },
+  { kind: "extend", from: "editprof", to: "profile" },
   { kind: "extend", from: "delete", to: "profile" },
   { kind: "include", from: "project", to: "contract" },
-  { kind: "include", from: "project", to: "attend", label: [860, 712] },
+  { kind: "extend", from: "connect", to: "project", label: [872, 700] },
+  { kind: "include", from: "project", to: "attend" },
+  { kind: "extend", from: "resched", to: "project" },
+  { kind: "extend", from: "coursecode", to: "project", label: [1028, 700] },
   { kind: "include", from: "project", to: "minutes" },
-  { kind: "extend", from: "resched", to: "attend" },
-  { kind: "extend", from: "coursecode", to: "attend" },
-  { kind: "extend", from: "noshow", to: "attend" },
   { kind: "extend", from: "roster", to: "project" },
-  { kind: "extend", from: "connect", to: "project", label: [790, 730] },
-  { kind: "extend", from: "add", to: "accounts" },
-  { kind: "extend", from: "editacc", to: "accounts" },
+  { kind: "extend", from: "addedit", to: "accounts" },
+  { kind: "extend", from: "blockacc", to: "accounts" },
   { kind: "extend", from: "deactivate", to: "accounts" },
-  { kind: "extend", from: "deleted", to: "accounts" },
   { kind: "extend", from: "grant", to: "content" },
   { kind: "include", from: "appt", to: "decide" },
   { kind: "extend", from: "block", to: "appt" },

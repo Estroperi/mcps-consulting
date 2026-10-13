@@ -52,7 +52,7 @@ export type Process = {
 
 export const ENTITIES: Array<{ id: EntityId; name: string }> = [
   { id: "customer", name: "CUSTOMER" },
-  { id: "admin", name: "ADMIN" },
+  { id: "admin", name: "CONSULTANT" },
   { id: "accountant", name: "ACCOUNTANT" },
 ];
 
@@ -83,9 +83,9 @@ export const STORES: Array<{ id: string; name: string }> = [
  *         the learner ticks lessons done and the percentage is kept in D4
  *   8.0   paying is for an issued invoice, read from D8; courses no
  *         longer take payment
- *   10.0  the admin keeps the project's team roster and connects courses
+ *   10.0  the consultant keeps the project's team roster and connects courses
  *         to it, and reads the team's course progress from D4
- *   11.0  the admin lists customer and staff accounts apart, adds and
+ *   11.0  the consultant lists customer and staff accounts apart, adds and
  *         edits accounts (8 October), deactivates or reactivates staff,
  *         and sees the accounts customers deleted
  *   12.0  a course is granted to companies from its own page
@@ -103,7 +103,7 @@ export const STORES: Array<{ id: string; name: string }> = [
  *   10.0  a held session issues its course code; one that didn't push
  *         through takes its no-show reasons and a report drafted from them;
  *         minutes and reports are shared with the customer
- *   11.0  the admin adds accountants only, and blocks or unblocks staff
+ *   11.0  the consultant adds accountants only, and blocks or unblocks staff
  *   14.0  the rejection reason picked from a list; Block Schedule blocks a
  *         whole day or certain slots, and a blocked slot or day reopens
  *
@@ -228,14 +228,17 @@ export const PROCESSES: Process[] = [
   {
     // What is paid now is an issued invoice — its balance is read from D8
     // — through GCash or Maya and its reference number.
+    // Since the team's paper of 13 October 2026 it is the invoice alone:
+    // the customer opens an issued invoice and may pay it online.
     num: "8.0",
-    name: "SEND PAYMENT",
+    name: "SEND INVOICE PAYMENT",
     left: [
+      { with: "customer", dir: "out", label: "Invoice Details" },
       { with: "customer", dir: "in", label: "Payment Details" },
       { with: "customer", dir: "out", label: "Payment Confirmation" },
     ],
     right: [
-      { with: "D8", dir: "in", label: "Invoice Balance" },
+      { with: "D8", dir: "in", label: "Issued Invoice" },
       { with: "D5", dir: "out", label: "Customer Payment" },
     ],
   },
@@ -263,9 +266,9 @@ export const PROCESSES: Process[] = [
     ],
   },
   {
-    // The admin runs the engagement, the accountant receives the
+    // The consultant runs the engagement, the accountant receives the
     // contract, and the customer reads the progress and the invoice.
-    // Since 3 and 4 October the admin also keeps the project's team
+    // Since 3 and 4 October the consultant also keeps the project's team
     // roster, connects courses to it, and reads how far each employee is.
     num: "10.0",
     name: "MANAGE PROJECT PROGRESS",
@@ -320,8 +323,8 @@ export const PROCESSES: Process[] = [
   {
     // Since 7 October: customers and staff listed apart, staff
     // deactivated (and reactivated), and the accounts customers deleted
-    // kept in their own list — the admin is told when one is deleted.
-    // Since 8 October the admin adds and edits accounts again; since 10
+    // kept in their own list — the consultant is told when one is deleted.
+    // Since 8 October the consultant adds and edits accounts again; since 10
     // October the account added is an accountant's, customers are only
     // listed, and a staff account is deactivated or activated from Edit
     // (it read Block / Unblock on 10 October).
@@ -333,6 +336,7 @@ export const PROCESSES: Process[] = [
       { with: "admin", dir: "in", label: "Account Update" },
       { with: "admin", dir: "in", label: "Deactivation Request" },
       { with: "admin", dir: "in", label: "Activation Request" },
+      { with: "admin", dir: "in", label: "Block or Unblock Request" },
       { with: "admin", dir: "out", label: "Account Deletion Notice" },
       { with: "admin", dir: "out", label: "Deleted Account List" },
     ],
@@ -385,7 +389,7 @@ export const PROCESSES: Process[] = [
   {
     num: "14.0",
     name: "MANAGE APPOINTMENT",
-    // Since 9 October the admin opens a date to see everything on it, and
+    // Since 9 October the consultant opens a date to see everything on it, and
     // picking a time disables the other choices. Since 10 October the
     // rejection reason is picked from a list, and Block Schedule blocks the
     // whole day or certain slots — a blocked one reopens on a click.

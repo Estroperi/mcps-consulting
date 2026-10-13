@@ -9,8 +9,8 @@
  *
  * Two level-1 processes are combined into one major process only where
  * they are a single continuous workflow with a handover in the middle:
- * the customer asks the assistant and the admin answers, the customer
- * books and the admin decides, the customer enrols and then pays.
+ * the customer asks the assistant and the consultant answers, the customer
+ * books and the consultant decides, the customer enrols and then pays.
  * Invoicing and sales reporting are both the accountant's and both
  * financial, and they are still separate — a report is not the next step
  * after an invoice, it is a different job done at a different time.
@@ -21,7 +21,7 @@
  * activity diagrams rather than eleven more swimlanes, so without it a
  * process that several roles share reads as though one role did all of
  * it — which is exactly what Project Lead Management looked like, when
- * in truth the admin runs the engagement, the accountant receives the
+ * in truth the consultant runs the engagement, the accountant receives the
  * contract, and the customer reads the progress and the invoice. All
  * three are in 9.0 because View Project Lead was merged into Manage
  * Project Lead, and the diagram has to show that.
@@ -125,9 +125,9 @@ export type Major = {
 };
 
 const CUST: SLifeline = { id: "cust", name: "CUSTOMER", actor: true };
-/** Whoever is signing in — a customer, the admin or the accountant. */
+/** Whoever is signing in — a customer, the consultant or the accountant. */
 const USER: SLifeline = { id: "user", name: "USER", actor: true };
-const ADMIN: SLifeline = { id: "admin", name: "ADMIN", actor: true };
+const ADMIN: SLifeline = { id: "admin", name: "CONSULTANT", actor: true };
 const ACCT: SLifeline = { id: "acct", name: "ACCOUNTANT", actor: true };
 const WEB: SLifeline = { id: "web", name: ": Web System", actor: false };
 const DB: SLifeline = { id: "db", name: ": Database", actor: false };
@@ -170,7 +170,7 @@ const e = (from: string, to: string, guard?: string): AEdge => ({ from, to, guar
  * (Deactivate / Activate since 11 October).
  *
  * The client's list of 9 October 2026 redrew two: MP-08 picks a
- * discussion topic (or Others and a description), opens the admin's day
+ * discussion topic (or Others and a description), opens the consultant's day
  * list, disables the other choices once a time is picked, and loops a
  * rejected request back to the calendar with its details saved; MP-09
  * starts from the contract — read, or encoded by hand when it can't be —
@@ -213,7 +213,7 @@ export const MAJORS: Major[] = [
     covers: ["1.0"],
     what: "A customer without an account making one: filling in the form — first and last name, email, country or region, company (optional), the password twice — having the details checked, and confirming the email address it was made with.",
     why: "Register and Login were one diagram until the team asked for them apart; level 1 has them as 1.0 REGISTER and 2.0 LOG IN.",
-    /* Only customers register; the admin makes staff accounts in Manage
+    /* Only customers register; the consultant makes staff accounts in Manage
        User Account (MP-11). A form that fails the check comes back to be
        corrected, which is the one loop; the account exists from the
        moment it is created, and confirming the email is what makes it
@@ -269,9 +269,9 @@ export const MAJORS: Major[] = [
     num: "MP-02",
     name: "Login",
     covers: ["2.0"],
-    what: "Getting into the system — signing in, being sent to the page the account's role allows (the customer's My profile, the admin's console, the finance console), being refused when the admin has deactivated the account, and getting back in through the emailed reset link after forgetting the password.",
+    what: "Getting into the system — signing in, being sent to the page the account's role allows (the customer's My profile, the consultant's console, the finance console), being refused when the consultant has deactivated the account, and getting back in through the emailed reset link after forgetting the password.",
     why: "Its own diagram since the team asked for Register and Login apart: 2.0 LOG IN at level 1.",
-    /* "User" is whoever is signing in: a customer, the admin or the
+    /* "User" is whoever is signing in: a customer, the consultant or the
        accountant all come through the same page, and the role is only
        known once the credentials check out. Two merges on the way into
        the sign-in, so the return after a reset and the retry after a
@@ -290,7 +290,7 @@ export const MAJORS: Major[] = [
         d("which", 8, 0),
         d("retry", 8, 2),
         a("cd", 9, -1, "Open My Profile", "System"),
-        a("ac", 9, 0, "Open Admin Console", "System"),
+        a("ac", 9, 0, "Open Consultant Console", "System"),
         a("fc", 9, 1, "Open Finance Console", "System"),
         a("fp", 9, 2, "Request Password Reset", "User"),
         mg("m3", 10, 0),
@@ -339,7 +339,7 @@ export const MAJORS: Major[] = [
         { from: "db", to: "web", kind: "return", text: "Stored User Record" },
         { from: "web", to: "web", kind: "self", text: "authenticateUserRoles()" },
         { from: "web", to: "user", kind: "return", text: "My Profile" },
-        { from: "web", to: "user", kind: "return", text: "Admin Console" },
+        { from: "web", to: "user", kind: "return", text: "Consultant Console" },
         { from: "web", to: "user", kind: "return", text: "Finance Console" },
         { from: "web", to: "user", kind: "return", text: "Login Error" },
         { from: "user", to: "web", kind: "call", text: "requestPasswordReset(email)" },
@@ -429,8 +429,8 @@ export const MAJORS: Major[] = [
     num: "MP-04",
     name: "Utilize AI Assistance and send Inquiry",
     covers: ["5.0", "13.0"],
-    what: "Asking the AI assistant a question, and the admin answering it when the assistant cannot.",
-    why: "One continuous workflow with a handover in the middle. The inquiry the admin opens is the same thread the customer started with the assistant, transcript and all — drawn apart, the transcript would arrive from nowhere.",
+    what: "Asking the AI assistant a question, and the consultant answering it when the assistant cannot.",
+    why: "One continuous workflow with a handover in the middle. The inquiry the consultant opens is the same thread the customer started with the assistant, transcript and all — drawn apart, the transcript would arrive from nowhere.",
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -443,10 +443,10 @@ export const MAJORS: Major[] = [
         mg("mesc", 6, 0),
         en("eok", 7, 1),
         a("form", 7, 0, "Fill In Inquiry Form", "Customer"),
-        a("send", 8, 0, "Send Inquiry to Admin", "Customer"),
+        a("send", 8, 0, "Send Inquiry to Consultant", "Customer"),
         a("record", 9, 0, "Record Inquiry Details", "System"),
-        a("view", 10, 0, "View Inquiry", "Admin"),
-        a("resp", 11, 0, "Send Inquiry Response", "Admin"),
+        a("view", 10, 0, "View Inquiry", "Consultant"),
+        a("resp", 11, 0, "Send Inquiry Response", "Consultant"),
         a("email", 12, 0, "Send Email Response", "System"),
         en("e", 13, 0),
       ],
@@ -470,7 +470,7 @@ export const MAJORS: Major[] = [
         { from: "ai", to: "web", kind: "return", text: "Chatbot Recommendation" },
         { from: "web", to: "cust", kind: "return", text: "Chatbot Recommendation" },
         { from: "cust", to: "web", kind: "call", text: "fillInInquiryForm(reason, message)" },
-        { from: "cust", to: "web", kind: "call", text: "sendInquiryToAdmin()" },
+        { from: "cust", to: "web", kind: "call", text: "sendInquiryToConsultant()" },
         { from: "web", to: "db", kind: "call", text: "recordInquiryDetails()" },
         { from: "admin", to: "web", kind: "call", text: "viewInquiry(inquiryId)" },
         { from: "web", to: "db", kind: "call", text: "readInquiryDetails()" },
@@ -492,8 +492,8 @@ export const MAJORS: Major[] = [
     name: "Register Event",
     covers: ["6.0"],
     shares: ["12.0"],
-    what: "Taking a seat at a free webinar, and receiving the meeting link the admin sends to the registrants.",
-    why: "The admin's send is the second half of the customer's registration: the registrant list is what decides who the link goes to. Managing the event itself belongs to Manage Services Content (MP-10); only the two steps that finish a registration are drawn here.",
+    what: "Taking a seat at a free webinar, and receiving the meeting link the consultant sends to the registrants.",
+    why: "The consultant's send is the second half of the customer's registration: the registrant list is what decides who the link goes to. Managing the event itself belongs to Manage Services Content (MP-10); only the two steps that finish a registration are drawn here.",
     activity: {
       nodes: [
         st("s", 0, 0),
@@ -505,8 +505,8 @@ export const MAJORS: Major[] = [
         a("val", 5, 0, "Validate Event Registration", "System"),
         a("save", 6, 0, "Save Event Registrant Details", "System"),
         a("conf", 7, 0, "Send Registration Confirmation", "System"),
-        a("vreg", 8, 0, "View Event Registration", "Admin"),
-        a("link", 9, 0, "Send Meeting Link by email", "Admin"),
+        a("vreg", 8, 0, "View Event Registration", "Consultant"),
+        a("link", 9, 0, "Send Meeting Link by email", "Consultant"),
         mg("m", 10, 0),
         en("e", 11, 0),
       ],
@@ -550,7 +550,7 @@ export const MAJORS: Major[] = [
     num: "MP-06",
     name: "Enroll Course",
     covers: ["7.0"],
-    what: "Taking a course the customer's company's project shares with them — from the Learning Hub in My profile, opened with the code shown at the session — ticking each lesson done, which is the progress the admin reads in the project's team roster, and the certificate once it is finished.",
+    what: "Taking a course the customer's company's project shares with them, from the Learning Hub in My profile — an asynchronous course opens at once and is taken at the customer's own pace; a synchronous one opens with the code the consultant gives out at that day's session, which is also the attendance — ticking each lesson done, which is the progress the consultant reads in the project's team roster, and the e-certificate once it is finished.",
     why: "Redrawn for the client's reviews of 3 and 4 October 2026. Courses are no longer bought, so there is no payment in it: a course opens for the people on an active project's roster when the course is connected to that project.",
     /* Only shared courses are listed. A course opens with the code shown
        at a session (client, 10 October 2026): a wrong code is shown and
@@ -581,7 +581,7 @@ export const MAJORS: Major[] = [
         d("more", 18, 0),
         a("cert", 19, 0, "View E-Certificate", "Customer"),
         d("dl", 20, 0),
-        a("pdf", 21, 1, "Download E-Certificate PDF", "Customer"),
+        a("pdf", 21, 1, "Download E-Certificate", "Customer"),
         mg("m", 22, 0),
         en("e", 23, 0),
       ],
@@ -591,8 +591,8 @@ export const MAJORS: Major[] = [
         e("any", "none", "no courses shared"),
         e("none", "m"),
         e("sel", "locked"),
-        e("locked", "mopen", "course open"),
-        e("locked", "mcode", "course locked"),
+        e("locked", "mopen", "asynchronous course"),
+        e("locked", "mcode", "synchronous course"),
         e("mcode", "code"), e("code", "verify"), e("verify", "valid"),
         e("valid", "checkin", "code valid"),
         e("valid", "bad", "code invalid"),
@@ -638,7 +638,7 @@ export const MAJORS: Major[] = [
       ],
       fragments: [
         { kind: "alt", guard: "courses shared", from: 4, to: 23, elses: [{ from: 23, guard: "no courses shared" }] },
-        { kind: "opt", guard: "course locked", from: 6, to: 11 },
+        { kind: "opt", guard: "synchronous course", from: 6, to: 11 },
         { kind: "loop", guard: "while the code is invalid", from: 6, to: 10 },
         { kind: "opt", guard: "code invalid", from: 10, to: 10 },
         { kind: "loop", guard: "while lessons remain", from: 14, to: 17 },
@@ -651,10 +651,10 @@ export const MAJORS: Major[] = [
   /* ── MP-07 ───────────────────────────────────────────────────────── */
   {
     num: "MP-07",
-    name: "Send Payment",
+    name: "Send Invoice Payment",
     covers: ["8.0"],
-    what: "Paying an invoice issued on the customer's project — the whole of it or an instalment — choosing GCash or Maya where the issued invoice offers them, and getting a receipt for it.",
-    why: "Its own diagram at the team's request. The customer reaches it from the invoice under My profile → Project and Billing (MP-09), and the accountant follows it in the payment list (MP-12). Courses no longer take payment.",
+    what: "Opening an invoice issued on the customer's project and, if the customer wants to, paying it online — the whole of it or the next instalment — by GCash or Maya, and getting a receipt for it.",
+    why: "Its own diagram at the team's request, and purely the invoice since the team's paper of 13 October 2026: it was Send Payment, with enrollment and the invoice together. The customer reaches it from My profile → Project and Billing, and the accountant follows it in the payment list (MP-12). Courses take no payment.",
     /* The gateway confirms the payment to the customer, with a reference
        number the customer then submits: the system never talks to GCash or
        Maya — the paper's Enroll Course sequence, and the code. One loop,
@@ -666,26 +666,32 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("item", 1, 0, "Select Invoice to Pay", "Customer"),
-        a("amt", 2, 0, "Check Payment Amount", "Customer"),
-        a("method", 3, 0, "Choose Payment Method", "Customer"),
-        d("wallet", 4, 0),
-        a("gcash", 5, -1, "Pay via GCash", "Customer"),
-        a("maya", 5, 1, "Pay via Maya", "Customer"),
-        mg("mpay", 6, 0),
-        a("conf", 7, 0, "Confirm Payment", "Payment Gateway"),
-        mg("mref", 8, 0),
-        a("ref", 9, 0, "Submit Reference Number", "Customer"),
-        a("vref", 10, 0, "Validate Reference Number", "System"),
-        d("refok", 11, 0),
-        a("rec", 12, 0, "Record Customer Payment", "System"),
-        a("rerr", 12, 1, "Show Payment Error", "System"),
-        a("rcpt", 13, 0, "Generate Receipt", "System"),
-        a("pconf", 14, 0, "Send Payment Confirmation", "System"),
-        en("e", 15, 0),
+        a("list", 1, 0, "View Issued Invoices", "Customer"),
+        a("item", 2, 0, "Select Issued Invoice", "Customer"),
+        a("amt", 3, 0, "Display Invoice Details and Balance", "System"),
+        d("paynow", 4, 0),
+        en("eview", 5, -2),
+        a("method", 5, 0, "Choose Payment Method", "Customer"),
+        d("wallet", 6, 0),
+        a("gcash", 7, -1, "Pay via GCash", "Customer"),
+        a("maya", 7, 1, "Pay via Maya", "Customer"),
+        mg("mpay", 8, 0),
+        a("conf", 9, 0, "Confirm Payment", "Payment Gateway"),
+        mg("mref", 10, 0),
+        a("ref", 11, 0, "Submit Reference Number", "Customer"),
+        a("vref", 12, 0, "Validate Reference Number", "System"),
+        d("refok", 13, 0),
+        a("rec", 14, 0, "Record Customer Payment", "System"),
+        a("rerr", 14, 1, "Show Payment Error", "System"),
+        a("rcpt", 15, 0, "Generate Receipt", "System"),
+        a("pconf", 16, 0, "Send Payment Confirmation", "System"),
+        en("e", 17, 0),
       ],
       edges: [
-        e("s", "item"), e("item", "amt"), e("amt", "method"), e("method", "wallet"),
+        e("s", "list"), e("list", "item"), e("item", "amt"), e("amt", "paynow"),
+        e("paynow", "method", "pay online"),
+        e("paynow", "eview", "view only"),
+        e("method", "wallet"),
         e("wallet", "gcash", "GCash"),
         e("wallet", "maya", "Maya"),
         e("gcash", "mpay"), e("maya", "mpay"),
@@ -699,11 +705,10 @@ export const MAJORS: Major[] = [
     sequence: {
       lifelines: [CUST, WEB, DB, PAY],
       messages: [
-        { from: "cust", to: "web", kind: "call", text: "selectInvoiceToPay(invoiceId)" },
-        { from: "cust", to: "web", kind: "call", text: "checkPaymentAmount()" },
+        { from: "cust", to: "web", kind: "call", text: "selectIssuedInvoice(invoiceId)" },
         { from: "web", to: "db", kind: "call", text: "readInvoiceBalance(invoiceId)" },
         { from: "db", to: "web", kind: "return", text: "Invoice Balance" },
-        { from: "web", to: "cust", kind: "return", text: "Payment Amount, GCash or Maya" },
+        { from: "web", to: "cust", kind: "return", text: "Invoice Details, Pay by GCash or Maya" },
         { from: "cust", to: "web", kind: "call", text: "choosePaymentMethod(method)" },
         { from: "cust", to: "pay", kind: "call", text: "payViaGCash(amount)" },
         { from: "pay", to: "cust", kind: "return", text: "GCash Reference Number" },
@@ -717,9 +722,10 @@ export const MAJORS: Major[] = [
         { from: "web", to: "cust", kind: "return", text: "Payment Confirmation" },
       ],
       fragments: [
-        { kind: "alt", guard: "GCash", from: 7, to: 10, elses: [{ from: 9, guard: "Maya" }] },
-        { kind: "loop", guard: "while the reference number is missing or too short", from: 11, to: 13 },
-        { kind: "opt", guard: "missing or too short", from: 13, to: 13 },
+        { kind: "opt", guard: "pay online", from: 5, to: 15 },
+        { kind: "alt", guard: "GCash", from: 6, to: 9, elses: [{ from: 8, guard: "Maya" }] },
+        { kind: "loop", guard: "while the reference number is missing or too short", from: 10, to: 12 },
+        { kind: "opt", guard: "missing or too short", from: 12, to: 12 },
       ],
     },
   },
@@ -729,10 +735,10 @@ export const MAJORS: Major[] = [
     num: "MP-08",
     name: "Book an Appointment",
     covers: ["9.0", "14.0"],
-    what: "Asking for a 30-minute online meeting with Coach Tina — picking the slot and what it's about — and the admin deciding on it; a declined request can be booked again with its details already filled in.",
-    why: "A booking request without a decision is not a booking. The customer's half and the admin's half are one workflow with a wait in the middle, and the rejection reason and the meeting link are both answers to the same request. The topic list, the day's list at the side of the admin's calendar, the greyed-out choices once a time is picked, and booking again after a rejection came with the client's list of 9 October 2026.",
+    what: "Asking for a 30-minute online meeting with Coach Tina — picking the slot and what it's about — and the consultant deciding on it; a declined request can be booked again with its details already filled in.",
+    why: "A booking request without a decision is not a booking. The customer's half and the consultant's half are one workflow with a wait in the middle, and the rejection reason and the meeting link are both answers to the same request. The topic list, the day's list at the side of the consultant's calendar, the greyed-out choices once a time is picked, and booking again after a rejection came with the client's list of 9 October 2026.",
     /* The customer picks a topic from the list, or Others and says what;
-       the admin opens the date and sees everything on it, and once a time
+       the consultant opens the date and sees everything on it, and once a time
        is picked the other choices are disabled. A rejected request loops
        back to the calendar with its details saved. "No slot" ends on its
        own final node so its line doesn't run the length of the sheet. */
@@ -750,15 +756,15 @@ export const MAJORS: Major[] = [
         a("desc", 7, -1, "Describe Reason for Booking", "Customer"),
         mg("mtopic", 8, 0),
         a("sub", 9, 0, "Submit Booking Request", "Customer"),
-        a("vb", 10, 0, "View Bookings for Selected Date", "Admin"),
+        a("vb", 10, 0, "View Bookings for Selected Date", "Consultant"),
         d("dec", 11, 0),
-        a("rej", 12, -1, "Mark Request Rejected", "Admin"),
-        a("appr", 12, 0, "Mark Request Approved", "Admin"),
-        a("reason", 13, -1, "Select Rejection Reason", "Admin"),
-        a("pick", 13, 0, "Pick Preferred Time", "Admin"),
+        a("rej", 12, -1, "Mark Request Rejected", "Consultant"),
+        a("appr", 12, 0, "Mark Request Approved", "Consultant"),
+        a("reason", 13, -1, "Select Rejection Reason", "Consultant"),
+        a("pick", 13, 0, "Pick Preferred Time", "Consultant"),
         a("sendr", 14, -1, "Send Decision via Email", "System"),
         a("lock", 14, 0, "Disable Other Choices", "System"),
-        a("sched", 15, 0, "Schedule Virtual Meeting", "Admin"),
+        a("sched", 15, 0, "Schedule Virtual Meeting", "Consultant"),
         a("senda", 16, 0, "Send Decision via Email", "System"),
         mg("m1", 17, 0),
         a("status", 18, 0, "View Appointment Status", "Customer"),
@@ -834,9 +840,9 @@ export const MAJORS: Major[] = [
     num: "MP-09",
     name: "Manage Project Progress",
     covers: ["10.0"],
-    what: "Running an engagement end to end: the admin opens it from the signed contract and a registered customer, keeps the team roster and connects courses to it, sets each session's schedule, records whether it was held — or why it didn't push through and its new date — shares what comes out of it, reads how far the team is through the courses, and the customer reads the progress and the documents.",
+    what: "Running an engagement end to end: the consultant opens it from the signed contract and a registered customer, keeps the team roster and connects courses to it, sets each session's schedule, records whether it was held — or why it didn't push through and its new date — shares what comes out of it, reads how far the team is through the courses, and the customer reads the progress and the documents.",
     why: "Both roles are in this one diagram because View Project Lead was merged into it: the customer's two steps at the end are 10.15 and 10.16 on the level-2 sheet. The roster, the connected courses and the team's course progress came with the client's reviews of 3 and 4 October 2026; the contract coming first, the customer picked from the registered users, the session schedule and the reasons a session didn't push through with the list of 9 October; the course code, the AI's recommendations and the no-show report with the list of 10 October.",
-    /* The contract comes first and is read; what it can't tell, the admin
+    /* The contract comes first and is read; what it can't tell, the consultant
        encodes. Each session is scheduled, then marked. Held: the progress
        is updated and the session's course code issued, then the document
        is shared and the minutes written up — the AI adding a summary and
@@ -846,40 +852,41 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("attach", 1, 0, "Attach Project Contract", "Admin"),
+        a("attach", 1, 0, "Attach Project Contract", "Consultant"),
         a("readc", 2, 0, "Read Contract Details", "System"),
         d("dread", 3, 0),
-        a("encode", 4, 1, "Encode Project Details", "Admin"),
+        a("encode", 4, 1, "Encode Project Details", "Consultant"),
         mg("mread", 5, 0),
-        a("selcust", 6, 0, "Search Contact Person in Registered Users", "Admin"),
-        a("add", 7, 0, "Add New Project", "Admin"),
-        a("roster", 8, 0, "Add Registered Users to Team Roster", "Admin"),
-        a("connect", 9, 0, "Connect Course to Project", "Admin"),
-        a("plan", 10, 0, "Set Meeting Plan", "Admin"),
+        a("selcust", 6, 0, "Search Contact Person in Registered Users", "Consultant"),
+        a("add", 7, 0, "Add New Project", "Consultant"),
+        a("roster", 8, 0, "Add Registered Employees to Team Roster", "Consultant"),
+        a("connect", 9, 0, "Connect Course to Project", "Consultant"),
+        a("plan", 10, 0, "Set Meeting Plan", "Consultant"),
         mg("mnext", 11, 0),
-        a("setsch", 12, 0, "Set Session Schedule", "Admin"),
-        a("attend", 13, 0, "Record Meeting Attendance", "Admin"),
+        a("setsch", 12, 0, "Set Session Schedule", "Consultant"),
+        a("attend", 13, 0, "Record Meeting Attendance", "Consultant"),
         d("present", 14, 0),
         a("prog", 15, 0, "Update Project Progress", "System"),
-        a("resched", 15, -2, "Reschedule Session", "Admin"),
-        a("code", 16, 0, "Issue Course Code", "System"),
-        a("reasons", 16, -2, "Select No-Show Reasons", "Admin"),
-        a("att", 17, 0, "View Session Attendees", "Admin"),
+        a("resched", 15, -2, "Reschedule Session", "Consultant"),
+        a("setc", 16, 0, "Set Synchronous Course for Session", "Consultant"),
+        a("reasons", 16, -2, "Select No-Show Reasons", "Consultant"),
+        a("code", 17, 0, "Issue Course Code", "System"),
         a("draft", 17, -2, "Draft No-Show Report", "AI Service"),
-        fk("both", 18, 0),
-        a("sharer", 18, -2, "Share No-Show Report", "Admin"),
-        a("share", 19, -1, "Share Project Document", "Admin"),
-        a("minutes", 19, 1, "Record Session Minutes", "Admin"),
-        d("useai", 20, 1),
-        a("sum", 21, 2, "Summarize Minutes with Recommendations", "AI Service"),
-        mg("m1", 22, 1),
-        jn("done", 23, 0),
-        mg("mout", 24, 0),
-        d("more", 25, 0),
-        a("team", 26, 0, "View Team Course Progress", "Admin"),
-        a("vlist", 27, 0, "View Project List", "Customer"),
-        a("vdoc", 28, 0, "View Project Document", "Customer"),
-        en("e", 29, 0),
+        a("att", 18, 0, "View Session Attendees", "Consultant"),
+        a("sharer", 18, -2, "Share No-Show Report", "Consultant"),
+        fk("both", 19, 0),
+        a("share", 20, -1, "Share Project Document", "Consultant"),
+        a("minutes", 20, 1, "Record Session Minutes", "Consultant"),
+        d("useai", 21, 1),
+        a("sum", 22, 2, "Summarize Minutes with Recommendations", "AI Service"),
+        mg("m1", 23, 1),
+        jn("done", 24, 0),
+        mg("mout", 25, 0),
+        d("more", 26, 0),
+        a("team", 27, 0, "View Team Course Progress", "Consultant"),
+        a("vlist", 28, 0, "View Project List", "Customer"),
+        a("vdoc", 29, 0, "View Project Document", "Customer"),
+        en("e", 30, 0),
       ],
       edges: [
         e("s", "attach"), e("attach", "readc"), e("readc", "dread"),
@@ -893,7 +900,7 @@ export const MAJORS: Major[] = [
         e("present", "resched", "didn't push through"),
         e("resched", "reasons"), e("reasons", "draft"), e("draft", "sharer"),
         e("sharer", "mout"),
-        e("prog", "code"), e("code", "att"), e("att", "both"),
+        e("prog", "setc"), e("setc", "code"), e("code", "att"), e("att", "both"),
         e("both", "share"), e("both", "minutes"),
         e("minutes", "useai"),
         e("useai", "sum", "use AI summarizer"),
@@ -919,15 +926,16 @@ export const MAJORS: Major[] = [
         { from: "admin", to: "web", kind: "call", text: "searchContactPersonInRegisteredUsers(name)" },
         { from: "admin", to: "web", kind: "call", text: "addNewProject(details)" },
         { from: "web", to: "db", kind: "call", text: "saveProjectAndContract()" },
-        { from: "admin", to: "web", kind: "call", text: "addRegisteredUsersToTeamRoster(users)" },
+        { from: "admin", to: "web", kind: "call", text: "addRegisteredEmployeesToTeamRoster(users)" },
         { from: "admin", to: "web", kind: "call", text: "connectCourseToProject(courseIds)" },
         { from: "web", to: "db", kind: "call", text: "saveRosterAndConnectedCourses()" },
         { from: "admin", to: "web", kind: "call", text: "setMeetingPlan(sessionCount)" },
         { from: "web", to: "db", kind: "call", text: "saveMeetingPlan()" },
         { from: "admin", to: "web", kind: "call", text: "setSessionSchedule(sessionId, date, time)" },
         { from: "web", to: "db", kind: "call", text: "saveSessionSchedule()" },
-        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(attendance, course)" },
+        { from: "admin", to: "web", kind: "call", text: "recordMeetingAttendance(attendance)" },
         { from: "web", to: "db", kind: "call", text: "updateProjectProgress()" },
+        { from: "admin", to: "web", kind: "call", text: "setSynchronousCourseForSession(courseId)" },
         { from: "web", to: "db", kind: "call", text: "issueCourseCode()" },
         { from: "admin", to: "web", kind: "call", text: "viewSessionAttendees(sessionId)" },
         { from: "web", to: "db", kind: "call", text: "readSessionCheckIns(sessionId)" },
@@ -954,9 +962,9 @@ export const MAJORS: Major[] = [
       ],
       fragments: [
         { kind: "opt", guard: "details unreadable", from: 3, to: 3 },
-        { kind: "loop", guard: "while sessions remain", from: 14, to: 32 },
-        { kind: "alt", guard: "held", from: 17, to: 32, elses: [{ from: 27, guard: "didn't push through" }] },
-        { kind: "opt", guard: "use AI summarizer", from: 24, to: 25 },
+        { kind: "loop", guard: "while sessions remain", from: 14, to: 33 },
+        { kind: "alt", guard: "held", from: 17, to: 33, elses: [{ from: 28, guard: "didn't push through" }] },
+        { kind: "opt", guard: "use AI summarizer", from: 25, to: 26 },
       ],
     },
   },
@@ -973,21 +981,21 @@ export const MAJORS: Major[] = [
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("manage", 1, 0, "Manage Content", "Admin"),
+        a("manage", 1, 0, "Manage Content", "Consultant"),
         d("what", 2, 0),
         fk("look", 3, 0),
-        a("compose", 3, 1, "Compose Newsletter, Event, or Course", "Admin"),
-        a("venr", 4, -2, "View Course Enrollee", "Admin"),
-        a("vsub", 4, -1, "View Subscriber and Feedback", "Admin"),
-        a("vreg", 4, 0, "View Event Registrant", "Admin"),
+        a("compose", 3, 1, "Compose Newsletter, Event, or Course", "Consultant"),
+        a("venr", 4, -2, "View Course Enrollee", "Consultant"),
+        a("vsub", 4, -1, "View Subscriber and Feedback", "Consultant"),
+        a("vreg", 4, 0, "View Event Registrant", "Consultant"),
         d("dpub", 4, 1),
         jn("seen", 5, 0),
         a("publish", 5, 1, "Publish to the public site", "System"),
         a("draft", 5, 2, "Save as Draft", "System"),
         a("tag", 6, 1, "Mark as New for one week", "System"),
         mg("mp", 7, 1),
-        a("edit", 8, 1, "Edit or Delete Event", "Admin"),
-        a("grant", 3, 3, "Grant Course Access to Companies", "Admin"),
+        a("edit", 8, 1, "Edit or Delete Event", "Consultant"),
+        a("grant", 3, 3, "Grant Course Access to Companies", "Consultant"),
         a("sync", 4, 3, "Save Connected Courses", "System"),
         mg("mend", 9, 0),
         en("e", 10, 0),
@@ -1050,47 +1058,64 @@ export const MAJORS: Major[] = [
     num: "MP-11",
     name: "Manage User Account",
     covers: ["11.0"],
-    what: "Seeing every account — customers (a list to read) and staff listed apart — adding an accountant, editing a staff account and deactivating or activating it, and reading the accounts customers have deleted.",
-    why: "The admin opens it from the profile menu (the client's lists of 7 and 8 October 2026). A new account signs in on Login (MP-02) with the temporary password set here, and a deactivated one is what that sign-in refuses. A customer deletes their own account in Manage Profile (MP-14), which is what puts it on the deleted list and rings the admin's bell.",
-    /* Three ways in from the list (client, 10 October 2026): select a
-       staff account and edit it — Deactivate or Activate (Block or
-       Unblock until 11 October) sits at the foot of the form — add an
-       accountant, or read the deleted accounts. Customers
-       are a list to read. A new account that fails the check ends with
-       the error — the form stays open to fix it. */
+    what: "Seeing every account — customers and staff listed apart — adding an accountant and editing a staff account, force-blocking a customer account or unblocking it, deactivating a staff account or activating it, and reading the accounts customers have deleted.",
+    why: "The consultant opens it from the profile menu (the client's lists of 7 and 8 October 2026). Add or edit, block or unblock, and deactivate or activate are the three extensions on the team's use case diagram of 13 October 2026: a customer is blocked, a staff account is deactivated, and either can be switched back on. A new account signs in on Login (MP-02) with the temporary password set here, and a blocked or deactivated one is what that sign-in refuses. A customer deletes their own account in Manage Profile (MP-14), which is what puts it on the deleted list and rings the consultant's bell.",
+    /* Four ways in from the lists: select a customer account and block or
+       unblock it, after a confirmation (the team's paper, 13 October
+       2026); select a staff account and edit it — Deactivate or Activate
+       sits at the foot of the form; add an accountant; or read the
+       deleted accounts. A new account that fails the check ends with the
+       error — the form stays open to fix it. */
     activity: {
       nodes: [
         st("s", 0, 0),
-        a("open", 1, 0, "Open Manage User Accounts", "Admin"),
+        a("open", 1, 0, "Open Manage User Accounts", "Consultant"),
         a("list", 2, 0, "Display Customer and Staff Lists", "System"),
         d("what", 3, 0),
-        a("vd", 4, -3, "View Deleted Accounts", "Admin"),
-        a("sel", 4, 0, "Select Staff Account", "Admin"),
-        a("enter", 4, 2, "Enter Accountant Details", "Admin"),
-        a("edit", 5, 0, "Edit Account Details", "Admin"),
+        a("vd", 4, -5, "View Deleted Accounts", "Consultant"),
+        a("sela", 4, 0, "Select Account", "Consultant"),
+        a("enter", 4, 2, "Enter Accountant Details", "Consultant"),
+        d("type", 5, 0),
         a("vadd", 5, 2, "Validate Account Details", "System"),
-        d("act", 6, 0),
+        a("conf", 6, -3, "Confirm Block or Unblock", "Consultant"),
+        a("edit", 6, 0, "Edit Account Details", "Consultant"),
         d("okadd", 6, 2),
-        d("dst", 7, -1),
+        d("cst", 7, -3),
+        d("act", 7, 0),
         a("create", 7, 2, "Create Accountant Account", "System"),
         a("aerr", 7, 3, "Show Account Error", "System"),
-        a("unblock", 8, -2, "Activate Staff Account", "Admin"),
-        a("block", 8, -1, "Deactivate Staff Account", "Admin"),
-        a("restore", 9, -2, "Restore Sign-In Access", "System"),
-        a("revoke", 9, -1, "Revoke Sign-In Access", "System"),
-        mg("mstat", 10, -1),
-        mg("m", 11, 0),
-        a("save", 12, 0, "Save to User Records", "System"),
-        a("shown", 13, 0, "Display Updated Account List", "System"),
-        mg("mend", 14, 0),
-        en("e", 15, 0),
+        a("bc", 8, -4, "Block Customer Account", "Consultant"),
+        a("uc", 8, -3, "Unblock Customer Account", "Consultant"),
+        d("dst", 8, -1),
+        a("revc", 9, -4, "Revoke Sign-In Access", "System"),
+        a("resc", 9, -3, "Restore Sign-In Access", "System"),
+        a("unblock", 9, -2, "Activate Staff Account", "Consultant"),
+        a("block", 9, -1, "Deactivate Staff Account", "Consultant"),
+        mg("mc", 10, -3),
+        a("restore", 10, -2, "Restore Sign-In Access", "System"),
+        a("revoke", 10, -1, "Revoke Sign-In Access", "System"),
+        mg("mstat", 11, -1),
+        mg("m", 12, 0),
+        a("save", 13, 0, "Save to User Records", "System"),
+        a("shown", 14, 0, "Display Updated Account List", "System"),
+        mg("mend", 15, 0),
+        en("e", 16, 0),
       ],
       edges: [
         e("s", "open"), e("open", "list"), e("list", "what"),
-        e("what", "sel", "select a staff account"),
+        e("what", "sela", "select an account"),
         e("what", "enter", "add an account"),
         e("what", "vd", "deleted accounts"),
-        e("sel", "edit"), e("edit", "act"),
+        e("sela", "type"),
+        e("type", "conf", "customer account"),
+        e("type", "edit", "staff account"),
+        e("conf", "cst"),
+        e("cst", "bc", "account active"),
+        e("cst", "uc", "account blocked"),
+        e("bc", "revc"), e("revc", "mc"),
+        e("uc", "resc"), e("resc", "mc"),
+        e("mc", "m"),
+        e("edit", "act"),
         e("act", "m", "save changes"),
         e("act", "dst", "deactivate or activate"),
         e("dst", "block", "account active"),
@@ -1114,6 +1139,13 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "readUserAccounts()" },
         { from: "db", to: "web", kind: "return", text: "User Accounts" },
         { from: "web", to: "admin", kind: "return", text: "Customer and Staff Lists" },
+        { from: "admin", to: "web", kind: "call", text: "selectCustomerAccount(userId)" },
+        { from: "admin", to: "web", kind: "call", text: "blockCustomerAccount(userId)" },
+        { from: "web", to: "web", kind: "self", text: "revokeSignInAccess()" },
+        { from: "admin", to: "web", kind: "call", text: "unblockCustomerAccount(userId)" },
+        { from: "web", to: "web", kind: "self", text: "restoreSignInAccess()" },
+        { from: "web", to: "db", kind: "call", text: "saveToUserRecords()" },
+        { from: "web", to: "admin", kind: "return", text: "Updated Account List" },
         { from: "admin", to: "web", kind: "call", text: "selectStaffAccount(userId)" },
         { from: "admin", to: "web", kind: "call", text: "editAccountDetails(name, email, company)" },
         { from: "admin", to: "web", kind: "call", text: "deactivateStaffAccount(userId)" },
@@ -1133,25 +1165,27 @@ export const MAJORS: Major[] = [
       fragments: [
         {
           kind: "alt",
-          guard: "select a staff account",
+          guard: "select a customer account",
           from: 5,
-          to: 19,
+          to: 26,
           elses: [
-            { from: 13, guard: "add an account" },
-            { from: 18, guard: "deleted accounts" },
+            { from: 12, guard: "select a staff account" },
+            { from: 20, guard: "add an account" },
+            { from: 25, guard: "deleted accounts" },
           ],
         },
+        { kind: "alt", guard: "account active", from: 6, to: 9, elses: [{ from: 8, guard: "account blocked" }] },
         {
           kind: "alt",
           guard: "save changes",
-          from: 6,
-          to: 10,
+          from: 13,
+          to: 17,
           elses: [
-            { from: 7, guard: "deactivate an active account" },
-            { from: 9, guard: "activate a deactivated account" },
+            { from: 14, guard: "deactivate an active account" },
+            { from: 16, guard: "activate a deactivated account" },
           ],
         },
-        { kind: "alt", guard: "details valid", from: 15, to: 17, elses: [{ from: 17, guard: "email in use or details missing" }] },
+        { kind: "alt", guard: "details valid", from: 22, to: 24, elses: [{ from: 24, guard: "email in use or details missing" }] },
       ],
     },
   },
@@ -1177,7 +1211,7 @@ export const MAJORS: Major[] = [
         a("issue", 6, 0, "Issue Invoice", "Accountant"),
         a("notify", 7, 0, "Notify Customer of Invoice", "System"),
         a("cust", 8, 0, "View Issued Invoice", "Customer"),
-        a("send", 9, 0, "Send Payment", "Customer"),
+        a("send", 9, 0, "Send Invoice Payment", "Customer"),
         a("list", 10, 0, "View Payment List", "Accountant"),
         d("paid", 11, 0),
         d("how", 12, 0),
@@ -1225,8 +1259,8 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "saveInvoice()" },
         { from: "web", to: "cust", kind: "call", text: "notifyCustomerOfInvoice()" },
         { from: "cust", to: "web", kind: "call", text: "viewIssuedInvoice()" },
-        { from: "web", to: "cust", kind: "return", text: "Issued Invoice, Pay by GCash or Maya" },
-        { from: "cust", to: "web", kind: "call", text: "sendPayment(method, amount)" },
+        { from: "web", to: "cust", kind: "return", text: "Issued Invoices" },
+        { from: "cust", to: "web", kind: "call", text: "sendInvoicePayment(invoiceId)" },
         { from: "acct", to: "web", kind: "call", text: "viewPaymentList()" },
         { from: "web", to: "db", kind: "call", text: "readPayments()" },
         { from: "db", to: "web", kind: "return", text: "Payment List" },
@@ -1318,7 +1352,7 @@ export const MAJORS: Major[] = [
         a("savec", 7, -2, "Save Company", "System"),
         a("upd", 7, 0, "Update Password", "System"),
         a("err", 7, 1, "Show Password Error", "System"),
-        a("notify", 7, 3, "Notify Admin of Deletion", "System"),
+        a("notify", 7, 3, "Notify Consultant of Deletion", "System"),
         mg("mco", 8, -1),
         mg("mdel", 8, 2),
         mg("m", 9, 0),
@@ -1441,7 +1475,7 @@ export const SEQUENCE_PLAN: SheetPlan[] = [
     title: "Manage Services Content and Manage Project Progress",
     option: "Option 1",
     majors: ["MP-10", "MP-09"],
-    why: "Option 1: the admin's content and the projects it is shared with, on one sheet; Enroll Course keeps its own.",
+    why: "Option 1: the consultant's content and the projects it is shared with, on one sheet; Enroll Course keeps its own.",
   },
   {
     key: "mp-06",
@@ -1473,10 +1507,10 @@ export const SEQUENCE_PLAN: SheetPlan[] = [
   },
   {
     key: "mp-12-07",
-    title: "Manage Invoice and Payment and Send Payment",
+    title: "Manage Invoice and Payment and Send Invoice Payment",
     majors: ["MP-12", "MP-07"],
     spliceAt: 11,
-    why: "The customer pays the issued invoice — GCash or Maya — in the middle of the accountant's billing, so Send Payment is set in at that step.",
+    why: "The customer opens the issued invoice and may pay it online — GCash or Maya — in the middle of the accountant's billing, so Send Invoice Payment is set in at that step.",
   },
   { key: "mp-11", title: "Manage User Account", majors: ["MP-11"] },
   { key: "mp-13", title: "Generate Sales Report", majors: ["MP-13"] },

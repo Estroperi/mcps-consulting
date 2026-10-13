@@ -8,7 +8,7 @@
  *
  * ── The user-point-of-view rule (27 September) ───────────────────────
  *
- * Every bubble is a step the customer, the admin or the accountant
+ * Every bubble is a step the customer, the consultant or the accountant
  * performs, named as it is on the activity diagrams (major.ts). What the
  * system does on the way — validating, saving, notifying, working out a
  * balance — happens inside the user's step it serves, so a sheet reads as
@@ -62,6 +62,8 @@
  *         views a held session's attendees, so 10.11–10.20 became
  *         10.12–10.21
  *   11.0  11.3 deactivates or activates
+ *   11.0  (13 October 2026) 11.2 blocks or unblocks a customer; edit is
+ *         11.3, deactivate 11.4, add an accountant 11.5, deleted 11.6
  *
  * Everything balances against level 1 except the password reset on 2.0,
  * which level 1 leaves off on purpose.
@@ -156,7 +158,7 @@ export const LEVEL2: Level2[] = [
     parent: "2.0",
     title: "Log In Process",
     note:
-      "The user's four steps from MP-02 Login — the customer, the admin and " +
+      "The user's four steps from MP-02 Login — the customer, the consultant and " +
       "the accountant all sign in through the same page. Checking the " +
       "password, refusing a deactivated account and opening the page the " +
       "role allows happen inside 2.1. The password reset (2.2–2.4) is drawn " +
@@ -265,7 +267,7 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "5.3",
-        name: "SEND INQUIRY TO ADMIN",
+        name: "SEND INQUIRY TO CONSULTANT",
         left: [{ with: "customer", dir: "out", label: "Inquiry Confirmation" }],
         right: [{ with: "D3", dir: "out", label: "Inquiry Details" }],
       },
@@ -279,7 +281,7 @@ export const LEVEL2: Level2[] = [
     note:
       "The customer's three steps from MP-05 Register Event. Validating the " +
       "registration, saving the registrant and sending the confirmation " +
-      "happen inside 6.3. The admin's two steps — viewing the registrants " +
+      "happen inside 6.3. The consultant's two steps — viewing the registrants " +
       "and sending the meeting link — are 12.3 and 12.4.",
     subs: [
       {
@@ -313,11 +315,12 @@ export const LEVEL2: Level2[] = [
       "The customer's steps from MP-06 Enroll Course, in the Learning Hub " +
       "of My profile. 7.1 lists only the courses connected to an active " +
       "project the customer is on — their company's roster, read from " +
-      "Project Records. Since 10 October 2026 a locked course opens with the " +
-      "code shown at a held session (7.3), which is checked against Project " +
-      "Records and saved there as the attendee's check-in. Starting a course " +
+      "Project Records. An asynchronous course opens at once; a synchronous " +
+      "one (the team's paper, 13 October 2026) opens with the code the " +
+      "consultant gives out at that day's session (7.3), which is checked " +
+      "against Project Records and saved there as the attendee's check-in. Starting a course " +
       "saves the enrollee (7.4); ticking a lesson done saves it and works out " +
-      "the percentage the admin reads in the team roster (7.5); a finished " +
+      "the percentage the consultant reads in the team roster (7.5); a finished " +
       "course gives an e-certificate (7.6), shown and downloaded as a PDF. " +
       "Nothing is paid: courses are not sold.",
     subs: [
@@ -335,8 +338,8 @@ export const LEVEL2: Level2[] = [
         name: "SELECT COURSE",
         left: [{ with: "customer", dir: "in", label: "Course Selection" }],
         down: [
-          { to: "7.3", label: "Locked Course" },
-          { to: "7.4", label: "Selected Course" },
+          { to: "7.3", label: "Synchronous Course" },
+          { to: "7.4", label: "Asynchronous Course" },
         ],
       },
       {
@@ -377,24 +380,29 @@ export const LEVEL2: Level2[] = [
   /* ── 8.0 ───────────────────────────────────────────────────────── */
   {
     parent: "8.0",
-    title: "Send Payment Process",
+    title: "Send Invoice Payment Process",
     note:
-      "The customer's two steps from MP-07 Send Payment, for an invoice " +
-      "issued on their project. 8.1 reads the balance still due; the " +
-      "payment, with its GCash or Maya reference number, is recorded inside " +
-      "8.2 for the accountant to see in 15.4.",
+      "The customer's two steps from MP-07 Send Invoice Payment — the " +
+      "invoice alone since the team's paper of 13 October 2026. 8.1 opens " +
+      "an invoice issued on their project, with the balance still due; if " +
+      "the customer pays it online, the payment, with its GCash or Maya " +
+      "reference number, is recorded inside 8.2 for the accountant to see " +
+      "in 15.4.",
     subs: [
       {
         num: "8.1",
-        name: "CHECK PAYMENT AMOUNT",
-        left: [{ with: "customer", dir: "in", label: "Payment Details" }],
-        right: [{ with: "D8", dir: "in", label: "Invoice Balance" }],
-        down: [{ to: "8.2", label: "Payment Amount" }],
+        name: "VIEW ISSUED INVOICE",
+        left: [{ with: "customer", dir: "out", label: "Invoice Details" }],
+        right: [{ with: "D8", dir: "in", label: "Issued Invoice" }],
+        down: [{ to: "8.2", label: "Invoice Balance" }],
       },
       {
         num: "8.2",
         name: "PAY ONLINE",
-        left: [{ with: "customer", dir: "out", label: "Payment Confirmation" }],
+        left: [
+          { with: "customer", dir: "in", label: "Payment Details" },
+          { with: "customer", dir: "out", label: "Payment Confirmation" },
+        ],
         right: [{ with: "D5", dir: "out", label: "Customer Payment" }],
       },
     ],
@@ -463,7 +471,7 @@ export const LEVEL2: Level2[] = [
     parent: "10.0",
     title: "Manage Project Progress Process",
     note:
-      "The admin's steps from MP-09 Manage Project Progress, then the " +
+      "The consultant's steps from MP-09 Manage Project Progress, then the " +
       "customer's, numbered in the order they happen. Since 9 October 2026 " +
       "the contract comes first (10.1): what it can't tell is encoded by " +
       "hand (10.2), and the customer is picked from the registered users " +
@@ -511,7 +519,7 @@ export const LEVEL2: Level2[] = [
       },
       {
         num: "10.5",
-        name: "ADD REGISTERED USERS TO TEAM ROSTER",
+        name: "ADD REGISTERED EMPLOYEES TO TEAM ROSTER",
         left: [{ with: "admin", dir: "in", label: "Roster Member Details" }],
         right: [
           { with: "D1", dir: "in", label: "Registered Customer List" },
@@ -550,9 +558,14 @@ export const LEVEL2: Level2[] = [
         ],
       },
       {
+        // Since the team's paper of 13 October 2026 the consultant picks
+        // which connected synchronous course the session's code opens.
         num: "10.10",
-        name: "ISSUE COURSE CODE",
-        left: [{ with: "admin", dir: "out", label: "Course Code" }],
+        name: "SET SESSION COURSE AND ISSUE CODE",
+        left: [
+          { with: "admin", dir: "in", label: "Connected Course Selection" },
+          { with: "admin", dir: "out", label: "Course Code" },
+        ],
         right: [{ with: "D7", dir: "out", label: "Course Code Details" }],
         down: [{ to: "10.11", label: "Issued Code" }],
       },
@@ -645,18 +658,19 @@ export const LEVEL2: Level2[] = [
     parent: "11.0",
     title: "Manage User Account Process",
     note:
-      "The admin's five steps from MP-11 Manage User Account, opened from " +
-      "the admin's profile menu. Customers and staff are listed apart in " +
-      "11.1; since 10 October 2026 customers are only listed. Editing a " +
-      "staff account (11.2) changes the name, email and company, never the " +
-      "role. Deactivate or Activate sits at the foot of the same form (11.3), " +
-      "never for the admin's own account; refusing or restoring its sign-in " +
-      "happens inside that step, and an activated account signs in as before. Adding " +
-      "an account (11.4) makes an accountant: it checks the details and that " +
-      "the email is free, and sets a temporary password the person changes " +
-      "in Manage Profile. " +
-      "A customer who deletes their account (17.5) rings the bell and is listed " +
-      "in 11.5.",
+      "The consultant's six steps from MP-11 Manage User Account, opened from " +
+      "the consultant's profile menu. Customers and staff are listed apart in " +
+      "11.1. A customer account is force-blocked or unblocked from its row, " +
+      "after a confirmation (11.2, the team's paper of 13 October 2026): a " +
+      "blocked customer can't sign in until unblocked. Editing a staff " +
+      "account (11.3) changes the name, email and company, never the role; " +
+      "Deactivate or Activate sits at the foot of the same form (11.4), never " +
+      "for the consultant's own account. Refusing or restoring the sign-in " +
+      "happens inside 11.2 and 11.4, and an account switched back on signs in " +
+      "as before. Adding an account (11.5) makes an accountant: it checks the " +
+      "details and that the email is free, and sets a temporary password the " +
+      "person changes in Manage Profile. A customer who deletes their account " +
+      "(17.5) rings the bell and is listed in 11.6.",
     subs: [
       {
         num: "11.1",
@@ -664,18 +678,25 @@ export const LEVEL2: Level2[] = [
         left: [{ with: "admin", dir: "out", label: "User Account List" }],
         right: [{ with: "D1", dir: "in", label: "User Records" }],
         down: [
-          { to: "11.2", label: "Selected Staff Account" },
+          { to: "11.2", label: "Selected Customer Account" },
           { to: "11.3", label: "Selected Staff Account" },
         ],
       },
       {
         num: "11.2",
-        name: "EDIT ACCOUNT DETAILS",
-        left: [{ with: "admin", dir: "in", label: "Account Update" }],
-        right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
+        name: "BLOCK OR UNBLOCK CUSTOMER ACCOUNT",
+        left: [{ with: "admin", dir: "in", label: "Block or Unblock Request" }],
+        right: [{ with: "D1", dir: "out", label: "Updated Account Status" }],
       },
       {
         num: "11.3",
+        name: "EDIT ACCOUNT DETAILS",
+        left: [{ with: "admin", dir: "in", label: "Account Update" }],
+        right: [{ with: "D1", dir: "out", label: "Updated User Records" }],
+        down: [{ to: "11.4", label: "Staff Account" }],
+      },
+      {
+        num: "11.4",
         name: "DEACTIVATE OR ACTIVATE STAFF ACCOUNT",
         left: [
           { with: "admin", dir: "in", label: "Deactivation Request" },
@@ -684,7 +705,7 @@ export const LEVEL2: Level2[] = [
         right: [{ with: "D1", dir: "out", label: "Updated Account Status" }],
       },
       {
-        num: "11.4",
+        num: "11.5",
         name: "ENTER ACCOUNTANT DETAILS",
         left: [{ with: "admin", dir: "in", label: "New Accountant Details" }],
         right: [
@@ -693,7 +714,7 @@ export const LEVEL2: Level2[] = [
         ],
       },
       {
-        num: "11.5",
+        num: "11.6",
         name: "VIEW DELETED ACCOUNTS",
         left: [
           { with: "admin", dir: "out", label: "Account Deletion Notice" },
@@ -709,7 +730,7 @@ export const LEVEL2: Level2[] = [
     parent: "12.0",
     title: "Manage Services Content Process",
     note:
-      "The admin's steps from MP-10 Manage Services Content, plus the two " +
+      "The consultant's steps from MP-10 Manage Services Content, plus the two " +
       "from Register Event that finish a registration: viewing the " +
       "registrants (12.3) and sending them the meeting link (12.4). " +
       "Publishing, tagging a post new and saving a draft happen inside 12.5. " +
@@ -772,7 +793,7 @@ export const LEVEL2: Level2[] = [
     parent: "13.0",
     title: "Manage Inquiry Process",
     note:
-      "The admin's two steps from MP-04. The email response goes out inside " +
+      "The consultant's two steps from MP-04. The email response goes out inside " +
       "13.2, and that is also where the inquiry is closed.",
     subs: [
       {
@@ -799,8 +820,8 @@ export const LEVEL2: Level2[] = [
     parent: "14.0",
     title: "Manage Appointment Process",
     note:
-      "The admin's steps from MP-08 Book an Appointment. Since 9 October " +
-      "2026 the admin opens a date and sees everything on it (14.1), and " +
+      "The consultant's steps from MP-08 Book an Appointment. Since 9 October " +
+      "2026 the consultant opens a date and sees everything on it (14.1), and " +
       "picking a time (14.3) disables the other choices and Reject. Sending " +
       "the decision by email happens inside 14.4 and 14.6. A request whose " +
       "times have all passed is expired and can't be answered. Since 10 " +
@@ -969,7 +990,7 @@ export const LEVEL2: Level2[] = [
       "and the accountant's Manage profile). Every role changes its own " +
       "password in 17.4, after the current one is checked. 17.5 is the " +
       "customer deleting the account after the confirmation pop-up; signing " +
-      "them out and telling the admin happen inside it.",
+      "them out and telling the consultant happen inside it.",
     subs: [
       {
         num: "17.1",

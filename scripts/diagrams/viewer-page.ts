@@ -67,16 +67,16 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 11, date: "13 October 2026", what: "Combined as the team asked: Register and Login; Manage Invoice and Payment and Send Payment (GCash or Maya); Manage Services Content, Manage Project Progress and Enroll Course drawn three ways (Options 1 to 3)" },
-  activity: { n: 6, date: "13 October 2026", what: "MP-07 Send Payment: Pay via GCash or Pay via Maya" },
-  dfd: { n: 8, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: 7.0 e-certificate; 9.0 discussion topics; 10.0 contact person search, registered users on the roster, 10.11 View Session Attendees (10.12–10.21 renumbered); 11.0 deactivate or activate" },
-  usecase: { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics" },
+  sequence: { n: 12, date: "13 October 2026", what: "The team's paper: CONSULTANT for ADMIN; Send Invoice Payment (open the issued invoice, pay online by GCash or Maya if wanted); Manage User Account blocks or unblocks a customer; a synchronous course opens with the session's code, and the consultant sets which course that is" },
+  activity: { n: 7, date: "13 October 2026", what: "The team's paper: Consultant for Admin; MP-06 asynchronous or synchronous course; MP-07 Send Invoice Payment; MP-09 Set Synchronous Course for Session; MP-11 Block or Unblock Customer Account" },
+  dfd: { n: 9, date: "13 October 2026", what: "The team's paper: CONSULTANT for ADMIN; 7.0 synchronous and asynchronous courses; 8.0 Send Invoice Payment (8.1 View Issued Invoice); 10.10 Set Session Course and Issue Code; 11.2 Block or Unblock Customer Account (11.3–11.6 renumbered)" },
+  usecase: { n: 6, date: "13 October 2026", what: "Redrawn from the team's diagram: CONSULTANT for ADMIN, every step hung off its primary use case, Register extends Log In, Send Invoice Payment, Block/Unblock and Deactivate/Activate Account; Manage Profile kept from the backlog" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: tbl_project contract details; tbl_meeting mee_accesscode and course_id; tbl_sessioncheckin, new; 28 tables" },
-  swimlane: { n: 1, date: "13 October 2026", what: "Redrawn for the seventeen processes: Register and Log In, one branch per process, Manage Profile in every lane, the course code and the issued invoice handed across" },
+  swimlane: { n: 2, date: "13 October 2026", what: "The team's paper: CONSULTANT lane for ADMIN; Send Invoice Payment. Before that: redrawn for the seventeen processes" },
 };
 
 type Slide = {
@@ -477,7 +477,8 @@ const act = page({
 
 /* ─── The use case diagram ───────────────────────────────────────────── */
 
-const baseCases = USE_CASES.filter((u) => !RELS.some((r) => (r.kind === "include" ? r.to : r.from) === u.id));
+/* A primary use case is one an actor takes part in — Register too, though it extends Log In. */
+const baseCases = USE_CASES.filter((u) => LINKS.some((l) => l.uc === u.id));
 const uc = page({
   set: "usecase",
   title: "MCPS Use Case Diagram",
@@ -496,21 +497,22 @@ const uc = page({
     {
       id: "changes",
       tab: "What Changed",
-      name: "What changed on 7 October 2026",
+      name: "What changed on 13 October 2026",
       caption: "What changed",
-      detail: "Against the revised use case diagram in the paper",
+      detail: "Redrawn from the team's updated diagram",
       body: {
         kind: "html",
         html: `<h2>What changed</h2>
-<p class="sub">Against the revised use case diagram in the paper, for the client's reviews of 3, 4 and 7 October 2026.</p>
+<p class="sub">Redrawn from the team's updated use case diagram of 13 October 2026. Every use case an actor's line reaches is a primary use case, and each has a full description in the paper.</p>
 <dl>
-<dt>Manage Profile (new)</dt><dd>All three actors. Change Password extends it for everyone; Add Company and Delete Account extend it for the customer, whose profile also shows Track your progress.</dd>
-<dt>Manage User Account</dt><dd>Add Account, Edit Account, Deactivate Staff Account and View Deleted Accounts extend it. The system lists customers and staff apart, adds and edits accounts, and switches staff accounts off and on.</dd>
-<dt>Manage Project Progress</dt><dd>Manage Team Roster and Connect Course extend it, beside the three steps it already included. The customer and the accountant still take part.</dd>
-<dt>Enroll Course</dt><dd>Mark Lesson Done extends it. Send Payment no longer extends it: courses are shared through a project, not bought.</dd>
-<dt>Send Payment</dt><dd>The customer's own use case now — paying an invoice issued on their project.</dd>
-<dt>Manage Services Content</dt><dd>Grant Course Access extends it: a course is shared with companies from its own page.</dd>
-<dt>Register</dt><dd>Its own use case, not an extension of Log In — they are separate processes (1.0 and 2.0, MP-01 and MP-02).</dd>
+<dt>CONSULTANT</dt><dd>The actor that read ADMIN. The system's screens say Consultant too.</dd>
+<dt>Register</dt><dd>Extends Log In, as the team drew it: a visitor with no account registers from the Log In page.</dd>
+<dt>Manage Project Progress</dt><dd>Includes Attach/View Contract and Documents, Mark Attendance, and Record Minutes/No-Show Report; extended by Connect Course, Reschedule Session, Issue Course Code and Manage Employee List — the employees who may open the project's courses.</dd>
+<dt>Enroll Course</dt><dd>Extended by Enter Session Code (a synchronous course opens with the code the consultant gives out that day, which is also the attendance; an asynchronous one is open any time) and Download E-Certificate.</dd>
+<dt>Send Invoice Payment</dt><dd>It was Send Payment. Now the invoice alone: the customer opens an issued invoice and may pay it online, by GCash or Maya.</dd>
+<dt>Manage User Account</dt><dd>Extended by Add/Edit Account, Block/Unblock Account (a customer) and Deactivate/Activate Account (a staff member).</dd>
+<dt>Book an Appointment</dt><dd>Includes Select Three Time Slots and Select Discussion Topics; extended by Book Again.</dd>
+<dt>Manage Profile</dt><dd>Not on the team's drawing, but in their product backlog and in the system for all three actors, so it is kept, with Edit Profile Details and Delete Account extending it. Add it to the team's drawing, or drop it from the backlog — the two should match.</dd>
 </dl>`,
       },
     },
