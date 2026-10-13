@@ -65,8 +65,8 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 10, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile" },
-  activity: { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: MP-06 shows the e-certificate and downloads it as a PDF; MP-08 picks three times and one or more topics; MP-09 searches the contact person among registered users, adds registered users to the roster and lists a held session's attendees; MP-11 reads Deactivate / Activate; MP-14 opens from Manage profile" },
+  sequence: { n: 11, date: "13 October 2026", what: "Combined as the team asked: Register and Login; Manage Invoice and Payment and Send Payment (GCash or Maya); Manage Services Content, Manage Project Progress and Enroll Course drawn three ways (Options 1 to 3)" },
+  activity: { n: 6, date: "13 October 2026", what: "MP-07 Send Payment: Pay via GCash or Pay via Maya" },
   dfd: { n: 8, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: 7.0 e-certificate; 9.0 discussion topics; 10.0 contact person search, registered users on the roster, 10.11 View Session Attendees (10.12–10.21 renumbered); 11.0 deactivate or activate" },
   usecase: { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: Deactivate or Activate Staff Account, View and Download E-Certificate, Select Three Time Slots, Select Discussion Topics" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
@@ -426,7 +426,10 @@ const seq = page({
     const frags = (s.sequence.fragments ?? []).length;
     return {
       id: s.key,
-      tab: s.num.replace("MP-", ""),
+      // "01+02", and which option a sheet belongs to (team, 13 October 2026).
+      tab:
+        s.num.replace(/MP-/g, "").replace(/ \+ /g, "+") +
+        (s.option ? ` · ${s.option.replace("with ", "w/ ").replace("Option", "Opt")}` : ""),
       name: `${s.num} ${s.name}`,
       caption: `${s.num} · ${s.name}`,
       detail: [

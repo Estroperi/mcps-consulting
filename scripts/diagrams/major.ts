@@ -653,35 +653,43 @@ export const MAJORS: Major[] = [
     num: "MP-07",
     name: "Send Payment",
     covers: ["8.0"],
-    what: "Paying an invoice issued on the customer's project — the whole of it or an instalment — through GCash or Maya, and getting a receipt for it.",
+    what: "Paying an invoice issued on the customer's project — the whole of it or an instalment — choosing GCash or Maya where the issued invoice offers them, and getting a receipt for it.",
     why: "Its own diagram at the team's request. The customer reaches it from the invoice under My profile → Project and Billing (MP-09), and the accountant follows it in the payment list (MP-12). Courses no longer take payment.",
     /* The gateway confirms the payment to the customer, with a reference
        number the customer then submits: the system never talks to GCash or
        Maya — the paper's Enroll Course sequence, and the code. One loop,
        for a reference number that is missing or too short to trace. Step
        names are the paper's (Submit Reference Number, Validate Reference
-       Number, Record Customer Payment). */
+       Number, Record Customer Payment). The issued invoice offers the two
+       ways to pay, GCash or Maya, as the system does (team, 13 October
+       2026). */
     activity: {
       nodes: [
         st("s", 0, 0),
         a("item", 1, 0, "Select Invoice to Pay", "Customer"),
         a("amt", 2, 0, "Check Payment Amount", "Customer"),
         a("method", 3, 0, "Choose Payment Method", "Customer"),
-        a("pay", 4, 0, "Pay Online", "Customer"),
-        a("conf", 5, 0, "Confirm Payment", "Payment Gateway"),
-        mg("mref", 6, 0),
-        a("ref", 7, 0, "Submit Reference Number", "Customer"),
-        a("vref", 8, 0, "Validate Reference Number", "System"),
-        d("refok", 9, 0),
-        a("rec", 10, 0, "Record Customer Payment", "System"),
-        a("rerr", 10, 1, "Show Payment Error", "System"),
-        a("rcpt", 11, 0, "Generate Receipt", "System"),
-        a("pconf", 12, 0, "Send Payment Confirmation", "System"),
-        en("e", 13, 0),
+        d("wallet", 4, 0),
+        a("gcash", 5, -1, "Pay via GCash", "Customer"),
+        a("maya", 5, 1, "Pay via Maya", "Customer"),
+        mg("mpay", 6, 0),
+        a("conf", 7, 0, "Confirm Payment", "Payment Gateway"),
+        mg("mref", 8, 0),
+        a("ref", 9, 0, "Submit Reference Number", "Customer"),
+        a("vref", 10, 0, "Validate Reference Number", "System"),
+        d("refok", 11, 0),
+        a("rec", 12, 0, "Record Customer Payment", "System"),
+        a("rerr", 12, 1, "Show Payment Error", "System"),
+        a("rcpt", 13, 0, "Generate Receipt", "System"),
+        a("pconf", 14, 0, "Send Payment Confirmation", "System"),
+        en("e", 15, 0),
       ],
       edges: [
-        e("s", "item"), e("item", "amt"), e("amt", "method"), e("method", "pay"),
-        e("pay", "conf"), e("conf", "mref"), e("mref", "ref"), e("ref", "vref"), e("vref", "refok"),
+        e("s", "item"), e("item", "amt"), e("amt", "method"), e("method", "wallet"),
+        e("wallet", "gcash", "GCash"),
+        e("wallet", "maya", "Maya"),
+        e("gcash", "mpay"), e("maya", "mpay"),
+        e("mpay", "conf"), e("conf", "mref"), e("mref", "ref"), e("ref", "vref"), e("vref", "refok"),
         e("refok", "rec", "reference number valid"),
         e("refok", "rerr", "missing or too short"),
         e("rerr", "mref"),
@@ -695,10 +703,12 @@ export const MAJORS: Major[] = [
         { from: "cust", to: "web", kind: "call", text: "checkPaymentAmount()" },
         { from: "web", to: "db", kind: "call", text: "readInvoiceBalance(invoiceId)" },
         { from: "db", to: "web", kind: "return", text: "Invoice Balance" },
-        { from: "web", to: "cust", kind: "return", text: "Payment Amount" },
-        { from: "cust", to: "web", kind: "call", text: "choosePaymentMethod(wallet)" },
-        { from: "cust", to: "pay", kind: "call", text: "payOnline(amount)" },
-        { from: "pay", to: "cust", kind: "return", text: "Payment Reference" },
+        { from: "web", to: "cust", kind: "return", text: "Payment Amount, GCash or Maya" },
+        { from: "cust", to: "web", kind: "call", text: "choosePaymentMethod(method)" },
+        { from: "cust", to: "pay", kind: "call", text: "payViaGCash(amount)" },
+        { from: "pay", to: "cust", kind: "return", text: "GCash Reference Number" },
+        { from: "cust", to: "pay", kind: "call", text: "payViaMaya(amount)" },
+        { from: "pay", to: "cust", kind: "return", text: "Maya Reference Number" },
         { from: "cust", to: "web", kind: "call", text: "submitReferenceNumber(reference)" },
         { from: "web", to: "web", kind: "self", text: "validateReferenceNumber()" },
         { from: "web", to: "cust", kind: "return", text: "Payment Error" },
@@ -707,8 +717,9 @@ export const MAJORS: Major[] = [
         { from: "web", to: "cust", kind: "return", text: "Payment Confirmation" },
       ],
       fragments: [
-        { kind: "loop", guard: "while the reference number is missing or too short", from: 9, to: 11 },
-        { kind: "opt", guard: "missing or too short", from: 11, to: 11 },
+        { kind: "alt", guard: "GCash", from: 7, to: 10, elses: [{ from: 9, guard: "Maya" }] },
+        { kind: "loop", guard: "while the reference number is missing or too short", from: 11, to: 13 },
+        { kind: "opt", guard: "missing or too short", from: 13, to: 13 },
       ],
     },
   },
@@ -1214,7 +1225,7 @@ export const MAJORS: Major[] = [
         { from: "web", to: "db", kind: "call", text: "saveInvoice()" },
         { from: "web", to: "cust", kind: "call", text: "notifyCustomerOfInvoice()" },
         { from: "cust", to: "web", kind: "call", text: "viewIssuedInvoice()" },
-        { from: "web", to: "cust", kind: "return", text: "Issued Invoice" },
+        { from: "web", to: "cust", kind: "return", text: "Issued Invoice, Pay by GCash or Maya" },
         { from: "cust", to: "web", kind: "call", text: "sendPayment(method, amount)" },
         { from: "acct", to: "web", kind: "call", text: "viewPaymentList()" },
         { from: "web", to: "db", kind: "call", text: "readPayments()" },
@@ -1378,17 +1389,27 @@ export const MAJORS: Major[] = [
 /* ─── Sequence sheets ────────────────────────────────────────────────── */
 
 /**
- * One sequence diagram per major process, numbered to match: MP-01 to
- * MP-14, fourteen sheets, no gaps. A major process can still be drawn on
- * another's sheet by setting `sequenceOn` — Manage User Account was, on
- * the sign-in's, until the missing sheet 9 was the first thing anyone
- * noticed about the set.
+ * The sequence diagrams, combined as the team asked (13 October 2026):
+ * the processes that are one conversation share a sheet, and the sheet's
+ * title says which ones — "Register and Login", "Manage Invoice and
+ * Payment and Send Payment". Manage Services Content, Manage Project
+ * Progress and Enroll Course are drawn three ways for the team to choose
+ * from (options 1 to 3), with the sheet each option leaves on its own.
+ * Book an Appointment wasn't on the list and keeps its own sheet.
+ *
+ * Every activity diagram is still one per major process; a combined sheet
+ * is its processes' sequences one after the other, numbered through. Send
+ * Payment is the exception: it happens in the middle of Manage Invoice and
+ * Payment, so it is set in where the customer pays the issued invoice
+ * (in place of that one step) rather than after the accountant's part.
  */
 export type SequenceSheet = {
   /** File slug: sequence-<key>.svg */
   key: string;
   num: string;
   name: string;
+  /** "Option 1" …, for the sheets drawn three ways. */
+  option?: string;
   /** The major processes whose interactions are on this sheet. */
   majors: string[];
   covers: string[];
@@ -1398,12 +1419,84 @@ export type SequenceSheet = {
   sequence: { lifelines: SLifeline[]; messages: SMessage[]; fragments?: SFragment[] };
 };
 
+type SheetPlan = {
+  key: string;
+  /** The title: the processes on the sheet, by the paper's names. */
+  title: string;
+  majors: string[];
+  option?: string;
+  /** Splice the second process in at this message of the first, replacing it. */
+  spliceAt?: number;
+  why?: string;
+};
+
+export const SEQUENCE_PLAN: SheetPlan[] = [
+  { key: "mp-01-02", title: "Register and Login", majors: ["MP-01", "MP-02"] },
+  { key: "mp-03", title: "View Services Content and Submit Feedback", majors: ["MP-03"] },
+  { key: "mp-04", title: "Utilize AI Assistance and Send Inquiry", majors: ["MP-04"] },
+  { key: "mp-05", title: "Register Event", majors: ["MP-05"] },
+  { key: "mp-08", title: "Book an Appointment", majors: ["MP-08"] },
+  {
+    key: "mp-10-09",
+    title: "Manage Services Content and Manage Project Progress",
+    option: "Option 1",
+    majors: ["MP-10", "MP-09"],
+    why: "Option 1: the admin's content and the projects it is shared with, on one sheet; Enroll Course keeps its own.",
+  },
+  {
+    key: "mp-06",
+    title: "Enroll Course",
+    option: "with Option 1",
+    majors: ["MP-06"],
+    why: "On its own when Option 1 is chosen.",
+  },
+  {
+    key: "mp-09-06",
+    title: "Manage Project Progress and Enroll Course",
+    option: "Option 2",
+    majors: ["MP-09", "MP-06"],
+    why: "Option 2: the project and the courses its people open, on one sheet; Manage Services Content keeps its own.",
+  },
+  {
+    key: "mp-10",
+    title: "Manage Services Content",
+    option: "with Option 2",
+    majors: ["MP-10"],
+    why: "On its own when Option 2 is chosen.",
+  },
+  {
+    key: "mp-10-09-06",
+    title: "Manage Services Content, Manage Project Progress and Enroll Course",
+    option: "Option 3",
+    majors: ["MP-10", "MP-09", "MP-06"],
+    why: "Option 3: all three on one sheet.",
+  },
+  {
+    key: "mp-12-07",
+    title: "Manage Invoice and Payment and Send Payment",
+    majors: ["MP-12", "MP-07"],
+    spliceAt: 11,
+    why: "The customer pays the issued invoice — GCash or Maya — in the middle of the accountant's billing, so Send Payment is set in at that step.",
+  },
+  { key: "mp-11", title: "Manage User Account", majors: ["MP-11"] },
+  { key: "mp-13", title: "Generate Sales Report", majors: ["MP-13"] },
+  { key: "mp-14", title: "Manage Profile", majors: ["MP-14"] },
+];
+
+const shiftFragment = (f: SFragment, by: number): SFragment => ({
+  ...f,
+  from: f.from + by,
+  to: f.to + by,
+  elses: f.elses?.map((x) => ({ ...x, from: x.from + by })),
+});
+
 function buildSheets(): SequenceSheet[] {
-  const sheets: SequenceSheet[] = [];
-  for (const mp of MAJORS) {
-    if (mp.sequenceOn) continue;
-    const riders = MAJORS.filter((m) => m.sequenceOn === mp.num);
-    const all = [mp, ...riders];
+  return SEQUENCE_PLAN.map((plan) => {
+    const all = plan.majors.map((n) => {
+      const m = MAJORS.find((x) => x.num === n);
+      if (!m) throw new Error(`${plan.key}: no major process ${n}`);
+      return m;
+    });
     // Actors first, in the order they appear; then the system's parts.
     const seen = new Map<string, SLifeline>();
     for (const m of all) for (const l of m.sequence.lifelines) if (!seen.has(l.id)) seen.set(l.id, l);
@@ -1411,36 +1504,53 @@ function buildSheets(): SequenceSheet[] {
       ...[...seen.values()].filter((l) => l.actor),
       ...[...seen.values()].filter((l) => !l.actor),
     ];
-    sheets.push({
-      key: mp.num.toLowerCase(),
+
+    let messages: SMessage[];
+    let fragments: SFragment[];
+    if (plan.spliceAt && all.length === 2) {
+      // The second process in place of message spliceAt of the first.
+      const [host, guest] = all;
+      const at = plan.spliceAt;
+      const gm = guest.sequence.messages;
+      messages = [...host.sequence.messages.slice(0, at - 1), ...gm, ...host.sequence.messages.slice(at)];
+      const grow = gm.length - 1;
+      fragments = [
+        ...(host.sequence.fragments ?? []).map((f) => {
+          if (f.from <= at && at <= f.to && f.from === at && f.to === at) {
+            throw new Error(`${plan.key}: a fragment covers only the spliced message`);
+          }
+          const move = (n: number) => (n > at ? n + grow : n);
+          return {
+            ...f,
+            from: move(f.from),
+            to: f.to >= at ? f.to + grow : f.to,
+            elses: f.elses?.map((x) => ({ ...x, from: move(x.from) })),
+          };
+        }),
+        ...(guest.sequence.fragments ?? []).map((f) => shiftFragment(f, at - 1)),
+      ];
+    } else {
+      messages = all.flatMap((m) => m.sequence.messages);
+      // Each process's fragments shift by the messages before it.
+      fragments = all.flatMap((m, i) => {
+        const shift = all.slice(0, i).reduce((n, q) => n + q.sequence.messages.length, 0);
+        return (m.sequence.fragments ?? []).map((f) => shiftFragment(f, shift));
+      });
+    }
+
+    return {
+      key: plan.key,
       num: all.map((m) => m.num).join(" + "),
-      name: riders.length
-        ? `${mp.name} and ${riders.map((r) => r.name).join(" and ")}`
-        : mp.name,
+      name: plan.option ? `${plan.title} (${plan.option})` : plan.title,
+      option: plan.option,
       majors: all.map((m) => m.num),
       covers: all.flatMap((m) => m.covers),
       shares: all.flatMap((m) => m.shares ?? []),
       what: all.map((m) => m.what).join(" "),
-      why: riders.length ? riders.map((r) => r.sequenceWhy).filter(Boolean).join(" ") : mp.why,
-      sequence: {
-        lifelines,
-        messages: all.flatMap((m) => m.sequence.messages),
-        /* A rider's fragments are numbered against its own messages, so
-           they shift by however many messages come before it on the
-           shared sheet. */
-        fragments: all.flatMap((m, i) => {
-          const shift = all.slice(0, i).reduce((n, p) => n + p.sequence.messages.length, 0);
-          return (m.sequence.fragments ?? []).map((f) => ({
-            ...f,
-            from: f.from + shift,
-            to: f.to + shift,
-            elses: f.elses?.map((x) => ({ ...x, from: x.from + shift })),
-          }));
-        }),
-      },
-    });
-  }
-  return sheets;
+      why: plan.why ?? all[0].why,
+      sequence: { lifelines, messages, fragments },
+    };
+  });
 }
 
 export const SEQUENCE_SHEETS: SequenceSheet[] = buildSheets();
