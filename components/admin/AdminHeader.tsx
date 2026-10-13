@@ -61,7 +61,7 @@ export function AdminHeader({
       user={user}
       nav={ADMIN_NAV}
       home="/admin"
-      label="MCPS admin console"
+      label="MCPS consultant console"
       bell={<AdminBell />}
     />
   );

@@ -32,7 +32,7 @@ import { cn, formatDate } from "@/lib/utils";
 import { formatManila } from "@/lib/time/manila";
 import { hasLapsed } from "@/lib/schedule/preferred";
 
-export const metadata: Metadata = { title: "Admin · Your performance" };
+export const metadata: Metadata = { title: "Consultant · Your performance" };
 
 export default async function AdminOverviewPage() {
   const [allBookings, subs, contacts, notifs, projectLeads, payments, aiSettings] =

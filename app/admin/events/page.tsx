@@ -11,7 +11,7 @@ import {
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin · Events" };
+export const metadata: Metadata = { title: "Consultant · Events" };
 export const dynamic = "force-dynamic";
 
 /**

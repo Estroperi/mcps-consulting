@@ -38,10 +38,11 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
         .eq("id", u.id)
         .maybeSingle();
 
-      // A staff account the admin deactivated, or a deleted one, is
-      // signed out on its next page, not when its token runs out.
+      // A staff account the consultant deactivated, a customer account
+      // they blocked, or a deleted one, is signed out on its next page,
+      // not when its token runs out.
       const status = profile?.status as string | undefined;
-      if (status === "deactivated" || status === "deleted") return null;
+      if (status === "deactivated" || status === "blocked" || status === "deleted") return null;
 
       return {
         id: u.id,

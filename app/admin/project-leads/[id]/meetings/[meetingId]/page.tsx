@@ -17,7 +17,7 @@ import { MeetingFiles } from "@/components/admin/MeetingFiles";
 import { detailState, meetingLabel } from "@/lib/meetings";
 import { IconChevronLeft, IconMail, IconBriefcase } from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Admin · Meeting" };
+export const metadata: Metadata = { title: "Consultant · Meeting" };
 export const dynamic = "force-dynamic";
 
 export default async function MeetingDetailPage({
@@ -56,7 +56,7 @@ export default async function MeetingDetailPage({
   const aiReason = !hasAiKey()
     ? "No API key configured, so the summarizer can't run."
     : !settings.ai_enabled
-      ? "The AI layer is switched off — turn it on from the admin dashboard."
+      ? "The AI layer is switched off — turn it on from the consultant dashboard."
       : "";
 
   const firstName = lead.customerName.split(" ")[0] ?? lead.customerName;

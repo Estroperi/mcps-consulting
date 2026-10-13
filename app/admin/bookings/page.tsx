@@ -4,7 +4,7 @@ import { BookingsCalendar } from "@/components/admin/BookingsCalendar";
 import { BookingsList } from "@/components/admin/BookingsList";
 import { Reveal } from "@/components/ui/Reveal";
 
-export const metadata: Metadata = { title: "Admin · Bookings" };
+export const metadata: Metadata = { title: "Consultant · Bookings" };
 export const dynamic = "force-dynamic";
 
 /**

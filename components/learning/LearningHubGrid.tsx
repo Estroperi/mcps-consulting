@@ -18,6 +18,8 @@ export type HubCourse = {
   via: string[];
   /** Shared, but not opened with a session code yet. */
   locked: boolean;
+  /** Self-paced (open any time) or used in sessions (opens with the code). */
+  delivery: "async" | "sync";
 };
 
 /**
@@ -47,8 +49,8 @@ export function LearningHubGrid({
       {gateActive ? (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cocoa-700/10 bg-bone-50 px-4 py-3">
           <p className="text-sm text-ink-700">
-            <span className="font-medium text-ink-900">Courses open with your session&rsquo;s code.</span>{" "}
-            Typing it also records your attendance.
+            <span className="font-medium text-ink-900">Synchronous courses open with your session&rsquo;s code.</span>{" "}
+            Typing it also records your attendance. Self-paced courses are open any time.
           </p>
           <button
             type="button"
@@ -76,6 +78,11 @@ export function LearningHubGrid({
               </div>
               <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-maroon-800">
                 {course.category} · {course.level}
+              </p>
+              <p className="mt-1 text-[0.65rem] font-medium text-ink-400">
+                {course.delivery === "sync"
+                  ? "Synchronous · opens with your session's code"
+                  : "Asynchronous · self-paced, open any time"}
               </p>
               <h3 className="mt-1 font-display text-lg text-ink-900">{course.title}</h3>
               <p className="mt-1 text-xs text-ink-400">

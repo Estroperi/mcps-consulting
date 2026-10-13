@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
   if (user.role !== "client") {
     return NextResponse.json(
-      { ok: false, error: "Staff accounts are managed by the admin." },
+      { ok: false, error: "Staff accounts are managed by the consultant." },
       { status: 403 },
     );
   }

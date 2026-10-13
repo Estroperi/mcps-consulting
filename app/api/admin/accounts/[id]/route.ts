@@ -4,7 +4,8 @@ import { getCurrentUser, canAccessAdmin } from "@/lib/auth";
 import { Accounts } from "@/lib/db/store";
 import { EditAccountBody } from "@/lib/admin/account-form";
 
-const Body = z.object({ active: z.boolean() });
+/** Deactivate / Activate a staff account, or Block / Unblock a customer. */
+const Body = z.union([z.object({ active: z.boolean() }), z.object({ blocked: z.boolean() })]);
 
 /**
  * PATCH /api/admin/accounts/[id] — the admin editing a staff account: the
@@ -21,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
-  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
+  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Consultants only." }, { status: 403 });
 
   const current = await Accounts.get(params.id);
   if (!current) return NextResponse.json({ ok: false, error: "No such account." }, { status: 404 });
@@ -55,10 +56,11 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 /**
  * POST /api/admin/accounts/[id] — Deactivate and Activate, at the foot of a staff
  * account's Edit form (client, 10 October 2026; it was Deactivate on the
- * row). A deactivated account can't sign in and is signed out on its next
- * page; activated again, it signs in with the same email and password,
- * its records untouched. Customers aren't deactivated here — they delete their
- * own accounts — and nobody can deactivate themselves.
+ * row), and Block and Unblock on a customer's row (the team's paper, 13
+ * October 2026). A deactivated or blocked account can't sign in and is
+ * signed out on its next page; switched back on, it signs in with the
+ * same email and password, its records untouched. Nobody can switch
+ * their own account off.
  */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
@@ -66,16 +68,25 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
-  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
+  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Consultants only." }, { status: 403 });
   if (params.id === user.id) {
     return NextResponse.json({ ok: false, error: "You can't deactivate your own account." }, { status: 400 });
   }
 
-  const result = await Accounts.setStaffActive(params.id, parsed.data.active);
+  const block = "blocked" in parsed.data;
+  const result =
+    "blocked" in parsed.data
+      ? await Accounts.setCustomerBlocked(params.id, parsed.data.blocked)
+      : await Accounts.setStaffActive(params.id, parsed.data.active);
   if (!result.ok) {
     if (result.reason === "not_set_up") {
       return NextResponse.json(
-        { ok: false, error: "Accounts can't be deactivated yet: run migration 027 in the Supabase SQL editor first." },
+        {
+          ok: false,
+          error: block
+            ? "Customers can't be blocked yet: run migration 031 in the Supabase SQL editor first."
+            : "Accounts can't be deactivated yet: run migration 027 in the Supabase SQL editor first.",
+        },
         { status: 503 },
       );
     }

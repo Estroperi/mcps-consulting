@@ -107,7 +107,7 @@ export async function POST(
             ? "No API key is configured, so the summarizer can't run."
             : settings.ai_enabled
               ? "The AI layer is unavailable right now."
-              : "The AI layer is switched off. Turn it on from the admin dashboard.",
+              : "The AI layer is switched off. Turn it on from the consultant dashboard.",
         },
         { status: 409 },
       );

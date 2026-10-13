@@ -10,7 +10,7 @@ import {
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin · Project Documentation" };
+export const metadata: Metadata = { title: "Consultant · Project Documentation" };
 export const dynamic = "force-dynamic";
 
 const statusStyles: Record<string, string> = {

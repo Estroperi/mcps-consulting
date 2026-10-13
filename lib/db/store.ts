@@ -21,6 +21,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { noStoreFetch } from "@/lib/supabase/no-store";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 import { addDays, manilaHHMM, manilaInstant, manilaYmd } from "@/lib/time/manila";
+import type { CourseDelivery } from "@/data/courses";
 
 /* ─── Public types ───────────────────────────────────────────────────── */
 
@@ -44,11 +45,14 @@ export type DemoUser = {
 };
 
 /**
- * Where an account stands. A staff account the admin switches off is
- * "deactivated" (and can be switched back on); a customer who deletes
+ * Where an account stands. A staff account the consultant switches off is
+ * "deactivated" and a customer account the consultant force-blocks is
+ * "blocked" (the team's paper, 13 October 2026) — either can be switched
+ * back on, and neither can sign in meanwhile; a customer who deletes
  * their own account is "deleted", and it moves to the admin's archive.
+ * deactivated_at records when a deactivated or blocked account went off.
  */
-export type AccountStatus = "active" | "deactivated" | "deleted";
+export type AccountStatus = "active" | "deactivated" | "blocked" | "deleted";
 
 export type Subscriber = {
   id: string;
@@ -603,6 +607,8 @@ type FileShape = {
    * that is about the courses Tina writes next.
    */
   managed_courses: ManagedCourse[];
+  /** Delivery set on the built-in courses, which have no managed row here. */
+  course_delivery?: Record<string, CourseDelivery>;
   /** Events the admin posted from the console — see ConsoleEvents. */
   console_events: StoredConsoleEvent[];
   /** Each project's roster of client employees — see ProjectAccess. */
@@ -1898,6 +1904,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     // instead of reading back as undefined.
     settings: { ...defaultSettings(), ...(s.settings ?? {}) },
     managed_courses: s.managed_courses ?? [],
+    course_delivery: s.course_delivery ?? {},
     console_events: s.console_events ?? [],
     project_participants: s.project_participants ?? [],
     project_courses: s.project_courses ?? [],
@@ -4356,6 +4363,12 @@ export type ManagedCourse = {
   /** base64 data URL. The card in the Learning Hub is what it's for. */
   coverImage?: string | null;
   /**
+   * Asynchronous: self-paced, open whenever it is shared with someone.
+   * Synchronous: used in a session, and opened with that session's code
+   * (the team's paper, 13 October 2026). Migration 031.
+   */
+  delivery: CourseDelivery;
+  /**
    * The whole lifecycle, in one boolean.
    *
    * A draft is editable and deletable because nobody has it yet. A
@@ -4420,6 +4433,7 @@ function rowToCourse(r: Record<string, unknown>): ManagedCourse {
     tagline: (r.tagline as string) ?? "",
     category: (r.category as string) ?? "",
     tier: ((r.tier as "free" | "premium") ?? "free"),
+    delivery: r.delivery === "sync" ? "sync" : "async",
     level: (r.level as string) ?? "",
     duration: (r.duration as string) ?? "",
     price: r.price == null ? null : Number(r.price),
@@ -4501,6 +4515,7 @@ export const Courses = {
     tagline: string;
     category: string;
     tier: "free" | "premium";
+    delivery?: CourseDelivery;
     level: string;
     duration: string;
     price?: number | null;
@@ -4518,6 +4533,7 @@ export const Courses = {
       tagline: input.tagline.trim(),
       category: input.category.trim(),
       tier: input.tier,
+      delivery: input.delivery ?? "async",
       level: input.level.trim(),
       duration: input.duration.trim(),
       price: input.tier === "premium" ? (input.price ?? 0) : null,
@@ -4533,12 +4549,13 @@ export const Courses = {
 
     const sb = getSupabaseAdmin();
     if (sb) {
-      const { error } = await sb.from("courses").insert({
+      const row: Record<string, unknown> = {
         id: course.id,
         title: course.title,
         tagline: course.tagline,
         category: course.category,
         tier: course.tier,
+        delivery: course.delivery,
         level: course.level,
         duration: course.duration,
         lessons: 0,
@@ -4548,7 +4565,15 @@ export const Courses = {
         highlights: [],
         published: false,
         created_by: course.createdBy,
-      });
+      };
+      let { error } = await sb.from("courses").insert(row);
+      // Before migration 031 there is no delivery column: the course is
+      // saved without it, and reads as asynchronous.
+      if (error && SCHEMA_GAP.has(String(error.code))) {
+        const { delivery: _d, ...rest } = row;
+        ({ error } = await sb.from("courses").insert(rest));
+        course.delivery = "async";
+      }
       if (error) throw error;
       return { ok: true, course };
     }
@@ -4593,6 +4618,49 @@ export const Courses = {
     Object.assign(target, patch);
     await writeFileStore(file);
     return { ok: true };
+  },
+
+  /**
+   * Asynchronous or synchronous — settable on a published course too: it
+   * changes how the course opens, not what is in it. The built-in courses
+   * keep theirs in the course row (Supabase) or in course_delivery (file).
+   */
+  async setDelivery(
+    id: string,
+    delivery: CourseDelivery,
+  ): Promise<{ ok: true } | { ok: false; reason: "not_found" | "needs_migration" }> {
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("courses").update({ delivery }).eq("id", id).select("id");
+      if (error && SCHEMA_GAP.has(String(error.code))) return { ok: false, reason: "needs_migration" };
+      if (error) throw error;
+      if (!data || data.length === 0) return { ok: false, reason: "not_found" };
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const managed = file.managed_courses.find((c) => c.id === id);
+    if (managed) managed.delivery = delivery;
+    else (file.course_delivery ??= {})[id] = delivery;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /** Every course's delivery that has been set, by course id. */
+  async deliveries(): Promise<Map<string, CourseDelivery>> {
+    const out = new Map<string, CourseDelivery>();
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb.from("courses").select("id, delivery");
+      if (error) return out; // before migration 031: every course is asynchronous
+      for (const r of (data ?? []) as Record<string, unknown>[]) {
+        out.set(r.id as string, r.delivery === "sync" ? "sync" : "async");
+      }
+      return out;
+    }
+    const file = await readFileStore();
+    for (const [id, d] of Object.entries(file.course_delivery ?? {})) out.set(id, d);
+    for (const c of file.managed_courses) out.set(c.id, c.delivery ?? "async");
+    return out;
   },
 
   /** One way. There is deliberately no unpublish. */
@@ -6331,17 +6399,17 @@ export const Users = {
 
   /**
    * The public user shape on success; null on bad credentials;
-   * "deactivated" when the password is right but the admin has switched
-   * the account off, so the sign-in can say why.
+   * "deactivated" or "blocked" when the password is right but the
+   * consultant has switched the account off, so the sign-in can say why.
    */
   async authenticate(
     email: string,
     password: string,
-  ): Promise<PublicUser | "deactivated" | null> {
+  ): Promise<PublicUser | "deactivated" | "blocked" | null> {
     const u = await this.findByEmail(email);
     if (!u) return null;
     if (!verifyPassword(password, u.password_hash)) return null;
-    if (u.status === "deactivated") return "deactivated";
+    if (u.status === "deactivated" || u.status === "blocked") return u.status;
     return toPublic(u);
   },
 
@@ -6463,7 +6531,8 @@ function accountFromRows(p: Record<string, unknown> | undefined, u: AuthUserLite
   const email = ((p?.email as string | null | undefined) ?? u?.email ?? "").toLowerCase();
   const banned = u?.banned_until ? new Date(u.banned_until).getTime() > Date.now() : false;
   const status =
-    (p?.status as AccountStatus | undefined) ?? (banned ? "deactivated" : "active");
+    (p?.status as AccountStatus | undefined) ??
+    (banned ? ((p?.role ?? "client") === "client" ? "blocked" : "deactivated") : "active");
   return {
     id,
     email,
@@ -6617,7 +6686,7 @@ export const Accounts = {
       if (readErr) throw readErr;
       if (!current) return { ok: false, reason: "not_found" };
       if (isStaffRole(current.role as string)) {
-        return { ok: false, reason: "refused", message: "Staff accounts are managed by the admin." };
+        return { ok: false, reason: "refused", message: "Staff accounts are managed by the consultant." };
       }
       const email = u?.user?.email?.toLowerCase() ?? null;
       const { error } = await sb
@@ -6642,7 +6711,7 @@ export const Accounts = {
     const u = file.users.find((x) => x.id === id);
     if (!u) return { ok: false, reason: "not_found" };
     if (isStaffRole(u.role)) {
-      return { ok: false, reason: "refused", message: "Staff accounts are managed by the admin." };
+      return { ok: false, reason: "refused", message: "Staff accounts are managed by the consultant." };
     }
     u.status = "deleted";
     u.deleted_at = now;
@@ -6698,6 +6767,76 @@ export const Accounts = {
     }
     u.status = status;
     u.deactivated_at = active ? undefined : now;
+    await writeFileStore(file);
+    return { ok: true };
+  },
+
+  /**
+   * The consultant force-blocking a customer account, or unblocking it
+   * (the team's paper, 13 October 2026). A blocked customer can't sign in
+   * and is signed out on their next page; unblocked, they sign in with the
+   * same email and password, their bookings, projects and courses as they
+   * were. Supabase: the profile reads "blocked" (migration 031 lets the
+   * status say so) and the sign-in is banned, as for a deactivated staff
+   * account. A deleted account stays deleted.
+   */
+  async setCustomerBlocked(id: string, blocked: boolean): Promise<AccountChange> {
+    const now = new Date().toISOString();
+    const status: AccountStatus = blocked ? "blocked" : "active";
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data: current, error: readErr } = await sb
+        .from("profiles")
+        .select("*")
+        .eq("id", id)
+        .maybeSingle();
+      if (readErr) throw readErr;
+      if (!current) return { ok: false, reason: "not_found" };
+      if (isStaffRole(current.role as string)) {
+        return { ok: false, reason: "refused", message: "Staff accounts are deactivated, not blocked." };
+      }
+      if (current.status === "deleted") {
+        return { ok: false, reason: "refused", message: "This customer deleted their account." };
+      }
+      const { error } = await sb
+        .from("profiles")
+        .update({ status, deactivated_at: blocked ? now : null, updated_at: now })
+        .eq("id", id);
+      if (error) {
+        // 23514: the status check from migration 027 doesn't know
+        // "blocked" yet — migration 031 adds it.
+        if (
+          String(error.code) === "23514" ||
+          isMissingColumn(error, "status") ||
+          isMissingColumn(error, "deactivated_at")
+        ) {
+          return { ok: false, reason: "not_set_up" };
+        }
+        throw error;
+      }
+      const { error: banErr } = await sb.auth.admin.updateUserById(id, {
+        ban_duration: blocked ? "876000h" : "none",
+      });
+      if (banErr) {
+        await sb
+          .from("profiles")
+          .update({ status: blocked ? "active" : "blocked", deactivated_at: blocked ? null : now })
+          .eq("id", id);
+        return { ok: false, reason: "refused", message: banErr.message };
+      }
+      return { ok: true };
+    }
+    const file = await readFileStore();
+    const u = file.users.find((x) => x.id === id);
+    if (!u) return { ok: false, reason: "not_found" };
+    if (isStaffRole(u.role)) {
+      return { ok: false, reason: "refused", message: "Staff accounts are deactivated, not blocked." };
+    }
+    if (u.status === "deleted") {
+      return { ok: false, reason: "refused", message: "This customer deleted their account." };
+    }
+    u.status = status;
+    u.deactivated_at = blocked ? now : undefined;
     await writeFileStore(file);
     return { ok: true };
   },

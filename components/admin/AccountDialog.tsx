@@ -18,13 +18,13 @@ export type EditableAccount = {
   roleId: RoleId;
   country: string | null;
   company: string | null;
-  status: "active" | "deactivated" | "deleted";
+  status: "active" | "deactivated" | "blocked" | "deleted";
 };
 
 const ROLE_LABEL: Record<RoleId, string> = {
   client: "Customer",
   accountant: "Accountant",
-  admin: "Admin",
+  admin: "Consultant",
   employee: "Employee",
 };
 

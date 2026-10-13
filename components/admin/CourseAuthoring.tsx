@@ -1039,6 +1039,9 @@ function NewCourse({
   // access comes from a company's project, so every course is saved
   // without a tier or price.
   const tier = "free" as const;
+  // Self-paced, or used in sessions and opened with the session code
+  // (the team's paper, 13 October 2026).
+  const [delivery, setDelivery] = React.useState<"async" | "sync">("async");
   const [level, setLevel] = React.useState(LEVELS[0]);
   const [duration, setDuration] = React.useState("");
   const [cover, setCover] = React.useState<string | null>(null);
@@ -1092,6 +1095,7 @@ function NewCourse({
           tagline,
           category,
           tier,
+          delivery,
           level,
           duration,
           price: null,
@@ -1200,6 +1204,40 @@ function NewCourse({
           placeholder="Description — what it teaches, in a line or two"
           className="w-full rounded-2xl border border-cocoa-700/20 bg-cream-50 px-4 py-2.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
         />
+
+        <fieldset>
+          <legend className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            Delivery
+          </legend>
+          <div className="mt-1 grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["async", "Asynchronous", "Self-paced — open any time once it is shared with a company's team."],
+                ["sync", "Synchronous", "Used in a session — opens with the code the consultant gives out that day."],
+              ] as const
+            ).map(([value, label, note]) => (
+              <label
+                key={value}
+                className={`flex cursor-pointer items-start gap-2.5 rounded-2xl border px-4 py-2.5 text-sm transition ${
+                  delivery === value ? "border-maroon-700 bg-maroon-50" : "border-cocoa-700/20 bg-cream-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="delivery"
+                  value={value}
+                  checked={delivery === value}
+                  onChange={() => setDelivery(value)}
+                  className="mt-1 accent-maroon-800"
+                />
+                <span>
+                  <span className="block font-medium text-ink-900">{label}</span>
+                  <span className="block text-xs text-ink-400">{note}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">

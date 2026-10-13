@@ -17,7 +17,7 @@ export async function POST(req: Request) {
 
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ ok: false, error: "Sign in first." }, { status: 401 });
-  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Admins only." }, { status: 403 });
+  if (!canAccessAdmin(user)) return NextResponse.json({ ok: false, error: "Consultants only." }, { status: 403 });
 
   const result = await Accounts.create(parsed.data);
   if (!result.ok) {

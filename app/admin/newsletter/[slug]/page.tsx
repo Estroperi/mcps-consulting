@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const post = await findPost(params.slug);
-  return { title: post ? `Admin · ${post.title}` : "Post not found" };
+  return { title: post ? `Consultant · ${post.title}` : "Post not found" };
 }
 
 /**

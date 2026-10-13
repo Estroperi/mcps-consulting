@@ -28,6 +28,8 @@ const Body = z.discriminatedUnion("action", [
     }),
   }),
   z.object({ action: z.literal("publish") }),
+  /** Asynchronous or synchronous — allowed on a published course too. */
+  z.object({ action: z.literal("delivery"), delivery: z.enum(["async", "sync"]) }),
 ]);
 
 const REASON: Record<string, string> = {
@@ -49,6 +51,26 @@ export async function PATCH(req: Request, ctx: { params: { id: string } }) {
   const parsed = Body.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
+  }
+
+  // How a course opens can change at any time — the built-in courses
+  // included — since it doesn't touch what learners are working through.
+  if (parsed.data.action === "delivery") {
+    const result = await Courses.setDelivery(ctx.params.id, parsed.data.delivery);
+    if (!result.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: result.reason,
+          message:
+            result.reason === "needs_migration"
+              ? "Course delivery needs migration 031 — run the latest SQL file in Supabase first."
+              : REASON.not_found,
+        },
+        { status: result.reason === "needs_migration" ? 409 : 404 },
+      );
+    }
+    return NextResponse.json({ ok: true, delivery: parsed.data.delivery });
   }
 
   const course = await Courses.byId(ctx.params.id);

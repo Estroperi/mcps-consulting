@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { isNewlyPublished } from "@/lib/courses";
 import { NewSticker } from "@/components/learning/NewSticker";
 
-export const metadata: Metadata = { title: "Admin · Courses" };
+export const metadata: Metadata = { title: "Consultant · Courses" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminCoursesPage() {

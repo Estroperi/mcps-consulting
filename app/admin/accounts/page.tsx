@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 const ROLE_WORD: Record<Account["role"], string> = {
   client: "Customer",
-  admin: "Admin",
+  admin: "Consultant",
   employee: "Employee",
   accountant: "Accountant",
 };

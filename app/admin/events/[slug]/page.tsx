@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const event = await findEvent(params.slug);
-  return { title: event ? `Admin · ${event.title}` : "Event not found" };
+  return { title: event ? `Consultant · ${event.title}` : "Event not found" };
 }
 
 export default async function AdminEventDetailPage({

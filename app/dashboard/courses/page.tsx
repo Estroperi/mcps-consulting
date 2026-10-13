@@ -53,6 +53,7 @@ export default async function DashboardCoursesPage({
         started: e ? formatDate(e.enrolled_at) : null,
         via: access.via.get(c.id) ?? [],
         locked: !access.unlocked.has(c.id),
+        delivery: access.syncIds.has(c.id) ? ("sync" as const) : ("async" as const),
       };
     });
 
@@ -78,7 +79,7 @@ export default async function DashboardCoursesPage({
       ) : (
         <LearningHubGrid
           courses={courses}
-          gateActive={access.gateActive}
+          gateActive={access.gateActive && access.syncIds.size > 0}
           unlock={searchParams.unlock ?? null}
         />
       )}

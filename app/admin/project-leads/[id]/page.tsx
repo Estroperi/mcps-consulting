@@ -15,7 +15,7 @@ import {
   IconMail,
 } from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Admin · Project Lead" };
+export const metadata: Metadata = { title: "Consultant · Project Lead" };
 export const dynamic = "force-dynamic";
 
 export default async function ProjectLeadDetail({
@@ -144,7 +144,7 @@ export default async function ProjectLeadDetail({
             leadTitle={lead.title}
             contracted={lead.contractedMeetings}
             meetings={lead.meetings}
-            courses={connected.map((c) => ({ id: c.id, title: c.title }))}
+            courses={connected.filter((c) => c.delivery === "sync").map((c) => ({ id: c.id, title: c.title }))}
             checkins={checkinCounts}
           />
         </div>

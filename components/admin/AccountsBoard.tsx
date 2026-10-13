@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { initialsOf } from "@/lib/accounts";
 import { IconSearch, IconPlus } from "@/components/icons/Icon";
 import { AccountDialog, type RoleId } from "@/components/admin/AccountDialog";
@@ -14,13 +14,13 @@ export type AccountRow = {
   email: string;
   company: string | null;
   country: string | null;
-  /** "Customer", "Admin", "Accountant". */
+  /** "Customer", "Consultant", "Accountant". */
   role: string;
   roleId: RoleId;
   /** What the Edit form starts from. */
   firstName: string;
   lastName: string;
-  status: "active" | "deactivated" | "deleted";
+  status: "active" | "deactivated" | "blocked" | "deleted";
   joined: string;
   lastSignIn: string | null;
   deactivated: string | null;
@@ -32,10 +32,11 @@ type Tab = "customers" | "staff" | "deleted";
 /**
  * The three lists of Manage User Accounts and a search across them. Since
  * the client's list of 10 October 2026: Add account makes an accountant;
- * Customers is a list to read, with no Edit; a staff row has Edit only,
- * and Deactivate / Activate lives at the foot of that form (it read Block /
- * Unblock until 11 October 2026). The staff list shows every account with
- * its status — Active or Deactivated.
+ * a staff row has Edit only, and Deactivate / Activate lives at the foot
+ * of that form (it read Block / Unblock until 11 October 2026). The staff
+ * list shows every account with its status — Active or Deactivated.
+ * Customers aren't edited, but since the team's paper of 13 October 2026
+ * the consultant can force-block one, and unblock them, from the row.
  */
 export function AccountsBoard({
   initialTab,
@@ -55,6 +56,7 @@ export function AccountsBoard({
   const [tab, setTab] = React.useState<Tab>(initialTab);
   const [query, setQuery] = React.useState("");
   const [dialog, setDialog] = React.useState<{ mode: "add" } | { mode: "edit"; row: AccountRow } | null>(null);
+  const [blocking, setBlocking] = React.useState<AccountRow | null>(null);
   const closeDialog = React.useCallback(() => setDialog(null), []);
   const refresh = React.useCallback(() => router.refresh(), [router]);
   const edit = (row: AccountRow) => setDialog({ mode: "edit", row });
@@ -171,19 +173,33 @@ export function AccountsBoard({
                 {tab === "staff" ? (
                   <StaffRow row={r} self={r.id === selfId} onEdit={() => edit(r)} />
                 ) : (
-                  <PersonRow row={r} tab={tab} />
+                  <PersonRow row={r} tab={tab} onBlock={() => setBlocking(r)} />
                 )}
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      <AnimatePresence>
+        {blocking ? (
+          <ConfirmBlock
+            key={blocking.id}
+            row={blocking}
+            onCancel={() => setBlocking(null)}
+            onDone={() => {
+              setBlocking(null);
+              refresh();
+            }}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
 
 const GRID: Record<Tab, string> = {
-  customers: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
+  customers: "sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.7fr)_6.5rem_6.5rem_6rem_5.5rem]",
   deleted: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_7rem_7rem]",
   staff: "sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_7rem_7.5rem_6rem]",
 };
@@ -194,7 +210,7 @@ function HeaderRow({ tab }: { tab: Tab }) {
       ? ["Name", "Company", "Role", "Status", ""]
       : tab === "deleted"
         ? ["Name", "Company", "Country", "Joined", "Deleted"]
-        : ["Name", "Company", "Country", "Joined", "Last sign-in"];
+        : ["Name", "Company", "Country", "Joined", "Last sign-in", "Status", ""];
   return (
     <div
       className={cn(
@@ -203,7 +219,7 @@ function HeaderRow({ tab }: { tab: Tab }) {
       )}
     >
       {cols.map((c, i) => (
-        <span key={i} className={i === cols.length - 1 && tab === "staff" ? "text-right" : undefined}>
+        <span key={i} className={i === cols.length - 1 && tab !== "deleted" ? "text-right" : undefined}>
           {c}
         </span>
       ))}
@@ -244,19 +260,154 @@ function EditButton({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
-/** A customer, live or deleted — read-only. On a phone the columns become labelled lines. */
-function PersonRow({ row, tab }: { row: AccountRow; tab: Tab }) {
+/**
+ * A customer, live or deleted. A live one has Block / Unblock (the team's
+ * paper, 13 October 2026); a deleted one is read-only. On a phone the
+ * columns become labelled lines.
+ */
+function PersonRow({ row, tab, onBlock }: { row: AccountRow; tab: Tab; onBlock: () => void }) {
   const last = tab === "deleted" ? row.deleted ?? "—" : row.lastSignIn ?? "—";
+  const blocked = row.status === "blocked";
   return (
-    <div className={cn("grid gap-2 px-5 py-4 sm:items-center sm:gap-4", GRID[tab])}>
-      <Who row={row} faded={tab === "deleted"} />
-      <Cell label="Company">{row.company ?? "—"}</Cell>
-      <Cell label="Country">{row.country ?? "—"}</Cell>
-      <Cell label="Joined">{row.joined}</Cell>
-      <Cell label={tab === "deleted" ? "Deleted" : "Last sign-in"}>
-        {tab === "deleted" ? <span className="font-medium text-maroon-800">{last}</span> : last}
-      </Cell>
+    <div className="px-5 py-4">
+      <div className={cn("grid gap-2 sm:items-center sm:gap-4", GRID[tab])}>
+        <Who row={row} faded={tab === "deleted" || blocked} />
+        <Cell label="Company">{row.company ?? "—"}</Cell>
+        <Cell label="Country">{row.country ?? "—"}</Cell>
+        <Cell label="Joined">{row.joined}</Cell>
+        <Cell label={tab === "deleted" ? "Deleted" : "Last sign-in"}>
+          {tab === "deleted" ? <span className="font-medium text-maroon-800">{last}</span> : last}
+        </Cell>
+        {tab === "customers" ? (
+          <>
+            <Cell label="Status">
+              <StatusPill on={!blocked} off="Blocked" />
+            </Cell>
+            <div className="flex sm:justify-end">
+              <button
+                type="button"
+                onClick={onBlock}
+                aria-label={`${blocked ? "Unblock" : "Block"} ${row.name}`}
+                className={cn(
+                  "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
+                  blocked
+                    ? "border-emerald-700/30 bg-white text-emerald-800 hover:border-emerald-700/60"
+                    : "border-cocoa-700/20 bg-white text-ink-900 hover:border-maroon-700/40 hover:text-maroon-800",
+                )}
+              >
+                {blocked ? "Unblock" : "Block"}
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+      {blocked && row.deactivated ? <p className="mt-1 text-xs text-ink-400">Blocked {row.deactivated}</p> : null}
     </div>
+  );
+}
+
+function StatusPill({ on, off }: { on: boolean; off: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        on ? "bg-emerald-50 text-emerald-800" : "bg-cocoa-900 text-cream-50",
+      )}
+    >
+      <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", on ? "bg-emerald-600" : "bg-cream-50")} />
+      {on ? "Active" : off}
+    </span>
+  );
+}
+
+/**
+ * "Block this customer?" — the consultant confirms before a customer is
+ * shut out, and again before they are let back in.
+ */
+function ConfirmBlock({ row, onCancel, onDone }: { row: AccountRow; onCancel: () => void; onDone: () => void }) {
+  const blocked = row.status === "blocked";
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onCancel]);
+
+  async function confirm() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/accounts/${encodeURIComponent(row.id)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ blocked: !blocked }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !j.ok) {
+        setError(j.error ?? "That didn't work. Try again.");
+        setBusy(false);
+        return;
+      }
+      onDone();
+    } catch {
+      setError("Network error.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 grid place-items-center bg-cocoa-900/40 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && onCancel()}
+    >
+      <motion.div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={blocked ? "Unblock customer" : "Block customer"}
+        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl"
+      >
+        <h3 className="font-display text-lg text-ink-900">
+          {blocked ? "Unblock this customer?" : "Block this customer?"}
+        </h3>
+        <p className="mt-1.5 text-sm text-ink-700">
+          {blocked ? (
+            <>
+              <span className="font-semibold">{row.name}</span> ({row.email}) can sign in again with the same email
+              and password.
+            </>
+          ) : (
+            <>
+              <span className="font-semibold">{row.name}</span> ({row.email}) won&apos;t be able to sign in until you
+              unblock the account. Their bookings, projects and courses stay as they are.
+            </>
+          )}
+        </p>
+        {error ? <p className="mt-2 text-sm font-medium text-maroon-800">{error}</p> : null}
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} disabled={busy} className="btn-ghost px-4 py-2 text-sm">
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={busy}
+            className="rounded-full bg-maroon-800 px-4 py-2 text-sm font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-50"
+          >
+            {busy ? "Saving…" : blocked ? "Unblock" : "Block"}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -287,15 +438,7 @@ function StaffRow({
         <Cell label="Company">{row.company ?? "—"}</Cell>
         <Cell label="Role">{row.role}</Cell>
         <Cell label="Status">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
-              active ? "bg-emerald-50 text-emerald-800" : "bg-cocoa-900 text-cream-50",
-            )}
-          >
-            <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-emerald-600" : "bg-cream-50")} />
-            {active ? "Active" : "Deactivated"}
-          </span>
+          <StatusPill on={active} off="Deactivated" />
         </Cell>
         {/* "You" before Edit, so every row's Edit lines up on the right
             (client, 11 October 2026). */}

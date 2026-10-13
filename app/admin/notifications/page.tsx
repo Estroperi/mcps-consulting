@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatManila } from "@/lib/time/manila";
 
-export const metadata: Metadata = { title: "Admin · Notifications" };
+export const metadata: Metadata = { title: "Consultant · Notifications" };
 export const dynamic = "force-dynamic";
 
 /**

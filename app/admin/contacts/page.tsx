@@ -3,7 +3,7 @@ import { ContactRequests } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
 import { InquiriesList } from "@/components/admin/InquiriesList";
 
-export const metadata: Metadata = { title: "Admin · Inquiries" };
+export const metadata: Metadata = { title: "Consultant · Inquiries" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminContactsPage() {

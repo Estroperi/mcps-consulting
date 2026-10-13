@@ -5,7 +5,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
 import { IconChevronLeft, IconSparkle } from "@/components/icons/Icon";
 
-export const metadata: Metadata = { title: "Admin · New newsletter" };
+export const metadata: Metadata = { title: "Consultant · New newsletter" };
 export const dynamic = "force-dynamic";
 
 /**

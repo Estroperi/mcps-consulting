@@ -3,7 +3,7 @@ import { z } from "zod";
 import { Users, isSupabaseConfigured } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
 import { writeRoleCookie } from "@/lib/auth/role-cookie";
-import { DEACTIVATED_MESSAGE } from "@/lib/accounts";
+import { BLOCKED_MESSAGE, DEACTIVATED_MESSAGE } from "@/lib/accounts";
 
 const Body = z.object({
   email: z.string().email(),
@@ -51,9 +51,9 @@ export async function POST(req: Request) {
       { status: 401 },
     );
   }
-  if (user === "deactivated") {
+  if (user === "deactivated" || user === "blocked") {
     return NextResponse.json(
-      { ok: false, error: DEACTIVATED_MESSAGE },
+      { ok: false, error: user === "blocked" ? BLOCKED_MESSAGE : DEACTIVATED_MESSAGE },
       { status: 403 },
     );
   }

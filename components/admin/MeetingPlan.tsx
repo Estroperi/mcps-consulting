@@ -561,7 +561,7 @@ function MeetingRow({
             >
               <span className="font-mono font-bold tracking-[0.12em]">{meeting.accessCode}</span>
               <span className="truncate text-emerald-800/80">
-                · {courseTitle ?? "all courses"} · {checkedIn} checked in
+                · {courseTitle ?? "synchronous courses"} · {checkedIn} checked in
               </span>
             </button>
           ) : (
@@ -778,7 +778,7 @@ function HeldDetails({
             onChange={(e) => onChange(e.target.value)}
             className="rounded-full border border-cocoa-700/15 bg-white px-4 py-1.5 text-sm outline-none focus:border-maroon-700"
           >
-            <option value="">{courses.length ? "All of this project's courses" : "No connected courses yet"}</option>
+            <option value="">{courses.length ? "All of this project's synchronous courses" : "No synchronous course connected — the code records attendance only"}</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}
@@ -915,7 +915,7 @@ function CodeDialog({
             aria-label="Course the code opens"
             className="rounded-full border border-cocoa-700/15 bg-white px-4 py-2 text-sm outline-none focus:border-maroon-700"
           >
-            <option value="">All of this project&rsquo;s courses</option>
+            <option value="">All of this project&rsquo;s synchronous courses</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.title}

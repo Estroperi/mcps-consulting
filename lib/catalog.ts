@@ -29,6 +29,7 @@ export function managedToCourse(m: ManagedCourse): CatalogCourse {
     tagline: m.tagline,
     category: (m.category || "Leadership") as CourseCategory,
     tier: m.tier,
+    delivery: m.delivery ?? "async",
     level: (m.level || "Beginner") as CourseLevel,
     duration: m.duration || "Self-paced",
     lessons: lessons.length,
@@ -64,12 +65,17 @@ export async function publishedCourses(): Promise<CatalogCourse[]> {
     .map(managedToCourse);
 }
 
+/** The built-in courses, with the delivery the consultant has set on them. */
+async function seededCourses(): Promise<CatalogCourse[]> {
+  const set = await Courses.deliveries().catch(() => new Map<string, "async" | "sync">());
+  return courses.map((c) => ({ ...c, delivery: set.get(c.id) ?? c.delivery ?? "async" }));
+}
+
 export async function fullCatalog(): Promise<CatalogCourse[]> {
-  return [...(await publishedCourses()), ...courses];
+  return [...(await publishedCourses()), ...(await seededCourses())];
 }
 
 export async function findCourse(id: string): Promise<CatalogCourse | null> {
-  const seeded = courses.find((c) => c.id === id);
-  if (seeded) return seeded;
+  if (courses.some((c) => c.id === id)) return (await seededCourses()).find((c) => c.id === id) ?? null;
   return (await publishedCourses()).find((c) => c.id === id) ?? null;
 }

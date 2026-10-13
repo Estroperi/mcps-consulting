@@ -27,7 +27,7 @@ export default async function FinanceManageProfilePage() {
         <p className="font-script text-3xl text-maroon-700/80 -rotate-2">your account,</p>
         <h1 className="mt-1 font-display text-display-md text-ink-900">Manage profile.</h1>
       </header>
-      <ProfileSection title="Your details" note="Ask the admin if your name or email needs changing.">
+      <ProfileSection title="Your details" note="Ask the consultant if your name or email needs changing.">
         <ProfileDetails
           rows={[
             { label: "Name", value: account?.name || user.name || "—" },

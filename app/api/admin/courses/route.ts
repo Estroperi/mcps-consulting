@@ -17,6 +17,8 @@ const Body = z.object({
   tagline: z.string().max(240).default(""),
   category: z.string().max(60).default(""),
   tier: z.enum(["free", "premium"]),
+  /** Asynchronous (self-paced) or synchronous (opens with a session code). */
+  delivery: z.enum(["async", "sync"]).default("async"),
   level: z.string().max(40).default(""),
   duration: z.string().max(40).default(""),
   price: z.number().int().min(0).max(10_000_000).nullable().optional(),

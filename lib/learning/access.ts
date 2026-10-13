@@ -1,5 +1,5 @@
 import "server-only";
-import { ProjectAccess, ProjectLeads, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
+import { Courses, ProjectAccess, ProjectLeads, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
 import { meetingLabel } from "@/lib/meetings";
 
 /**
@@ -11,8 +11,13 @@ import { meetingLabel } from "@/lib/meetings";
  * project's own customer. Nothing else unlocks a course: no price, no free
  * tier.
  *
- * Since the list of 10 October 2026 a shared course also has to be opened
- * with a session code: when the admin marks a session held, it gets a code
+ * Since the team's paper of 13 October 2026 there are two kinds of course:
+ * asynchronous ones are self-paced and open as soon as they are shared;
+ * synchronous ones are the courses used in a session, and only those wait
+ * for a code.
+ *
+ * Since the list of 10 October 2026 a (synchronous) shared course has to
+ * be opened with a session code: when the admin marks a session held, it gets a code
  * that the attendees type to open the course used that day, and typing it
  * records their attendance (SessionCheckins). Until migration 030 has run
  * there are no check-ins to read, and every shared course is open as it
@@ -25,8 +30,11 @@ import { meetingLabel } from "@/lib/meetings";
 export type CourseAccess = {
   /** Course ids shared with this person. */
   courseIds: Set<string>;
-  /** Shared courses this person has opened with a session code. */
+  /** Shared courses this person can open: every asynchronous one, and the
+   *  synchronous ones they have opened with a session code. */
   unlocked: Set<string>;
+  /** The shared courses that are synchronous — the ones a code opens. */
+  syncIds: Set<string>;
   /** False until the check-ins table exists — then nothing is locked. */
   gateActive: boolean;
   /** course id → the projects (titles) that share it with them. */
@@ -38,6 +46,7 @@ export type CourseAccess = {
 const empty = (): CourseAccess => ({
   courseIds: new Set(),
   unlocked: new Set(),
+  syncIds: new Set(),
   gateActive: false,
   via: new Map(),
   projects: [],
@@ -47,11 +56,12 @@ export async function courseAccessFor(email: string | null | undefined): Promise
   const e = (email ?? "").trim().toLowerCase();
   if (!e) return empty();
 
-  const [projects, onRoster, links, checkins] = await Promise.all([
+  const [projects, onRoster, links, checkins, delivery] = await Promise.all([
     ProjectAccess.projects(),
     ProjectAccess.leadsForEmail(e),
     ProjectAccess.links(),
     SessionCheckins.forEmail(e).catch(() => null),
+    Courses.deliveries().catch(() => new Map<string, "async" | "sync">()),
   ]);
 
   const mine = projects.filter(
@@ -71,6 +81,11 @@ export async function courseAccessFor(email: string | null | undefined): Promise
     access.via.set(link.course_id, [...(access.via.get(link.course_id) ?? []), title]);
     coursesOf.set(link.lead_id, [...(coursesOf.get(link.lead_id) ?? []), link.course_id]);
   }
+  // Self-paced courses are open as soon as they are shared.
+  for (const id of access.courseIds) {
+    if (delivery.get(id) === "sync") access.syncIds.add(id);
+    else access.unlocked.add(id);
+  }
 
   if (checkins === null) {
     // No check-ins table yet: nothing is locked.
@@ -80,13 +95,14 @@ export async function courseAccessFor(email: string | null | undefined): Promise
   access.gateActive = true;
   for (const c of checkins) {
     if (!titleOf.has(c.leadId)) continue;
-    const opens = c.courseId ? [c.courseId] : coursesOf.get(c.leadId) ?? [];
+    // A code with no course named opens every synchronous course of its project.
+    const opens = c.courseId ? [c.courseId] : (coursesOf.get(c.leadId) ?? []).filter((id) => access.syncIds.has(id));
     for (const id of opens) if (access.courseIds.has(id)) access.unlocked.add(id);
   }
   return access;
 }
 
-/** Shared with them, and opened with a session code. */
+/** Shared with them, and — when it is synchronous — opened with a session code. */
 export async function canOpenCourse(email: string | null | undefined, courseId: string): Promise<boolean> {
   return (await courseAccessFor(email)).unlocked.has(courseId);
 }

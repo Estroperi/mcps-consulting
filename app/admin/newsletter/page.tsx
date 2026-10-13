@@ -8,7 +8,7 @@ import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
 import { IconArrowRight, IconChat, IconClock, IconMail, IconSparkle } from "@/components/icons/Icon";
 import { formatDate } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Admin · Newsletter" };
+export const metadata: Metadata = { title: "Consultant · Newsletter" };
 export const dynamic = "force-dynamic";
 
 /**

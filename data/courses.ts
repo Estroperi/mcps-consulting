@@ -6,6 +6,19 @@
 export type CourseTier = "free" | "premium";
 export type CourseLevel = "Beginner" | "Intermediate" | "Advanced";
 
+/**
+ * How a course opens (the team's paper, 13 October 2026).
+ *   async  self-paced: open any time once it is shared with someone
+ *   sync   used in a session: opens with the code the consultant gives
+ *          out at that session, which is also the attendee's attendance
+ */
+export type CourseDelivery = "async" | "sync";
+
+export const DELIVERY_LABEL: Record<CourseDelivery, string> = {
+  async: "Asynchronous · self-paced",
+  sync: "Synchronous · opens with the session code",
+};
+
 export type Course = {
   id: string;
   title: string;
@@ -19,6 +32,8 @@ export type Course = {
   ratingsCount: number;
   enrolled: number;
   price?: number;       // PHP, for premium
+  /** Asynchronous (the default) or synchronous — see CourseDelivery. */
+  delivery?: CourseDelivery;
   cover: string;        // background gradient class
   instructor: string;
   highlights: string[];

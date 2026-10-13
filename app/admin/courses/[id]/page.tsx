@@ -6,6 +6,7 @@ import { isNewlyPublished } from "@/lib/courses";
 import { getCurriculum, type Curriculum } from "@/data/curricula";
 import { ProjectAccess } from "@/lib/db/store";
 import { GrantCourseAccess } from "@/components/admin/GrantCourseAccess";
+import { CourseDeliveryToggle } from "@/components/admin/CourseDeliveryToggle";
 import { Reveal } from "@/components/ui/Reveal";
 import {
   IconBookOpen,
@@ -19,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const course = await findCourse(params.id);
-  return { title: course ? `Admin · ${course.title}` : "Course not found" };
+  return { title: course ? `Consultant · ${course.title}` : "Course not found" };
 }
 
 /**
@@ -116,7 +117,8 @@ export default async function AdminCoursePage({ params }: { params: { id: string
                 Taught by <span className="font-medium text-cream-50">{course.instructor}</span>
               </p>
 
-              <div className="mt-7 max-w-xl">
+              <div className="mt-7 max-w-xl space-y-4">
+                <CourseDeliveryToggle courseId={course.id} delivery={course.delivery ?? "async"} />
                 <GrantCourseAccess courseId={course.id} companies={companies} linked={linked} />
               </div>
             </div>

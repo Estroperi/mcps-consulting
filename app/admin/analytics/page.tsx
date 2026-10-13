@@ -21,7 +21,7 @@ import {
 } from "@/components/icons/Icon";
 
 
-export const metadata: Metadata = { title: "Admin · Analytics" };
+export const metadata: Metadata = { title: "Consultant · Analytics" };
 export const dynamic = "force-dynamic";
 
 export default async function AnalyticsPage() {
