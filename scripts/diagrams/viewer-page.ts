@@ -10,6 +10,7 @@
  *                                            out as the lecture slides are
  *   public/diagrams/erd-viewer.html          the ERD for XAMPP
  *   public/diagrams/erd-supabase-viewer.html the ERD of the live database
+ *   public/diagrams/swimlane-viewer.html     the whole-system swimlane
  *
  *   npx tsx scripts/diagrams/viewer-page.ts   (run major-render.ts first)
  *
@@ -34,6 +35,7 @@ import { DEPLOYMENT } from "./deployment";
 import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
 import { TABLES, RELATIONSHIPS } from "./erd";
+import { SYSTEM_ACTIVITY, LANES, coverageTable } from "./system";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const esc = (s: string) =>
@@ -74,6 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: tbl_project contract details; tbl_meeting mee_accesscode and course_id; tbl_sessioncheckin, new; 28 tables" },
+  swimlane: { n: 1, date: "13 October 2026", what: "Redrawn for the seventeen processes: Register and Log In, one branch per process, Manage Profile in every lane, the course code and the issued invoice handed across" },
 };
 
 type Slide = {
@@ -913,6 +916,70 @@ fs.writeFileSync(path.join(dir, "usecase-viewer.html"), uc);
 fs.writeFileSync(path.join(dir, "deployment-viewer.html"), dep);
 fs.writeFileSync(path.join(dir, "erd-supabase-viewer.html"), sbErd);
 fs.writeFileSync(path.join(dir, "erd-team-viewer.html"), teamErd);
+
+/* ─── The whole-system swimlane ──────────────────────────────────────── */
+
+const laneName = (id: string) => LANES.find((l) => l.id === id)?.name ?? id;
+const swimActions = SYSTEM_ACTIVITY.nodes.filter((n) => n.kind === "action");
+const swimObjects = SYSTEM_ACTIVITY.nodes.filter((n) => n.kind === "object");
+const swim = page({
+  set: "swimlane",
+  title: "MCPS Swimlane Diagram",
+  kicker: "MCPS Consulting · Chapter 4",
+  heading: "Swimlane Diagram",
+  key: "<b>&#9644;</b> fork or join &middot; <b>&#9645;</b> what is handed across &middot; [guard] the condition on a branch",
+  slides: [
+    {
+      id: "diagram",
+      tab: "Diagram",
+      name: "Swimlane Diagram",
+      caption: "MCPS Consulting Web System",
+      detail: `${LANES.length} partitions · ${swimActions.length} activities · ${swimObjects.length} handed across`,
+      body: { kind: "svg", file: "activity-system.svg" },
+    },
+    {
+      id: "processes",
+      tab: "Processes",
+      name: "Where each process is on the swimlane",
+      caption: "Where each process is",
+      detail: "Every level-1 process has a box",
+      body: {
+        kind: "html",
+        html: `<h2>Where each process is</h2>
+<p class="sub">Every level-1 process of the DFD, and the box that stands for it on the swimlane, with its partition.</p>
+<dl>${coverageTable()
+          .map((r) => `<dt>${esc(r.num)} ${esc(r.name)}</dt><dd>${esc(r.boxes.join(", ") || "—")}</dd>`)
+          .join("")}</dl>`,
+      },
+    },
+    {
+      id: "handoffs",
+      tab: "Handoffs",
+      name: "What crosses between partitions",
+      caption: "What crosses between partitions",
+      detail: "The arrows between lanes",
+      body: {
+        kind: "html",
+        html: `<h2>What crosses between partitions</h2>
+<p class="sub">Each arrow from one lane into another, read off the diagram.</p>
+<ul>${SYSTEM_ACTIVITY.edges
+          .filter((ed) => {
+            const f = SYSTEM_ACTIVITY.nodes.find((n) => n.id === ed.from);
+            const t = SYSTEM_ACTIVITY.nodes.find((n) => n.id === ed.to);
+            return f && t && f.lane !== t.lane;
+          })
+          .map((ed) => {
+            const f = SYSTEM_ACTIVITY.nodes.find((n) => n.id === ed.from)!;
+            const t = SYSTEM_ACTIVITY.nodes.find((n) => n.id === ed.to)!;
+            const label = (n: typeof f) => (n.kind === "object" ? `: ${n.text}` : n.text ?? "");
+            return `<li>${esc(laneName(f.lane))} · ${esc(label(f))} → ${esc(laneName(t.lane))} · ${esc(label(t))}</li>`;
+          })
+          .join("")}</ul>`,
+      },
+    },
+  ] satisfies Slide[],
+});
+fs.writeFileSync(path.join(dir, "swimlane-viewer.html"), swim);
 console.log(
   `sequence-viewer.html      ${Math.round(seq.length / 1024)} KB   ${SEQUENCE_SHEETS.length} sheets\n` +
     `deployment-viewer.html    ${Math.round(dep.length / 1024)} KB   diagram + 3 slides\n` +

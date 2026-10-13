@@ -1,0 +1,295 @@
+<title>MCPS Swimlane Diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  :root {
+    --stage:#e9e4e2; --bar:#faf8f7; --ink:#1f1819; --muted:#6c5f60; --line:#d8cfcd;
+    --accent:#7a1f2e; --accent-ink:#ffffff; --tab:#f1ecea; --shadow:rgba(40,20,24,.16);
+    --sans:"IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Consolas, "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --stage:#141011; --bar:#1d1718; --ink:#f3eceb; --muted:#ab9d9e; --line:#3a2f31;
+      --accent:#dd8f9c; --accent-ink:#1c0f12; --tab:#271f21; --shadow:rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --stage:#141011; --bar:#1d1718; --ink:#f3eceb; --muted:#ab9d9e; --line:#3a2f31;
+    --accent:#dd8f9c; --accent-ink:#1c0f12; --tab:#271f21; --shadow:rgba(0,0,0,.5);
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body {
+    margin:0; background:var(--stage); color:var(--ink); font:14px/1.45 var(--sans);
+    display:grid; grid-template-rows:auto minmax(0,1fr); overflow:hidden;
+  }
+
+  /* ── The bar: which diagram, and how to get to the others ── */
+  .bar {
+    background:var(--bar); border-bottom:1px solid var(--line);
+    display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px;
+    padding:8px 16px;
+  }
+  .brand { display:flex; flex-direction:column; line-height:1.15; min-width:0; }
+  .kicker { font-size:.66rem; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+  .brand h1 { margin:0; font-size:1rem; font-weight:600; letter-spacing:-.005em; white-space:nowrap; }
+  .ver {
+    margin-top:4px; width:max-content; max-width:100%;
+    font:600 .68rem/1 var(--sans); color:var(--accent); font-variant-numeric:tabular-nums;
+    border:1px solid var(--accent); border-radius:999px; padding:3px 8px; white-space:nowrap;
+  }
+  .tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; max-width:100%; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab {
+    font:500 .8rem/1 var(--mono); color:var(--ink); background:var(--tab);
+    border:1px solid var(--line); border-radius:6px; padding:7px 9px; cursor:pointer;
+    white-space:nowrap; flex:0 0 auto;
+  }
+  .tab.word { font:600 .8rem/1 var(--sans); padding:7px 11px; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  .tab:focus-visible, .nav button:focus-visible, .plate:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .now { flex:1 1 220px; min-width:0; display:flex; flex-direction:column; line-height:1.2; }
+  .now b { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .now span { font-size:.78rem; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nav { display:flex; gap:4px; align-items:center; }
+  .nav button {
+    font:600 .8rem/1 var(--sans); color:var(--ink); background:transparent;
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer;
+  }
+  .nav button:hover { border-color:var(--accent); }
+  .nav button[aria-pressed="true"] { background:var(--ink); color:var(--bar); border-color:var(--ink); }
+  .key { font-size:.74rem; color:var(--muted); white-space:nowrap; }
+  .key b { font-family:var(--mono); font-weight:500; color:var(--ink); }
+  @media (max-width: 1180px) { .key { display:none; } }
+  @media (max-width: 640px) { .now span { display:none; } .tabs { order:5; flex-basis:100%; } }
+
+  /* ── The stage: the whole diagram, fitted, never scrolled ── */
+  main { position:relative; min-height:0; }
+  .slide { position:absolute; inset:0; padding:8px; display:flex; align-items:center; justify-content:center; container-type:size; }
+  .plate {
+    /* As wide as fits the width and as tall as fits the height — the
+       script sets --fit to exactly that (11 October 2026: every diagram
+       full screen, nothing to scroll); the container units are the same
+       sum for a browser that runs no script. */
+    width:var(--fit, min(100cqw, 100cqh * var(--w) / var(--h), var(--w) * 3px));
+    aspect-ratio:var(--w) / var(--h);
+    background:#fff; border:1px solid #cfc7c5; border-radius:3px;
+    box-shadow:0 1px 2px var(--shadow), 0 8px 28px -12px var(--shadow);
+    cursor:zoom-in; flex:0 0 auto;
+  }
+  .plate svg { display:block; width:100%; height:100%; }
+  body.zoomed .slide { display:block; overflow:auto; padding:16px; }
+  body.zoomed .plate { width:calc(var(--w) * var(--z, 1.25) * 1px); cursor:zoom-out; margin:0 auto; }
+
+  /* ── Full screen: the bar steps aside, the diagram takes the screen ── */
+  body.full { grid-template-rows:minmax(0,1fr); }
+  body.full .bar { display:none; }
+  body.full .slide { padding:4px; }
+  .mini {
+    display:none; position:fixed; right:12px; bottom:12px; z-index:20; gap:4px; align-items:center;
+    background:var(--bar); border:1px solid var(--line); border-radius:8px; padding:4px;
+    box-shadow:0 6px 20px -8px var(--shadow); opacity:.55; transition:opacity .15s;
+  }
+  .mini:hover, .mini:focus-within { opacity:1; }
+  .mini span { font:600 .78rem/1 var(--sans); padding:0 6px; white-space:nowrap; max-width:40vw; overflow:hidden; text-overflow:ellipsis; }
+  .mini button {
+    font:600 .8rem/1 var(--sans); color:var(--ink); background:transparent;
+    border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer;
+  }
+  body.full .mini { display:flex; }
+
+  /* ── Text slides, written the way the lecture writes them ── */
+  .slide[data-kind="html"] { overflow:hidden; }
+  .card {
+    background:var(--bar); border:1px solid var(--line); border-radius:6px;
+    width:min(100%, 1040px); max-height:100%; overflow:hidden;
+    padding:clamp(18px, 3.2cqh, 40px) clamp(18px, 4cqw, 52px);
+    font-size:clamp(14px, 2.3cqh, 19px); box-shadow:0 8px 28px -14px var(--shadow);
+  }
+  .card h2 { margin:0 0 .2em; font-size:1.55em; line-height:1.15; letter-spacing:-.012em; text-wrap:balance; }
+  .card .sub { margin:0 0 1em; color:var(--muted); font-size:.86em; }
+  .card ol, .card ul { margin:0; padding-left:1.4em; display:grid; gap:.5em; }
+  .card li { padding-left:.2em; max-width:74ch; }
+  .card li::marker { color:var(--accent); font-weight:600; font-family:var(--mono); }
+  .card dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:.55em 1.2em; }
+  .card dt { font-weight:600; white-space:nowrap; }
+  .card dd { margin:0; color:var(--ink); max-width:72ch; }
+  .card .mono { font-family:var(--mono); font-size:.86em; color:var(--muted); }
+  .cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.45em 2em; }
+  @media (max-width: 640px) { .card dl { grid-template-columns:1fr; } .card dt { white-space:normal; } .cols { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: no-preference) { .slide:not([hidden]) { animation:in .18s ease-out; } }
+  @keyframes in { from { opacity:.4; } to { opacity:1; } }
+
+</style>
+
+<header class="bar">
+  <div class="brand"><span class="kicker">MCPS Consulting · Chapter 4</span><h1>Swimlane Diagram</h1><span class="ver" title="Latest change: Redrawn for the seventeen processes: Register and Log In, one branch per process, Manage Profile in every lane, the course code and the issued invoice handed across">Version 1 · Updated 13 October 2026</span></div>
+  <nav class="tabs" role="tablist" aria-label="Swimlane Diagram"><button class="tab word" type="button" role="tab" id="tab-diagram" aria-controls="diagram" aria-selected="true" data-caption="MCPS Consulting Web System" data-detail="3 partitions · 25 activities · 7 handed across" title="Swimlane Diagram" aria-label="Swimlane Diagram">Diagram</button><button class="tab word" type="button" role="tab" id="tab-processes" aria-controls="processes" aria-selected="false" data-caption="Where each process is" data-detail="Every level-1 process has a box" title="Where each process is on the swimlane" aria-label="Where each process is on the swimlane">Processes</button><button class="tab word" type="button" role="tab" id="tab-handoffs" aria-controls="handoffs" aria-selected="false" data-caption="What crosses between partitions" data-detail="The arrows between lanes" title="What crosses between partitions" aria-label="What crosses between partitions">Handoffs</button></nav>
+  <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
+  <div class="key"><b>&#9644;</b> fork or join &middot; <b>&#9645;</b> what is handed across &middot; [guard] the condition on a branch</div>
+  
+  <div class="nav">
+    <button type="button" id="prev" aria-label="Previous">&larr;</button>
+    <button type="button" id="next" aria-label="Next">&rarr;</button>
+    <button type="button" id="zoom" aria-pressed="false">Zoom</button>
+    <button type="button" id="full" aria-pressed="false" title="Full screen (F)">Full screen</button>
+  </div>
+</header>
+<main>
+<section class="slide" role="tabpanel" id="diagram" data-kind="svg" aria-label="Swimlane Diagram">
+  <div class="plate" style="--w:2860;--h:2367.5" title="Click to zoom in"><svg role="img" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" width="2860" height="2367.5" viewBox="0 0 2860 2367.5"><rect width="2860" height="2367.5" fill="#fff"/><rect x="24" y="24" width="1184" height="40" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="616" y="50.333333333333336" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#000">CUSTOMER</text><rect x="24" y="64" width="1184" height="2303.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><rect x="1208" y="24" width="888" height="40" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="1652" y="50.333333333333336" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#000">ADMIN</text><rect x="1208" y="64" width="888" height="2303.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><rect x="2096" y="24" width="740" height="40" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="2466" y="50.333333333333336" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" text-anchor="middle" fill="#000">ACCOUNTANT</text><rect x="2096" y="64" width="740" height="2303.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><path d="M 542 113 L 542 169" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 169 L 539 163 L 545 163 Z" fill="#000"/><path d="M 542 203 L 542 226 Q 542 231 547 231 L 685 231 Q 690 231 690 236 L 690 259" fill="none" stroke="#000" stroke-width="1"/><path d="M 690 259 L 687 253 L 693 253 Z" fill="#000"/><path d="M 542 203 L 542 367" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 367 L 539 361 L 545 361 Z" fill="#000"/><path d="M 690 311 L 690 324 Q 690 329 685 329 L 547 329 Q 542 329 542 334 L 542 367" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 367 L 539 361 L 545 361 Z" fill="#000"/><path d="M 542 401 L 542 457" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 457 L 539 451 L 545 451 Z" fill="#000"/><path d="M 542 509 L 542 532 Q 542 537 537 537 L 103 537 Q 98 537 98 542 L 98 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 98 565 L 95 559 L 101 559 Z" fill="#000"/><path d="M 98 573 L 98 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 98 635 L 95 629 L 101 629 Z" fill="#000"/><path d="M 246 573 L 246 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 246 635 L 243 629 L 249 629 Z" fill="#000"/><path d="M 394 573 L 394 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 394 635 L 391 629 L 397 629 Z" fill="#000"/><path d="M 542 573 L 542 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 635 L 539 629 L 545 629 Z" fill="#000"/><path d="M 690 573 L 690 629" fill="none" stroke="#000" stroke-width="1"/><path d="M 690 629 L 687 623 L 693 623 Z" fill="#000"/><path d="M 838 573 L 838 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 838 635 L 835 629 L 841 629 Z" fill="#000"/><path d="M 986 573 L 986 1452" fill="none" stroke="#000" stroke-width="1"/><path d="M 986 1452 L 983 1446 L 989 1446 Z" fill="#000"/><path d="M 1134 573 L 1134 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 635 L 1131 629 L 1137 629 Z" fill="#000"/><path d="M 98 687 L 98 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 98 2248.5 L 95 2242.5 L 101 2242.5 Z" fill="#000"/><path d="M 246 687 L 246 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 246 2248.5 L 243 2242.5 L 249 2242.5 Z" fill="#000"/><path d="M 394 687 L 394 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 394 2248.5 L 391 2242.5 L 397 2242.5 Z" fill="#000"/><path d="M 542 907.8 L 542 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 2248.5 L 539 2242.5 L 545 2242.5 Z" fill="#000"/><path d="M 690 1038.5 L 690 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 690 2248.5 L 687 2242.5 L 693 2242.5 Z" fill="#000"/><path d="M 838 1276 L 838 1332" fill="none" stroke="#000" stroke-width="1"/><path d="M 838 1332 L 835 1326 L 841 1326 Z" fill="#000"/><path d="M 838 1396 L 838 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 838 2248.5 L 835 2242.5 L 841 2242.5 Z" fill="#000"/><path d="M 986 1504 L 986 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 986 2248.5 L 983 2242.5 L 989 2242.5 Z" fill="#000"/><path d="M 1134 687 L 1134 1560" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 1560 L 1131 1554 L 1137 1554 Z" fill="#000"/><path d="M 1134 1625.5 L 1134 1681.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 1681.5 L 1131 1675.5 L 1137 1675.5 Z" fill="#000"/><path d="M 1134 1747 L 1134 1803" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 1803 L 1131 1797 L 1137 1797 Z" fill="#000"/><path d="M 1134 1855 L 1134 1911" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 1911 L 1131 1905 L 1137 1905 Z" fill="#000"/><path d="M 1134 1963 L 1134 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1134 2248.5 L 1131 2242.5 L 1137 2242.5 Z" fill="#000"/><path d="M 98 2256.5 L 98 2279.5 Q 98 2284.5 103 2284.5 L 537 2284.5 Q 542 2284.5 542 2289.5 L 542 2312.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 542 2312.5 L 539 2306.5 L 545 2306.5 Z" fill="#000"/><path d="M 1578 391.5 L 1578 457" fill="none" stroke="#000" stroke-width="1"/><path d="M 1578 457 L 1575 451 L 1581 451 Z" fill="#000"/><path d="M 1578 509 L 1578 532 Q 1578 537 1573 537 L 1287 537 Q 1282 537 1282 542 L 1282 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 1282 565 L 1279 559 L 1285 559 Z" fill="#000"/><path d="M 1282 573 L 1282 749" fill="none" stroke="#000" stroke-width="1"/><path d="M 1282 749 L 1279 743 L 1285 743 Z" fill="#000"/><path d="M 1430 573 L 1430 857" fill="none" stroke="#000" stroke-width="1"/><path d="M 1430 857 L 1427 851 L 1433 851 Z" fill="#000"/><path d="M 1578 573 L 1578 1102.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1578 1102.5 L 1575 1096.5 L 1581 1096.5 Z" fill="#000"/><path d="M 1726 573 L 1726 749" fill="none" stroke="#000" stroke-width="1"/><path d="M 1726 749 L 1723 743 L 1729 743 Z" fill="#000"/><path d="M 1874 573 L 1874 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 1874 635 L 1871 629 L 1877 629 Z" fill="#000"/><path d="M 2022 573 L 2022 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 2022 635 L 2019 629 L 2025 629 Z" fill="#000"/><path d="M 1282 801 L 1282 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1282 2248.5 L 1279 2242.5 L 1285 2242.5 Z" fill="#000"/><path d="M 1430 909 L 1430 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1430 2248.5 L 1427 2242.5 L 1433 2242.5 Z" fill="#000"/><path d="M 1578 1154.5 L 1578 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1578 2248.5 L 1575 2242.5 L 1581 2242.5 Z" fill="#000"/><path d="M 1726 801 L 1726 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1726 2248.5 L 1723 2242.5 L 1729 2242.5 Z" fill="#000"/><path d="M 1874 687 L 1874 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1874 2248.5 L 1871 2242.5 L 1877 2242.5 Z" fill="#000"/><path d="M 2022 687 L 2022 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2022 2248.5 L 2019 2242.5 L 2025 2242.5 Z" fill="#000"/><path d="M 1282 2256.5 L 1282 2279.5 Q 1282 2284.5 1287 2284.5 L 1573 2284.5 Q 1578 2284.5 1578 2289.5 L 1578 2312.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1578 2312.5 L 1575 2306.5 L 1581 2306.5 Z" fill="#000"/><path d="M 2466 391.5 L 2466 457" fill="none" stroke="#000" stroke-width="1"/><path d="M 2466 457 L 2463 451 L 2469 451 Z" fill="#000"/><path d="M 2466 509 L 2466 532 Q 2466 537 2461 537 L 2175 537 Q 2170 537 2170 542 L 2170 565" fill="none" stroke="#000" stroke-width="1"/><path d="M 2170 565 L 2167 559 L 2173 559 Z" fill="#000"/><path d="M 2466 573 L 2466 1102.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2466 1102.5 L 2463 1096.5 L 2469 1096.5 Z" fill="#000"/><path d="M 2614 573 L 2614 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 2614 635 L 2611 629 L 2617 629 Z" fill="#000"/><path d="M 2762 573 L 2762 635" fill="none" stroke="#000" stroke-width="1"/><path d="M 2762 635 L 2759 629 L 2765 629 Z" fill="#000"/><path d="M 2170 1046.5 L 2170 1069.5 Q 2170 1074.5 2175 1074.5 L 2461 1074.5 Q 2466 1074.5 2466 1079.5 L 2466 1102.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2466 1102.5 L 2463 1096.5 L 2469 1096.5 Z" fill="#000"/><path d="M 2318 2084.5 L 2318 2140.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2318 2140.5 L 2315 2134.5 L 2321 2134.5 Z" fill="#000"/><path d="M 2466 1154.5 L 2466 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2466 2248.5 L 2463 2242.5 L 2469 2242.5 Z" fill="#000"/><path d="M 2318 2192.5 L 2318 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2318 2248.5 L 2315 2242.5 L 2321 2242.5 Z" fill="#000"/><path d="M 2614 687 L 2614 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2614 2248.5 L 2611 2242.5 L 2617 2242.5 Z" fill="#000"/><path d="M 2762 687 L 2762 2248.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2762 2248.5 L 2759 2242.5 L 2765 2242.5 Z" fill="#000"/><path d="M 2170 2256.5 L 2170 2279.5 Q 2170 2284.5 2175 2284.5 L 2461 2284.5 Q 2466 2284.5 2466 2289.5 L 2466 2312.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 2466 2312.5 L 2463 2306.5 L 2469 2306.5 Z" fill="#000"/><path d="M 608 661 L 608 661 Q 608 661 608 661.5 L 608 732 Q 608 737 613 737 L 1247 737 Q 1252 737 1252 742 L 1252 749" fill="none" stroke="#000" stroke-width="1"/><path d="M 1252 749 L 1249 743 L 1255 743 Z" fill="#000"/><path d="M 1216 775 L 1216 775 Q 1216 775 1216 775.5 L 1216 841.3 Q 1216 846.3 1211 846.3 L 517 846.3 Q 512 846.3 512 851.3 L 512 858.3" fill="none" stroke="#000" stroke-width="1"/><path d="M 512 858.3 L 509 852.3 L 515 852.3 Z" fill="#000"/><path d="M 756 661 L 756 661 Q 756 661 756 661.5 L 756 827 Q 756 832 761 832 L 1395 832 Q 1400 832 1400 837 L 1400 857" fill="none" stroke="#000" stroke-width="1"/><path d="M 1400 857 L 1397 851 L 1403 851 Z" fill="#000"/><path d="M 1364 883 L 1364 883 Q 1364 883 1364 883.5 L 1364 956 Q 1364 961 1359 961 L 665 961 Q 660 961 660 966 L 660 973" fill="none" stroke="#000" stroke-width="1"/><path d="M 660 973 L 657 967 L 663 967 Z" fill="#000"/><path d="M 904 661 L 904 661 Q 904 661 904 661.5 L 904 1085.5 Q 904 1090.5 909 1090.5 L 1543 1090.5 Q 1548 1090.5 1548 1095.5 L 1548 1102.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1548 1102.5 L 1545 1096.5 L 1551 1096.5 Z" fill="#000"/><path d="M 1512 1128.5 L 1512 1128.5 Q 1512 1128.5 1512 1129 L 1512 1193.5 Q 1512 1198.5 1507 1198.5 L 813 1198.5 Q 808 1198.5 808 1203.5 L 808 1210.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 808 1210.5 L 805 1204.5 L 811 1204.5 Z" fill="#000"/><path d="M 1792 775 L 1792 775 Q 1792 775 1792 775.5 L 1792 935 Q 1792 940 1797 940 L 2135 940 Q 2140 940 2140 945 L 2140 965" fill="none" stroke="#000" stroke-width="1"/><path d="M 2140 965 L 2137 959 L 2143 959 Z" fill="#000"/><path d="M 1660 775 L 1660 775 Q 1660 775 1660 775.5 L 1660 1435 Q 1660 1440 1655 1440 L 961 1440 Q 956 1440 956 1445 L 956 1452" fill="none" stroke="#000" stroke-width="1"/><path d="M 956 1452 L 953 1446 L 959 1446 Z" fill="#000"/><path d="M 1660 767 L 1656.5 767 Q 1653 767 1653 770.5 L 1653 1543 Q 1653 1548 1648 1548 L 1109 1548 Q 1104 1548 1104 1553 L 1104 1560" fill="none" stroke="#000" stroke-width="1"/><path d="M 1104 1560 L 1101 1554 L 1107 1554 Z" fill="#000"/><path d="M 2400 1128.5 L 2400 1128.5 Q 2400 1128.5 2400 1129 L 2400 1664.5 Q 2400 1669.5 2395 1669.5 L 1109 1669.5 Q 1104 1669.5 1104 1674.5 L 1104 1681.5" fill="none" stroke="#000" stroke-width="1"/><path d="M 1104 1681.5 L 1101 1675.5 L 1107 1675.5 Z" fill="#000"/><path d="M 1200 1937 L 1200 1937 Q 1200 1937 1200 1937.5 L 1200 2002 Q 1200 2007 1205 2007 L 2283 2007 Q 2288 2007 2288 2012 L 2288 2019" fill="none" stroke="#000" stroke-width="1"/><path d="M 2288 2019 L 2285 2013 L 2291 2013 Z" fill="#000"/><circle cx="542" cy="105.5" r="7.5" fill="#000"/><path d="M 542 169 L 559 186 L 542 203 L 525 186 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="624" y="259" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="690" y="289.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Register</text><path d="M 542 367 L 559 384 L 542 401 L 525 384 Z" fill="#fff" stroke="#000" stroke-width="1"/><rect x="476" y="457" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="542" y="487.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Log In</text><rect x="48" y="565" width="1136" height="8" fill="#000"/><rect x="32" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="98" y="657.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">View Services</text><text x="98" y="673.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Content</text><rect x="180" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="246" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Submit Feedback</text><rect x="328" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="394" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Profile</text><rect x="476" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="542" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Register Event</text><rect x="476" y="858.25" width="132" height="49.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="542" y="872.9166666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Meeting Link</text><text x="542" y="889.9166666666666" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[sent]</text><rect x="624" y="629" width="132" height="64" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="690" y="649.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Utilize AI</text><text x="690" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Assistance and</text><text x="690" y="681.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Send Inquiry</text><rect x="624" y="973" width="132" height="65.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="690" y="987.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Inquiry</text><text x="690" y="1003.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Response</text><text x="690" y="1020.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[sent]</text><rect x="772" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="838" y="657.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Book an</text><text x="838" y="673.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><rect x="772" y="1210.5" width="132" height="65.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="838" y="1225.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Booking</text><text x="838" y="1241.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Decision</text><text x="838" y="1258.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[sent]</text><rect x="772" y="1332" width="132" height="64" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="838" y="1352.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">View</text><text x="838" y="1368.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><text x="838" y="1384.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Status</text><rect x="920" y="1452" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="986" y="1482.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Enroll Course</text><rect x="1068" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1134" y="657.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">View Project</text><text x="1134" y="673.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">List</text><rect x="1068" y="1560" width="132" height="65.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="1134" y="1574.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Project</text><text x="1134" y="1590.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Progress</text><text x="1134" y="1607.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[updated]</text><rect x="1068" y="1681.5" width="132" height="65.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="1134" y="1696.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Issued</text><text x="1134" y="1712.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Invoice</text><text x="1134" y="1729.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[issued]</text><rect x="1068" y="1803" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1134" y="1825.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">View Issued</text><text x="1134" y="1841.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Invoice</text><rect x="1068" y="1911" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1134" y="1941.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Send Payment</text><rect x="48" y="2248.5" width="1136" height="8" fill="#000"/><circle cx="542" cy="2320" r="7.5" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="542" cy="2320" r="4" fill="#000"/><circle cx="1578" cy="384" r="7.5" fill="#000"/><rect x="1512" y="457" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1578" y="487.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Log In</text><rect x="1232" y="565" width="840" height="8" fill="#000"/><rect x="1216" y="749" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1282" y="771.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Services</text><text x="1282" y="787.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Content</text><rect x="1364" y="857" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1430" y="887.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Inquiry</text><rect x="1512" y="1102.5" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1578" y="1125.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage</text><text x="1578" y="1141.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Appointment</text><rect x="1660" y="749" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1726" y="771.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Project</text><text x="1726" y="787.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Progress</text><rect x="1808" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="1874" y="657.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage User</text><text x="1874" y="673.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Account</text><rect x="1956" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2022" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Profile</text><rect x="1232" y="2248.5" width="840" height="8" fill="#000"/><circle cx="1578" cy="2320" r="7.5" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="1578" cy="2320" r="4" fill="#000"/><circle cx="2466" cy="384" r="7.5" fill="#000"/><rect x="2400" y="457" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2466" y="487.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Log In</text><rect x="2120" y="565" width="692" height="8" fill="#000"/><rect x="2104" y="965" width="132" height="81.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="2170" y="979.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Shared</text><text x="2170" y="995.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Project</text><text x="2170" y="1011.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Document</text><text x="2170" y="1028.6666666666665" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[shared]</text><rect x="2400" y="1102.5" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2466" y="1125.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Invoice</text><text x="2466" y="1141.1666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">and Payment</text><rect x="2252" y="2019" width="132" height="65.5" rx="0" fill="#fff" stroke="#000" stroke-width="1"/><text x="2318" y="2033.6666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">: Customer</text><text x="2318" y="2049.666666666667" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">Payment</text><text x="2318" y="2066.666666666667" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#000">[recorded]</text><rect x="2252" y="2140.5" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2318" y="2163.1666666666665" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">View Payment</text><text x="2318" y="2179.1666666666665" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">List</text><rect x="2548" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2614" y="657.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Generate Sales</text><text x="2614" y="673.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Report</text><rect x="2696" y="635" width="132" height="52" rx="9" fill="#fff" stroke="#000" stroke-width="1"/><text x="2762" y="665.6666666666666" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#000">Manage Profile</text><rect x="2120" y="2248.5" width="692" height="8" fill="#000"/><circle cx="2466" cy="2320" r="7.5" fill="#fff" stroke="#000" stroke-width="1"/><circle cx="2466" cy="2320" r="4" fill="#000"/><rect x="558.12" y="219" width="115.76" height="11" fill="#fff"/><text x="616" y="227" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="middle" fill="#000">[new customer]</text><rect x="407.56" y="210" width="131.44" height="11" fill="#fff"/><text x="536" y="218" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" text-anchor="end" fill="#000">[has an account]</text></svg></div>
+</section>
+<section class="slide" role="tabpanel" id="processes" data-kind="html" aria-label="Where each process is on the swimlane" hidden>
+  <div class="card"><h2>Where each process is</h2>
+<p class="sub">Every level-1 process of the DFD, and the box that stands for it on the swimlane, with its partition.</p>
+<dl><dt>1.0 REGISTER</dt><dd>Register (CUSTOMER)</dd><dt>2.0 LOG IN</dt><dd>Log In (CUSTOMER), Log In (ADMIN), Log In (ACCOUNTANT)</dd><dt>3.0 VIEW SERVICES CONTENT</dt><dd>View Services Content (CUSTOMER)</dd><dt>4.0 SUBMIT FEEDBACK</dt><dd>Submit Feedback (CUSTOMER)</dd><dt>5.0 UTILIZE AI ASSISTANCE AND SEND INQUIRY</dt><dd>Utilize AI Assistance and Send Inquiry (CUSTOMER)</dd><dt>6.0 REGISTER EVENT</dt><dd>Register Event (CUSTOMER)</dd><dt>7.0 ENROLL COURSE</dt><dd>Enroll Course (CUSTOMER)</dd><dt>8.0 SEND PAYMENT</dt><dd>Send Payment (CUSTOMER)</dd><dt>9.0 BOOK AN APPOINTMENT</dt><dd>Book an Appointment (CUSTOMER), View Appointment Status (CUSTOMER)</dd><dt>10.0 MANAGE PROJECT PROGRESS</dt><dd>View Project List (CUSTOMER), View Issued Invoice (CUSTOMER), Manage Project Progress (ADMIN)</dd><dt>11.0 MANAGE USER ACCOUNT</dt><dd>Manage User Account (ADMIN)</dd><dt>12.0 MANAGE SERVICES CONTENT</dt><dd>Manage Services Content (ADMIN)</dd><dt>13.0 MANAGE INQUIRY</dt><dd>Manage Inquiry (ADMIN)</dd><dt>14.0 MANAGE APPOINTMENT</dt><dd>Manage Appointment (ADMIN)</dd><dt>15.0 MANAGE INVOICE AND PAYMENT</dt><dd>Manage Invoice and Payment (ACCOUNTANT), View Payment List (ACCOUNTANT)</dd><dt>16.0 GENERATE SALES REPORT</dt><dd>Generate Sales Report (ACCOUNTANT)</dd><dt>17.0 MANAGE PROFILE</dt><dd>Manage Profile (CUSTOMER), Manage Profile (ADMIN), Manage Profile (ACCOUNTANT)</dd></dl></div>
+</section>
+<section class="slide" role="tabpanel" id="handoffs" data-kind="html" aria-label="What crosses between partitions" hidden>
+  <div class="card"><h2>What crosses between partitions</h2>
+<p class="sub">Each arrow from one lane into another, read off the diagram.</p>
+<ul><li>CUSTOMER · Register Event → ADMIN · Manage Services Content</li><li>ADMIN · Manage Services Content → CUSTOMER · : Meeting Link</li><li>CUSTOMER · Utilize AI Assistance and Send Inquiry → ADMIN · Manage Inquiry</li><li>ADMIN · Manage Inquiry → CUSTOMER · : Inquiry Response</li><li>CUSTOMER · Book an Appointment → ADMIN · Manage Appointment</li><li>ADMIN · Manage Appointment → CUSTOMER · : Booking Decision</li><li>ADMIN · Manage Project Progress → ACCOUNTANT · : Shared Project Document</li><li>ADMIN · Manage Project Progress → CUSTOMER · Enroll Course</li><li>ADMIN · Manage Project Progress → CUSTOMER · : Project Progress</li><li>ACCOUNTANT · Manage Invoice and Payment → CUSTOMER · : Issued Invoice</li><li>CUSTOMER · Send Payment → ACCOUNTANT · : Customer Payment</li></ul></div>
+</section>
+</main>
+<div class="mini" role="toolbar" aria-label="Full screen controls">
+  <span id="minicap"></span>
+  <button type="button" id="mprev" aria-label="Previous">&larr;</button>
+  <button type="button" id="mnext" aria-label="Next">&rarr;</button>
+  <button type="button" id="mexit">Exit full screen</button>
+</div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const tabs = [...document.querySelectorAll(".tab")];
+  const cap = document.getElementById("cap");
+  const det = document.getElementById("det");
+  const zoomBtn = document.getElementById("zoom");
+  const store = "mcps-viewer-swimlane";
+  let cur = 0;
+
+  const fullBtn = document.getElementById("full");
+  const minicap = document.getElementById("minicap");
+
+  /* Every diagram as big as the screen allows, whole, with nothing to
+     scroll (client, 11 October 2026): its width is worked out from the
+     space the slide has, so it holds whatever the browser does with
+     container units. */
+  function fit() {
+    const s = slides[cur];
+    if (!s || document.body.classList.contains("zoomed")) return;
+    const plate = s.querySelector(".plate");
+    const cs = getComputedStyle(s);
+    const W = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (plate) {
+      const w = parseFloat(plate.style.getPropertyValue("--w"));
+      const h = parseFloat(plate.style.getPropertyValue("--h"));
+      if (!(W > 0 && H > 0 && w > 0 && h > 0)) return;
+      plate.style.setProperty("--fit", Math.floor(Math.min(W, (H * w) / h, w * 3)) + "px");
+      return;
+    }
+    // A text slide: the type shrinks until the whole card fits.
+    const card = s.querySelector(".card");
+    if (!card) return;
+    card.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(card).fontSize);
+    while (card.scrollHeight > card.clientHeight + 1 && size > 10) {
+      size -= 0.5;
+      card.style.fontSize = size + "px";
+    }
+  }
+
+  function setZoom(on) {
+    const plate = slides[cur].querySelector(".plate");
+    if (!plate) on = false;
+    if (on) {
+      // Bigger than it fits, and never smaller than it is drawn.
+      const w = parseFloat(plate.style.getPropertyValue("--w"));
+      const fitNow = plate.getBoundingClientRect().width / w;
+      plate.style.setProperty("--z", String(Math.max(1.25, fitNow * 1.8)));
+    }
+    document.body.classList.toggle("zoomed", on);
+    zoomBtn.setAttribute("aria-pressed", String(on));
+    zoomBtn.textContent = on ? "Fit" : "Zoom";
+    zoomBtn.disabled = !plate;
+    if (!on) requestAnimationFrame(fit);
+  }
+
+  /* Full screen: the bar steps aside and the diagram takes the whole
+     screen; the browser's own full screen too, where the page is allowed
+     it. Esc or "Exit full screen" brings the bar back. */
+  function setFull(on) {
+    document.body.classList.toggle("full", on);
+    fullBtn.setAttribute("aria-pressed", String(on));
+    const el = document.documentElement;
+    try {
+      if (on && !document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    } catch (e) {}
+    requestAnimationFrame(fit);
+  }
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && document.body.classList.contains("full")) setFull(false);
+    else requestAnimationFrame(fit);
+  });
+
+  function show(i, focus) {
+    cur = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => { s.hidden = k !== cur; });
+    tabs.forEach((t, k) => { t.setAttribute("aria-selected", String(k === cur)); t.tabIndex = k === cur ? 0 : -1; });
+    cap.textContent = tabs[cur].dataset.caption;
+    det.textContent = tabs[cur].dataset.detail;
+    minicap.textContent = tabs[cur].dataset.caption;
+    setZoom(false);
+    tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (focus) tabs[cur].focus();
+    try { history.replaceState(null, "", "#" + slides[cur].id); } catch (e) {}
+    try { localStorage.setItem(store, slides[cur].id); } catch (e) {}
+  }
+
+  tabs.forEach((t, k) => t.addEventListener("click", () => show(k)));
+  document.getElementById("prev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("next").addEventListener("click", () => show(cur + 1));
+  zoomBtn.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+  fullBtn.addEventListener("click", () => setFull(!document.body.classList.contains("full")));
+  document.getElementById("mprev").addEventListener("click", () => show(cur - 1));
+  document.getElementById("mnext").addEventListener("click", () => show(cur + 1));
+  document.getElementById("mexit").addEventListener("click", () => setFull(false));
+  window.addEventListener("resize", () => requestAnimationFrame(fit));
+  // The bar's height moves once its fonts load or it wraps: refit then too.
+  try { new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.querySelector("main")); } catch (e) {}
+  document.querySelectorAll(".plate").forEach((p) => {
+    p.tabIndex = 0;
+    p.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+    p.addEventListener("keydown", (e) => { if (e.key === "Enter") setZoom(!document.body.classList.contains("zoomed")); });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    // Zoomed in, the arrows pan the diagram; otherwise they turn the page.
+    const zoomed = document.body.classList.contains("zoomed");
+    if (zoomed && e.key.startsWith("Arrow")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
+    else if (e.key === "z" || e.key === "Z") setZoom(!document.body.classList.contains("zoomed"));
+    else if (e.key === "f" || e.key === "F") setFull(!document.body.classList.contains("full"));
+    else if (e.key === "Escape") {
+      if (document.body.classList.contains("zoomed")) setZoom(false);
+      else setFull(false);
+    }
+  });
+
+  const wanted = (location.hash || "").slice(1);
+  let start = slides.findIndex((s) => s.id === wanted);
+  if (start < 0) {
+    try { start = slides.findIndex((s) => s.id === localStorage.getItem(store)); } catch (e) {}
+  }
+  show(start < 0 ? 0 : start);
+})();
+</script>
+

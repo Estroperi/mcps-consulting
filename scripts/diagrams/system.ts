@@ -70,9 +70,9 @@ export type SysEdge = { from: string; to: string; guard?: string };
 export type SysLane = { id: string; name: string; cols: number };
 
 export const LANES: SysLane[] = [
-  { id: "customer", name: "CUSTOMER", cols: 7 },
-  { id: "admin", name: "ADMIN", cols: 5 },
-  { id: "accountant", name: "ACCOUNTANT", cols: 4 },
+  { id: "customer", name: "CUSTOMER", cols: 8 },
+  { id: "admin", name: "ADMIN", cols: 6 },
+  { id: "accountant", name: "ACCOUNTANT", cols: 5 },
 ];
 
 const N: SysNode[] = [];
@@ -92,11 +92,14 @@ const n = (
 };
 const e = (from: string, to: string, guard?: string) => E.push({ from, to, guard });
 
-/* Rows: 0 start, 1 sign in, 2 fork, 3–9 the work, 10 join, 11 end.
+/* Rows, since the team's list of 13 October 2026 (seventeen level-1
+ * processes): 0 the customer starts; 1–3 a new customer registers first
+ * (1.0) and everyone else goes straight on; 4 sign in (2.0); 5 fork; 6–19
+ * the work; 20 join; 21 end.
  *
  * One box per major process, not one per step. The per-process activity
  * diagrams already carry the steps; repeating them here would make this
- * sheet a second copy of all eleven of them, and the one question this
+ * sheet a second copy of all fourteen of them, and the one question this
  * sheet exists to answer — who is responsible for what, and where does
  * the work cross between them — would be buried inside the answer to a
  * question nobody asked it.
@@ -116,132 +119,132 @@ const e = (from: string, to: string, guard?: string) => E.push({ from, to, guard
  * share that band; giving the receiving processes rows of their own
  * keeps each handoff on a band of its own.
  */
-const FORK = 2;
-const JOIN = 10;
-const END = 11;
+const LOGIN = 4;
+const FORK = 5;
+const JOIN = 20;
+const END = 21;
 
 /* ── Customer ───────────────────────────────────────────────────────── */
 
 n("c-start", "customer", 3, 0, "start");
-n("c-login", "customer", 3, 1, "action", "Log In to the Web System");
+n("c-acct", "customer", 3, 1, "decision");
+n("c-reg", "customer", 4, 2, "action", "Register");
+n("c-in", "customer", 3, 3, "decision");
+n("c-login", "customer", 3, LOGIN, "action", "Log In");
 /* Columns run left to right in no particular order except one: the
    branches that hand off to the admin sit nearest the admin lane, so
    those arrows are a short hop rather than a line across the page. */
 n("c-fork", "customer", 0, FORK, "fork");
 
-n("c-content", "customer", 0, 3, "action", "View Services Content");
-n("c-feedback", "customer", 1, 3, "action", "Submit Feedback");
+n("c-content", "customer", 0, 6, "action", "View Services Content");
+n("c-feedback", "customer", 1, 6, "action", "Submit Feedback");
+n("c-profile", "customer", 2, 6, "action", "Manage Profile");
 
-n("c-course", "customer", 2, 3, "action", "Enroll Course");
-n("c-pay", "customer", 2, 4, "action", "Send Payment");
+n("c-event", "customer", 3, 6, "action", "Register Event");
+n("c-elink", "customer", 3, 8, "object", "Meeting Link", "sent");
 
-n("c-event", "customer", 3, 3, "action", "Register Event");
-n("c-elink", "customer", 3, 5, "object", "Meeting Link", "issued");
-
-n("c-ai", "customer", 4, 3, "action", "Utilize AI Assistance and Send Inquiry");
-n("c-resp", "customer", 4, 6, "object", "Inquiry Response", "issued");
+n("c-ai", "customer", 4, 6, "action", "Utilize AI Assistance and Send Inquiry");
+n("c-resp", "customer", 4, 9, "object", "Inquiry Response", "sent");
 
 /* Booking is its own branch. It is not something you do after
    registering for an event, and drawing it below one said it was. */
-n("c-book", "customer", 5, 3, "action", "Book an Appointment");
-n("c-dec", "customer", 5, 7, "object", "Booking Decision", "issued");
-n("c-alink", "customer", 5, 8, "object", "Meeting Link", "issued");
-n("c-status", "customer", 5, 9, "action", "View Appointment Status");
+n("c-book", "customer", 5, 6, "action", "Book an Appointment");
+n("c-dec", "customer", 5, 11, "object", "Booking Decision", "sent");
+n("c-status", "customer", 5, 12, "action", "View Appointment Status");
 
-/* The customer's half of the engagement, and it is one branch, not two.
-   View Project List, View Project Document and View Invoice are 9.8,
-   9.9 and 9.10 — sub-processes of Manage Project Lead, because View
-   Project Lead was merged into it. Giving the invoice a branch of its
-   own would say the customer reads it somewhere other than inside their
-   own project, which is not where the level-2 sheet puts it. */
-n("c-vlist", "customer", 6, 3, "action", "View Project List");
-n("c-prog", "customer", 6, 5, "object", "Project Progress", "issued");
-n("c-vdoc", "customer", 6, 6, "action", "View Project Document");
-n("c-inv", "customer", 6, 8, "object", "Issued Invoice", "issued");
-n("c-vinv", "customer", 6, 9, "action", "View Invoice");
+/* A course opens once the admin has held its session and given out the
+   code (10 October 2026) — the customer's branch waits for it. */
+n("c-course", "customer", 6, 13, "action", "Enroll Course");
+
+/* The customer's half of the engagement, one branch: the project list,
+   its progress, the issued invoice, and paying it — GCash or Maya, on
+   the invoice (13 October 2026). */
+n("c-vlist", "customer", 7, 6, "action", "View Project List");
+n("c-prog", "customer", 7, 14, "object", "Project Progress", "updated");
+n("c-inv", "customer", 7, 15, "object", "Issued Invoice", "issued");
+n("c-vinv", "customer", 7, 16, "action", "View Issued Invoice");
+n("c-pay", "customer", 7, 17, "action", "Send Payment");
 
 n("c-join", "customer", 0, JOIN, "join");
 n("c-end", "customer", 3, END, "end");
 
-e("c-start", "c-login");
+e("c-start", "c-acct");
+e("c-acct", "c-reg", "new customer");
+e("c-acct", "c-in", "has an account");
+e("c-reg", "c-in");
+e("c-in", "c-login");
 e("c-login", "c-fork");
-for (const t of [
-  "c-content", "c-feedback", "c-course", "c-event",
-  "c-ai", "c-book", "c-vlist",
-]) {
+for (const t of ["c-content", "c-feedback", "c-profile", "c-event", "c-ai", "c-book", "c-course", "c-vlist"]) {
   e("c-fork", t);
 }
 e("c-content", "c-join");
 e("c-feedback", "c-join");
-e("c-course", "c-pay");
-e("c-pay", "c-join");
+e("c-profile", "c-join");
 e("c-elink", "c-join");
 e("c-resp", "c-join");
-e("c-dec", "c-alink");
-e("c-alink", "c-status");
+e("c-dec", "c-status");
 e("c-status", "c-join");
+e("c-course", "c-join");
 e("c-vlist", "c-prog");
-e("c-prog", "c-vdoc");
-e("c-vdoc", "c-inv");
+e("c-prog", "c-inv");
 e("c-inv", "c-vinv");
-e("c-vinv", "c-join");
+e("c-vinv", "c-pay");
+e("c-pay", "c-join");
 e("c-join", "c-end");
 
 /* ── Admin ──────────────────────────────────────────────────────────── */
 
-n("a-start", "admin", 2, 0, "start");
-n("a-login", "admin", 2, 1, "action", "Log In to the Web System");
+n("a-start", "admin", 2, 3, "start");
+n("a-login", "admin", 2, LOGIN, "action", "Log In");
 n("a-fork", "admin", 0, FORK, "fork");
 
-n("a-content", "admin", 0, 4, "action", "Manage Services Content");
-n("a-inquiry", "admin", 1, 5, "action", "Manage Inquiry");
-n("a-appt", "admin", 2, 6, "action", "Manage Appointment");
-n("a-lead", "admin", 3, 4, "action", "Manage Project Lead");
-n("a-user", "admin", 4, 4, "action", "Manage User Account");
+n("a-content", "admin", 0, 7, "action", "Manage Services Content");
+n("a-inquiry", "admin", 1, 8, "action", "Manage Inquiry");
+n("a-appt", "admin", 2, 10, "action", "Manage Appointment");
+n("a-project", "admin", 3, 7, "action", "Manage Project Progress");
+n("a-user", "admin", 4, 6, "action", "Manage User Account");
+n("a-profile", "admin", 5, 6, "action", "Manage Profile");
 
 n("a-join", "admin", 0, JOIN, "join");
 n("a-end", "admin", 2, END, "end");
 
 e("a-start", "a-login");
 e("a-login", "a-fork");
-for (const t of ["a-content", "a-inquiry", "a-appt", "a-lead", "a-user"]) {
+for (const t of ["a-content", "a-inquiry", "a-appt", "a-project", "a-user", "a-profile"]) {
   e("a-fork", t);
 }
-e("a-content", "a-join");
-e("a-inquiry", "a-join");
-e("a-appt", "a-join");
-e("a-lead", "a-join");
-e("a-user", "a-join");
+for (const t of ["a-content", "a-inquiry", "a-appt", "a-project", "a-user", "a-profile"]) {
+  e(t, "a-join");
+}
 e("a-join", "a-end");
 
 /* ── Accountant ─────────────────────────────────────────────────────── */
 
-n("x-start", "accountant", 2, 0, "start");
-n("x-login", "accountant", 2, 1, "action", "Log In to the Web System");
+n("x-start", "accountant", 2, 3, "start");
+n("x-login", "accountant", 2, LOGIN, "action", "Log In");
 n("x-fork", "accountant", 0, FORK, "fork");
 
 /* Columns 0 and 1 are what arrives from the other two partitions, so
-   they sit against the boundary it arrives from. They get a column each
-   rather than sharing one: stacked, the line from the upper one to the
-   invoice would have to pass the lower one, and a line that passes a box
-   reads as a line that came from it. */
-n("x-doc", "accountant", 0, 6, "object", "Shared Project Document", "issued");
-n("x-pay", "accountant", 1, 6, "object", "Customer Payment", "recorded");
-
-n("x-invoice", "accountant", 2, 7, "action", "Manage Invoice and Payment");
-n("x-report", "accountant", 3, 7, "action", "Generate Sales Report");
+   they sit against the boundary it arrives from. */
+n("x-doc", "accountant", 0, 9, "object", "Shared Project Document", "shared");
+n("x-invoice", "accountant", 2, 10, "action", "Manage Invoice and Payment");
+n("x-pay", "accountant", 1, 18, "object", "Customer Payment", "recorded");
+n("x-plist", "accountant", 1, 19, "action", "View Payment List");
+n("x-report", "accountant", 3, 6, "action", "Generate Sales Report");
+n("x-profile", "accountant", 4, 6, "action", "Manage Profile");
 
 n("x-join", "accountant", 0, JOIN, "join");
 n("x-end", "accountant", 2, END, "end");
 
 e("x-start", "x-login");
 e("x-login", "x-fork");
-e("x-fork", "x-invoice");
-e("x-fork", "x-report");
+for (const t of ["x-invoice", "x-report", "x-profile"]) e("x-fork", t);
 e("x-doc", "x-invoice");
-e("x-pay", "x-invoice");
+e("x-pay", "x-plist");
 e("x-invoice", "x-join");
+e("x-plist", "x-join");
 e("x-report", "x-join");
+e("x-profile", "x-join");
 e("x-join", "x-end");
 
 /* ── Handoffs between partitions ────────────────────────────────────── */
@@ -252,10 +255,11 @@ e("c-ai", "a-inquiry");
 e("a-inquiry", "c-resp");
 e("c-book", "a-appt");
 e("a-appt", "c-dec");
-e("a-lead", "c-prog");
-e("a-lead", "x-doc");
-e("c-pay", "x-pay");
+e("a-project", "x-doc");
+e("a-project", "c-course");
+e("a-project", "c-prog");
 e("x-invoice", "c-inv");
+e("c-pay", "x-pay");
 
 
 export const SYSTEM_ACTIVITY = { lanes: LANES, nodes: N, edges: E };
@@ -362,7 +366,7 @@ export function checkVocabulary(): string[] {
   const steps = new Set<string>();
   for (const p of PROCESSES) steps.add(p.name.toLowerCase());
   for (const d of LEVEL2) for (const s of d.subs) steps.add(s.name.toLowerCase());
-  // Signing in is 1.0 said in the words a person would use.
+  // Signing in is 2.0 LOG IN, said in the words a person would use.
   steps.add("log in to the web system");
 
   const flows = new Set<string>();
@@ -409,8 +413,8 @@ export function checkCoverage(): string[] {
     if (drawn.has(p.name.toLowerCase())) continue;
     const subs = LEVEL2.find((d) => d.parent === p.num)?.subs ?? [];
     if (subs.some((s) => drawn.has(s.name.toLowerCase()))) continue;
-    // Signing in is 1.0, said in the words a person would use.
-    if (p.num === "1.0" && drawn.has("log in to the web system")) continue;
+    // Signing in is 2.0, said in the words a person would use.
+    if (p.num === "2.0" && drawn.has("log in to the web system")) continue;
     problems.push(`activity: level-1 process ${p.num} ${p.name} has no box on the swimlane`);
   }
   return problems;
@@ -432,7 +436,7 @@ export function coverageTable(): { num: string; name: string; boxes: string[] }[
         return (
           t === p.name.toLowerCase() ||
           subs.includes(t) ||
-          (p.num === "1.0" && t === "log in to the web system")
+          (p.num === "2.0" && t === "log in to the web system")
         );
       })
       .map((x) => `${x.text} (${LANES.find((l) => l.id === x.lane)!.name})`);

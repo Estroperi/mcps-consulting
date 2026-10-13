@@ -223,6 +223,24 @@ function drawActivity(
     lane.set(`${ed.from}|${ed.to}`, k);
   }
 
+  /* Two handoffs out of the same side of one box would leave from the same
+     point and run down the same margin, and read as one line. Each gets
+     its own exit and margin, the nearer target on the outside. */
+  const outSlot = new Map<string, number>();
+  {
+    const groups = new Map<string, { ed: (typeof edges)[number]; row: number }[]>();
+    for (const ed of edges) {
+      if (laneIndex.get(laneOfNode.get(ed.from)!) === laneIndex.get(laneOfNode.get(ed.to)!)) continue;
+      const fx = laneIndex.get(laneOfNode.get(ed.from)!)!;
+      const tx = laneIndex.get(laneOfNode.get(ed.to)!)!;
+      const key = `${ed.from}|${tx > fx ? 1 : -1}`;
+      groups.set(key, [...(groups.get(key) ?? []), { ed, row: rowOf.get(ed.to)! }]);
+    }
+    for (const list of groups.values()) {
+      list.sort((p, q) => p.row - q.row).forEach((x, j) => outSlot.set(`${x.ed.from}|${x.ed.to}`, j));
+    }
+  }
+
   for (const ed of edges) {
     const f = pos.get(ed.from);
     const t = pos.get(ed.to);
@@ -345,8 +363,9 @@ function drawActivity(
          at either end's own height instead and it goes straight through
          whatever the other two lanes have on that row. */
       const dir = t.x > f.x ? 1 : -1;
-      const from: Pt = [f.x + dir * (f.w / 2), f.y];
-      const margin = f.x + dir * (A.colW / 2 - 8);
+      const j = outSlot.get(`${ed.from}|${ed.to}`) ?? 0;
+      const from: Pt = [f.x + dir * (f.w / 2), f.y - j * 8];
+      const margin = f.x + dir * (A.colW / 2 - 8 + j * 7);
       /* Stacked upwards from just above the target, so an extra handoff
          never pushes a line down into the box it is aiming at. The band
          is one rowGap tall, and the last 8px of it belong to the row
@@ -552,40 +571,39 @@ fs.mkdirSync(outDir, { recursive: true });
 const vocab = checkVocabulary();
 for (const p of vocab) console.log(`  x ${p}`);
 
-const act = drawActivity(SYSTEM_ACTIVITY);
+/* The swimlane the team uses (redrawn for the seventeen processes, 13
+   October 2026). A little tighter between rows than the default, so the
+   whole sheet reads on one screen. */
+const act = drawActivity(SYSTEM_ACTIVITY, { rowGap: 56 });
 for (const p of act.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "activity-system.svg"), act.svg);
 console.log(`activity  summary   ${SYSTEM_ACTIVITY.nodes.length} nodes  ${Math.round(act.width)} x ${Math.round(act.height)}`);
-
-/* The same sheet with the work showing. Both are kept: one answers who
-   is responsible, the other answers what they actually do. */
-const det = drawActivity(DETAILED_ACTIVITY);
-const detVocab = checkDetailed();
-for (const p of [...detVocab, ...det.problems]) console.log(`  x ${p}`);
-fs.writeFileSync(path.join(outDir, "activity-system-detailed.svg"), det.svg);
-console.log(`activity  detailed  ${DETAILED_ACTIVITY.nodes.length} nodes  ${Math.round(det.width)} x ${Math.round(det.height)}`);
-
-/* Five partitions: the three actors, plus the tiers that do the work.
-   Far more handoffs cross lanes here, so the bands between rows have to
-   be deep enough to stack them. */
-const five = drawActivity(FIVE_LANE_ACTIVITY, { rowGap: 104, colW: 140, actionW: 124, objectW: 124 });
-const fiveVocab = checkFiveLane();
-for (const p of [...fiveVocab, ...five.problems]) console.log(`  x ${p}`);
-fs.writeFileSync(path.join(outDir, "activity-system-five.svg"), five.svg);
-console.log(`activity  five-lane ${FIVE_LANE_ACTIVITY.nodes.length} nodes  ${Math.round(five.width)} x ${Math.round(five.height)}`);
 
 const seq = drawSequence();
 for (const p of seq.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "sequence-system.svg"), seq.svg);
 console.log(`sequence  ${SYSTEM_SEQUENCE.length} messages  ${Math.round(seq.width)} x ${Math.round(seq.height)}`);
 
-const total =
-  vocab.length +
-  act.problems.length +
-  seq.problems.length +
-  detVocab.length +
-  det.problems.length +
-  fiveVocab.length +
-  five.problems.length;
+let total = vocab.length + act.problems.length + seq.problems.length;
+
+/* The detailed and five-lane variants of September were drawn on the
+   thirteen-process set and its step names; they are kept for the record
+   but no longer match the DFDs, so they are built only when asked for:
+   npx tsx scripts/diagrams/system-render.ts --legacy */
+if (process.argv.includes("--legacy")) {
+  const det = drawActivity(DETAILED_ACTIVITY);
+  const detVocab = checkDetailed();
+  for (const p of [...detVocab, ...det.problems]) console.log(`  x ${p}`);
+  fs.writeFileSync(path.join(outDir, "activity-system-detailed.svg"), det.svg);
+  console.log(`activity  detailed  ${DETAILED_ACTIVITY.nodes.length} nodes  ${Math.round(det.width)} x ${Math.round(det.height)}`);
+
+  const five = drawActivity(FIVE_LANE_ACTIVITY, { rowGap: 104, colW: 140, actionW: 124, objectW: 124 });
+  const fiveVocab = checkFiveLane();
+  for (const p of [...fiveVocab, ...five.problems]) console.log(`  x ${p}`);
+  fs.writeFileSync(path.join(outDir, "activity-system-five.svg"), five.svg);
+  console.log(`activity  five-lane ${FIVE_LANE_ACTIVITY.nodes.length} nodes  ${Math.round(five.width)} x ${Math.round(five.height)}`);
+  total += detVocab.length + det.problems.length + fiveVocab.length + five.problems.length;
+}
+
 console.log(total === 0 ? "\nvocabulary and geometry OK" : `\n${total} problem(s)`);
 process.exit(total === 0 ? 0 : 1);
