@@ -4,8 +4,8 @@
  *   public/diagrams/usecase-viewer.html      the use case diagram
  *   public/diagrams/dfd-viewer.html          the data flow diagrams, levels
  *                                            0, 1 and 2
- *   public/diagrams/activity-viewer.html     the fourteen activity diagrams
- *   public/diagrams/sequence-viewer.html     the fourteen sequence diagrams
+ *   public/diagrams/activity-viewer.html     the fifteen activity diagrams
+ *   public/diagrams/sequence-viewer.html     the combined sequence sheets
  *   public/diagrams/deployment-viewer.html   the deployment diagram, laid
  *                                            out as the lecture slides are
  *   public/diagrams/erd-viewer.html          the ERD for XAMPP
@@ -35,7 +35,7 @@ import { DEPLOYMENT } from "./deployment";
 import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
 import { TABLES, RELATIONSHIPS } from "./erd";
-import { SYSTEM_ACTIVITY, LANES, coverageTable } from "./system";
+import { TEAM_ACTIVITY as SYSTEM_ACTIVITY, TEAM_LANES as LANES, teamCoverage as coverageTable } from "./system-team";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
 const esc = (s: string) =>
@@ -67,16 +67,16 @@ function sheet(file: string): { svg: string; w: number; h: number } {
  * the artifact's version history always agree.
  */
 const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
-  sequence: { n: 13, date: "13 October 2026", what: "The team's paper: CONSULTANT for ADMIN (Register and Login: blocked or deactivated accounts refused); Send Invoice Payment (open the issued invoice, pay online by GCash or Maya if wanted); Manage User Account blocks or unblocks a customer; a synchronous course opens with the session's code, and the consultant sets which course that is" },
-  activity: { n: 8, date: "13 October 2026", what: "The team's paper: Consultant for Admin (MP-02: blocked or deactivated accounts refused); MP-06 asynchronous or synchronous course; MP-07 Send Invoice Payment; MP-09 Set Synchronous Course for Session; MP-11 Block or Unblock Customer Account" },
-  dfd: { n: 9, date: "13 October 2026", what: "The team's paper: CONSULTANT for ADMIN; 7.0 synchronous and asynchronous courses; 8.0 Send Invoice Payment (8.1 View Issued Invoice); 10.10 Set Session Course and Issue Code; 11.2 Block or Unblock Customer Account (11.3–11.6 renumbered)" },
+  sequence: { n: 14, date: "15 October 2026", what: "The team's list of 15 October: Manage Services Content sets a course asynchronous or synchronous before posting; Manage Profile shows the customer's bookings, events, courses and project; Utilize AI Assistance and Send Inquiry and Manage Inquiry adds the inquiry list, the chat conversation, marking it read and the reply; Book an Appointment and Manage Appointment on one sheet. Before that: Consultant for Admin, Send Invoice Payment, block or unblock" },
+  activity: { n: 9, date: "15 October 2026", what: "The team's list of 15 October: MP-15 Manage Appointment (new, with Block Schedule; MP-08 keeps the customer's side); MP-10 Set Course as Asynchronous or Synchronous; MP-14 on the team's drawing, with the customer's bookings, events, courses and project; MP-04 the inquiry list and Mark Inquiry as Read. Before that: Consultant for Admin, Send Invoice Payment, block or unblock" },
+  dfd: { n: 10, date: "15 October 2026", what: "14.0's steps are now MP-15 Manage Appointment's. Before that: CONSULTANT for ADMIN; 7.0 synchronous and asynchronous courses; 8.0 Send Invoice Payment; 10.10 Set Session Course and Issue Code; 11.2 Block or Unblock Customer Account" },
   usecase: { n: 6, date: "13 October 2026", what: "Redrawn from the team's diagram: CONSULTANT for ADMIN, every step hung off its primary use case, Register extends Log In, Send Invoice Payment, Block/Unblock and Deactivate/Activate Account; Manage Profile kept from the backlog" },
   deployment: { n: 8, date: "29 September 2026", what: "Servers named: Application Server (Vercel), Database Server (Supabase)" },
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 5, date: "11 October 2026", what: "Full screen: every diagram fills the window whole, nothing to scroll (Full screen button or F). Before that: tbl_project contract details; tbl_meeting mee_accesscode and course_id; tbl_sessioncheckin, new; 28 tables" },
-  swimlane: { n: 2, date: "13 October 2026", what: "The team's paper: CONSULTANT lane for ADMIN; Send Invoice Payment. Before that: redrawn for the seventeen processes" },
+  "team-erd": { n: 6, date: "15 October 2026", what: "tbl_course course_delivery (async or sync); tbl_user user_status can be blocked, and user_role reads consultant for admin. Before that: full screen, contract details, session codes and check-ins; 28 tables" },
+  swimlane: { n: 3, date: "15 October 2026", what: "The team's own swimlane, kept as they drew it, with the changes since added (see What we added)" },
 };
 
 type Slide = {
@@ -899,11 +899,11 @@ const teamErd = page({
         html: `<h2>What changed</h2>
 <p class="sub">Against the 24-table design, for the client's reviews of 3, 4 and 7 October 2026. Migration 028 rebuilds the schema in Supabase to match.</p>
 <dl>
-<dt>tbl_user</dt><dd>user_country and user_company, which registration asks for; user_status can be deleted as well as deactivated, with user_deactivatedat and user_deletedat.</dd>
+<dt>tbl_user</dt><dd>user_country and user_company, which registration asks for; user_status can be deleted as well as deactivated, with user_deactivatedat and user_deletedat, and since 13 October blocked (a customer the consultant blocked). user_role reads consultant where it read admin.</dd>
 <dt>tbl_projectparticipant (new)</dt><dd>The project's team roster: each employee's name and email, and their account once they sign up (user_id).</dd>
 <dt>tbl_projectcourse (new)</dt><dd>The courses connected to a project. Everyone on its roster can take them.</dd>
-<dt>tbl_lessonprogress (new)</dt><dd>Each lesson a learner has marked done, against their enrollment. enroll_progress in tbl_enrollment is the percentage the admin reads in the roster.</dd>
-<dt>tbl_course</dt><dd>No course_price and no course_type (free or premium): courses are not sold.</dd>
+<dt>tbl_lessonprogress (new)</dt><dd>Each lesson a learner has marked done, against their enrollment. enroll_progress in tbl_enrollment is the percentage the consultant reads in the roster.</dd>
+<dt>tbl_course</dt><dd>No course_price and no course_type (free or premium): courses are not sold. course_delivery (13 October): async, open any time, or sync, opened with a held session's code.</dd>
 <dt>tbl_enrollment</dt><dd>enroll_progress in place of enroll_accessgranted: access comes through the project.</dd>
 <dt>tbl_payment</dt><dd>No enroll_id: payments settle invoices only.</dd>
 </dl>`,
@@ -938,6 +938,28 @@ const swim = page({
       caption: "MCPS Consulting Web System",
       detail: `${LANES.length} partitions · ${swimActions.length} activities · ${swimObjects.length} handed across`,
       body: { kind: "svg", file: "activity-system.svg" },
+    },
+    {
+      id: "added",
+      tab: "What We Added",
+      name: "What was added to the team's swimlane",
+      caption: "What was added",
+      detail: "Everything else is the team's drawing as drawn",
+      body: {
+        kind: "html",
+        html: `<h2>What was added</h2>
+<p class="sub">The team's swimlane of 15 October 2026 is kept as they drew it: the same partitions, branches, names and handoffs. Only what changed since was put in.</p>
+<dl>${LANES.map((l) => {
+          const items = SYSTEM_ACTIVITY.nodes
+            .filter((n) => n.lane === l.id && n.added && (n.kind === "action" || n.kind === "object"))
+            .map((n) => (n.kind === "object" ? `: ${n.text} [${n.state}]` : n.text ?? ""));
+          return items.length ? `<dt>${esc(l.name)}</dt><dd>${items.map(esc).join(" · ")}</dd>` : "";
+        }).join("")}
+<dt>Changed</dt><dd>Enroll Course branches on [asynchronous course] and [synchronous course] (it read [course open] and [course locked]): a synchronous course opens with the session's code, which arrives as : Session Code [issued] from Issue Course Code. Register Account now goes on to Log In; it led nowhere. Each branch that stopped without an end now ends on a flow final.</dd>
+<dt>Kept as the team wrote it</dt><dd>Request Booking, Send Inquiry, View Invoice, Publish Content, Edit or Delete Content, Reject or Approve Appointment, Record Session Minutes/No-Show Report, Add, Edit and Deactivate User Account, Compile Sales and Export Sales Report are the team's names; the activity diagrams name some of these steps differently.</dd>
+<dt>For the team to decide</dt><dd>On an approved appointment the swimlane says Send Meeting Link by Email. The system shows the meeting link in the customer's My Profile and does not email it; MP-15 calls the step Schedule Virtual Meeting.</dd>
+</dl>`,
+      },
     },
     {
       id: "processes",

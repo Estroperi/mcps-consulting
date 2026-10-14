@@ -256,6 +256,11 @@
           "name": "course_createdat",
           "type": "timestamp",
           "pk": false
+        },
+        {
+          "name": "course_delivery",
+          "type": "course_delivery",
+          "pk": false
         }
       ]
     },

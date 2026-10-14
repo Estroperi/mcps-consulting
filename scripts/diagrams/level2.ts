@@ -820,7 +820,7 @@ export const LEVEL2: Level2[] = [
     parent: "14.0",
     title: "Manage Appointment Process",
     note:
-      "The consultant's steps from MP-08 Book an Appointment. Since 9 October " +
+      "The consultant's steps from MP-15 Manage Appointment (part of MP-08 until 15 October 2026). Since 9 October " +
       "2026 the consultant opens a date and sees everything on it (14.1), and " +
       "picking a time (14.3) disables the other choices and Reject. Sending " +
       "the decision by email happens inside 14.4 and 14.6. A request whose " +

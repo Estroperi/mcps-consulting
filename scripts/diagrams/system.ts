@@ -63,9 +63,23 @@ export type SysNode = {
    *  fork wants. A fork nested inside one branch sets it, so the bar
    *  covers its own branches and nothing else. */
   span?: number;
+  /** A spanning bar's first column, when it is not the bar's own: the
+   *  bar sits under the box that feeds it (col) but covers spanFrom to
+   *  spanFrom + span — the team's nested forks are drawn that way. */
+  spanFrom?: number;
+  /** Not on the team's drawing: added for a change since. */
+  added?: boolean;
 };
 
-export type SysEdge = { from: string; to: string; guard?: string };
+export type SysEdge = {
+  from: string;
+  to: string;
+  guard?: string;
+  /** A step across inside one lane runs along the gap above this row,
+   *  instead of half-way between its two ends. */
+  atRow?: number;
+  added?: boolean;
+};
 
 export type SysLane = { id: string; name: string; cols: number };
 

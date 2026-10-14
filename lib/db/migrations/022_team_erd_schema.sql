@@ -36,6 +36,7 @@ comment on schema mcps_consulting is 'The team''s ERD (the XAMPP mcps_consulting
 -- Enum types, one per enum column
 create type mcps_consulting.app_status as enum ('pending', 'approved', 'rejected', 'cancelled', 'completed');
 create type mcps_consulting.course_status as enum ('draft', 'published');
+create type mcps_consulting.course_delivery as enum ('async', 'sync');
 create type mcps_consulting.sect_type as enum ('description', 'file', 'multiplechoice');
 create type mcps_consulting.enroll_status as enum ('active', 'completed');
 create type mcps_consulting.inq_reason as enum ('Consulting Mgmt', 'Corporate Training', 'Speaking', 'Others');
@@ -48,8 +49,8 @@ create type mcps_consulting.pay_status as enum ('pending', 'verified');
 create type mcps_consulting.proj_status as enum ('draft', 'active', 'completed');
 create type mcps_consulting.doc_type as enum ('file', 'contract');
 create type mcps_consulting.sub_status as enum ('active', 'unsubscribed');
-create type mcps_consulting.user_role as enum ('customer', 'admin', 'accountant');
-create type mcps_consulting.user_status as enum ('active', 'deactivated', 'deleted');
+create type mcps_consulting.user_role as enum ('customer', 'consultant', 'accountant');
+create type mcps_consulting.user_status as enum ('active', 'deactivated', 'blocked', 'deleted');
 
 create table mcps_consulting.tbl_appointment (
   app_id                   integer not null,
@@ -111,6 +112,7 @@ create table mcps_consulting.tbl_course (
   course_published         timestamp,
   course_totalenrollee     integer,
   course_createdat         timestamp,
+  course_delivery          mcps_consulting.course_delivery,
   primary key (course_id)
 );
 

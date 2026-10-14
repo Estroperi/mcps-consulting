@@ -111,7 +111,8 @@ CREATE TABLE `tbl_course` (
   `course_coverage` varchar(255) DEFAULT NULL,
   `course_published` datetime DEFAULT NULL,
   `course_totalenrollee` int(4) DEFAULT NULL,
-  `course_createdat` datetime DEFAULT NULL
+  `course_createdat` datetime DEFAULT NULL,
+  `course_delivery` enum('async','sync') DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -469,9 +470,9 @@ CREATE TABLE `tbl_user` (
   `user_country` varchar(60) DEFAULT NULL,
   `user_company` varchar(100) DEFAULT NULL,
   `user_password` varchar(60) DEFAULT NULL,
-  `user_role` enum('customer','admin','accountant') DEFAULT NULL,
+  `user_role` enum('customer','consultant','accountant') DEFAULT NULL,
   `user_isverified` tinyint(1) DEFAULT NULL,
-  `user_status` enum('active','deactivated','deleted') DEFAULT NULL,
+  `user_status` enum('active','deactivated','blocked','deleted') DEFAULT NULL,
   `user_deactivatedat` datetime DEFAULT NULL,
   `user_deletedat` datetime DEFAULT NULL,
   `user_resetcode` char(64) DEFAULT NULL,

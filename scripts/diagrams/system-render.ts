@@ -22,6 +22,7 @@ import {
   checkVocabulary,
 } from "./system";
 import { DETAILED_ACTIVITY, checkDetailed } from "./system2";
+import { TEAM_ACTIVITY, checkTeamVocabulary } from "./system-team";
 import { FIVE_LANE_ACTIVITY, checkFiveLane } from "./system3";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
@@ -153,12 +154,16 @@ function drawActivity(
      a full band of empty page in the other two lanes. */
   const rows = [...new Set(nodes.map((nd) => nd.row))].sort((a, b) => a - b);
   const rowY = new Map<number, number>();
+  const rowTop = new Map<number, number>();
   let y = A.pad + A.headH + 34;
   for (const r of rows) {
     const tall = Math.max(...nodes.filter((nd) => nd.row === r).map(heightOf));
     rowY.set(r, y + tall / 2);
+    rowTop.set(r, y);
     y += tall + A.rowGap;
   }
+  /** The middle of the empty band above a row. */
+  const gapAbove = (r: number) => (rowTop.get(r) ?? 0) - A.rowGap / 2;
   const height = y - A.rowGap + A.pad + 16;
 
   const pos = new Map<string, { x: number; y: number; h: number; w: number }>();
@@ -170,6 +175,19 @@ function drawActivity(
 
   const parts: string[] = [];
   const labels: string[] = [];
+
+  type R = { id: string; x0: number; y0: number; x1: number; y1: number };
+  const rects: R[] = nodes.map((nd) => {
+    const p = pos.get(nd.id)!;
+    if (nd.kind === "fork" || nd.kind === "join") {
+      const lx = laneX.get(nd.lane)!;
+      const sc = nd.spanFrom ?? nd.col;
+      const x0 = nd.span ? lx + sc * A.colW + 10 : lx + 24;
+      const x1 = nd.span ? lx + (sc + nd.span) * A.colW - 10 : lx + laneOf(nd.lane).cols * A.colW - 24;
+      return { id: nd.id, x0, y0: p.y - A.bar / 2, x1, y1: p.y + A.bar / 2 };
+    }
+    return { id: nd.id, x0: p.x - p.w / 2, y0: p.y - p.h / 2, x1: p.x + p.w / 2, y1: p.y + p.h / 2 };
+  });
 
   /* Lanes. */
   for (const l of lanes) {
@@ -241,6 +259,14 @@ function drawActivity(
     }
   }
 
+  const drawnEdges: { ed: (typeof edges)[number]; pts: Pt[] }[] = [];
+  type Anchor = "start" | "middle" | "end";
+  const pendingGuards: { ed: (typeof edges)[number]; cands: [Pt, Anchor][] }[] = [];
+  const guardBoxes: { x: number; y: number; w: number; h: number; s: string }[] = [];
+  const addEdge = (ed: (typeof edges)[number], pts: Pt[]) => {
+    drawnEdges.push({ ed, pts });
+    return edgePath(pts);
+  };
   for (const ed of edges) {
     const f = pos.get(ed.from);
     const t = pos.get(ed.to);
@@ -260,17 +286,12 @@ function drawActivity(
        Drawn from the midpoint, seven branches fan out through the same
        strip of page and the reader cannot tell which drop belongs to
        which. A join is the same in reverse. */
-    const guard = (at: Pt, a: "start" | "middle" | "end") => {
-      if (!ed.guard) return;
-      const label = `[${ed.guard}]`;
-      const w = textW(label, A.size);
-      const x0 = a === "end" ? at[0] - w : a === "middle" ? at[0] - w / 2 : at[0];
-      labels.push(`<rect x="${x0 - 3}" y="${at[1] - 8}" width="${w + 6}" height="11" fill="#fff"/>`);
-      labels.push(text(at[0], at[1], label, { size: A.size, anchor: a }));
+    const guard = (at: Pt, a: Anchor, more: [Pt, Anchor][] = []) => {
+      if (ed.guard) pendingGuards.push({ ed, cands: [[at, a], ...more] });
     };
 
     if (kindOf.get(ed.from) === "fork") {
-      parts.push(edgePath([[t.x, f.y + f.h / 2], [t.x, t.y - t.h / 2]]));
+      parts.push(addEdge(ed, [[t.x, f.y + f.h / 2], [t.x, t.y - t.h / 2]]));
       guard([t.x - 6, f.y + 20], "end");
       continue;
     }
@@ -285,7 +306,7 @@ function drawActivity(
       const band = t.y - t.h / 2 - 22 - k * 13;
       const enter = (laneX.get(laneOfNode.get(ed.to)!) ?? A.pad) + 30 + k * 46;
       parts.push(
-        edgePath([
+        addEdge(ed, [
           [f.x, f.y + f.h / 2],
           [f.x, band],
           [enter, band],
@@ -311,12 +332,12 @@ function drawActivity(
       if (inTheWay) {
         const gx = f.x + A.actionW / 2 + 14;
         const out = f.y + f.h / 2 + 12;
-        parts.push(edgePath([
+        parts.push(addEdge(ed, [
           [f.x, f.y + f.h / 2], [f.x, out], [gx, out],
           [gx, t.y - t.h / 2 - 14], [f.x, t.y - t.h / 2 - 14], [f.x, t.y - t.h / 2],
         ]));
       } else {
-        parts.push(edgePath([[f.x, f.y + f.h / 2], [f.x, t.y - t.h / 2]]));
+        parts.push(addEdge(ed, [[f.x, f.y + f.h / 2], [f.x, t.y - t.h / 2]]));
       }
       /* Right of the line, because a decision whose other branch is an
          ordinary edge already has a guard sitting to the left of it. */
@@ -345,11 +366,11 @@ function drawActivity(
       const gx = f.x + A.actionW / 2 + 14;
       const out = f.y + f.h / 2 + 12;
       const back = t.y - t.h / 2 - 14;
-      parts.push(edgePath([
+      parts.push(addEdge(ed, [
         [f.x, f.y + f.h / 2], [f.x, out], [gx, out],
         [gx, back], [t.x, back], [t.x, t.y - t.h / 2],
       ]));
-      guard([f.x + 9, out - 5], "start");
+      guard([f.x + 9, out + 15], "start", [[[f.x - 9, out + 15], "end"], [[gx + 6, back - 4], "start"]]);
       continue;
     }
 
@@ -388,14 +409,107 @@ function drawActivity(
       /* Two edges that step across into the same box from the same row
          would take the same line across and be drawn on top of each
          other, so they cross at different heights. */
-      const my = (from[1] + to[1]) / 2 - (within.get(`${ed.from}|${ed.to}`) ?? 0) * 10;
+      const my =
+        ed.atRow !== undefined
+          ? gapAbove(ed.atRow)
+          : (from[1] + to[1]) / 2 - (within.get(`${ed.from}|${ed.to}`) ?? 0) * 10;
       pts = same ? [from, to] : [from, [f.x, my], [t.x, my], to];
       guardAt = same ? [f.x - 6, from[1] + 15] : [(f.x + t.x) / 2, my - 4];
       anchor = same ? "end" : "middle";
     }
-    parts.push(edgePath(pts));
-    guard(guardAt, anchor);
+    parts.push(addEdge(ed, pts));
+    {
+      const a0 = pts[0];
+      const z = pts[pts.length - 1];
+      const alt: [Pt, "start" | "middle" | "end"][] =
+        pts.length === 2
+          ? [
+              [[a0[0] + 6, a0[1] + 15], "start"],
+              [[a0[0] - 6, z[1] - 8], "end"],
+              [[a0[0] + 6, z[1] - 8], "start"],
+            ]
+          : [
+              [[pts[1][0] + (pts[2][0] > pts[1][0] ? 8 : -8), pts[1][1] - 4], pts[2][0] > pts[1][0] ? "start" : "end"],
+              [[pts[2][0] + (pts[2][0] > pts[1][0] ? -8 : 8), pts[2][1] - 4], pts[2][0] > pts[1][0] ? "end" : "start"],
+              [[(pts[1][0] + pts[2][0]) / 2, pts[1][1] + 15], "middle"],
+              [[z[0] + 6, z[1] - 6], "start"],
+              [[z[0] - 6, z[1] - 6], "end"],
+            ];
+      guard(guardAt, anchor, alt);
+    }
   }
+
+  /* Guards, now that every line is drawn: the first candidate spot that
+     covers no box, no other guard and no line but the guard's own. */
+  const crossesBox = (b: { x: number; y: number; w: number; h: number }, a: Pt, c: Pt) => {
+    if (Math.abs(a[0] - c[0]) < 0.01) {
+      const lo = Math.min(a[1], c[1]);
+      const hi = Math.max(a[1], c[1]);
+      return a[0] > b.x && a[0] < b.x + b.w && hi > b.y && lo < b.y + b.h;
+    }
+    if (Math.abs(a[1] - c[1]) < 0.01) {
+      const lo = Math.min(a[0], c[0]);
+      const hi = Math.max(a[0], c[0]);
+      return a[1] > b.y && a[1] < b.y + b.h && hi > b.x && lo < b.x + b.w;
+    }
+    return false;
+  };
+  const coversLine = (b: { x: number; y: number; w: number; h: number }, own: (typeof edges)[number]) =>
+    drawnEdges.some(
+      (d) => d.ed !== own && d.pts.some((p, i) => i > 0 && crossesBox(b, d.pts[i - 1], p)),
+    );
+  for (const { ed, cands } of pendingGuards) {
+    const label = `[${ed.guard}]`;
+    const w = textW(label, A.size);
+    const boxAt = (p: Pt, an: Anchor) => {
+      const bx = an === "end" ? p[0] - w : an === "middle" ? p[0] - w / 2 : p[0];
+      return { x: bx - 2, y: p[1] - A.size + 2, w: w + 4, h: A.size + 2, s: label };
+    };
+    const free = (b: { x: number; y: number; w: number; h: number }) =>
+      !rects.some((r) => b.x < r.x1 && r.x0 < b.x + b.w && b.y < r.y1 && r.y0 < b.y + b.h) &&
+      !guardBoxes.some((g) => b.x < g.x + g.w && g.x < b.x + b.w && b.y < g.y + g.h && g.y < b.y + b.h) &&
+      !coversLine(b, ed);
+    let [at, a] = cands[0];
+    for (const [p, an] of cands) {
+      if (free(boxAt(p, an))) {
+        at = p;
+        a = an;
+        break;
+      }
+    }
+    const box0 = boxAt(at, a);
+    if (coversLine(box0, ed)) problems.push(`activity: guard "${label}" covers another line`);
+    guardBoxes.push(box0);
+    const x0 = box0.x + 2;
+    labels.push(`<rect x="${x0 - 3}" y="${at[1] - A.size + 1}" width="${w + 6}" height="${A.size + 3}" fill="#fff"/>`);
+    labels.push(text(at[0], at[1], label, { size: A.size, anchor: a }));
+  }
+
+  /* Two lines may cross but never run along each other, unless they
+     share an end (branches leaving one decision, flows into one box). */
+  for (let i = 0; i < drawnEdges.length; i++)
+    for (let j = i + 1; j < drawnEdges.length; j++) {
+      const p = drawnEdges[i];
+      const q = drawnEdges[j];
+      if (p.ed.from === q.ed.from || p.ed.to === q.ed.to) continue;
+      let along = false;
+      for (let a = 1; a < p.pts.length && !along; a++)
+        for (let b = 1; b < q.pts.length && !along; b++) {
+          const [p0, p1] = [p.pts[a - 1], p.pts[a]];
+          const [q0, q1] = [q.pts[b - 1], q.pts[b]];
+          if (Math.abs(p0[0] - p1[0]) < 0.5 && Math.abs(q0[0] - q1[0]) < 0.5 && Math.abs(p0[0] - q0[0]) < 2) {
+            const lo = Math.max(Math.min(p0[1], p1[1]), Math.min(q0[1], q1[1]));
+            const hi = Math.min(Math.max(p0[1], p1[1]), Math.max(q0[1], q1[1]));
+            if (hi - lo > 6) along = true;
+          }
+          if (Math.abs(p0[1] - p1[1]) < 0.5 && Math.abs(q0[1] - q1[1]) < 0.5 && Math.abs(p0[1] - q0[1]) < 2) {
+            const lo = Math.max(Math.min(p0[0], p1[0]), Math.min(q0[0], q1[0]));
+            const hi = Math.min(Math.max(p0[0], p1[0]), Math.max(q0[0], q1[0]));
+            if (hi - lo > 6) along = true;
+          }
+        }
+      if (along) problems.push(`activity: ${p.ed.from} → ${p.ed.to} runs along ${q.ed.from} → ${q.ed.to}`);
+    }
 
   /* Nodes. */
   for (const nd of nodes) {
@@ -417,9 +531,10 @@ function drawActivity(
       const lx = laneX.get(nd.lane)!;
       /* A partition-wide bar runs the width of the lane. A nested one
          covers only the columns it splits into, starting at its own. */
-      const x0 = nd.span ? lx + nd.col * A.colW + 10 : lx + 24;
+      const sc = nd.spanFrom ?? nd.col;
+      const x0 = nd.span ? lx + sc * A.colW + 10 : lx + 24;
       const x1 = nd.span
-        ? lx + (nd.col + nd.span) * A.colW - 10
+        ? lx + (sc + nd.span) * A.colW - 10
         : lx + l.cols * A.colW - 24;
       parts.push(`<rect x="${x0}" y="${p.y - A.bar / 2}" width="${x1 - x0}" height="${A.bar}" fill="#000"/>`);
     } else if (nd.kind === "decision") {
@@ -453,6 +568,54 @@ function drawActivity(
       }
     }
   }
+
+  /* ── Checks ──────────────────────────────────────────────────────
+     A line may not run through a box it does not start or end at, and a
+     guard may not sit on a box or on another guard. Boxes are shrunk by
+     a pixel so a line drawn along an edge (a bar it leaves) is not a hit. */
+  const segHits = (a: Pt, b: Pt, r: R) => {
+    const pad = 1.5;
+    const [x0, y0, x1, y1] = [r.x0 + pad, r.y0 + pad, r.x1 - pad, r.y1 - pad];
+    if (Math.abs(a[0] - b[0]) < 0.01) {
+      const x = a[0];
+      const lo = Math.min(a[1], b[1]);
+      const hi = Math.max(a[1], b[1]);
+      return x > x0 && x < x1 && hi > y0 && lo < y1;
+    }
+    if (Math.abs(a[1] - b[1]) < 0.01) {
+      const yy = a[1];
+      const lo = Math.min(a[0], b[0]);
+      const hi = Math.max(a[0], b[0]);
+      return yy > y0 && yy < y1 && hi > x0 && lo < x1;
+    }
+    return false;
+  };
+  for (const { ed, pts } of drawnEdges) {
+    for (const r of rects) {
+      if (r.id === ed.from || r.id === ed.to) continue;
+      for (let i = 1; i < pts.length; i++) {
+        if (segHits(pts[i - 1], pts[i], r)) {
+          problems.push(`activity: ${ed.from} → ${ed.to} runs through ${r.id}`);
+          break;
+        }
+      }
+    }
+  }
+  for (const g of guardBoxes) {
+    for (const r of rects) {
+      if (g.x < r.x1 && r.x0 < g.x + g.w && g.y < r.y1 && r.y0 < g.y + g.h) {
+        problems.push(`activity: guard "${g.s}" sits on ${r.id}`);
+      }
+    }
+  }
+  for (let i = 0; i < guardBoxes.length; i++)
+    for (let j = i + 1; j < guardBoxes.length; j++) {
+      const a = guardBoxes[i];
+      const b = guardBoxes[j];
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
+        problems.push(`activity: guards "${a.s}" and "${b.s}" overlap`);
+      }
+    }
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
@@ -571,12 +734,19 @@ fs.mkdirSync(outDir, { recursive: true });
 const vocab = checkVocabulary();
 for (const p of vocab) console.log(`  x ${p}`);
 
-/* The swimlane the team uses (redrawn for the seventeen processes, 13
-   October 2026). A little tighter between rows than the default, so the
-   whole sheet reads on one screen. */
+/* The swimlane the team drew (15 October 2026), with the changes since
+   added — system-team.ts. It is the sheet the paper uses. */
+const teamVocab = checkTeamVocabulary();
+for (const p of teamVocab) console.log(`  x ${p}`);
+const team = drawActivity(TEAM_ACTIVITY, { rowGap: 52 });
+for (const p of team.problems) console.log(`  x ${p}`);
+fs.writeFileSync(path.join(outDir, "activity-system.svg"), team.svg);
+console.log(`activity  team      ${TEAM_ACTIVITY.nodes.length} nodes  ${Math.round(team.width)} x ${Math.round(team.height)}`);
+
+/* Our one-box-per-process summary of 13 October, kept for the record. */
 const act = drawActivity(SYSTEM_ACTIVITY, { rowGap: 56 });
 for (const p of act.problems) console.log(`  x ${p}`);
-fs.writeFileSync(path.join(outDir, "activity-system.svg"), act.svg);
+fs.writeFileSync(path.join(outDir, "activity-system-summary.svg"), act.svg);
 console.log(`activity  summary   ${SYSTEM_ACTIVITY.nodes.length} nodes  ${Math.round(act.width)} x ${Math.round(act.height)}`);
 
 const seq = drawSequence();
@@ -584,7 +754,7 @@ for (const p of seq.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "sequence-system.svg"), seq.svg);
 console.log(`sequence  ${SYSTEM_SEQUENCE.length} messages  ${Math.round(seq.width)} x ${Math.round(seq.height)}`);
 
-let total = vocab.length + act.problems.length + seq.problems.length;
+let total = vocab.length + act.problems.length + seq.problems.length + teamVocab.length + team.problems.length;
 
 /* The detailed and five-lane variants of September were drawn on the
    thirteen-process set and its step names; they are kept for the record
