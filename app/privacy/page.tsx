@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy" };
 
@@ -37,7 +38,7 @@ export default function PrivacyPage() {
 
           <h2 className="font-display text-2xl">Opting out</h2>
           <p className="text-ink-400">
-            Email <a className="text-maroon-800 underline-grow" href="mailto:hello@mcpsconsulting.com">hello@mcpsconsulting.com</a> any time
+            Email <a className="text-maroon-800 underline-grow" href={`mailto:${site.email}`}>{site.email}</a> any time
             to request deletion, or delete your account yourself from My profile → Manage profile. Newsletters have one-click unsubscribe in the footer.
           </p>
 

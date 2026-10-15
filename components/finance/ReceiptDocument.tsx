@@ -10,6 +10,7 @@ import {
   isEncodedMethod,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
+import { site } from "@/lib/site";
 import { IconCheck, IconLogomark } from "@/components/icons/Icon";
 
 /**
@@ -55,7 +56,7 @@ export function ReceiptDocument({
               HR &amp; Organisational Development
             </p>
             <p className="mt-1 text-xs text-ink-400">
-              Quezon City, Metro Manila · hello@mcpsconsulting.ph
+              Quezon City, Metro Manila · {site.email}
             </p>
           </div>
         </div>

@@ -9,14 +9,14 @@ export default function TermsPage() {
       <PageHero
         eyebrow="Terms"
         title={<>The <span className="italic font-light gradient-text">small print</span>, plainly.</>}
-        description="A short, readable version of the legal terms for using mcpsconsulting.com and the Learning Hub."
+        description="A short, readable version of the legal terms for using this website and the Learning Hub."
       />
 
       <section className="container-x pb-24">
         <div className="mx-auto max-w-3xl space-y-6 text-ink-900">
           <h2 className="font-display text-2xl">Using this site</h2>
           <p className="text-ink-400">
-            By using mcpsconsulting.com, you agree to behave reasonably — no scraping, no
+            By using this website, you agree to behave reasonably — no scraping, no
             automated abuse, no impersonation. We reserve the right to suspend access if
             those rules are broken.
           </p>

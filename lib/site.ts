@@ -10,7 +10,9 @@ export const site = {
   belief: "Leadership begins with self-awareness, authenticity, and courage.",
   description:
     "MCPS Consulting partners with leaders and organizations to thrive amid change through coaching, leadership development, change readiness, and culture transformation. Founded by Coach Tina Sioson, ICF Credentialed Coach and President of ICF Philippines.",
-  url: "https://mcpsconsulting.com",
+  // The live site. mcpsconsulting.com is a different company (supply chain
+  // consulting), so it must never appear as this site's address.
+  url: "https://mcps-consulting.vercel.app",
   founder: "Coach Tina Sioson",
   founderTitle: "Leadership Coach & Human Capital Consultant · President, ICF Philippines",
   location: "Manila, Philippines",
