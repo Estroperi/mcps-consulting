@@ -20,7 +20,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { roundedPath, type Pt } from "./route";
 
-type Col = { name: string; type: string; pk: boolean; fk?: { table: string; column: string } };
+/** type: what Supabase shows; paper: the team's declared type, INT(15), VARCHAR(60), ENUM, … */
+type Col = { name: string; type: string; paper?: string; pk: boolean; fk?: { table: string; column: string } };
 type Table = { name: string; columns: Col[] };
 
 const FONT = "Arial, Helvetica, sans-serif";
@@ -238,7 +239,7 @@ for (let i = 0; i < segs.length; i++) {
 }
 for (const b of box.values()) {
   for (const c of b.t.columns) {
-    const room = b.w - 44 - 10 - textW(c.type, M.keySize);
+    const room = b.w - 44 - 10 - textW(c.paper ?? c.type, M.keySize);
     if (textW(c.name, M.size) > room) problems.push(`${b.t.name}.${c.name} does not fit beside its type`);
   }
 }
@@ -273,7 +274,7 @@ for (const b of box.values()) {
     const key = c.pk && c.fk ? "PK FK" : c.pk ? "PK" : c.fk ? "FK" : "";
     if (key) parts.push(text(b.x + 6, y, key, { size: M.keySize - 1, weight: "bold" }));
     parts.push(text(b.x + 44, y, c.name, { size: M.size, weight: c.pk ? "bold" : "normal" }));
-    parts.push(text(b.x + b.w - 8, y, c.type, { size: M.keySize, anchor: "end" }));
+    parts.push(text(b.x + b.w - 8, y, c.paper ?? c.type, { size: M.keySize, anchor: "end" }));
   });
 }
 

@@ -8,11 +8,13 @@
         {
           "name": "app_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -22,56 +24,74 @@
         {
           "name": "app_date",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "app_timeslot1",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "app_timeslot2",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "app_timeslot3",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "app_approvedtime",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "app_status",
           "type": "app_status",
+          "paper": "ENUM",
+          "values": [
+            "pending",
+            "approved",
+            "rejected",
+            "cancelled",
+            "completed"
+          ],
           "pk": false
         },
         {
           "name": "app_meetinglink",
           "type": "varchar",
+          "paper": "VARCHAR(255)",
           "pk": false
         },
         {
           "name": "app_rejectionreason",
           "type": "varchar",
+          "paper": "VARCHAR(500)",
           "pk": false
         },
         {
           "name": "app_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "app_topic",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "app_description",
           "type": "text",
+          "paper": "TEXT",
           "pk": false
         }
       ]
@@ -82,11 +102,13 @@
         {
           "name": "block_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -96,6 +118,7 @@
         {
           "name": "app_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_appointment",
@@ -105,21 +128,25 @@
         {
           "name": "block_date",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "block_starttime",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "block_endtime",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "block_wholeday",
           "type": "bool",
+          "paper": "TINYINT(1)",
           "pk": false
         }
       ]
@@ -130,11 +157,13 @@
         {
           "name": "cat_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "cat_name",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         }
       ]
@@ -145,11 +174,13 @@
         {
           "name": "cont_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "nl_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_newsletter",
@@ -159,6 +190,7 @@
         {
           "name": "crs_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_course",
@@ -168,6 +200,7 @@
         {
           "name": "event_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_event",
@@ -182,11 +215,13 @@
         {
           "name": "tag_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "cont_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_content",
@@ -196,6 +231,7 @@
         {
           "name": "tag_name",
           "type": "varchar",
+          "paper": "VARCHAR(40)",
           "pk": false
         }
       ]
@@ -206,11 +242,13 @@
         {
           "name": "course_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "cat_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_category",
@@ -220,46 +258,63 @@
         {
           "name": "course_title",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "course_desc",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "course_duration",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false
         },
         {
           "name": "course_status",
           "type": "course_status",
+          "paper": "ENUM",
+          "values": [
+            "draft",
+            "published"
+          ],
           "pk": false
         },
         {
           "name": "course_coverage",
           "type": "varchar",
+          "paper": "VARCHAR(255)",
           "pk": false
         },
         {
           "name": "course_published",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "course_totalenrollee",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         },
         {
           "name": "course_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "course_delivery",
           "type": "course_delivery",
+          "paper": "ENUM",
+          "values": [
+            "async",
+            "sync"
+          ],
           "pk": false
         }
       ]
@@ -270,11 +325,13 @@
         {
           "name": "lesson_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "course_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_course",
@@ -284,16 +341,19 @@
         {
           "name": "lesson_title",
           "type": "varchar",
+          "paper": "VARCHAR(150)",
           "pk": false
         },
         {
           "name": "lesson_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         },
         {
           "name": "lesson_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -304,11 +364,13 @@
         {
           "name": "sect_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "lesson_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_courselesson",
@@ -318,36 +380,48 @@
         {
           "name": "sect_title",
           "type": "varchar",
+          "paper": "VARCHAR(150)",
           "pk": false
         },
         {
           "name": "sect_type",
           "type": "sect_type",
+          "paper": "ENUM",
+          "values": [
+            "description",
+            "file",
+            "multiplechoice"
+          ],
           "pk": false
         },
         {
           "name": "sect_body",
           "type": "text",
+          "paper": "TEXT",
           "pk": false
         },
         {
           "name": "sect_filename",
           "type": "varchar",
+          "paper": "VARCHAR(255)",
           "pk": false
         },
         {
           "name": "sect_filetype",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "sect_filesize",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false
         },
         {
           "name": "sect_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         }
       ]
@@ -358,11 +432,13 @@
         {
           "name": "enroll_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -372,6 +448,7 @@
         {
           "name": "course_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_course",
@@ -381,16 +458,23 @@
         {
           "name": "enroll_date",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "enroll_status",
           "type": "enroll_status",
+          "paper": "ENUM",
+          "values": [
+            "active",
+            "completed"
+          ],
           "pk": false
         },
         {
           "name": "enroll_progress",
           "type": "int4",
+          "paper": "INT(3)",
           "pk": false
         }
       ]
@@ -401,11 +485,13 @@
         {
           "name": "event_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -415,36 +501,43 @@
         {
           "name": "event_name",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "event_desc",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "event_date",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "event_time",
           "type": "time",
+          "paper": "TIME",
           "pk": false
         },
         {
           "name": "event_capacity",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false
         },
         {
           "name": "event_link",
           "type": "varchar",
+          "paper": "VARCHAR(255)",
           "pk": false
         },
         {
           "name": "event_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -455,11 +548,13 @@
         {
           "name": "evreg_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "event_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_event",
@@ -469,6 +564,7 @@
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -478,11 +574,13 @@
         {
           "name": "evreg_date",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "evreg_linksent",
           "type": "bool",
+          "paper": "TINYINT(1)",
           "pk": false
         }
       ]
@@ -493,11 +591,13 @@
         {
           "name": "fb_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -507,6 +607,7 @@
         {
           "name": "cont_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_content",
@@ -516,11 +617,13 @@
         {
           "name": "fb_message",
           "type": "varchar",
+          "paper": "VARCHAR(2000)",
           "pk": false
         },
         {
           "name": "fb_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -531,11 +634,13 @@
         {
           "name": "inq_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -545,26 +650,48 @@
         {
           "name": "inq_reason",
           "type": "inq_reason",
+          "paper": "ENUM",
+          "values": [
+            "Consulting Engagement",
+            "Corporate Training",
+            "Speaking Inquiry",
+            "Media or Press",
+            "Other"
+          ],
           "pk": false
         },
         {
           "name": "inq_message",
           "type": "varchar",
+          "paper": "VARCHAR(500)",
           "pk": false
         },
         {
           "name": "inq_response",
           "type": "varchar",
+          "paper": "VARCHAR(1000)",
           "pk": false
         },
         {
           "name": "inq_status",
           "type": "inq_status",
+          "paper": "ENUM",
+          "values": [
+            "unread",
+            "read"
+          ],
           "pk": false
         },
         {
           "name": "inq_datereceived",
           "type": "timestamp",
+          "paper": "DATETIME",
+          "pk": false
+        },
+        {
+          "name": "inq_conversation",
+          "type": "text",
+          "paper": "TEXT",
           "pk": false
         }
       ]
@@ -575,11 +702,13 @@
         {
           "name": "inst_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "inv_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_invoice",
@@ -589,21 +718,25 @@
         {
           "name": "inst_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         },
         {
           "name": "inst_label",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "inst_amount",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "inst_duedate",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         }
       ]
@@ -614,11 +747,13 @@
         {
           "name": "inv_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_project",
@@ -628,6 +763,7 @@
         {
           "name": "do_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_projectdocument",
@@ -637,51 +773,67 @@
         {
           "name": "inv_duedate",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "inv_subtotal",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "inv_vatrate",
           "type": "numeric",
+          "paper": "DECIMAL(5,4)",
           "pk": false
         },
         {
           "name": "inv_totalamount",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "inv_settledamount",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "inv_balanceamount",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "inv_status",
           "type": "inv_status",
+          "paper": "ENUM",
+          "values": [
+            "draft",
+            "sent",
+            "paid",
+            "void"
+          ],
           "pk": false
         },
         {
           "name": "inv_description",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "inv_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "inv_createdby",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         }
       ]
@@ -692,11 +844,13 @@
         {
           "name": "item_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "inv_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_invoice",
@@ -706,26 +860,35 @@
         {
           "name": "item_description",
           "type": "varchar",
+          "paper": "VARCHAR(200)",
           "pk": false
         },
         {
           "name": "item_quantity",
           "type": "numeric",
+          "paper": "DECIMAL(8,2)",
           "pk": false
         },
         {
           "name": "item_unit",
           "type": "item_unit",
+          "paper": "ENUM",
+          "values": [
+            "item",
+            "hour"
+          ],
           "pk": false
         },
         {
           "name": "item_unitprice",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "item_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         }
       ]
@@ -736,11 +899,13 @@
         {
           "name": "lp_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "enroll_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_enrollment",
@@ -750,6 +915,7 @@
         {
           "name": "lesson_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_courselesson",
@@ -759,6 +925,7 @@
         {
           "name": "lp_completedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -769,11 +936,13 @@
         {
           "name": "mee_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_project",
@@ -783,36 +952,47 @@
         {
           "name": "mee_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         },
         {
           "name": "mee_title",
           "type": "varchar",
+          "paper": "VARCHAR(150)",
           "pk": false
         },
         {
           "name": "mee_scheduledat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "mee_attendance",
           "type": "mee_attendance",
+          "paper": "ENUM",
+          "values": [
+            "present",
+            "no_show"
+          ],
           "pk": false
         },
         {
           "name": "mee_attendancemarkedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "mee_attendanceby",
           "type": "varchar",
+          "paper": "VARCHAR(120)",
           "pk": false
         },
         {
           "name": "mee_replaced",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_meeting",
@@ -822,36 +1002,43 @@
         {
           "name": "mee_minutes",
           "type": "text",
+          "paper": "TEXT",
           "pk": false
         },
         {
           "name": "mee_summary",
           "type": "text",
+          "paper": "TEXT",
           "pk": false
         },
         {
           "name": "mee_minuteslocked",
           "type": "bool",
+          "paper": "TINYINT(1)",
           "pk": false
         },
         {
           "name": "mee_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "mee_missedreason",
           "type": "varchar",
+          "paper": "VARCHAR(1000)",
           "pk": false
         },
         {
           "name": "mee_accesscode",
           "type": "bpchar",
+          "paper": "CHAR(6)",
           "pk": false
         },
         {
           "name": "course_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_course",
@@ -866,26 +1053,31 @@
         {
           "name": "nl_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "nl_title",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "nl_desc",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "nl_body",
           "type": "varchar",
+          "paper": "VARCHAR(10000)",
           "pk": false
         },
         {
           "name": "nl_pubdate",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         }
       ]
@@ -896,11 +1088,13 @@
         {
           "name": "pay_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -910,6 +1104,7 @@
         {
           "name": "inv_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_invoice",
@@ -919,6 +1114,7 @@
         {
           "name": "inst_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_installment",
@@ -928,31 +1124,47 @@
         {
           "name": "pay_amount",
           "type": "numeric",
+          "paper": "DECIMAL(10,2)",
           "pk": false
         },
         {
           "name": "pay_referencenumber",
           "type": "varchar",
+          "paper": "VARCHAR(16)",
           "pk": false
         },
         {
           "name": "pay_proofFilename",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "pay_date",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "pay_paymentmethod",
           "type": "pay_paymentmethod",
+          "paper": "ENUM",
+          "values": [
+            "GCash",
+            "Maya",
+            "Bank Transfer",
+            "Cash"
+          ],
           "pk": false
         },
         {
           "name": "pay_status",
           "type": "pay_status",
+          "paper": "ENUM",
+          "values": [
+            "pending",
+            "verified"
+          ],
           "pk": false
         }
       ]
@@ -963,11 +1175,13 @@
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -977,66 +1191,84 @@
         {
           "name": "proj_title",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "proj_summary",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "proj_uploadedby",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "proj_status",
           "type": "proj_status",
+          "paper": "ENUM",
+          "values": [
+            "draft",
+            "active",
+            "archived"
+          ],
           "pk": false
         },
         {
           "name": "proj_contractmeetings",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         },
         {
           "name": "proj_datestarted",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "proj_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "proj_contactperson",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "proj_contactposition",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "proj_companyaddress",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "proj_proposaldate",
           "type": "date",
+          "paper": "DATE",
           "pk": false
         },
         {
           "name": "proj_investment",
           "type": "numeric",
+          "paper": "DECIMAL(14,2)",
           "pk": false
         },
         {
           "name": "proj_paymentterms",
           "type": "varchar",
+          "paper": "VARCHAR(1000)",
           "pk": false
         }
       ]
@@ -1047,11 +1279,13 @@
         {
           "name": "pc_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_project",
@@ -1061,6 +1295,7 @@
         {
           "name": "course_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_course",
@@ -1070,6 +1305,7 @@
         {
           "name": "pc_grantedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -1080,11 +1316,13 @@
         {
           "name": "doc_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_project",
@@ -1094,6 +1332,7 @@
         {
           "name": "meet_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_meeting",
@@ -1103,16 +1342,23 @@
         {
           "name": "doc_filename",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "doc_type",
           "type": "doc_type",
+          "paper": "ENUM",
+          "values": [
+            "file",
+            "contract"
+          ],
           "pk": false
         },
         {
           "name": "doc_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -1123,11 +1369,13 @@
         {
           "name": "part_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "proj_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_project",
@@ -1137,6 +1385,7 @@
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -1146,16 +1395,19 @@
         {
           "name": "part_name",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "part_email",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "part_addedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -1166,11 +1418,13 @@
         {
           "name": "opt_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "sect_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_coursesection",
@@ -1180,16 +1434,19 @@
         {
           "name": "opt_text",
           "type": "varchar",
+          "paper": "VARCHAR(300)",
           "pk": false
         },
         {
           "name": "opt_correct",
           "type": "bool",
+          "paper": "TINYINT(1)",
           "pk": false
         },
         {
           "name": "opt_sequence",
           "type": "int4",
+          "paper": "INT(4)",
           "pk": false
         }
       ]
@@ -1200,11 +1457,13 @@
         {
           "name": "chk_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "mee_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_meeting",
@@ -1214,6 +1473,7 @@
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -1223,11 +1483,13 @@
         {
           "name": "chk_email",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "chk_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -1238,11 +1500,13 @@
         {
           "name": "sub_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": false,
           "fk": {
             "table": "tbl_user",
@@ -1252,11 +1516,17 @@
         {
           "name": "sub_status",
           "type": "sub_status",
+          "paper": "ENUM",
+          "values": [
+            "active",
+            "unsubscribed"
+          ],
           "pk": false
         },
         {
           "name": "sub_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]
@@ -1267,76 +1537,102 @@
         {
           "name": "user_id",
           "type": "int4",
+          "paper": "INT(15)",
           "pk": true
         },
         {
           "name": "user_fname",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "user_sname",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "user_email",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "user_country",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "user_company",
           "type": "varchar",
+          "paper": "VARCHAR(100)",
           "pk": false
         },
         {
           "name": "user_password",
           "type": "varchar",
+          "paper": "VARCHAR(60)",
           "pk": false
         },
         {
           "name": "user_role",
           "type": "user_role",
+          "paper": "ENUM",
+          "values": [
+            "customer",
+            "consultant",
+            "accountant"
+          ],
           "pk": false
         },
         {
           "name": "user_isverified",
           "type": "bool",
+          "paper": "TINYINT(1)",
           "pk": false
         },
         {
           "name": "user_status",
           "type": "user_status",
+          "paper": "ENUM",
+          "values": [
+            "active",
+            "deactivated",
+            "blocked",
+            "deleted"
+          ],
           "pk": false
         },
         {
           "name": "user_deactivatedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "user_deletedat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "user_resetcode",
           "type": "bpchar",
+          "paper": "CHAR(64)",
           "pk": false
         },
         {
           "name": "user_resetexpireat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         },
         {
           "name": "user_createdat",
           "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]

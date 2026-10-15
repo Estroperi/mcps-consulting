@@ -299,6 +299,10 @@ const update = [
   `--                      user_role reads 'consultant' for 'admin' (13 October)`,
   `--    tbl_course        no course_type (free/premium), no course_price;`,
   `--                      course_delivery, async or sync (13 October)`,
+  `--    tbl_inquiry       inq_conversation, the Clairéa chat an escalated inquiry`,
+  `--                      carries; inq_reason and inq_status as the contact form`,
+  `--                      and the inquiry list have them (15 October)`,
+  `--    tbl_project       proj_status draft, active or archived (15 October)`,
   `--    tbl_enrollment    enroll_progress in place of enroll_accessgranted`,
   `--    tbl_payment       no enroll_id: payments settle invoices only`,
   `--    tbl_lessonprogress, tbl_projectcourse, tbl_projectparticipant: new`,
@@ -339,7 +343,10 @@ const update = [
 fs.writeFileSync(OUT_UPDATE, update + sql.slice(guardEnd));
 
 /* The same design as data, for erd-team.ts to draw: each column with the
-   type name Supabase's Schema Visualizer shows for it. */
+   type name Supabase's Schema Visualizer shows for it (type), and the type
+   as the team's design declares it, written the way the paper's ERD shows
+   it (paper): INT(15), VARCHAR(60), DECIMAL(10,2), ENUM, DATETIME. */
+const paperType = (c: Col) => (c.enumValues ? "ENUM" : c.mysql.replace(/\s+/g, "").toUpperCase());
 const shown = (c: Col) =>
   c.enumValues
     ? c.name.toLowerCase()
@@ -356,7 +363,7 @@ fs.writeFileSync(
         name: t.name,
         columns: t.cols.map((c) => {
           const f = fkOf.get(`${t.name}.${c.name}`);
-          return { name: c.name, type: shown(c), pk: t.pk.includes(c.name), ...(f ? { fk: { table: f.refTable, column: f.refCols[0] } } : {}) };
+          return { name: c.name, type: shown(c), paper: paperType(c), ...(c.enumValues ? { values: c.enumValues } : {}), pk: t.pk.includes(c.name), ...(f ? { fk: { table: f.refTable, column: f.refCols[0] } } : {}) };
         }),
       })),
     },

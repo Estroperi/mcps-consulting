@@ -39,14 +39,14 @@ create type mcps_consulting.course_status as enum ('draft', 'published');
 create type mcps_consulting.course_delivery as enum ('async', 'sync');
 create type mcps_consulting.sect_type as enum ('description', 'file', 'multiplechoice');
 create type mcps_consulting.enroll_status as enum ('active', 'completed');
-create type mcps_consulting.inq_reason as enum ('Consulting Mgmt', 'Corporate Training', 'Speaking', 'Others');
-create type mcps_consulting.inq_status as enum ('new', 'addressed');
+create type mcps_consulting.inq_reason as enum ('Consulting Engagement', 'Corporate Training', 'Speaking Inquiry', 'Media or Press', 'Other');
+create type mcps_consulting.inq_status as enum ('unread', 'read');
 create type mcps_consulting.inv_status as enum ('draft', 'sent', 'paid', 'void');
 create type mcps_consulting.item_unit as enum ('item', 'hour');
 create type mcps_consulting.mee_attendance as enum ('present', 'no_show');
 create type mcps_consulting.pay_paymentmethod as enum ('GCash', 'Maya', 'Bank Transfer', 'Cash');
 create type mcps_consulting.pay_status as enum ('pending', 'verified');
-create type mcps_consulting.proj_status as enum ('draft', 'active', 'completed');
+create type mcps_consulting.proj_status as enum ('draft', 'active', 'archived');
 create type mcps_consulting.doc_type as enum ('file', 'contract');
 create type mcps_consulting.sub_status as enum ('active', 'unsubscribed');
 create type mcps_consulting.user_role as enum ('customer', 'consultant', 'accountant');
@@ -187,6 +187,7 @@ create table mcps_consulting.tbl_inquiry (
   inq_response             varchar(1000),
   inq_status               mcps_consulting.inq_status,
   inq_datereceived         timestamp,
+  inq_conversation         text,
   primary key (inq_id)
 );
 

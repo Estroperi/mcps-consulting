@@ -217,11 +217,12 @@ CREATE TABLE `tbl_feedback` (
 CREATE TABLE `tbl_inquiry` (
   `inq_id` int(15) NOT NULL,
   `user_id` int(15) DEFAULT NULL,
-  `inq_reason` enum('Consulting Mgmt','Corporate Training','Speaking','Others') DEFAULT NULL,
+  `inq_reason` enum('Consulting Engagement','Corporate Training','Speaking Inquiry','Media or Press','Other') DEFAULT NULL,
   `inq_message` varchar(500) DEFAULT NULL,
   `inq_response` varchar(1000) DEFAULT NULL,
-  `inq_status` enum('new','addressed') DEFAULT NULL,
-  `inq_datereceived` datetime DEFAULT NULL
+  `inq_status` enum('unread','read') DEFAULT NULL,
+  `inq_datereceived` datetime DEFAULT NULL,
+  `inq_conversation` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -360,7 +361,7 @@ CREATE TABLE `tbl_project` (
   `proj_title` varchar(60) DEFAULT NULL,
   `proj_summary` varchar(300) DEFAULT NULL,
   `proj_uploadedby` varchar(60) DEFAULT NULL,
-  `proj_status` enum('draft','active','completed') DEFAULT NULL,
+  `proj_status` enum('draft','active','archived') DEFAULT NULL,
   `proj_contractmeetings` int(4) DEFAULT NULL,
   `proj_datestarted` date DEFAULT NULL,
   `proj_createdat` datetime DEFAULT NULL,

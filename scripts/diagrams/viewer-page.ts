@@ -75,7 +75,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 6, date: "15 October 2026", what: "tbl_course course_delivery (async or sync); tbl_user user_status can be blocked, and user_role reads consultant for admin. Before that: full screen, contract details, session codes and check-ins; 28 tables" },
+  "team-erd": { n: 7, date: "15 October 2026", what: "Data types as the design declares them: INT(15), VARCHAR(60), DECIMAL(10,2), ENUM (values on the ENUM Values tab); statuses checked against the system: proj_status archived, inq_status unread or read, inq_reason with Media or Press; tbl_inquiry inq_conversation. Before that: course_delivery, blocked, consultant" },
   swimlane: { n: 3, date: "15 October 2026", what: "The team's own swimlane, kept as they drew it, with the changes since added (see What we added)" },
 };
 
@@ -853,7 +853,10 @@ const sbErd = page({
 
 /* erd-team.ts draws it from team-erd-schema.json, which is the design the
    team presents and what migration 022 built in Supabase. */
-const team: { schema: string; tables: { columns: { fk?: unknown }[] }[] } = JSON.parse(
+const team: {
+  schema: string;
+  tables: { name: string; columns: { name: string; paper?: string; values?: string[]; fk?: unknown }[] }[];
+} = JSON.parse(
   fs.readFileSync(path.join(process.cwd(), "scripts", "diagrams", "team-erd-schema.json"), "utf8"),
 );
 const teamFks = team.tables.reduce((n, t) => n + t.columns.filter((c) => c.fk).length, 0);
@@ -884,8 +887,25 @@ const teamErd = page({
 <dl>
 <dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
 <dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
+<dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and an ENUM by its type name.</dd>
 <dt>For the paper</dt><dd>Use Downloads\\MCPS_ERD_Team.png, the same drawing at twice the size, or screenshot this page.</dd>
 </dl>`,
+      },
+    },
+    {
+      id: "enums",
+      tab: "ENUM Values",
+      name: "The values each ENUM allows",
+      caption: "ENUM values",
+      detail: "Every status, role, method and type the design fixes to a list, as the system uses them",
+      body: {
+        kind: "html",
+        html: `<h2>ENUM values</h2>
+<p class="sub">Every column the design fixes to a list of values. The statuses are the ones the system uses (checked 15 October 2026).</p>
+<dl>${team.tables
+          .flatMap((t) => t.columns.filter((c) => c.values).map((c) => ({ t: t.name, c })))
+          .map(({ t, c }) => `<dt>${esc(t)}.${esc(c.name)}</dt><dd>ENUM(${(c.values ?? []).map((v) => `'${esc(v)}'`).join(", ")})</dd>`)
+          .join("")}</dl>`,
       },
     },
     {
@@ -905,7 +925,9 @@ const teamErd = page({
 <dt>tbl_lessonprogress (new)</dt><dd>Each lesson a learner has marked done, against their enrollment. enroll_progress in tbl_enrollment is the percentage the consultant reads in the roster.</dd>
 <dt>tbl_course</dt><dd>No course_price and no course_type (free or premium): courses are not sold. course_delivery (13 October): async, open any time, or sync, opened with a held session's code.</dd>
 <dt>tbl_enrollment</dt><dd>enroll_progress in place of enroll_accessgranted: access comes through the project.</dd>
-<dt>tbl_payment</dt><dd>No enroll_id: payments settle invoices only.</dd>
+<dt>tbl_payment</dt><dd>No enroll_id: payments settle invoices only. pay_paymentmethod is an ENUM of GCash, Maya, Bank Transfer and Cash, the ways the system records a payment.</dd>
+<dt>tbl_inquiry</dt><dd>inq_conversation (15 October): the Clairéa chat an escalated inquiry carries. inq_reason lists the contact form's reasons, Media or Press included, and inq_status is unread or read, as the consultant marks it.</dd>
+<dt>tbl_project</dt><dd>proj_status is draft, active or archived, as projects are in the system.</dd>
 </dl>`,
       },
     },
