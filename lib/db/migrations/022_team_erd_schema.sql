@@ -82,7 +82,7 @@ create table mcps_consulting.tbl_appointment (
   app_rejectionreason      varchar(500),
   app_createdat            timestamp,
   app_topic                varchar(100),
-  app_description          text,
+  app_description          varchar(1000),
   primary key (app_id)
 );
 
@@ -147,7 +147,7 @@ create table mcps_consulting.tbl_coursesection (
   lesson_id                integer,
   sect_title               varchar(150),
   sect_type                mcps_consulting."enum   ",
-  sect_body                text,
+  sect_body                varchar(10000),
   sect_filename            varchar(255),
   sect_filetype            varchar(100),
   sect_filesize            integer,
@@ -204,7 +204,7 @@ create table mcps_consulting.tbl_inquiry (
   inq_response             varchar(1000),
   inq_status               mcps_consulting."enum      ",
   inq_datereceived         timestamp,
-  inq_conversation         text,
+  inq_conversation         varchar(10000),
   primary key (inq_id)
 );
 
@@ -264,8 +264,8 @@ create table mcps_consulting.tbl_meeting (
   mee_attendancemarkedat   timestamp,
   mee_attendanceby         varchar(120),
   mee_replaced             integer,
-  mee_minutes              text,
-  mee_summary              text,
+  mee_minutes              varchar(10000),
+  mee_summary              varchar(5000),
   mee_minuteslocked        boolean,
   mee_createdat            timestamp,
   mee_missedreason         varchar(1000),

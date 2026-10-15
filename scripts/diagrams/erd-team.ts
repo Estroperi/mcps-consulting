@@ -42,14 +42,16 @@ const COLUMNS: string[][] = [
 
 const M = {
   pad: 28,
-  boxW: 268,
+  boxW: 340,
   gap: 196,
-  headH: 30,
-  rowH: 20,
+  headH: 34,
+  rowH: 24,
   gapY: 40,
-  size: 12,
-  headSize: 14,
-  keySize: 10,
+  size: 14,
+  headSize: 17,
+  keySize: 12,
+  /** The data types are the same size as the column names (team, 15 October 2026). */
+  typeSize: 14,
   channel: 14,
   lane: 11,
 };
@@ -124,8 +126,22 @@ let bandUsed = 0;
 
 const ends = new Map<string, number[]>();
 const sideKey = (name: string, right: boolean) => `${name}|${right ? "R" : "L"}`;
-const taken = (key: string, y: number) => (ends.get(key) ?? []).some((v) => Math.abs(v - y) < 15);
-const take = (key: string, y: number) => ends.set(key, [...(ends.get(key) ?? []), y]);
+/* Ends also share the gap they stub into with the tables across it: two
+   stubs at one height from opposite sides of a gap would run along the
+   same line, so a height used anywhere in that gap is taken too. */
+const gapYs = new Map<number, number[]>();
+const gapOf = (key: string) => {
+  const [name, side] = key.split("|");
+  const c = box.get(name)?.col ?? 0;
+  return side === "R" ? c : c - 1;
+};
+const taken = (key: string, y: number) =>
+  (ends.get(key) ?? []).some((v) => Math.abs(v - y) < 15) ||
+  (gapYs.get(gapOf(key)) ?? []).some((v) => Math.abs(v - y) < 6);
+const take = (key: string, y: number) => {
+  ends.set(key, [...(ends.get(key) ?? []), y]);
+  gapYs.set(gapOf(key), [...(gapYs.get(gapOf(key)) ?? []), y]);
+};
 
 type Plan = { rel: Rel; child: Box; parent: Box; span: number; right: boolean; cy: number; childRight: boolean; parentRight: boolean };
 const plans: Plan[] = [];
@@ -234,12 +250,12 @@ for (let i = 0; i < segs.length; i++) {
     if (across > 1.5) continue;
     const lo = Math.max(Math.min(pa, pb), Math.min(qa, qb));
     const hi = Math.min(Math.max(pa, pb), Math.max(qa, qb));
-    if (hi - lo > 2) problems.push(`${p.label} and ${q.label} run along the same line`);
+    if (hi - lo > 2) problems.push(`${p.label} and ${q.label} run along the same line (${pv ? "x" : "y"}=${Math.round(pv ? p.a[0] : p.a[1])})`);
   }
 }
 for (const b of box.values()) {
   for (const c of b.t.columns) {
-    const room = b.w - 44 - 10 - textW(c.paper ?? c.type, M.keySize);
+    const room = b.w - 48 - 10 - textW(c.paper ?? c.type, M.typeSize);
     if (textW(c.name, M.size) > room) problems.push(`${b.t.name}.${c.name} does not fit beside its type`);
   }
 }
@@ -273,8 +289,8 @@ for (const b of box.values()) {
     const y = b.y + M.headH + i * M.rowH + M.rowH / 2 + M.size / 3;
     const key = c.pk && c.fk ? "PK FK" : c.pk ? "PK" : c.fk ? "FK" : "";
     if (key) parts.push(text(b.x + 6, y, key, { size: M.keySize - 1, weight: "bold" }));
-    parts.push(text(b.x + 44, y, c.name, { size: M.size, weight: c.pk ? "bold" : "normal" }));
-    parts.push(text(b.x + b.w - 8, y, c.paper ?? c.type, { size: M.keySize, anchor: "end" }));
+    parts.push(text(b.x + 48, y, c.name, { size: M.size, weight: c.pk ? "bold" : "normal" }));
+    parts.push(text(b.x + b.w - 8, y, c.paper ?? c.type, { size: M.typeSize, anchor: "end" }));
   });
 }
 

@@ -90,8 +90,8 @@
         },
         {
           "name": "app_description",
-          "type": "text",
-          "paper": "TEXT",
+          "type": "varchar",
+          "paper": "VARCHAR(1000)",
           "pk": false
         }
       ]
@@ -396,8 +396,8 @@
         },
         {
           "name": "sect_body",
-          "type": "text",
-          "paper": "TEXT",
+          "type": "varchar",
+          "paper": "VARCHAR(10000)",
           "pk": false
         },
         {
@@ -690,8 +690,8 @@
         },
         {
           "name": "inq_conversation",
-          "type": "text",
-          "paper": "TEXT",
+          "type": "varchar",
+          "paper": "VARCHAR(10000)",
           "pk": false
         }
       ]
@@ -1001,14 +1001,14 @@
         },
         {
           "name": "mee_minutes",
-          "type": "text",
-          "paper": "TEXT",
+          "type": "varchar",
+          "paper": "VARCHAR(10000)",
           "pk": false
         },
         {
           "name": "mee_summary",
-          "type": "text",
-          "paper": "TEXT",
+          "type": "varchar",
+          "paper": "VARCHAR(5000)",
           "pk": false
         },
         {

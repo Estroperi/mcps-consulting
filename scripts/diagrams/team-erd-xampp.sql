@@ -40,7 +40,7 @@ CREATE TABLE `tbl_appointment` (
   `app_rejectionreason` varchar(500) DEFAULT NULL,
   `app_createdat` datetime DEFAULT NULL,
   `app_topic` varchar(100) DEFAULT NULL,
-  `app_description` text DEFAULT NULL
+  `app_description` varchar(1000) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -140,7 +140,7 @@ CREATE TABLE `tbl_coursesection` (
   `lesson_id` int(15) DEFAULT NULL,
   `sect_title` varchar(150) DEFAULT NULL,
   `sect_type` enum('description','file','multiplechoice') DEFAULT NULL,
-  `sect_body` text DEFAULT NULL,
+  `sect_body` varchar(10000) DEFAULT NULL,
   `sect_filename` varchar(255) DEFAULT NULL,
   `sect_filetype` varchar(100) DEFAULT NULL,
   `sect_filesize` int(15) DEFAULT NULL,
@@ -222,7 +222,7 @@ CREATE TABLE `tbl_inquiry` (
   `inq_response` varchar(1000) DEFAULT NULL,
   `inq_status` enum('unread','read') DEFAULT NULL,
   `inq_datereceived` datetime DEFAULT NULL,
-  `inq_conversation` text DEFAULT NULL
+  `inq_conversation` varchar(10000) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -307,8 +307,8 @@ CREATE TABLE `tbl_meeting` (
   `mee_attendancemarkedat` datetime DEFAULT NULL,
   `mee_attendanceby` varchar(120) DEFAULT NULL,
   `mee_replaced` int(15) DEFAULT NULL,
-  `mee_minutes` text DEFAULT NULL,
-  `mee_summary` text DEFAULT NULL,
+  `mee_minutes` varchar(10000) DEFAULT NULL,
+  `mee_summary` varchar(5000) DEFAULT NULL,
   `mee_minuteslocked` tinyint(1) DEFAULT NULL,
   `mee_createdat` datetime DEFAULT NULL,
   `mee_missedreason` varchar(1000) DEFAULT NULL,
