@@ -21,7 +21,7 @@
  * no display widths and no tinyint or datetime:
  *   int(n) → integer          tinyint(1) → boolean
  *   datetime → timestamp      decimal(p,s) → numeric(p,s)
- *   enum(...) → an enum type named after its column
+ *   enum(...) → an enum type named enum_<column>, so the Visualizer says ENUM
  *   varchar(n), char(n), text, date and time stay as they are.
  */
 
@@ -109,7 +109,9 @@ for (const t of tables.values()) {
     const base = c.mysql.replace(/\(.*$/, "").toLowerCase();
     if (e) {
       const values = [...e[1].matchAll(/'([^']*)'/g)].map((x) => x[1]);
-      const typeName = c.name.toLowerCase();
+      // enum_<column>: Supabase's Schema Visualizer prints a column's type by
+      // name, so the name itself says it is an ENUM (team, 15 October 2026).
+      const typeName = `enum_${c.name.toLowerCase()}`;
       const seen = enums.get(typeName);
       if (seen && seen.join("|") !== values.join("|")) problems.push(`two different enums would both be named ${typeName}`);
       enums.set(typeName, values);
@@ -303,6 +305,8 @@ const update = [
   `--                      carries; inq_reason and inq_status as the contact form`,
   `--                      and the inquiry list have them (15 October)`,
   `--    tbl_project       proj_status draft, active or archived (15 October)`,
+  `--    every ENUM      named enum_<column> (enum_proj_status, …), so Supabase's`,
+  `--                      Schema Visualizer shows that the type is an ENUM`,
   `--    tbl_enrollment    enroll_progress in place of enroll_accessgranted`,
   `--    tbl_payment       no enroll_id: payments settle invoices only`,
   `--    tbl_lessonprogress, tbl_projectcourse, tbl_projectparticipant: new`,
@@ -349,7 +353,7 @@ fs.writeFileSync(OUT_UPDATE, update + sql.slice(guardEnd));
 const paperType = (c: Col) => (c.enumValues ? "ENUM" : c.mysql.replace(/\s+/g, "").toUpperCase());
 const shown = (c: Col) =>
   c.enumValues
-    ? c.name.toLowerCase()
+    ? `enum_${c.name.toLowerCase()}`
     : ({ integer: "int4", boolean: "bool", smallint: "int2", bigint: "int8" } as Record<string, string>)[c.pg] ??
       c.pg.replace(/\(.*$/, "").replace(/^char$/, "bpchar");
 const fkOf = new Map(fks.map((f) => [`${f.table}.${f.cols[0]}`, f]));
