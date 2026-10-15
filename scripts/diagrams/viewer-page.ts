@@ -75,7 +75,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 10, date: "15 October 2026", what: "Larger and sharper: data types the same size as the column names; no TEXT columns (VARCHAR instead). Before that: statuses read enum in Supabase; INT(15), VARCHAR(60), DECIMAL(10,2), ENUM on the drawing" },
+  "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
   swimlane: { n: 3, date: "15 October 2026", what: "The team's own swimlane, kept as they drew it, with the changes since added (see What we added)" },
 };
 
@@ -873,6 +873,14 @@ const teamErd = page({
       caption: "The team's ERD, as built in Supabase",
       detail: `${team.tables.length} tables · ${teamFks} relationships · no line crosses a table or another line's path`,
       body: { kind: "svg", file: "erd-team.svg" },
+    },
+    {
+      id: "supabase",
+      tab: "As in Supabase",
+      name: "The ERD as Supabase arranges it",
+      caption: "The tables where the Schema Visualizer puts them, large enough to read",
+      detail: "Supabase's type names (int4, varchar, enum) · names and types the same size",
+      body: { kind: "svg", file: "erd-team-supabase.svg" },
     },
     {
       id: "about",
