@@ -983,58 +983,83 @@ export const LEVEL2: Level2[] = [
     parent: "17.0",
     title: "Manage Profile Process",
     note:
-      "New on 7 October, MP-14 Manage Profile. 17.1 is the customer's My " +
-      "profile: their details and Track your progress — appointments, the " +
-      "Learning Hub and events, billing. 17.2 adds the company; 17.3 shows " +
-      "the name and registered email, which can't be edited (the customer's " +
-      "and the accountant's Manage profile). Every role changes its own " +
-      "password in 17.4, after the current one is checked. 17.5 is the " +
-      "customer deleting the account after the confirmation pop-up; signing " +
-      "them out and telling the consultant happen inside it.",
+      "The user's steps from MP-14 Manage Profile, as the activity diagram " +
+      "draws them (team, 15 October 2026); what the system does — showing " +
+      "the details, checking the current password, saving, archiving and " +
+      "telling the consultant — happens inside these steps. 17.1 is every " +
+      "role opening Manage Profile. The customer's My Profile (17.2) shows " +
+      "the summary and the project's progress, and its tabs track the rest: " +
+      "bookings and their status (17.3), registered events (17.4), learning " +
+      "courses and certificates (17.5), and the project with its invoices " +
+      "(17.6). The customer adds their company in 17.7. Every role changes " +
+      "its own password in 17.8. 17.9 is the customer deleting the account " +
+      "after the confirmation pop-up.",
     subs: [
       {
         num: "17.1",
-        name: "VIEW MY PROFILE",
-        left: [{ with: "customer", dir: "out", label: "Profile and Progress" }],
-        right: [
-          { with: "D1", dir: "in", label: "Stored User Records" },
-          { with: "D4", dir: "in", label: "Enrollment and Event Details" },
-          { with: "D6", dir: "in", label: "Appointment Details" },
-          { with: "D8", dir: "in", label: "Invoice Details" },
+        name: "OPEN MANAGE PROFILE",
+        left: [
+          { with: "customer", dir: "out", label: "Profile Details" },
+          { with: "admin", dir: "out", label: "Profile Details" },
+          { with: "accountant", dir: "out", label: "Profile Details" },
         ],
-        down: [{ to: "17.2", label: "Profile Details" }],
+        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
+        down: [{ to: "17.2", label: "Customer Profile" }],
       },
       {
         num: "17.2",
+        name: "VIEW MY PROFILE AND PROGRESS",
+        left: [{ with: "customer", dir: "out", label: "Profile Summary and Project Progress" }],
+        right: [{ with: "D7", dir: "in", label: "Project Progress Details" }],
+      },
+      {
+        num: "17.3",
+        name: "VIEW BOOKINGS AND APPOINTMENT STATUS",
+        left: [{ with: "customer", dir: "out", label: "Bookings and Appointment Status" }],
+        right: [{ with: "D6", dir: "in", label: "Appointment Details" }],
+      },
+      {
+        num: "17.4",
+        name: "VIEW REGISTERED EVENTS",
+        left: [{ with: "customer", dir: "out", label: "Registered Events" }],
+        right: [{ with: "D4", dir: "in", label: "Event Registration Details" }],
+      },
+      {
+        num: "17.5",
+        name: "VIEW LEARNING COURSES AND CERTIFICATES",
+        left: [{ with: "customer", dir: "out", label: "Course Progress and Certificates" }],
+        right: [{ with: "D4", dir: "in", label: "Enrollment Details" }],
+      },
+      {
+        num: "17.6",
+        name: "VIEW PROJECT PROGRESS AND INVOICES",
+        left: [{ with: "customer", dir: "out", label: "Project Progress and Invoices" }],
+        right: [
+          { with: "D7", dir: "in", label: "Project Progress Details" },
+          { with: "D8", dir: "in", label: "Invoice Details" },
+        ],
+      },
+      {
+        num: "17.7",
         name: "ADD COMPANY",
         left: [{ with: "customer", dir: "in", label: "Company Name" }],
         right: [{ with: "D1", dir: "out", label: "Updated Profile Details" }],
       },
       {
-        num: "17.3",
-        name: "VIEW PROFILE DETAILS",
-        left: [
-          { with: "customer", dir: "out", label: "Profile Details" },
-          { with: "accountant", dir: "out", label: "Profile Details" },
-        ],
-        right: [{ with: "D1", dir: "in", label: "Stored User Records" }],
-        down: [
-          { to: "17.4", label: "Account to Update" },
-          { to: "17.5", label: "Account to Delete" },
-        ],
-      },
-      {
-        num: "17.4",
-        name: "CHANGE PASSWORD",
+        num: "17.8",
+        name: "ENTER CURRENT AND NEW PASSWORD",
         left: [
           { with: "customer", dir: "in", label: "Password Change" },
           { with: "admin", dir: "in", label: "Password Change" },
           { with: "accountant", dir: "in", label: "Password Change" },
         ],
-        right: [{ with: "D1", dir: "out", label: "Updated Password" }],
+        right: [
+          { with: "D1", dir: "in", label: "Stored User Records" },
+          { with: "D1", dir: "out", label: "Updated Password" },
+        ],
       },
       {
-        num: "17.5",
+        num: "17.9",
         name: "DELETE ACCOUNT",
         left: [{ with: "customer", dir: "in", label: "Deletion Confirmation" }],
         right: [{ with: "D1", dir: "out", label: "Deleted Account Details" }],
