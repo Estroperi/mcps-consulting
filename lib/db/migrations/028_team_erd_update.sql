@@ -15,8 +15,9 @@
 --                      carries; inq_reason and inq_status as the contact form
 --                      and the inquiry list have them (15 October)
 --    tbl_project       proj_status draft, active or archived (15 October)
---    every ENUM      named enum_<column> (enum_proj_status, …), so Supabase's
---                      Schema Visualizer shows that the type is an ENUM
+--    every ENUM      named "enum", so Supabase's Schema Visualizer shows just
+--                      enum; the names differ only by trailing spaces, and a
+--                      comment on each type names its column
 --    tbl_enrollment    enroll_progress in place of enroll_accessgranted
 --    tbl_payment       no enroll_id: payments settle invoices only
 --    tbl_lessonprogress, tbl_projectcourse, tbl_projectparticipant: new
@@ -56,23 +57,40 @@ create schema mcps_consulting;
 comment on schema mcps_consulting is 'The team''s ERD (the XAMPP mcps_consulting design). The website does not use this schema.';
 
 -- Enum types, one per enum column
-create type mcps_consulting.enum_app_status as enum ('pending', 'approved', 'rejected', 'cancelled', 'completed');
-create type mcps_consulting.enum_course_status as enum ('draft', 'published');
-create type mcps_consulting.enum_course_delivery as enum ('async', 'sync');
-create type mcps_consulting.enum_sect_type as enum ('description', 'file', 'multiplechoice');
-create type mcps_consulting.enum_enroll_status as enum ('active', 'completed');
-create type mcps_consulting.enum_inq_reason as enum ('Consulting Engagement', 'Corporate Training', 'Speaking Inquiry', 'Media or Press', 'Other');
-create type mcps_consulting.enum_inq_status as enum ('unread', 'read');
-create type mcps_consulting.enum_inv_status as enum ('draft', 'sent', 'paid', 'void');
-create type mcps_consulting.enum_item_unit as enum ('item', 'hour');
-create type mcps_consulting.enum_mee_attendance as enum ('present', 'no_show');
-create type mcps_consulting.enum_pay_paymentmethod as enum ('GCash', 'Maya', 'Bank Transfer', 'Cash');
-create type mcps_consulting.enum_pay_status as enum ('pending', 'verified');
-create type mcps_consulting.enum_proj_status as enum ('draft', 'active', 'archived');
-create type mcps_consulting.enum_doc_type as enum ('file', 'contract');
-create type mcps_consulting.enum_sub_status as enum ('active', 'unsubscribed');
-create type mcps_consulting.enum_user_role as enum ('customer', 'consultant', 'accountant');
-create type mcps_consulting.enum_user_status as enum ('active', 'deactivated', 'blocked', 'deleted');
+create type mcps_consulting.enum as enum ('pending', 'approved', 'rejected', 'cancelled', 'completed');
+comment on type mcps_consulting.enum is 'tbl_appointment.app_status';
+create type mcps_consulting."enum " as enum ('draft', 'published');
+comment on type mcps_consulting."enum " is 'tbl_course.course_status';
+create type mcps_consulting."enum  " as enum ('async', 'sync');
+comment on type mcps_consulting."enum  " is 'tbl_course.course_delivery';
+create type mcps_consulting."enum   " as enum ('description', 'file', 'multiplechoice');
+comment on type mcps_consulting."enum   " is 'tbl_coursesection.sect_type';
+create type mcps_consulting."enum    " as enum ('active', 'completed');
+comment on type mcps_consulting."enum    " is 'tbl_enrollment.enroll_status';
+create type mcps_consulting."enum     " as enum ('Consulting Engagement', 'Corporate Training', 'Speaking Inquiry', 'Media or Press', 'Other');
+comment on type mcps_consulting."enum     " is 'tbl_inquiry.inq_reason';
+create type mcps_consulting."enum      " as enum ('unread', 'read');
+comment on type mcps_consulting."enum      " is 'tbl_inquiry.inq_status';
+create type mcps_consulting."enum       " as enum ('draft', 'sent', 'paid', 'void');
+comment on type mcps_consulting."enum       " is 'tbl_invoice.inv_status';
+create type mcps_consulting."enum        " as enum ('item', 'hour');
+comment on type mcps_consulting."enum        " is 'tbl_invoiceitem.item_unit';
+create type mcps_consulting."enum         " as enum ('present', 'no_show');
+comment on type mcps_consulting."enum         " is 'tbl_meeting.mee_attendance';
+create type mcps_consulting."enum          " as enum ('GCash', 'Maya', 'Bank Transfer', 'Cash');
+comment on type mcps_consulting."enum          " is 'tbl_payment.pay_paymentmethod';
+create type mcps_consulting."enum           " as enum ('pending', 'verified');
+comment on type mcps_consulting."enum           " is 'tbl_payment.pay_status';
+create type mcps_consulting."enum            " as enum ('draft', 'active', 'archived');
+comment on type mcps_consulting."enum            " is 'tbl_project.proj_status';
+create type mcps_consulting."enum             " as enum ('file', 'contract');
+comment on type mcps_consulting."enum             " is 'tbl_projectdocument.doc_type';
+create type mcps_consulting."enum              " as enum ('active', 'unsubscribed');
+comment on type mcps_consulting."enum              " is 'tbl_subscriber.sub_status';
+create type mcps_consulting."enum               " as enum ('customer', 'consultant', 'accountant');
+comment on type mcps_consulting."enum               " is 'tbl_user.user_role';
+create type mcps_consulting."enum                " as enum ('active', 'deactivated', 'blocked', 'deleted');
+comment on type mcps_consulting."enum                " is 'tbl_user.user_status';
 
 create table mcps_consulting.tbl_appointment (
   app_id                   integer not null,
@@ -82,7 +100,7 @@ create table mcps_consulting.tbl_appointment (
   app_timeslot2            time,
   app_timeslot3            time,
   app_approvedtime         time,
-  app_status               mcps_consulting.enum_app_status,
+  app_status               mcps_consulting.enum,
   app_meetinglink          varchar(255),
   app_rejectionreason      varchar(500),
   app_createdat            timestamp,
@@ -129,12 +147,12 @@ create table mcps_consulting.tbl_course (
   course_title             varchar(100),
   course_desc              varchar(300),
   course_duration          integer,
-  course_status            mcps_consulting.enum_course_status,
+  course_status            mcps_consulting."enum ",
   course_coverage          varchar(255),
   course_published         timestamp,
   course_totalenrollee     integer,
   course_createdat         timestamp,
-  course_delivery          mcps_consulting.enum_course_delivery,
+  course_delivery          mcps_consulting."enum  ",
   primary key (course_id)
 );
 
@@ -151,7 +169,7 @@ create table mcps_consulting.tbl_coursesection (
   sect_id                  integer not null,
   lesson_id                integer,
   sect_title               varchar(150),
-  sect_type                mcps_consulting.enum_sect_type,
+  sect_type                mcps_consulting."enum   ",
   sect_body                text,
   sect_filename            varchar(255),
   sect_filetype            varchar(100),
@@ -165,7 +183,7 @@ create table mcps_consulting.tbl_enrollment (
   user_id                  integer,
   course_id                integer,
   enroll_date              timestamp,
-  enroll_status            mcps_consulting.enum_enroll_status,
+  enroll_status            mcps_consulting."enum    ",
   enroll_progress          integer,
   primary key (enroll_id)
 );
@@ -204,10 +222,10 @@ create table mcps_consulting.tbl_feedback (
 create table mcps_consulting.tbl_inquiry (
   inq_id                   integer not null,
   user_id                  integer,
-  inq_reason               mcps_consulting.enum_inq_reason,
+  inq_reason               mcps_consulting."enum     ",
   inq_message              varchar(500),
   inq_response             varchar(1000),
-  inq_status               mcps_consulting.enum_inq_status,
+  inq_status               mcps_consulting."enum      ",
   inq_datereceived         timestamp,
   inq_conversation         text,
   primary key (inq_id)
@@ -233,7 +251,7 @@ create table mcps_consulting.tbl_invoice (
   inv_totalamount          numeric(10,2),
   inv_settledamount        numeric(10,2),
   inv_balanceamount        numeric(10,2),
-  inv_status               mcps_consulting.enum_inv_status,
+  inv_status               mcps_consulting."enum       ",
   inv_description          varchar(300),
   inv_createdat            timestamp,
   inv_createdby            varchar(60),
@@ -245,7 +263,7 @@ create table mcps_consulting.tbl_invoiceitem (
   inv_id                   integer,
   item_description         varchar(200),
   item_quantity            numeric(8,2),
-  item_unit                mcps_consulting.enum_item_unit,
+  item_unit                mcps_consulting."enum        ",
   item_unitprice           numeric(10,2),
   item_sequence            integer,
   primary key (item_id)
@@ -265,7 +283,7 @@ create table mcps_consulting.tbl_meeting (
   mee_sequence             integer,
   mee_title                varchar(150),
   mee_scheduledat          timestamp,
-  mee_attendance           mcps_consulting.enum_mee_attendance,
+  mee_attendance           mcps_consulting."enum         ",
   mee_attendancemarkedat   timestamp,
   mee_attendanceby         varchar(120),
   mee_replaced             integer,
@@ -297,8 +315,8 @@ create table mcps_consulting.tbl_payment (
   pay_referencenumber      varchar(16),
   "pay_proofFilename"      varchar(60),
   pay_date                 date,
-  pay_paymentmethod        mcps_consulting.enum_pay_paymentmethod,
-  pay_status               mcps_consulting.enum_pay_status,
+  pay_paymentmethod        mcps_consulting."enum          ",
+  pay_status               mcps_consulting."enum           ",
   primary key (pay_id)
 );
 
@@ -308,7 +326,7 @@ create table mcps_consulting.tbl_project (
   proj_title               varchar(60),
   proj_summary             varchar(300),
   proj_uploadedby          varchar(60),
-  proj_status              mcps_consulting.enum_proj_status,
+  proj_status              mcps_consulting."enum            ",
   proj_contractmeetings    integer,
   proj_datestarted         date,
   proj_createdat           timestamp,
@@ -334,7 +352,7 @@ create table mcps_consulting.tbl_projectdocument (
   proj_id                  integer,
   meet_id                  integer,
   doc_filename             varchar(60),
-  doc_type                 mcps_consulting.enum_doc_type,
+  doc_type                 mcps_consulting."enum             ",
   doc_createdat            timestamp,
   primary key (doc_id)
 );
@@ -370,7 +388,7 @@ create table mcps_consulting.tbl_sessioncheckin (
 create table mcps_consulting.tbl_subscriber (
   sub_id                   integer not null,
   user_id                  integer,
-  sub_status               mcps_consulting.enum_sub_status,
+  sub_status               mcps_consulting."enum              ",
   sub_createdat            timestamp,
   primary key (sub_id)
 );
@@ -383,9 +401,9 @@ create table mcps_consulting.tbl_user (
   user_country             varchar(60),
   user_company             varchar(100),
   user_password            varchar(60),
-  user_role                mcps_consulting.enum_user_role,
+  user_role                mcps_consulting."enum               ",
   user_isverified          boolean,
-  user_status              mcps_consulting.enum_user_status,
+  user_status              mcps_consulting."enum                ",
   user_deactivatedat       timestamp,
   user_deletedat           timestamp,
   user_resetcode           char(64),

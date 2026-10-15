@@ -21,14 +21,14 @@
  * no display widths and no tinyint or datetime:
  *   int(n) → integer          tinyint(1) → boolean
  *   datetime → timestamp      decimal(p,s) → numeric(p,s)
- *   enum(...) → an enum type named enum_<column>, so the Visualizer says ENUM
+ *   enum(...) → an enum type named "enum" (plus trailing spaces), so the Visualizer says enum
  *   varchar(n), char(n), text, date and time stay as they are.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
-type Col = { name: string; mysql: string; pg: string; notNull: boolean; enumValues?: string[] };
+type Col = { name: string; mysql: string; pg: string; notNull: boolean; enumValues?: string[]; enumKey?: string };
 type Table = { name: string; cols: Col[]; pk: string[]; keys: { name: string; cols: string[]; unique: boolean }[] };
 type Fk = { table: string; name: string; cols: string[]; refTable: string; refCols: string[]; onDelete?: string; onUpdate?: string };
 
@@ -96,6 +96,9 @@ for (const m of raw.matchAll(/ALTER TABLE `(\w+)`\s+([\s\S]*?);/g)) {
 
 /* ─── Translating ───────────────────────────────────────────────────── */
 
+/** The type name each enum column gets: "enum", "enum ", "enum  ", … */
+const enumName = new Map<string, string>();
+
 /** Quote a name only when PostgreSQL would otherwise fold it to lower case. */
 const q = (s: string) => (/^[a-z_][a-z0-9_]*$/.test(s) ? s : `"${s}"`);
 const qualified = (s: string) => `${SCHEMA}.${q(s)}`;
@@ -109,14 +112,12 @@ for (const t of tables.values()) {
     const base = c.mysql.replace(/\(.*$/, "").toLowerCase();
     if (e) {
       const values = [...e[1].matchAll(/'([^']*)'/g)].map((x) => x[1]);
-      // enum_<column>: Supabase's Schema Visualizer prints a column's type by
-      // name, so the name itself says it is an ENUM (team, 15 October 2026).
-      const typeName = `enum_${c.name.toLowerCase()}`;
+      const typeName = `${t.name}.${c.name}`;
       const seen = enums.get(typeName);
       if (seen && seen.join("|") !== values.join("|")) problems.push(`two different enums would both be named ${typeName}`);
       enums.set(typeName, values);
       c.enumValues = values;
-      c.pg = qualified(typeName);
+      c.enumKey = typeName;
     } else if (base === "tinyint" && /\(1\)/.test(c.mysql)) c.pg = "boolean";
     else if (base === "int" || base === "integer" || base === "mediumint") c.pg = "integer";
     else if (base === "smallint" || base === "tinyint") c.pg = "smallint";
@@ -127,6 +128,15 @@ for (const t of tables.values()) {
     else if (v) c.pg = `${v[1].toLowerCase()}(${v[2]})`;
     else problems.push(`${t.name}.${c.name}: no PostgreSQL type for ${c.mysql}`);
   }
+}
+
+/* Supabase's Schema Visualizer prints a column's type by its name, and the
+   team wants every ENUM to read just "enum" (15 October 2026). Two types
+   cannot share a name, so each is "enum" with its own number of trailing
+   spaces, which no screen shows; a comment on each names its column. */
+[...enums.keys()].forEach((key, i) => enumName.set(key, `enum${" ".repeat(i)}`));
+for (const t of tables.values()) {
+  for (const c of t.cols) if (c.enumKey) c.pg = qualified(enumName.get(c.enumKey)!);
 }
 
 /* ─── Writing ───────────────────────────────────────────────────────── */
@@ -173,8 +183,10 @@ L.push(
   ``,
   `-- Enum types, one per enum column`,
 );
-for (const [name, values] of enums) {
+for (const [key, values] of enums) {
+  const name = enumName.get(key)!;
   L.push(`create type ${qualified(name)} as enum (${values.map(sqlString).join(", ")});`);
+  L.push(`comment on type ${qualified(name)} is ${sqlString(key)};`);
 }
 L.push(``);
 
@@ -305,8 +317,9 @@ const update = [
   `--                      carries; inq_reason and inq_status as the contact form`,
   `--                      and the inquiry list have them (15 October)`,
   `--    tbl_project       proj_status draft, active or archived (15 October)`,
-  `--    every ENUM      named enum_<column> (enum_proj_status, …), so Supabase's`,
-  `--                      Schema Visualizer shows that the type is an ENUM`,
+  `--    every ENUM      named "enum", so Supabase's Schema Visualizer shows just`,
+  `--                      enum; the names differ only by trailing spaces, and a`,
+  `--                      comment on each type names its column`,
   `--    tbl_enrollment    enroll_progress in place of enroll_accessgranted`,
   `--    tbl_payment       no enroll_id: payments settle invoices only`,
   `--    tbl_lessonprogress, tbl_projectcourse, tbl_projectparticipant: new`,
@@ -353,7 +366,7 @@ fs.writeFileSync(OUT_UPDATE, update + sql.slice(guardEnd));
 const paperType = (c: Col) => (c.enumValues ? "ENUM" : c.mysql.replace(/\s+/g, "").toUpperCase());
 const shown = (c: Col) =>
   c.enumValues
-    ? `enum_${c.name.toLowerCase()}`
+    ? "enum"
     : ({ integer: "int4", boolean: "bool", smallint: "int2", bigint: "int8" } as Record<string, string>)[c.pg] ??
       c.pg.replace(/\(.*$/, "").replace(/^char$/, "bpchar");
 const fkOf = new Map(fks.map((f) => [`${f.table}.${f.cols[0]}`, f]));

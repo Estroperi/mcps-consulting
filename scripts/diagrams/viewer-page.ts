@@ -75,7 +75,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 8, date: "15 October 2026", what: "Every ENUM type in Supabase is named enum_<column> (enum_proj_status, …), so the Schema Visualizer shows it is an ENUM. Before that: INT(15), VARCHAR(60), DECIMAL(10,2), ENUM types on the drawing; statuses checked against the system; inq_conversation" },
+  "team-erd": { n: 9, date: "15 October 2026", what: "In Supabase every status and the payment method now read just enum. Before that: INT(15), VARCHAR(60), DECIMAL(10,2), ENUM on the drawing; statuses checked against the system; inq_conversation" },
   swimlane: { n: 3, date: "15 October 2026", what: "The team's own swimlane, kept as they drew it, with the changes since added (see What we added)" },
 };
 
@@ -887,7 +887,7 @@ const teamErd = page({
 <dl>
 <dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
 <dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
-<dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and an ENUM by its type's name, which is enum_ and the column (enum_proj_status) so it reads as an ENUM there too. Database → Enumerated Types lists every one with its values.</dd>
+<dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and every ENUM simply as enum. Database → Enumerated Types lists each one with its values; its comment names the column it belongs to.</dd>
 <dt>For the paper</dt><dd>Use Downloads\\MCPS_ERD_Team.png, the same drawing at twice the size, or screenshot this page.</dd>
 </dl>`,
       },
