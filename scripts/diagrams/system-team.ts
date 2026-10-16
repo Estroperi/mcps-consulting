@@ -21,7 +21,12 @@
  *                Roster and Connect Course to Project; a session [held]
  *                gets Set Synchronous Course for Session and Issue Course
  *                Code, one [not held] gets Reschedule Session; Block or
- *                Unblock Customer Account.
+ *                Unblock Customer Account. Since 16 October, as MP-04,
+ *                MP-09 and MP-15: Mark Inquiry as Read; View Bookings for
+ *                Selected Date, then Pick Preferred Time [approved] or
+ *                Select Rejection Reason [rejected]; Read Contract Details
+ *                once the contract is attached; Summarize Minutes with
+ *                Recommendations [use AI summarizer].
  *
  * The team's own wording stays where it differs from the activity
  * diagrams (Request Booking, Publish Content, Compile Sales, …): those
@@ -87,17 +92,17 @@ node("c-aid", "customer", 6, 7, "decision");
 obj("c-rec", "customer", 6, 8, "Chatbot Recommendation", "issued");
 fin("c-recf", "customer", 6, 9);
 act("c-sinq", "customer", 7, 8, "Send Inquiry");
-obj("c-iresp", "customer", 7, 11, "Inquiry Response", "issued");
-fin("c-irespf", "customer", 7, 12);
+obj("c-iresp", "customer", 7, 12, "Inquiry Response", "issued");
+fin("c-irespf", "customer", 7, 13);
 
 /* Book an Appointment. */
 act("c-sel", "customer", 2, 9, "Select Date and Three Times");
 act("c-topic", "customer", 2, 10, "Select Discussion Topics", true);
 act("c-req", "customer", 2, 11, "Request Booking");
 obj("c-bdec", "customer", 2, 14, "Booking Decision", "issued");
-obj("c-blink", "customer", 2, 16, "Meeting Link", "issued");
-act("c-status", "customer", 2, 17, "View Appointment Status");
-fin("c-statusf", "customer", 2, 18);
+obj("c-blink", "customer", 2, 17, "Meeting Link", "issued");
+act("c-status", "customer", 2, 18, "View Appointment Status");
+fin("c-statusf", "customer", 2, 19);
 
 /* Manage Profile: the profile and its progress (bookings, events,
    courses, the project) first — the team's list of 15 October. */
@@ -114,23 +119,23 @@ fin("c-elinkf", "customer", 5, 16);
 
 /* Enroll Course: asynchronous opens at once; synchronous waits for the
    session's code. */
-node("c-ed", "customer", 1, 18, "decision");
-obj("c-code", "customer", 0, 18, "Session Code", "issued", true);
-act("c-enter", "customer", 0, 19, "Enter Session Code");
-act("c-rsa", "customer", 0, 20, "Record Session Attendance");
-node("c-em", "customer", 1, 21, "decision");
-act("c-startc", "customer", 1, 22, "Start Course");
-act("c-take", "customer", 1, 23, "Take Lesson");
-act("c-cert", "customer", 1, 24, "View E-Certificate");
-act("c-dl", "customer", 1, 25, "Download E-Certificate", true);
-fin("c-dlf", "customer", 1, 26);
+node("c-ed", "customer", 1, 19, "decision");
+obj("c-code", "customer", 0, 19, "Session Code", "issued", true);
+act("c-enter", "customer", 0, 20, "Enter Session Code");
+act("c-rsa", "customer", 0, 21, "Record Session Attendance");
+node("c-em", "customer", 1, 22, "decision");
+act("c-startc", "customer", 1, 23, "Start Course");
+act("c-take", "customer", 1, 24, "Take Lesson");
+act("c-cert", "customer", 1, 25, "View E-Certificate");
+act("c-dl", "customer", 1, 26, "Download E-Certificate", true);
+fin("c-dlf", "customer", 1, 27);
 
 /* View Project Document: progress, the issued invoice, and paying it. */
-obj("c-prog", "customer", 8, 21, "Project Progress", "issued");
-obj("c-inv", "customer", 8, 22, "Issued Invoice", "issued");
-act("c-vinv", "customer", 8, 23, "View Invoice");
-act("c-pay", "customer", 8, 24, "Send Invoice Payment", true);
-fin("c-payf", "customer", 8, 25);
+obj("c-prog", "customer", 8, 22, "Project Progress", "issued");
+obj("c-inv", "customer", 8, 23, "Issued Invoice", "issued");
+act("c-vinv", "customer", 8, 24, "View Invoice");
+act("c-pay", "customer", 8, 25, "Send Invoice Payment", true);
+fin("c-payf", "customer", 8, 26);
 
 e("c-start", "c-open");
 e("c-open", "c-acct");
@@ -166,8 +171,8 @@ e("c-del", "c-delf");
 e("c-elink", "c-elinkf");
 
 e("c-enroll", "c-ed");
-e("c-ed", "c-enter", "synchronous course");
-e("c-ed", "c-em", "asynchronous course");
+e("c-ed", "c-enter", "synchronous");
+e("c-ed", "c-em", "asynchronous");
 e("c-code", "c-enter", undefined, { added: true });
 e("c-enter", "c-rsa");
 e("c-rsa", "c-em");
@@ -203,45 +208,57 @@ act("a-vreg", "admin", 0, 13, "View Event Registrant");
 act("a-link", "admin", 0, 14, "Send Meeting Link by Email");
 fin("a-linkf", "admin", 0, 15);
 
-/* Manage Inquiry. */
+/* Manage Inquiry: an opened inquiry is marked read (16 October). */
 act("a-inq", "admin", 3, 6, "Manage Inquiry");
 act("a-vinq", "admin", 3, 9, "View Inquiry");
-act("a-email", "admin", 3, 10, "Send Email Response");
-fin("a-emailf", "admin", 3, 11);
+act("a-read", "admin", 3, 10, "Mark Inquiry as Read", true);
+act("a-email", "admin", 3, 11, "Send Email Response");
+fin("a-emailf", "admin", 3, 12);
 
-/* Manage Appointment. */
+/* Manage Appointment: everything is done from a date on the bookings
+   calendar; an approval takes one of the customer's three times, a
+   rejection a reason (16 October, as MP-15). */
 act("a-appt", "admin", 4, 6, "Manage Appointment");
-node("a-ad", "admin", 4, 7, "decision");
-act("a-blk", "admin", 5, 8, "Block Schedule");
-fin("a-blkf", "admin", 5, 9);
+act("a-vbd", "admin", 4, 7, "View Bookings for Selected Date", true);
+node("a-ad", "admin", 4, 8, "decision");
+act("a-blk", "admin", 5, 9, "Block Schedule");
+fin("a-blkf", "admin", 5, 10);
 act("a-vbr", "admin", 4, 12, "View Booking Request");
 act("a-roa", "admin", 4, 13, "Reject or Approve Appointment");
 node("a-rd", "admin", 4, 14, "decision");
-act("a-slink", "admin", 4, 15, "Send Meeting Link by Email");
-node("a-rm", "admin", 4, 16, "decision");
-fin("a-rmf", "admin", 4, 17);
+act("a-pick", "admin", 4, 15, "Pick Preferred Time", true);
+act("a-rej", "admin", 5, 15, "Select Rejection Reason", true);
+act("a-slink", "admin", 4, 16, "Send Meeting Link by Email");
+node("a-rm", "admin", 4, 17, "decision");
+fin("a-rmf", "admin", 4, 18);
 
 /* Manage Project Progress: the employees and the courses, and a held
-   session's code (the team's list of 13 October). */
+   session's code (the team's list of 13 October); the contract is read
+   when it is attached, and the minutes can be summarized by the AI with
+   recommendations (16 October, as MP-09). */
 act("a-mpp", "admin", 8, 6, "Manage Project Progress");
 act("a-anp", "admin", 8, 7, "Add New Project");
 act("a-apc", "admin", 8, 8, "Attach Project Contract");
-act("a-roster", "admin", 8, 9, "Add Registered Employees to Team Roster", true);
-act("a-conn", "admin", 8, 10, "Connect Course to Project", true);
-act("a-plan", "admin", 8, 11, "Set Meeting Plan");
-act("a-sched", "admin", 8, 12, "Set Session Schedule");
-node("a-pf", "admin", 8, 13, "fork", undefined, { spanFrom: 7, span: 3 });
-act("a-att", "admin", 7, 14, "Record Meeting Attendance");
-node("a-hd", "admin", 7, 15, "decision", undefined, { added: true });
-act("a-setc", "admin", 7, 16, "Set Synchronous Course for Session", true);
-act("a-code", "admin", 7, 17, "Issue Course Code", true);
-act("a-resch", "admin", 6, 16, "Reschedule Session", true);
-node("a-hm", "admin", 7, 18, "decision", undefined, { added: true });
-act("a-min", "admin", 8, 14, "Record Session Minutes/No-Show Report");
-act("a-share", "admin", 9, 14, "Share Project Document");
-node("a-pj", "admin", 8, 19, "join", undefined, { spanFrom: 7, span: 3 });
-act("a-upp", "admin", 8, 20, "Update Project Progress");
-fin("a-uppf", "admin", 8, 21);
+act("a-rcd", "admin", 8, 9, "Read Contract Details", true);
+act("a-roster", "admin", 8, 10, "Add Registered Employees to Team Roster", true);
+act("a-conn", "admin", 8, 11, "Connect Course to Project", true);
+act("a-plan", "admin", 8, 12, "Set Meeting Plan");
+act("a-sched", "admin", 8, 13, "Set Session Schedule");
+node("a-pf", "admin", 8, 14, "fork", undefined, { spanFrom: 7, span: 4 });
+act("a-att", "admin", 7, 15, "Record Meeting Attendance");
+node("a-hd", "admin", 7, 16, "decision", undefined, { added: true });
+act("a-setc", "admin", 7, 17, "Set Synchronous Course for Session", true);
+act("a-code", "admin", 7, 18, "Issue Course Code", true);
+act("a-resch", "admin", 6, 17, "Reschedule Session", true);
+node("a-hm", "admin", 7, 19, "decision", undefined, { added: true });
+act("a-min", "admin", 8, 15, "Record Session Minutes/No-Show Report");
+node("a-aid", "admin", 8, 16, "decision", undefined, { added: true });
+act("a-sum", "admin", 9, 17, "Summarize Minutes with Recommendations", true);
+node("a-aim", "admin", 8, 18, "decision", undefined, { added: true });
+act("a-share", "admin", 10, 15, "Share Project Document");
+node("a-pj", "admin", 8, 20, "join", undefined, { spanFrom: 7, span: 4 });
+act("a-upp", "admin", 8, 21, "Update Project Progress");
+fin("a-uppf", "admin", 8, 22);
 
 /* Manage User Account: a customer is blocked or unblocked; the team's
    three staff branches as they drew them. */
@@ -274,23 +291,28 @@ e("a-vreg", "a-link");
 e("a-link", "a-linkf");
 
 e("a-inq", "a-vinq");
-e("a-vinq", "a-email");
+e("a-vinq", "a-read", undefined, { added: true });
+e("a-read", "a-email", undefined, { added: true });
 e("a-email", "a-emailf");
 
-e("a-appt", "a-ad");
+e("a-appt", "a-vbd", undefined, { added: true });
+e("a-vbd", "a-ad", undefined, { added: true });
 e("a-ad", "a-blk", "block a date");
 e("a-ad", "a-vbr", "review a request");
 e("a-blk", "a-blkf");
 e("a-vbr", "a-roa");
 e("a-roa", "a-rd");
-e("a-rd", "a-slink", "approved");
-e("a-rd", "a-rm", "rejected");
+e("a-rd", "a-pick", "approved");
+e("a-pick", "a-slink", undefined, { added: true });
+e("a-rd", "a-rej", "rejected");
+e("a-rej", "a-rm", undefined, { atRow: 17, added: true });
 e("a-slink", "a-rm");
 e("a-rm", "a-rmf");
 
 e("a-mpp", "a-anp");
 e("a-anp", "a-apc");
-e("a-apc", "a-roster", undefined, { added: true });
+e("a-apc", "a-rcd", undefined, { added: true });
+e("a-rcd", "a-roster", undefined, { added: true });
 e("a-roster", "a-conn", undefined, { added: true });
 e("a-conn", "a-plan", undefined, { added: true });
 e("a-plan", "a-sched");
@@ -301,8 +323,12 @@ e("a-hd", "a-setc", "held", { added: true });
 e("a-hd", "a-resch", "not held", { added: true });
 e("a-setc", "a-code", undefined, { added: true });
 e("a-code", "a-hm", undefined, { added: true });
-e("a-resch", "a-hm", undefined, { atRow: 18, added: true });
-for (const t of ["a-hm", "a-min", "a-share"]) e(t, "a-pj");
+e("a-resch", "a-hm", undefined, { atRow: 19, added: true });
+e("a-min", "a-aid", undefined, { added: true });
+e("a-aid", "a-sum", "use AI summarizer", { added: true });
+e("a-aid", "a-aim", "keep minutes as written", { added: true });
+e("a-sum", "a-aim", undefined, { added: true });
+for (const t of ["a-hm", "a-aim", "a-share"]) e(t, "a-pj");
 e("a-pj", "a-upp");
 e("a-upp", "a-uppf");
 
@@ -330,10 +356,10 @@ node("x-ed", "accountant", 1, 12, "decision");
 act("x-plan", "accountant", 2, 13, "Set Payment Plan");
 node("x-em", "accountant", 1, 14, "decision");
 act("x-issue", "accountant", 1, 15, "Issue Invoice");
-obj("x-pay", "accountant", 0, 25, "Customer Payment", "recorded");
-act("x-vpl", "accountant", 1, 26, "View Payment List");
-act("x-rcpt", "accountant", 1, 27, "Generate Receipt");
-fin("x-rcptf", "accountant", 1, 28);
+obj("x-pay", "accountant", 0, 26, "Customer Payment", "recorded");
+act("x-vpl", "accountant", 1, 27, "View Payment List");
+act("x-rcpt", "accountant", 1, 28, "Generate Receipt");
+fin("x-rcptf", "accountant", 1, 29);
 
 act("x-gsr", "accountant", 3, 6, "Generate Sales Report");
 act("x-srp", "accountant", 3, 7, "Select Report Period");

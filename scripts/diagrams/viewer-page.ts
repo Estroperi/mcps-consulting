@@ -76,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
-  swimlane: { n: 3, date: "15 October 2026", what: "The team's own swimlane, kept as they drew it, with the changes since added (see What we added)" },
+  swimlane: { n: 4, date: "16 October 2026", what: "Consultant lane brought up to the system: contract read, AI minutes summary, inquiry marked read, bookings by date, preferred time and rejection reason (see What we added)" },
 };
 
 type Slide = {
@@ -986,7 +986,7 @@ const swim = page({
             .map((n) => (n.kind === "object" ? `: ${n.text} [${n.state}]` : n.text ?? ""));
           return items.length ? `<dt>${esc(l.name)}</dt><dd>${items.map(esc).join(" · ")}</dd>` : "";
         }).join("")}
-<dt>Changed</dt><dd>Enroll Course branches on [asynchronous course] and [synchronous course] (it read [course open] and [course locked]): a synchronous course opens with the session's code, which arrives as : Session Code [issued] from Issue Course Code. Register Account now goes on to Log In; it led nowhere. Each branch that stopped without an end now ends on a flow final.</dd>
+<dt>Changed</dt><dd>Enroll Course branches on [asynchronous] and [synchronous] (it read [course open] and [course locked]): a synchronous course opens with the session's code, which arrives as : Session Code [issued] from Issue Course Code. Register Account now goes on to Log In; it led nowhere. Each branch that stopped without an end now ends on a flow final.</dd>
 <dt>Kept as the team wrote it</dt><dd>Request Booking, Send Inquiry, View Invoice, Publish Content, Edit or Delete Content, Reject or Approve Appointment, Record Session Minutes/No-Show Report, Add, Edit and Deactivate User Account, Compile Sales and Export Sales Report are the team's names; the activity diagrams name some of these steps differently.</dd>
 <dt>For the team to decide</dt><dd>On an approved appointment the swimlane says Send Meeting Link by Email. The system shows the meeting link in the customer's My Profile and does not email it; MP-15 calls the step Schedule Virtual Meeting.</dd>
 </dl>`,

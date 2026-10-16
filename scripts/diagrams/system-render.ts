@@ -465,7 +465,14 @@ function drawActivity(
       const bx = an === "end" ? p[0] - w : an === "middle" ? p[0] - w / 2 : p[0];
       return { x: bx - 2, y: p[1] - A.size + 2, w: w + 4, h: A.size + 2, s: label };
     };
+    // A guard stays inside its own partition: past the sheet's edge it is
+    // cut off, and across a partition line it reads as the other lane's.
+    const laneId = laneOfNode.get(ed.from)!;
+    const lane0 = laneX.get(laneId)! + 4;
+    const lane1 = laneX.get(laneId)! + laneOf(laneId).cols * A.colW - 4;
+    const inLane = (b: { x: number; w: number }) => b.x >= lane0 && b.x + b.w <= lane1;
     const free = (b: { x: number; y: number; w: number; h: number }) =>
+      inLane(b) &&
       !rects.some((r) => b.x < r.x1 && r.x0 < b.x + b.w && b.y < r.y1 && r.y0 < b.y + b.h) &&
       !guardBoxes.some((g) => b.x < g.x + g.w && g.x < b.x + b.w && b.y < g.y + g.h && g.y < b.y + b.h) &&
       !coversLine(b, ed);
@@ -479,6 +486,7 @@ function drawActivity(
     }
     const box0 = boxAt(at, a);
     if (coversLine(box0, ed)) problems.push(`activity: guard "${label}" covers another line`);
+    if (!inLane(box0)) problems.push(`activity: guard "${label}" runs out of its partition`);
     guardBoxes.push(box0);
     const x0 = box0.x + 2;
     labels.push(`<rect x="${x0 - 3}" y="${at[1] - A.size + 1}" width="${w + 6}" height="${A.size + 3}" fill="#fff"/>`);
