@@ -19,7 +19,7 @@ export function Testimonials() {
   const t = testimonials[i];
 
   return (
-    <section className="relative isolate overflow-hidden surface-night py-32 text-cream-50 md:py-40">
+    <section className="relative isolate overflow-hidden surface-night py-14 text-cream-50 md:py-20">
       <div aria-hidden className="absolute inset-0 -z-10 bg-grain opacity-30" />
       <div
         aria-hidden
@@ -40,7 +40,7 @@ export function Testimonials() {
           </h2>
         </div>
 
-        <div className="mx-auto mt-14 max-w-4xl">
+        <div className="mx-auto mt-8 max-w-4xl">
           <AnimatePresence mode="wait">
             <motion.figure
               key={i}

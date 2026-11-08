@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { primaryNav, site } from "@/lib/site";
+import { navFor, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
   IconLogomark,
@@ -12,7 +12,7 @@ import {
   IconClose,
   IconArrowRight,
 } from "@/components/icons/Icon";
-import { AuthMenu, useSiteUser, initials, type SiteUser } from "@/components/layout/AuthMenu";
+import { AuthMenu, useSiteUser, initials, authNext, type SiteUser } from "@/components/layout/AuthMenu";
 
 /**
  * Sticky header with animated tab pill, scroll-aware backdrop,
@@ -43,7 +43,7 @@ export function Header() {
           : "bg-transparent",
       )}
     >
-      <div className="container-x flex h-20 items-center justify-between md:h-24">
+      <div className="container-x flex h-16 items-center justify-between md:h-20">
         <Link
           href="/"
           className="group flex items-center gap-2.5"
@@ -60,7 +60,7 @@ export function Header() {
           </div>
         </Link>
 
-        <DesktopNav pathname={pathname} />
+        <DesktopNav pathname={pathname} signedIn={loaded && !!user} />
 
         <AuthMenu user={user} loaded={loaded} />
 
@@ -87,7 +87,7 @@ export function Header() {
 }
 
 /* ─── Desktop tab nav with sliding pill highlight ────────────────────────── */
-function DesktopNav({ pathname }: { pathname: string }) {
+function DesktopNav({ pathname, signedIn }: { pathname: string; signedIn: boolean }) {
   const [hovered, setHovered] = React.useState<string | null>(null);
 
   return (
@@ -96,7 +96,7 @@ function DesktopNav({ pathname }: { pathname: string }) {
       className="hidden lg:flex items-center gap-1 rounded-full border border-ink-900/8 bg-blush-50/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md"
       onMouseLeave={() => setHovered(null)}
     >
-      {primaryNav.map((item) => {
+      {navFor(signedIn).map((item) => {
         const active =
           item.href === "/"
             ? pathname === "/"
@@ -146,7 +146,7 @@ function MobileSheet({ pathname, user }: { pathname: string; user: SiteUser | nu
     >
       <div className="border-b border-ink-900/10 bg-cream-50/95 px-6 pb-6 pt-2 shadow-soft backdrop-blur-xl">
         <ul className="flex flex-col">
-          {primaryNav.map((item, i) => {
+          {navFor(!!user).map((item, i) => {
             const active =
               item.href === "/"
                 ? pathname === "/"
@@ -192,15 +192,22 @@ function MobileSheet({ pathname, user }: { pathname: string; user: SiteUser | nu
 function MobileAccount({ user, pathname }: { user: SiteUser | null | undefined; pathname: string }) {
   if (user === undefined) return null;
   if (!user) {
-    const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+    const next = authNext(pathname);
+    // The button for the page you're on goes (client, 9 November 2026).
+    const showLogin = pathname !== "/login";
+    const showSignup = pathname !== "/register";
     return (
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Link href={`/login${next}`} className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2.5 text-center text-sm font-medium text-ink-900">
-          Log in
-        </Link>
-        <Link href={`/register${next}`} className="rounded-full bg-maroon-800 px-4 py-2.5 text-center text-sm font-medium text-cream-50">
-          Sign up
-        </Link>
+      <div className={cn("mt-4 grid gap-2", showLogin && showSignup ? "grid-cols-2" : "grid-cols-1")}>
+        {showLogin ? (
+          <Link href={`/login${next}`} className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2.5 text-center text-sm font-medium text-ink-900">
+            Log in
+          </Link>
+        ) : null}
+        {showSignup ? (
+          <Link href={`/register${next}`} className="rounded-full bg-maroon-800 px-4 py-2.5 text-center text-sm font-medium text-cream-50">
+            Sign up
+          </Link>
+        ) : null}
       </div>
     );
   }

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ClaireaWidget } from "@/components/clairea/ClaireaWidget";
+import { TermsGate } from "@/components/account/TermsGate";
 
 /**
  * Hides the public Header + Footer + Clairéa widget in the two
@@ -40,6 +41,13 @@ export function ConditionalClairea() {
   return <ClaireaWidget />;
 }
 
+/** The terms a customer accepts at each log-in — not in the consoles. */
+export function ConditionalTermsGate() {
+  const pathname = usePathname();
+  if (isAdmin(pathname)) return null;
+  return <TermsGate />;
+}
+
 /** Adds the top padding only on public routes (the admin shell handles its own layout). */
 export function ConditionalMain({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -47,7 +55,8 @@ export function ConditionalMain({ children }: { children: React.ReactNode }) {
   return (
     <main
       id="main"
-      className={admin ? "relative isolate" : "relative isolate pt-20 md:pt-24"}
+      data-site={admin ? "console" : "public"}
+      className={admin ? "relative isolate" : "relative isolate pt-16 md:pt-20"}
     >
       {children}
     </main>

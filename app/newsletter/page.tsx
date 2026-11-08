@@ -18,17 +18,10 @@ export default async function NewsletterPage() {
   const list = await allPosts();
   return (
     <>
-      <PageHero
-        eyebrow="Newsletter"
-        title={
-          <>
-            Field notes from <span className="accent-ital gradient-text">the work</span>.
-          </>
-        }
-        description="Quiet ideas on people, work, and leading well — written from real engagements, not from a content calendar. New pieces every other Friday."
-      />
+      {/* Just the page's name (client, 9 November 2026). */}
+      <PageHero title="Newsletter" />
 
-      <section className="container-x py-12">
+      <section className="container-x pb-10 pt-2">
         <PostList list={list} />
       </section>
 

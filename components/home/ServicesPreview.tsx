@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 export function ServicesPreview() {
   return (
-    <section className="relative isolate overflow-hidden py-32 md:py-40">
+    <section className="relative isolate overflow-hidden py-12 md:py-16">
       <Ornament className="-left-32 top-20 opacity-50" size={520} />
       <div
         aria-hidden
@@ -39,7 +39,7 @@ export function ServicesPreview() {
           </Link>
         </div>
 
-        <RevealStagger className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealStagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s) => (
             <RevealItem key={s.slug}>
               <ServiceCard

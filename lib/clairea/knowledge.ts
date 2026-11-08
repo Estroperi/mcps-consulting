@@ -198,7 +198,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Event registration",
     triggers: ["how do i register", "sign up event", "rsvp", "reserve seat", "join webinar"],
     answer:
-      "Pick the event you want on the events page, click 'Reserve my seat,' and we'll email a confirmation right away. We send the join link 24 hours before, plus a 30-minute reminder.",
+      "Log in, open Events, pick the webinar you want and click 'Reserve my seat.' It shows up on My profile under Events, and the join link is sent to your account's email before it starts.",
     cta: { label: "Browse events", href: "/events" },
   },
   {

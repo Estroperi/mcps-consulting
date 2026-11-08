@@ -131,17 +131,11 @@ export default function SchedulePage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Appointment"
-        title={
-          <>
-            Pick a time. We'll <span className="italic font-light gradient-text">listen</span> first.
-          </>
-        }
-        description="Every appointment is a 30-minute online meeting with Coach Tina. Tell us what you're solving for, pick a date and three times that work for you, and we'll confirm one in your inbox."
-      />
+      {/* Just the page's name (client, 9 November 2026). The form below
+          still says up front that it is a 30-minute online meeting. */}
+      <PageHero title="Book an Appointment" />
 
-      <section className="container-x pb-24 pt-10 md:pt-12">
+      <section className="container-x pb-12 pt-2">
         {/* The calendar on the left; the times for the picked day above
             "Your details" on the right, both kept compact so the column
             reads about as tall as the calendar (client, 10 October 2026). */}

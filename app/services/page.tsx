@@ -24,25 +24,19 @@ const process = [
 export default function ServicesPage() {
   return (
     <>
+      {/* "Services Offered", with no eyebrow, tagline or "Book a
+          discovery call" (client, 9 November 2026). */}
       <PageHero
-        eyebrow="Services"
-        title={
-          <>
-            Programs designed around <span className="italic font-light gradient-text">your</span> people.
-          </>
+        title="Services Offered"
+        action={
+          <Link href="/portfolio" className="btn-ghost px-5 py-2 text-sm">
+            See past engagements
+          </Link>
         }
-        description="Six service lines, infinite combinations. Every engagement is custom-shaped to your context — no recycled decks, no buzzword bingo."
-      >
-        <Link href="/schedule" className="btn-primary">
-          Book a discovery call <IconArrowRight />
-        </Link>
-        <Link href="/portfolio" className="btn-ghost">
-          See past engagements
-        </Link>
-      </PageHero>
+      />
 
       {/* ─── Service deep dives ──────────────────────────────────────── */}
-      <section className="container-x py-12 md:py-20">
+      <section className="container-x pb-10 pt-2">
         <RevealStagger className="grid gap-5 lg:grid-cols-2">
           {services.map((s) => (
             <RevealItem key={s.slug} className="h-full">
@@ -70,7 +64,7 @@ export default function ServicesPage() {
                   </ul>
 
                   <Link
-                    href="/schedule"
+                    href="/contact"
                     className="mt-auto inline-flex items-center gap-1.5 self-start pt-7 text-sm font-medium text-maroon-800"
                   >
                     <span className="underline-grow">Talk to us about this</span>
@@ -84,7 +78,7 @@ export default function ServicesPage() {
       </section>
 
       {/* ─── How we work ─────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden surface-warm py-24 md:py-32">
+      <section className="relative isolate overflow-hidden surface-warm py-12 md:py-16">
         <div className="container-x">
           <SectionHeading
             eyebrow="The process"
@@ -104,20 +98,20 @@ export default function ServicesPage() {
       </section>
 
       {/* ─── CTA strip ───────────────────────────────────────────────── */}
-      <section className="container-x py-20">
+      <section className="container-x py-10">
         <Reveal>
-          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-ink-900 p-10 text-cream-50 md:flex-row md:items-center md:p-14">
+          <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-ink-900 p-8 text-cream-50 md:flex-row md:items-center md:p-10">
             <div>
               <h3 className="font-display text-3xl">Not sure where to start?</h3>
               <p className="mt-2 text-cream-100/80">
-                Book a 30-min discovery call. We'll listen first, then point you at the right service.
+                Tell us what you're working on. We'll listen first, then point you at the right service.
               </p>
             </div>
             <Link
-              href="/schedule"
+              href="/contact"
               className="inline-flex items-center gap-2 rounded-full bg-cream-50 px-6 py-3 text-sm font-medium text-ink-900 transition hover:-translate-y-0.5"
             >
-              Schedule a call <IconArrowRight />
+              Contact us <IconArrowRight />
             </Link>
           </div>
         </Reveal>

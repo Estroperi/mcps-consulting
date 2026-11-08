@@ -8,6 +8,7 @@ import { getBrowserSupabase, isSupabaseAvailable } from "@/lib/supabase/browser"
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
 import { PASSWORD_MIN, friendlyAuthError } from "@/lib/accounts";
+import { forgetTermsAcceptance } from "@/lib/terms";
 
 type Mode = "signin" | "signup";
 
@@ -82,6 +83,8 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
       password,
     });
     if (err) throw new Error(friendlyAuthError(err.message));
+    // A fresh log-in asks for the terms again (client, 9 November 2026).
+    forgetTermsAcceptance();
     setStatus("ok");
     router.replace(redirectTo);
     router.refresh();
@@ -111,9 +114,10 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
     const j = await res.json().catch(() => ({}));
 
     if (!res.ok || !j.ok) {
-      throw new Error(j?.error ?? "Sign in failed.");
+      throw new Error(j?.error ?? (mode === "signup" ? "Registration failed." : "Log in failed."));
     }
 
+    forgetTermsAcceptance();
     setStatus("ok");
     router.replace(redirectTo);
     router.refresh();
@@ -227,13 +231,15 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
         disabled={status === "loading"}
         className="btn-primary w-full justify-center"
       >
+        {/* The client's words for the two buttons, 9 November 2026:
+            "Log In" on the Log In page, "Sign In" on the Register page. */}
         {status === "loading"
           ? mode === "signup"
-            ? "Creating…"
-            : "Signing in…"
+            ? "Registering…"
+            : "Logging in…"
           : mode === "signup"
-          ? "Create account"
-          : "Sign in"}
+          ? "Sign In"
+          : "Log In"}
         <IconArrowRight />
       </button>
 

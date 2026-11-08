@@ -11,6 +11,7 @@ import {
   ConditionalFooter,
   ConditionalClairea,
   ConditionalMain,
+  ConditionalTermsGate,
 } from "@/components/layout/ConditionalChrome";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { NavProgress } from "@/components/ui/NavProgress";
@@ -111,6 +112,7 @@ export default function RootLayout({
         <ConditionalMain>{children}</ConditionalMain>
         <ConditionalFooter />
         <ConditionalClairea />
+        <ConditionalTermsGate />
       </body>
     </html>
   );

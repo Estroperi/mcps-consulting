@@ -1,14 +1,19 @@
-import Link from "next/link";
-import { IconLogomark, IconChevronLeft } from "@/components/icons/Icon";
-
 interface AuthShellProps {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: React.ReactNode;
-  footer: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
-/** Shared auth layout — the page-level component just owns the form state. */
+/**
+ * Shared auth layout — the page-level component just owns the form state.
+ *
+ * Just the card since the client's revision of 9 November 2026: no logo
+ * and "Back to home" row above it (the site header is right there), no
+ * sentence under the title, and no "New here? / Already have an
+ * account?" line below — the header's Log in / Sign up button does that,
+ * and hides itself on its own page.
+ */
 export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
   return (
     <section className="relative isolate min-h-[calc(100vh-5rem)] overflow-hidden grain-overlay">
@@ -21,32 +26,16 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
         className="pointer-events-none absolute -right-32 top-32 h-80 w-80 rounded-full bg-gold-400/15 blur-3xl"
       />
 
-      <div className="container-x flex min-h-[calc(100vh-5rem)] items-center justify-center py-16">
+      <div className="container-x flex min-h-[calc(100vh-5rem)] items-center justify-center py-10">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center justify-between">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <IconLogomark className="h-9 w-9" />
-              <span className="font-display text-lg font-semibold tracking-tight text-ink-900">
-                MCPS
-              </span>
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/15 bg-bone-50/80 px-3.5 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-maroon-800 transition hover:border-maroon-700/40 hover:text-maroon-700"
-            >
-              <IconChevronLeft className="h-3.5 w-3.5" />
-              Back to home
-            </Link>
-          </div>
-
           <div className="card overflow-hidden p-8">
             <h1 className="font-display text-3xl text-ink-900">{title}</h1>
-            <p className="mt-2 text-ink-400">{subtitle}</p>
+            {subtitle ? <p className="mt-2 text-ink-400">{subtitle}</p> : null}
 
-            <div className="mt-8 space-y-5">{children}</div>
+            <div className="mt-6 space-y-5">{children}</div>
           </div>
 
-          <p className="mt-6 text-center text-sm text-ink-400">{footer}</p>
+          {footer ? <p className="mt-6 text-center text-sm text-ink-400">{footer}</p> : null}
         </div>
       </div>
     </section>

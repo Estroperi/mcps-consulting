@@ -127,6 +127,6 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     alreadyRegistered: false,
-    message: "You're in. Confirmation sent.",
+    message: "You're in.",
   });
 }

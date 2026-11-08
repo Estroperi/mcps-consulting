@@ -47,16 +47,6 @@ export default async function AppointmentsPage() {
         <SectionHead
           title="Bookings"
           note="Every session you've requested, and where each one stands."
-          action={
-            <>
-              <Link
-                href="/schedule"
-                className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700"
-              >
-                Book a session <IconArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </>
-          }
         />
 
         <RevealStagger className="grid gap-3 sm:grid-cols-3">
@@ -66,7 +56,7 @@ export default async function AppointmentsPage() {
             sub={
               pending.length > 0
                 ? "Awaiting the team's confirmation"
-                : "Nothing waiting"
+                : undefined
             }
             tone="pending"
           />
@@ -76,7 +66,7 @@ export default async function AppointmentsPage() {
             sub={
               nextApproved
                 ? `Next on ${formatDay(nextApproved.scheduled_at)}`
-                : "Nothing coming up"
+                : undefined
             }
             tone="confirmed"
           />
@@ -86,7 +76,7 @@ export default async function AppointmentsPage() {
             sub={
               declined.length > 0
                 ? "Pick another time whenever you're ready"
-                : "None so far"
+                : undefined
             }
             tone="rejected"
           />
@@ -260,7 +250,9 @@ function CountCard({
 }: {
   label: string;
   value: number;
-  sub: string;
+  /** Only when there is something to say: the client asked for the
+   *  empty-state lines ("Nothing waiting" etc.) to go, 9 November 2026. */
+  sub?: string;
   tone: "pending" | "confirmed" | "rejected";
 }) {
   const Icon =
@@ -286,7 +278,7 @@ function CountCard({
           <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
             {label}
           </p>
-          <p className="truncate text-[0.7rem] text-ink-400">{sub}</p>
+          {sub ? <p className="truncate text-[0.7rem] text-ink-400">{sub}</p> : null}
         </div>
         <p className="font-display text-2xl text-ink-900 tabular-nums">{value}</p>
       </article>

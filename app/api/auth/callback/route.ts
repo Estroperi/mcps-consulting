@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { writeRoleCookie } from "@/lib/auth/role-cookie";
+import { cookies } from "next/headers";
+import { TERMS_COOKIE } from "@/lib/terms";
 
 /**
  * Where Supabase's emailed links land — confirming a new account, and
@@ -22,6 +24,8 @@ export async function GET(req: Request) {
     const sb = getServerSupabase();
     if (sb) await sb.auth.exchangeCodeForSession(code);
     writeRoleCookie((await getCurrentUser())?.role ?? null);
+    // A new session: the terms are asked for again (lib/terms.ts).
+    cookies().set(TERMS_COOKIE, "", { path: "/", maxAge: 0 });
   }
   return NextResponse.redirect(new URL(next, url.origin));
 }

@@ -1,31 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginScreen } from "@/components/auth/LoginScreen";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  title: "Log In",
 };
 
+/** Titled "Log In", with nothing under it (client, 9 November 2026). */
 export default function LoginPage({
   searchParams,
 }: {
   searchParams?: { next?: string };
 }) {
-  const next = searchParams?.next ?? "/dashboard";
+  const next = safeNext(searchParams?.next);
   return (
-    <AuthShell
-      title="Welcome back."
-      subtitle="Sign in to access your bookings, enrolled courses, and saved articles."
-      footer={
-        <>
-          New here?{" "}
-          <Link className="font-medium text-maroon-800 underline-grow" href="/register">
-            Create an account
-          </Link>
-        </>
-      }
-    >
+    <AuthShell title="Log In">
       <LoginScreen redirectTo={next} />
     </AuthShell>
   );

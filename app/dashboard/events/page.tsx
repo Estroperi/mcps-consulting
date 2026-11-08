@@ -61,13 +61,6 @@ export default async function DashboardEventsPage() {
         <SectionHead
           title="Events"
           note="The webinars you've registered for."
-          action={
-            <>
-              <Link href="/events" className="btn-ghost">
-                Browse upcoming events <IconArrowRight />
-              </Link>
-            </>
-          }
         />
 
         {registered.length === 0 ? (

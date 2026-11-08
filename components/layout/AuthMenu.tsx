@@ -80,22 +80,27 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
   if (!loaded) return null;
 
   if (!user) {
-    const nextParam =
-      pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+    const nextParam = authNext(pathname);
+    // On the Log in page the Log in button goes, and on the Register page
+    // the Sign up button (client, 9 November 2026).
     return (
       <div className="hidden lg:flex items-center gap-2">
-        <Link
-          href={`/login${nextParam}`}
-          className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2 text-sm font-medium text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
-        >
-          Log in
-        </Link>
-        <Link
-          href={`/register${nextParam}`}
-          className="rounded-full bg-maroon-800 px-4 py-2 text-sm font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
-        >
-          Sign up
-        </Link>
+        {pathname !== "/login" ? (
+          <Link
+            href={`/login${nextParam}`}
+            className="rounded-full border border-cocoa-700/15 bg-bone-50 px-4 py-2 text-sm font-medium text-ink-900 transition hover:border-maroon-700/40 hover:text-maroon-800"
+          >
+            Log in
+          </Link>
+        ) : null}
+        {pathname !== "/register" ? (
+          <Link
+            href={`/register${nextParam}`}
+            className="rounded-full bg-maroon-800 px-4 py-2 text-sm font-medium text-cream-50 shadow-soft transition hover:-translate-y-0.5 hover:bg-maroon-700"
+          >
+            Sign up
+          </Link>
+        ) : null}
       </div>
     );
   }
@@ -224,6 +229,23 @@ export function MenuItem({
       <IconArrowRight className="h-4 w-4 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
     </Link>
   );
+}
+
+/**
+ * The ?next= a Log in / Sign up link carries: back to the page the
+ * visitor was on. From the account screens themselves the ?next= they
+ * already have is passed along instead (with the page's own name as
+ * "next", Log in's Sign up button would land the new customer on /login
+ * after registering).
+ */
+export function authNext(pathname: string | null): string {
+  if (!pathname || pathname === "/") return "";
+  if (pathname === "/login" || pathname === "/register") {
+    if (typeof window === "undefined") return "";
+    const n = new URLSearchParams(window.location.search).get("next");
+    return n ? `?next=${encodeURIComponent(n)}` : "";
+  }
+  return `?next=${encodeURIComponent(pathname)}`;
 }
 
 export function initials(s: string): string {

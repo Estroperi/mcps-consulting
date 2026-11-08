@@ -28,6 +28,23 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* The public site reads one notch smaller than the consoles. The
+     client's revision of 9 November 2026 found every public page "too
+     big"; the consoles were tuned at 17.5px and are left as they are.
+     ConditionalMain marks the public <main>, and :has() lets the root
+     size follow it (browsers without :has() keep 17.5px). */
+  html:has(#main[data-site="public"]) {
+    font-size: 16px;
+  }
+  /* Headline sizes one step down on the public site only — the consoles
+     use the same utilities and keep their size. */
+  #main[data-site="public"] .text-display-lg {
+    font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  }
+  #main[data-site="public"] .text-display-md {
+    font-size: clamp(1.7rem, 3vw, 2.5rem);
+  }
+
   body {
     @apply text-ink-900 font-sans antialiased;
     /* Lighter, calmer base. Three soft radial washes instead of five,

@@ -114,20 +114,20 @@ export default function ContactPage() {
 
   return (
     <>
+      {/* No eyebrow and no "The fastest path…" line (client, 9 November
+          2026), like every other page's title. */}
       <PageHero
-        eyebrow="Contact"
         title={
           <>
             Tell us what you're <span className="italic font-light gradient-text">working on</span>.
           </>
         }
-        description="The fastest path is the form below. We reply within one working day, on weekdays."
       />
 
-      <section className="container-x pb-24">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
+      <section className="container-x pb-12 pt-2">
+        <div className="grid items-start gap-10 lg:grid-cols-12">
           <Reveal direction="left" className="lg:col-span-5">
-            <div className="space-y-8 lg:pt-12">
+            <div className="space-y-6 lg:pt-4">
               <ContactItem
                 Icon={IconMail}
                 heading="Email"

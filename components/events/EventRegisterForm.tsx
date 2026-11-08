@@ -124,9 +124,8 @@ export function EventRegisterForm({ event }: Props) {
         </h3>
         <p className="mt-2 text-base text-ink-400">
           {status === "already"
-            ? `${serverMsg ?? "You're already registered for this event."} We'll send the join link to ${email || "your email"} 24 hours before.`
-            : (serverMsg ??
-              "We sent a confirmation to your email. We'll send the join link 24 hours before.")}
+            ? `${serverMsg ?? "You're already registered for this event."} The join link goes to ${email || "your email"} before it starts.`
+            : `${serverMsg ?? "You're in."} It's on My profile under Events, and the join link goes to ${email || "your email"} before it starts.`}
         </p>
         <p className="mt-4 font-script text-2xl text-maroon-700/80 -rotate-2">
           see you there
@@ -144,19 +143,19 @@ export function EventRegisterForm({ event }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="First name" value={firstName} onChange={setFirstName} required />
         <Field label="Last name" value={lastName} onChange={setLastName} required />
       </div>
       <Field
-        label="Email (we'll send the join link here)"
+        label="Email"
         value={email}
         onChange={setEmail}
         type="email"
         required
         readOnly
-        hint="From your account"
+        hint="from your account"
       />
       <Field
         label="Organization (optional)"
@@ -200,7 +199,7 @@ export function EventRegisterForm({ event }: Props) {
       </AnimatePresence>
 
       <p className="text-xs text-ink-400">
-        By registering you agree to receive event-related emails. Unsubscribe with one click anytime.
+        The join link is sent to your account&rsquo;s email before the event.
       </p>
     </form>
   );
@@ -271,7 +270,7 @@ function Field({
         readOnly={readOnly}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "mt-1.5 w-full rounded-2xl border border-cocoa-700/15 px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10",
+          "mt-1 w-full rounded-2xl border border-cocoa-700/15 px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10",
           readOnly ? "cursor-default bg-bone-100 text-ink-700" : "bg-white",
         )}
       />

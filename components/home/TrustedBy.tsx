@@ -8,7 +8,7 @@ import { trustedLogos } from "@/data/portfolio";
  */
 export function TrustedBy() {
   return (
-    <section className="relative isolate border-y border-ink-900/5 bg-blush-50/50 py-16 backdrop-blur md:py-20">
+    <section className="relative isolate border-y border-ink-900/5 bg-blush-50/50 py-8 backdrop-blur md:py-10">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-transparent via-gold-400/8 to-transparent"
@@ -23,7 +23,7 @@ export function TrustedBy() {
             <span className="glyph-diamond" />
           </div>
         </Reveal>
-        <div className="mt-10 mask-fade-r">
+        <div className="mt-6 mask-fade-r">
           <Marquee>
             {trustedLogos.map((name) => (
               <span

@@ -12,6 +12,7 @@ import {
   IconCalendar,
 } from "@/components/icons/Icon";
 import { AskTinaWordmark } from "@/components/ui/AskTinaWordmark";
+import { requireMember } from "@/lib/auth/members";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -24,6 +25,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
+  await requireMember("/events");
   const list = await openEvents();
   const featured = list[0];
   // Show all upcoming events in the grid (3 sample webinars in the demo).
@@ -37,30 +39,16 @@ export default async function EventsPage() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Events"
-        title={
-          <>
-            Live <span className="accent-ital gradient-text">conversations</span> &amp; cohorts.
-          </>
-        }
-        description="Free live webinars led by Coach Tina. One-click registration. We'll handle the reminders."
-      >
-        <Link href="#calendar" className="btn-primary">
-          See what's coming up <IconArrowRight />
-        </Link>
-        <Link href="/newsletter" className="btn-ghost">
-          Read the field notes
-        </Link>
-      </PageHero>
+      {/* Just the page's name (client, 9 November 2026). */}
+      <PageHero title="Events" />
 
       {/* Featured next event */}
       {featured ? (
-        <section className="container-x pb-12">
+        <section className="container-x pb-6">
           <Reveal>
             <Link href={`/events/${featured.slug}`} className="group block">
               <article
-                className={`relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-10 text-cream-50 shadow-glow md:p-16 ${featured.cover_gradient}`}
+                className={`relative overflow-hidden rounded-[2rem] bg-gradient-to-br p-8 text-cream-50 shadow-glow md:p-10 ${featured.cover_gradient}`}
               >
                 {featured.cover_image ? (
                   <Image
@@ -83,7 +71,7 @@ export default async function EventsPage() {
                     <span className="chip bg-cream-50/15 text-cream-50 backdrop-blur">
                       <IconSparkle className="h-3 w-3" /> Next up
                     </span>
-                    <h2 className="mt-5 font-display text-display-lg text-balance">
+                    <h2 className="mt-4 font-display text-display-md text-balance">
                       {featured.title}
                     </h2>
                     <p className="mt-4 max-w-2xl text-lg text-cream-100/90">
@@ -138,10 +126,10 @@ export default async function EventsPage() {
       ) : null}
 
       {/* All upcoming */}
-      <section id="calendar" className="container-x scroll-mt-32 py-12 md:py-20">
+      <section id="calendar" className="container-x scroll-mt-24 py-8 md:py-12">
         <Reveal>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-display text-display-md text-ink-900">
+            <h2 className="font-display text-3xl text-ink-900">
               All upcoming events
             </h2>
             <p className="text-sm text-ink-400">
@@ -174,10 +162,10 @@ export default async function EventsPage() {
                 nothing on the calendar yet
               </p>
               <p className="mt-3 text-ink-400">
-                We're between events. Subscribe to the newsletter and we'll let you know the moment the next one is open.
+                We're between events. New webinars show up here as soon as they open.
               </p>
               <Link href="/newsletter" className="btn-ghost mt-6">
-                Subscribe to the newsletter
+                Read the newsletter
               </Link>
             </div>
           </Reveal>

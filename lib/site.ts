@@ -82,35 +82,36 @@ export type NavItem = {
   label: string;
   href: string;
   description?: string;
+  /** Shown only to a signed-in customer (client, 9 November 2026: the
+   *  events and appointment pages are not for public viewing). */
+  membersOnly?: boolean;
 };
 
 export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
   { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
-  { label: "Events", href: "/events", description: "Free webinars" },
+  { label: "Events", href: "/events", description: "Free webinars", membersOnly: true },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
-  { label: "Appointment", href: "/schedule", description: "Book a session" },
+  { label: "Appointment", href: "/schedule", description: "Book a session", membersOnly: true },
   { label: "Contact", href: "/contact" },
   // No Learning Hub here since the client's list of 7 October 2026: it is
   // in My profile, for the customers whose company's project shares it.
 ];
 
-export const footerNav = {
-  Explore: [
-    { label: "About", href: "/about" },
-    { label: "Services", href: "/services" },
-    { label: "Portfolio", href: "/portfolio" },
-    { label: "Contact", href: "/contact" },
-  ],
-  Learn: [
-    { label: "Newsletter", href: "/newsletter" },
-    { label: "Events", href: "/events" },
-  ],
-  Account: [
-    { label: "Sign in", href: "/login" },
-    { label: "Create account", href: "/register" },
-    { label: "Book a call", href: "/schedule" },
-    { label: "Help & support", href: "/contact" },
-  ],
-} as const;
+/** The tabs a visitor sees: Events and Appointment only once signed in. */
+export function navFor(signedIn: boolean): NavItem[] {
+  return primaryNav.filter((item) => signedIn || !item.membersOnly);
+}
+
+/** The footer's one row of links (client, 9 November 2026: a small
+ *  footer, no Terms link). Events and Appointment are in the top bar
+ *  once signed in; the terms are accepted at every log-in instead. */
+export const footerNav: NavItem[] = [
+  { label: "About", href: "/about" },
+  { label: "Services", href: "/services" },
+  { label: "Portfolio", href: "/portfolio" },
+  { label: "Newsletter", href: "/newsletter" },
+  { label: "Contact", href: "/contact" },
+  { label: "Privacy", href: "/privacy" },
+];

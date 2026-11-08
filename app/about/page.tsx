@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { PageHero } from "@/components/layout/PageHero";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { CoachAvatar } from "@/components/ui/CoachAvatar";
 import {
-  IconArrowRight,
   IconHeart,
   IconCompass,
   IconLightning,
@@ -90,54 +87,40 @@ const pastRoles = [
 export default function AboutPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Our story"
-        title={
-          <>
-            Made for <span className="accent-ital gradient-text">courageous</span> and purposeful solutions.
-          </>
-        }
-        description="MCPS Human Resource Consulting Services is a trusted partner in Human Capital Transformation. Guided by Coach Tina's belief that leadership begins with self-awareness, authenticity, and courage — we help organizations and leaders thrive amid change."
-      >
-        <Link href="/schedule" className="btn-primary">
-          Talk to us <IconArrowRight />
-        </Link>
-        <Link href="/services" className="btn-ghost">
-          See what we do
-        </Link>
-      </PageHero>
+      {/* No hero (client, 9 November 2026: "remove that part"): the page
+          opens on the Vision and Mission. The heading stays for screen
+          readers and the browser outline. */}
+      <h1 className="sr-only">About MCPS Consulting</h1>
 
       {/* ─── Vision + Mission ────────────────────────────────────────── */}
-      <section className="container-x py-16 md:py-20">
+      {/* One design for both cards (client, 9 November 2026: "make these
+          same design") — same frame, label and type. */}
+      <section className="container-x pb-6 pt-8 md:pt-10">
         <div className="grid gap-6 md:grid-cols-2">
-          <Reveal>
-            <article className="card gradient-border h-full p-8 md:p-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
-                Our Vision
-              </p>
-              <p className="mt-4 font-display text-2xl text-balance text-ink-900 md:text-3xl">
-                Better Leaders for a More <span className="accent-ital gradient-text">Empowered</span> World.
-              </p>
-            </article>
-          </Reveal>
-          <Reveal>
-            <article className="card h-full p-8 md:p-10">
-              <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
-                Our Mission
-              </p>
-              <p className="mt-4 text-pretty text-lg leading-relaxed text-ink-900">
-                To partner with organizations that choose to be{" "}
-                <span className="font-medium">active catalysts and positive influencers of goodness</span>
-                {" "}— driving global sustainability, people empowerment, and purposeful leadership.
-              </p>
-            </article>
-          </Reveal>
+          {[
+            { label: "Our Vision", text: "Better Leaders for a More Empowered World." },
+            {
+              label: "Our Mission",
+              text: "To partner with organizations that choose to be active catalysts and positive influencers of goodness — driving global sustainability, people empowerment, and purposeful leadership.",
+            },
+          ].map((c) => (
+            <Reveal key={c.label}>
+              <article className="card gradient-border h-full p-7 md:p-8">
+                <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
+                  {c.label}
+                </p>
+                <p className="mt-3 text-pretty font-display text-xl leading-snug text-ink-900">
+                  {c.text}
+                </p>
+              </article>
+            </Reveal>
+          ))}
         </div>
       </section>
 
       {/* ─── Founder feature ─────────────────────────────────────────── */}
-      <section className="container-x py-16 md:py-24">
-        <div className="grid items-center gap-14 lg:grid-cols-12">
+      <section className="container-x py-8 md:py-10">
+        <div className="grid items-center gap-10 lg:grid-cols-12">
           <Reveal direction="left" className="lg:col-span-5">
             <div className="relative overflow-hidden rounded-3xl ring-1 ring-cocoa-700/10 shadow-warm-glow">
               <CoachAvatar size="card" />
@@ -221,7 +204,7 @@ export default function AboutPage() {
       </section>
 
       {/* ─── Recognitions strip ──────────────────────────────────────── */}
-      <section className="container-x pb-16">
+      <section className="container-x pb-8">
         <RevealStagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {recognitions.map((r) => (
             <RevealItem key={r.title} className="card p-6">
@@ -234,9 +217,9 @@ export default function AboutPage() {
       </section>
 
       {/* ─── Credentials block ───────────────────────────────────────── */}
-      <section className="container-x py-16">
+      <section className="container-x py-8">
         <Reveal>
-          <div className="rounded-3xl bg-cocoa-900 p-10 text-cream-50 md:p-16">
+          <div className="rounded-3xl bg-cocoa-900 p-8 text-cream-50 md:p-10">
             <div aria-hidden className="absolute inset-0 bg-grain opacity-15" />
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-gold-400">
               Credentials & Certifications
@@ -244,7 +227,7 @@ export default function AboutPage() {
             <h2 className="mt-4 font-display text-display-md text-balance">
               Decades of practice. <span className="accent-ital text-gold-400">Globally credentialed.</span>
             </h2>
-            <ul className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {credentials.map((c) => (
                 <li key={c} className="flex items-start gap-3">
                   <span
@@ -260,7 +243,7 @@ export default function AboutPage() {
       </section>
 
       {/* ─── Core Values ─────────────────────────────────────────────── */}
-      <section className="relative isolate overflow-hidden surface-warm py-28 md:py-36">
+      <section className="relative isolate overflow-hidden surface-warm py-12 md:py-16">
         <div className="container-x">
           <SectionHeading
             eyebrow="Core Values"
@@ -272,7 +255,7 @@ export default function AboutPage() {
             description="Integrity. Partnership. Agility. Progress. The lines we won&rsquo;t cross — and the principles that shape every program, conversation, and engagement."
             align="center"
           />
-          <RevealStagger className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <RevealStagger className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {coreValues.map(({ Icon, title, body }) => (
               <RevealItem key={title} className="card card-hover gradient-border p-8">
                 <span className="grid h-14 w-14 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
@@ -286,32 +269,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ─── Closing belief ──────────────────────────────────────────── */}
-      <section className="container-x py-20 md:py-28">
-        <Reveal>
-          <div className="mx-auto max-w-4xl text-center">
-            <p className="font-script text-4xl text-maroon-700/80 -rotate-2">
-              what we believe
-            </p>
-            <p className="mt-6 font-display text-display-md text-balance text-ink-900">
-              Better leaders create <span className="accent-ital gradient-text">better workplaces</span>{" "}— and better workplaces build a more empowered world.
-            </p>
-            <p className="mt-6 text-base text-ink-400">
-              Through capability building, coaching, and consulting, Coach Tina
-              and the MCPS team champion empowered leaders who create lasting,
-              positive impact in an ever-evolving world.
-            </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-3">
-              <Link href="/services" className="btn-primary">
-                See our services <IconArrowRight />
-              </Link>
-              <Link href="/schedule" className="btn-ghost">
-                Book a discovery call
-              </Link>
-            </div>
-          </div>
-        </Reveal>
-      </section>
     </>
   );
 }

@@ -17,6 +17,7 @@ import {
   IconSparkle,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { requireMember } from "@/lib/auth/members";
 
 interface RouteProps {
   params: { slug: string };
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
 }
 
 export default async function EventPage({ params }: RouteProps) {
+  await requireMember(`/events/${params.slug}`);
   const row = await liveEvent(params.slug);
   if (!row) notFound();
   // Once an event starts, or every seat is taken, it is gone from the
@@ -54,7 +56,7 @@ export default async function EventPage({ params }: RouteProps) {
       {/* Hero */}
       <section
         className={cn(
-          "relative isolate overflow-hidden grain-overlay bg-gradient-to-br pt-16 pb-20 text-cream-50 md:pt-24 md:pb-28",
+          "relative isolate overflow-hidden grain-overlay bg-gradient-to-br pt-5 pb-6 text-cream-50 md:pt-6 md:pb-7",
           event.cover_gradient,
         )}
       >
@@ -65,15 +67,15 @@ export default async function EventPage({ params }: RouteProps) {
         />
 
         <div className="container-x relative">
-          <Link
-            href="/events"
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
-          >
-            <IconChevronLeft className="h-4 w-4" />
-            Back to events
-          </Link>
-
-          <div className="mt-8 flex items-center gap-2">
+          {/* Back link and kind on one line — one row less to scroll past. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/events"
+              className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
+            >
+              <IconChevronLeft className="h-4 w-4" />
+              Back to events
+            </Link>
             <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider backdrop-blur">
               {event.kind}
             </span>
@@ -84,14 +86,14 @@ export default async function EventPage({ params }: RouteProps) {
             ) : null}
           </div>
 
-          <h1 className="mt-5 max-w-4xl font-display text-display-lg text-balance">
+          <h1 className="mt-3 max-w-4xl font-display text-3xl text-balance md:text-4xl">
             {event.title}
           </h1>
-          <p className="mt-5 max-w-2xl text-lg text-cream-100/90">
+          <p className="mt-2 max-w-2xl text-base text-cream-100/90">
             {event.tagline}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-cream-100/85">
+          <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm text-cream-100/85">
             <span className="inline-flex items-center gap-2">
               <IconCalendar className="h-4 w-4 text-gold-400" />
               {formatEventDate(event.starts_at)}
@@ -114,90 +116,77 @@ export default async function EventPage({ params }: RouteProps) {
         </div>
       </section>
 
-      {/* Body + sticky register card */}
-      <section className="container-x py-16 md:py-24">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <Reveal direction="left" className="lg:col-span-7">
-            {event.cover_image ? (
-              <figure className="mb-12 overflow-hidden rounded-3xl border border-cocoa-700/10 bg-bone-50 shadow-soft">
-                <div className="relative aspect-[16/10] w-full bg-cocoa-900">
-                  <Image
-                    src={event.cover_image}
-                    alt={`${event.title} pubmat`}
-                    fill
-                    sizes="(min-width: 1024px) 720px, 100vw"
-                    className="object-cover"
-                    priority
-                    // A pubmat posted from the console is already shrunk and
-                    // served by our own route (/api/events/[slug]/cover).
-                    unoptimized={event.cover_image.startsWith("/api/")}
-                  />
-                </div>
-                <figcaption className="flex flex-wrap items-center gap-2 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                  <IconSparkle className="h-3 w-3" />
-                  Event poster
-                </figcaption>
-              </figure>
-            ) : null}
+      {/* Body + register card. Sized to fit one screen without scrolling
+          (client, 9 November 2026): the poster sits beside the text, not
+          above it, and the text is justified. */}
+      <section className="container-x py-5 md:py-6">
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Reveal direction="left" className="lg:col-span-8">
+            <div className={cn("grid gap-6", event.cover_image && "sm:grid-cols-5")}>
+              {event.cover_image ? (
+                <figure className="overflow-hidden rounded-3xl border border-cocoa-700/10 bg-bone-50 shadow-soft sm:col-span-2 sm:self-start">
+                  <div className="relative aspect-square w-full bg-cocoa-900">
+                    <Image
+                      src={event.cover_image}
+                      alt={`${event.title} pubmat`}
+                      fill
+                      sizes="(min-width: 1024px) 320px, (min-width: 640px) 40vw, 100vw"
+                      className="object-cover"
+                      priority
+                      // A pubmat posted from the console is already shrunk and
+                      // served by our own route (/api/events/[slug]/cover).
+                      unoptimized={event.cover_image.startsWith("/api/")}
+                    />
+                  </div>
+                  <figcaption className="flex flex-wrap items-center gap-2 px-4 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                    <IconSparkle className="h-3 w-3" />
+                    Event poster
+                  </figcaption>
+                </figure>
+              ) : null}
 
-            <h2 className="font-display text-display-md text-balance text-ink-900">
-              About this {event.kind}.
-            </h2>
-            <div className="mt-6 space-y-5 text-pretty text-lg leading-relaxed text-ink-900">
-              {event.description.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-
-            <div className="mt-12 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-8 shadow-soft">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                Hosted by
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-5">
-                <CoachAvatar size="md" className="shrink-0" />
-                <div className="min-w-0">
-                  <p className="font-display text-2xl text-ink-900">
-                    {event.host}
-                  </p>
-                  <p className="mt-1 text-base text-ink-400">
-                    ICF Professional Certified Coach. Founder of MCPS Consulting.
-                  </p>
-                  <Link
-                    href="/about"
-                    className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-maroon-800"
-                  >
-                    <span className="underline-grow">More about Coach Tina</span>
-                    <IconArrowRight className="h-4 w-4" />
-                  </Link>
+              <div className={cn(event.cover_image && "sm:col-span-3")}>
+                <h2 className="font-display text-2xl text-balance text-ink-900">
+                  About this {event.kind}.
+                </h2>
+                <div className="mt-3 space-y-3 text-justify text-sm leading-relaxed text-ink-900 hyphens-auto">
+                  {event.description.map((p, i) => (
+                    <p key={i} className="text-sm">{p}</p>
+                  ))}
                 </div>
+                <div className="mt-4 flex items-center gap-3 border-t border-cocoa-700/10 pt-4">
+                  <CoachAvatar size="sm" className="shrink-0" />
+                  <p className="min-w-0 text-xs text-ink-400">
+                    Hosted by{" "}
+                    <Link href="/about" className="font-medium text-maroon-800 underline-grow">
+                      {event.host}
+                    </Link>
+                  </p>
+                </div>
+                {event.tags.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {event.tags.map((t) => (
+                      <span
+                        key={t}
+                        className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] text-cocoa-700"
+                      >
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            </div>
-
-            <div className="mt-12 flex flex-wrap gap-2">
-              {event.tags.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full bg-bone-100 px-3 py-1 text-xs text-cocoa-700"
-                >
-                  #{t}
-                </span>
-              ))}
             </div>
           </Reveal>
 
-          <Reveal direction="right" className="lg:col-span-5">
-            <div className="sticky top-32 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-8 shadow-warm-glow">
+          {/* No "One click. Done." or reminder line (client, 9 November 2026). */}
+          <Reveal direction="right" className="lg:col-span-4">
+            <div className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5 shadow-warm-glow lg:sticky lg:top-24">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
                 <IconSparkle className="-mt-0.5 mr-1 inline-block h-3 w-3" />
                 Reserve your seat
               </p>
-              <h3 className="mt-3 font-display text-2xl text-ink-900">
-                One click. Done.
-              </h3>
-              <p className="mt-2 text-sm text-ink-400">
-                We'll send your join link 24h ahead, plus a 30-min reminder.
-              </p>
-              <div className="mt-6">
+              <div className="mt-3">
                 <EventRegisterForm event={event} />
               </div>
             </div>
@@ -207,11 +196,11 @@ export default async function EventPage({ params }: RouteProps) {
 
       {/* Other events */}
       {others.length > 0 ? (
-      <section className="container-x pb-24">
-        <h2 className="font-display text-display-md text-ink-900">
+      <section className="container-x pb-12">
+        <h2 className="font-display text-2xl text-ink-900">
           More upcoming.
         </h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
+        <div className="mt-5 grid gap-5 md:grid-cols-3">
           {others.map((e) => (
               <Link
                 key={e.slug}

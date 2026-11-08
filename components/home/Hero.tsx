@@ -1,17 +1,13 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   motion,
   useReducedMotion,
   useScroll,
   useTransform,
 } from "framer-motion";
-import {
-  IconArrowRight,
-  IconSparkle,
-} from "@/components/icons/Icon";
+import { IconSparkle } from "@/components/icons/Icon";
 import { Aurora } from "@/components/ui/Aurora";
 import { Ornament } from "@/components/ui/Ornament";
 import { EdgeGutter } from "@/components/ui/EdgeGutter";
@@ -25,6 +21,9 @@ import { CoachPortrait } from "./CoachPortrait";
  *   2. Gentle parallax (no scroll-linked fade — text stays readable).
  *   3. Word-by-word stagger on the headline.
  *   4. Coach Tina portrait on the right.
+ *
+ * Smaller since the client's revision of 9 November 2026, and without
+ * the "Book a discovery call" / "Explore our services" buttons.
  */
 export function Hero() {
   const reduced = useReducedMotion();
@@ -41,7 +40,7 @@ export function Hero() {
   return (
     <section
       ref={ref}
-      className="relative isolate min-h-[96vh] overflow-hidden grain-overlay"
+      className="relative isolate overflow-hidden grain-overlay pb-10 md:pb-14"
     >
       <Aurora variant="honey" />
       <Ornament className="-right-24 top-32 opacity-70 2xl:opacity-90" size={420} />
@@ -61,8 +60,8 @@ export function Hero() {
         label="MADE FOR COURAGEOUS & PURPOSEFUL SOLUTIONS"
       />
 
-      <div className="container-x relative pt-12 md:pt-20">
-        <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-16 xl:gap-20">
+      <div className="container-x relative pt-6 md:pt-10">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           {/* ─── Left: copy ───────────────────────────────────────── */}
           <motion.div style={{ y: yTitle }} className="lg:col-span-7">
             <motion.div
@@ -84,7 +83,7 @@ export function Hero() {
               </span>
             </motion.div>
 
-            <h1 className="mt-6 max-w-[44rem] font-display text-[clamp(2.25rem,5.5vw,4.5rem)] leading-[1.02] text-ink-900">
+            <h1 className="mt-5 max-w-[40rem] font-display text-[clamp(2rem,4.2vw,3.5rem)] leading-[1.04] text-ink-900">
               <KineticLine words={["Better", "leaders."]} delay={0.15} accent="leaders." />
               <KineticLine words={["Better", "workplaces."]} delay={0.4} accent="workplaces." />
               <KineticLine
@@ -98,7 +97,7 @@ export function Hero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.05, duration: 0.7 }}
-              className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-ink-400"
+              className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-ink-400"
             >
               MCPS Consulting is a trusted partner in Human Capital Transformation.
               Through coaching, leadership development, change readiness, and
@@ -107,25 +106,10 @@ export function Hero() {
             </motion.p>
 
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.2, duration: 0.6 }}
-              className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center"
-            >
-              <Link href="/schedule" className="btn-primary group">
-                Book a discovery call
-                <IconArrowRight className="transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link href="/services" className="btn-ghost">
-                Explore our services
-              </Link>
-            </motion.div>
-
-            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 1.4, duration: 0.8 }}
-              className="mt-14 rounded-3xl border border-cocoa-700/10 bg-bone-50/60 p-5 shadow-soft backdrop-blur sm:max-w-xl"
+              className="mt-7 rounded-3xl border border-cocoa-700/10 bg-bone-50/60 p-4 shadow-soft backdrop-blur sm:max-w-xl"
             >
               <p className="mb-3 inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-maroon-800/90">
                 <span className="glyph-diamond" />

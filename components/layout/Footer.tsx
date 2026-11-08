@@ -7,8 +7,6 @@ import {
   IconYoutube,
   IconSpotify,
   IconLinkedin,
-  IconArrowUpRight,
-  IconLocation,
   IconMail,
   IconPhone,
 } from "@/components/icons/Icon";
@@ -22,106 +20,74 @@ const socials = [
   { href: site.socials.linkedin, Icon: IconLinkedin, label: "LinkedIn" },
 ];
 
+/**
+ * A small footer (client, 9 November 2026): the name, one row of links,
+ * how to reach MCPS and the socials. The company blurb, the tagline, the
+ * "Built with…" credit and the Terms link are gone — the terms are now
+ * accepted at every customer log-in (components/account/TermsGate.tsx).
+ */
 export function Footer() {
   return (
-    <footer className="relative isolate mt-32 overflow-hidden bg-maroon-900 text-cream-50">
+    <footer className="relative isolate mt-16 overflow-hidden bg-maroon-900 text-cream-50">
       <div className="absolute inset-0 -z-10 opacity-30 [background:radial-gradient(circle_at_20%_20%,#a82742_0,transparent_55%),radial-gradient(circle_at_80%_80%,#c08a30_0,transparent_55%)]" />
-      <div className="absolute inset-0 -z-10 bg-grain opacity-40" />
 
-      <div className="container-x py-20">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <Link href="/" className="inline-block">
-              <p className="font-display text-3xl font-semibold tracking-tight">
-                MCPS Consulting
-              </p>
-              <p className="mt-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/70">
-                HR · OD · Coaching
-              </p>
-            </Link>
-
-            <p className="mt-6 max-w-md text-cream-100/80">
-              MCPS Human Resource Consulting Services — a trusted partner in
-              Human Capital Transformation. Coaching, leadership development,
-              change readiness, and culture work, all from Manila.
+      <div className="container-x py-8">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <Link href="/" className="shrink-0">
+            <p className="font-display text-xl font-semibold tracking-tight">{site.name}</p>
+            <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.22em] text-cream-100/70">
+              HR · OD · Coaching
             </p>
-            <p className="mt-6 font-script text-3xl text-gold-400/90 -rotate-3">
-              made for courageous &amp;{" "}
-              <span className="italic">purposeful solutions</span>
-            </p>
+          </Link>
 
-            <div className="mt-8 flex flex-col gap-3 text-sm text-cream-100/80">
-              <span className="inline-flex items-center gap-2">
-                <IconLocation className="h-4 w-4 text-gold-400" />
-                {site.location}
-              </span>
-              <a
-                className="inline-flex items-center gap-2 underline-grow"
-                href={`mailto:${site.email}`}
-              >
-                <IconMail className="h-4 w-4 text-gold-400" />
-                {site.email}
-              </a>
-              <a
-                className="inline-flex items-center gap-2 underline-grow"
-                href={`tel:${site.phone.replace(/\s/g, "")}`}
-              >
-                <IconPhone className="h-4 w-4 text-gold-400" />
-                {site.phone}
-              </a>
-            </div>
-
-            <ul className="mt-10 flex items-center gap-2">
-              {socials.map(({ href, Icon, label }) => (
-                <li key={label}>
+          <nav aria-label="Footer">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {footerNav.map((item) => (
+                <li key={item.href}>
                   <Link
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={label}
-                    className="grid h-10 w-10 place-items-center rounded-full border border-cream-50/15 text-cream-50/80 transition-all hover:bg-cream-50 hover:text-maroon-900"
+                    href={item.href}
+                    className="text-cream-100/80 transition-colors hover:text-cream-50"
                   >
-                    <Icon className="h-5 w-5" />
+                    <span className="underline-grow">{item.label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          <div className="grid gap-10 sm:grid-cols-3 lg:col-span-7">
-            {(Object.entries(footerNav) as [string, ReadonlyArray<{ label: string; href: string }>][]).map(
-              ([heading, items]) => (
-                <div key={heading}>
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-400">
-                    {heading}
-                  </h3>
-                  <ul className="mt-5 space-y-3">
-                    {items.map((item) => (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          className="group inline-flex items-center gap-1.5 text-cream-100/80 transition-colors hover:text-cream-50"
-                        >
-                          <span className="underline-grow">{item.label}</span>
-                          <IconArrowUpRight className="h-4 w-4 opacity-0 transition-all group-hover:opacity-100" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ),
-            )}
-          </div>
+          <ul className="flex items-center gap-1.5">
+            {socials.map(({ href, Icon, label }) => (
+              <li key={label}>
+                <Link
+                  href={href}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={label}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-cream-50/15 text-cream-50/80 transition-all hover:bg-cream-50 hover:text-maroon-900"
+                >
+                  <Icon className="h-4 w-4" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="mt-16 flex flex-col items-start gap-4 border-t border-cream-50/10 pt-8 text-xs text-cream-100/60 md:flex-row md:items-center md:justify-between">
+        <div className="mt-6 flex flex-col gap-3 border-t border-cream-50/10 pt-5 text-xs text-cream-100/65 md:flex-row md:items-center md:justify-between">
           <p>
-            © {new Date().getFullYear()} {site.name}. Crafted with care in {site.location}.
+            © {new Date().getFullYear()} {site.name} · {site.location}
           </p>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy" className="underline-grow">Privacy</Link>
-            <Link href="/terms" className="underline-grow">Terms</Link>
-            <span className="hidden md:inline">Built with Next.js · Supabase · Framer Motion</span>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a className="inline-flex items-center gap-1.5 hover:text-cream-50" href={`mailto:${site.email}`}>
+              <IconMail className="h-3.5 w-3.5 text-gold-400" />
+              {site.email}
+            </a>
+            <a
+              className="inline-flex items-center gap-1.5 hover:text-cream-50"
+              href={`tel:${site.phone.replace(/\s/g, "")}`}
+            >
+              <IconPhone className="h-3.5 w-3.5 text-gold-400" />
+              {site.phone}
+            </a>
           </div>
         </div>
       </div>

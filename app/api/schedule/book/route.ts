@@ -166,7 +166,7 @@ export async function POST(req: Request) {
     email,
     kind: "booking_requested",
     title: "Appointment request received",
-    body: `Your ${session.label.toLowerCase()} for ${when}, ${to12h(parsed.data.time)} is pending confirmation. We'll email you the moment it's approved.`,
+    body: `Your ${session.label.toLowerCase()} for ${when}, ${to12h(parsed.data.time)} is pending. You'll see the answer in My profile under Bookings.`,
     ref_kind: "booking",
     ref_id: result.id,
     href: "/dashboard/appointments",
