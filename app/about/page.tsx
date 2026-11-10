@@ -105,7 +105,7 @@ export default function AboutPage() {
             },
           ].map((c) => (
             <Reveal key={c.label}>
-              <article className="card gradient-border h-full p-7 md:p-8">
+              <article className="card gradient-border flex h-full flex-col justify-center p-7 md:p-8">
                 <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
                   {c.label}
                 </p>

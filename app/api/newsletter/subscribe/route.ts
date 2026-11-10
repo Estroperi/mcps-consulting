@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       email,
       message: alreadyExists
         ? `You're already subscribed as ${email}.`
-        : `You're in — Field Notes will come to ${email}.`,
+        : `You're subscribed as ${email}.`,
     });
   } catch (err) {
     console.error("subscribe error", err);
@@ -79,7 +79,7 @@ export async function DELETE() {
     return NextResponse.json({
       ok: true,
       email,
-      message: `You've unsubscribed. Field Notes won't come to ${email} any more.`,
+      message: `You've unsubscribed ${email}.`,
     });
   } catch (err) {
     console.error("unsubscribe error", err);

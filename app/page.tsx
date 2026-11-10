@@ -15,7 +15,7 @@ export default function HomePage() {
     <>
       <Hero />
       <TrustedBy />
-      <SectionDivider label="What we do" />
+      <SectionDivider />
       <ServicesPreview />
       <SectionDivider label="Voices from the work" />
       <Testimonials />

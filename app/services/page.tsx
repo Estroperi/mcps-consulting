@@ -6,6 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { services } from "@/data/services";
 import { ServiceCover } from "@/components/services/ServiceCover";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -37,9 +38,22 @@ export default function ServicesPage() {
 
       {/* ─── Service deep dives ──────────────────────────────────────── */}
       <section className="container-x pb-10 pt-2">
-        <RevealStagger className="grid gap-5 lg:grid-cols-2">
-          {services.map((s) => (
-            <RevealItem key={s.slug} className="h-full">
+        {/* Two over three on a wide screen (a 6-column grid: the first two
+            span 3, the rest span 2), so an odd count never leaves one card
+            on its own. */}
+        <RevealStagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-6">
+          {services.map((s, i) => (
+            <RevealItem
+              key={s.slug}
+              className={cn(
+                "h-full",
+                services.length % 2 === 1 && i >= services.length - 3
+                  ? "lg:col-span-2"
+                  : "lg:col-span-3",
+                // On two columns the odd one out spans the row.
+                services.length % 2 === 1 && i === services.length - 1 && "sm:col-span-2 lg:col-span-2",
+              )}
+            >
               <article
                 id={s.slug}
                 className="group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"

@@ -19,7 +19,7 @@ export function ServicesPreview() {
         className="pointer-events-none absolute right-1/4 bottom-10 -z-10 h-80 w-80 rounded-full bg-gold-400/20 blur-3xl"
       />
       <div className="container-x">
-        <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
+        <div>
           <SectionHeading
             eyebrow="What we do"
             title={
@@ -27,16 +27,9 @@ export function ServicesPreview() {
                 Programs that move people <span className="italic font-light gradient-text">and</span> the business.
               </>
             }
-            description="Six service lines, one philosophy: design experiences that respect humans and produce measurable results."
+            description="Five service lines, one philosophy: design experiences that respect people and produce measurable results."
             className="md:max-w-2xl"
           />
-          <Link
-            href="/services"
-            className="hidden md:inline-flex btn-ghost shrink-0"
-          >
-            View all services
-            <IconArrowUpRight />
-          </Link>
         </div>
 
         <RevealStagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -51,6 +44,25 @@ export function ServicesPreview() {
               />
             </RevealItem>
           ))}
+          {/* The sixth tile: the way to the full Services page. Five cards
+              alone left a hole in the last row of three. */}
+          <RevealItem>
+            <Link
+              href="/services"
+              className="group flex h-full min-h-[14rem] flex-col justify-between rounded-3xl bg-gradient-brand p-8 text-cream-50 shadow-card transition hover:-translate-y-1 md:p-9"
+            >
+              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-cream-100/80">
+                Services Offered
+              </span>
+              <span className="font-display text-3xl text-balance">
+                See every program and what it delivers.
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+                <span className="underline-grow">View all services</span>
+                <IconArrowUpRight className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </span>
+            </Link>
+          </RevealItem>
         </RevealStagger>
       </div>
     </section>

@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { ClaireaWidget } from "@/components/clairea/ClaireaWidget";
 import { TermsGate } from "@/components/account/TermsGate";
+import { isAuthPath } from "@/lib/site";
 
 /**
  * Hides the public Header + Footer + Clairéa widget in the two
@@ -23,17 +24,16 @@ export function ConditionalHeader() {
 
 export function ConditionalFooter() {
   const pathname = usePathname();
-  if (isAdmin(pathname)) return null;
+  // No footer links on the account screens either — nothing to wander
+  // off to while logging in (client, 10 November 2026).
+  if (isAdmin(pathname) || isAuthPath(pathname)) return null;
   return <Footer />;
 }
 
 /** Signing in, signing up and resetting a password are one task each;
  *  a chat bubble in the corner is only a distraction there. Clairéa is
  *  for browsing. */
-const AUTH_SCREENS = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
-function isAuthScreen(pathname: string | null) {
-  return !!pathname && AUTH_SCREENS.has(pathname);
-}
+const isAuthScreen = isAuthPath;
 
 export function ConditionalClairea() {
   const pathname = usePathname();

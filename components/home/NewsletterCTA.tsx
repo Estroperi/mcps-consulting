@@ -42,7 +42,7 @@ export function NewsletterCTA() {
       if (res.ok && j.ok) {
         setState("ok");
         setEmail(j.email ?? null);
-        setMessage(j.message ?? "You're in. Talk Friday.");
+        setMessage(j.message ?? "You're subscribed.");
       } else {
         setState("err");
         setMessage(j?.error ?? "Could not save subscription.");
@@ -141,9 +141,9 @@ export function NewsletterCTA() {
                 Quiet ideas on leading <span className="italic font-light gradient-text">people</span>, well.
               </h2>
               <p className="mt-4 text-pretty text-ink-400">
-                Every other Friday, a short note from Coach Tina — what we're seeing
-                in engagements, what's working, and the questions we keep returning to.
-                No fluff. Unsubscribe with one click.
+                Short notes from Coach Tina on what we're seeing in engagements,
+                what's working, and the questions we keep returning to. Subscribe
+                with one click, and unsubscribe the same way.
               </p>
             </div>
 

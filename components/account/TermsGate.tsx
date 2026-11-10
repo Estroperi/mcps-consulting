@@ -5,23 +5,23 @@ import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useSiteUser } from "@/components/layout/AuthMenu";
+import { isAuthPath, site } from "@/lib/site";
 import {
   TERMS_SECTIONS,
   TERMS_UPDATED,
   acceptTerms,
   hasAcceptedTerms,
 } from "@/lib/terms";
-import { IconCheck } from "@/components/icons/Icon";
+import { IconCheck, IconLogomark } from "@/components/icons/Icon";
 
-/** Screens where a pop-up would get in the way of logging in or out. */
-const SKIP = ["/login", "/register", "/forgot-password", "/reset-password"];
 
 /**
  * Terms and Conditions at every customer log-in (client, 9 November 2026).
  *
  * Until this log-in has accepted them (lib/terms.ts), a signed-in
- * customer sees the terms over the page and can't use the site behind
- * them: "I accept" carries on, "Log out" leaves. Staff are not asked —
+ * customer sees the terms on a screen of their own and can't use the site
+ * until they press "I accept" (no other button, client 10 November 2026).
+ * Staff are not asked —
  * they only ever see their console, which doesn't render this.
  */
 export function TermsGate() {
@@ -40,7 +40,7 @@ export function TermsGate() {
     loaded &&
     user?.role === "client" &&
     !accepted &&
-    !SKIP.includes(pathname ?? "");
+    !isAuthPath(pathname);
 
   // The page behind doesn't scroll while the terms are up.
   React.useEffect(() => {
@@ -73,51 +73,71 @@ export function TermsGate() {
   }
 
   return createPortal(
+    // A page of its own over everything — the navigation bar, the page
+    // and the chat bubble stay hidden until the terms are accepted
+    // (client, 10 November 2026). The only way on is "I accept".
     <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-ink-900/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex flex-col overflow-hidden"
+      style={{
+        backgroundColor: "#f7ebce",
+        backgroundImage:
+          "radial-gradient(1200px circle at 0% -10%, rgba(198,147,55,0.16), transparent 48%)," +
+          "radial-gradient(900px circle at 100% 0%, rgba(168,39,66,0.09), transparent 52%)",
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="terms-title"
     >
-      <motion.div
-        initial={{ opacity: 0, y: 16, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="card flex max-h-[min(40rem,calc(100vh-2rem))] w-full max-w-2xl flex-col overflow-hidden"
-      >
-        <header className="border-b border-cocoa-700/10 px-6 pb-4 pt-6 sm:px-8">
-          <h2 id="terms-title" className="font-display text-2xl text-ink-900">
-            Terms and Conditions
-          </h2>
-          <p className="mt-1 text-sm text-ink-400">
-            Please read and accept these before you continue. Last updated {TERMS_UPDATED}.
-          </p>
-        </header>
+      <div className="container-x flex h-16 shrink-0 items-center md:h-20">
+        <span className="flex items-center gap-2.5" aria-label={site.name}>
+          <IconLogomark className="h-9 w-9" />
+          <span className="leading-none">
+            <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">MCPS</span>
+            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">Consulting</span>
+          </span>
+        </span>
+      </div>
 
-        <div
-          ref={bodyRef}
-          onScroll={onScroll}
-          className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 text-justify text-sm leading-relaxed text-ink-700 sm:px-8"
+      <div className="flex min-h-0 flex-1 items-start justify-center px-4 pb-6 sm:items-center">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+          className="card flex max-h-full w-full max-w-2xl flex-col overflow-hidden sm:max-h-[min(42rem,100%)]"
         >
-          {TERMS_SECTIONS.map((s) => (
-            <section key={s.heading}>
-              <h3 className="font-display text-lg text-ink-900">{s.heading}</h3>
-              {s.body.map((p, i) => (
-                <p key={i} className="mt-1.5 text-sm">
-                  {p}
-                </p>
-              ))}
-            </section>
-          ))}
-        </div>
+          <header className="border-b border-cocoa-700/10 px-6 pb-4 pt-6 sm:px-8">
+            <h2 id="terms-title" className="font-display text-2xl text-ink-900">
+              Terms and Conditions
+            </h2>
+            <p className="mt-1 text-sm text-ink-400">
+              Please read these before you continue. Last updated {TERMS_UPDATED}.
+            </p>
+          </header>
 
-        <footer className="flex flex-col-reverse gap-2 border-t border-cocoa-700/10 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <form action="/api/auth/signout" method="post">
-            <button type="submit" className="text-sm font-medium text-maroon-800 underline-grow">
-              Log out
-            </button>
-          </form>
-          <div className="flex flex-col items-stretch gap-1 sm:items-end">
+          <div
+            ref={bodyRef}
+            onScroll={onScroll}
+            className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 text-left text-sm leading-relaxed text-ink-700 sm:px-8 sm:text-justify"
+          >
+            {TERMS_SECTIONS.map((sec, n) => (
+              <section key={sec.heading}>
+                <h3 className="flex items-baseline gap-2 font-display text-lg text-ink-900">
+                  <span className="text-sm tabular-nums text-maroon-800">{n + 1}.</span>
+                  {sec.heading}
+                </h3>
+                {sec.body.map((para, i) => (
+                  <p key={i} className="mt-1.5 text-sm">
+                    {para}
+                  </p>
+                ))}
+              </section>
+            ))}
+          </div>
+
+          <footer className="flex flex-col items-stretch gap-1.5 border-t border-cocoa-700/10 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <span className="text-center text-xs text-ink-400 sm:text-left" aria-live="polite">
+              {scrolledToEnd ? "Thank you for reading." : "Scroll to the end to accept."}
+            </span>
             <button
               type="button"
               onClick={accept}
@@ -127,14 +147,9 @@ export function TermsGate() {
               <IconCheck className="h-4 w-4" />
               I accept the Terms and Conditions
             </button>
-            {!scrolledToEnd ? (
-              <span className="text-center text-[0.7rem] text-ink-400 sm:text-right">
-                Scroll to the end to accept.
-              </span>
-            ) : null}
-          </div>
-        </footer>
-      </motion.div>
+          </footer>
+        </motion.div>
+      </div>
     </div>,
     document.body,
   );

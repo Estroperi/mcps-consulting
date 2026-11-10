@@ -173,7 +173,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Newsletter",
     triggers: ["newsletter", "blog", "writing", "articles", "field notes", "subscribe"],
     answer:
-      "We publish every other Friday. Short, useful, no fluff. You'll find essays on coaching, leadership, culture, and wellbeing — all written from real engagements.",
+      "The Newsletter page has Coach Tina's field notes on coaching, leadership, culture and wellbeing, all written from real engagements. Logged-in readers can subscribe with one click and leave feedback on each post.",
     followups: ["How do I subscribe?", "What categories do you write on?"],
     cta: { label: "Read the latest", href: "/newsletter" },
   },

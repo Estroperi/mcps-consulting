@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { IconChevronDown, IconArrowRight } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { isAuthPath } from "@/lib/site";
 
 export type SiteUser = {
   id: string;
@@ -72,7 +73,7 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
     // Not on the account screens: a password-reset link signs the person
     // in, and sending an admin to the console from there would take them
     // away before they'd chosen the new password.
-    if (pathname && ["/login", "/register", "/forgot-password", "/reset-password"].includes(pathname)) return;
+    if (isAuthPath(pathname)) return;
     if (user.role === "admin" || user.role === "employee") router.replace("/admin");
     else if (user.role === "accountant") router.replace("/finance");
   }, [user, router, pathname]);

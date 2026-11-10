@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { navFor, site } from "@/lib/site";
+import { isAuthPath, navFor, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import {
   IconLogomark,
@@ -23,6 +23,10 @@ export function Header() {
   const [scrolled, setScrolled] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const { user, loaded } = useSiteUser();
+  // Logging in, registering and resetting a password show no navigation
+  // bar: just the logo and the way to the other account screen (client,
+  // 10 November 2026).
+  const authScreen = isAuthPath(pathname);
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -60,29 +64,60 @@ export function Header() {
           </div>
         </Link>
 
-        <DesktopNav pathname={pathname} signedIn={loaded && !!user} />
+        {authScreen ? (
+          <AuthSwitch pathname={pathname} user={user} loaded={loaded} />
+        ) : (
+          <>
+            <DesktopNav pathname={pathname} signedIn={loaded && !!user} />
 
-        <AuthMenu user={user} loaded={loaded} />
+            <AuthMenu user={user} loaded={loaded} />
 
-        <button
-          type="button"
-          aria-label="Open menu"
-          aria-expanded={open}
-          className="lg:hidden -mr-2 rounded-full p-2 text-ink-900"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? (
-            <IconClose className="h-6 w-6" />
-          ) : (
-            <IconMenu className="h-6 w-6" />
-          )}
-        </button>
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-expanded={open}
+              className="lg:hidden -mr-2 rounded-full p-2 text-ink-900"
+              onClick={() => setOpen((v) => !v)}
+            >
+              {open ? (
+                <IconClose className="h-6 w-6" />
+              ) : (
+                <IconMenu className="h-6 w-6" />
+              )}
+            </button>
+          </>
+        )}
       </div>
 
       <AnimatePresence>
-        {open ? <MobileSheet pathname={pathname} user={loaded ? user : undefined} /> : null}
+        {open && !authScreen ? <MobileSheet pathname={pathname} user={loaded ? user : undefined} /> : null}
       </AnimatePresence>
     </header>
+  );
+}
+
+/* ─── Account screens: the other screen's button, nothing else ───────────── */
+/**
+ * On Log In this is "Sign up", on Register "Log in", and on the password
+ * screens "Log in". It replaces the "New here? / Already have an account?"
+ * lines the client took off the forms, so it shows at every screen width.
+ */
+function AuthSwitch({ pathname, user, loaded }: { pathname: string; user: SiteUser | null; loaded: boolean }) {
+  if (!loaded || user) return null;
+  const next = authNext(pathname);
+  const toRegister = pathname === "/login";
+  return (
+    <Link
+      href={toRegister ? `/register${next}` : `/login${next}`}
+      className={cn(
+        "rounded-full px-4 py-2 text-sm font-medium transition",
+        toRegister
+          ? "bg-maroon-800 text-cream-50 shadow-soft hover:-translate-y-0.5 hover:bg-maroon-700"
+          : "border border-cocoa-700/15 bg-bone-50 text-ink-900 hover:border-maroon-700/40 hover:text-maroon-800",
+      )}
+    >
+      {toRegister ? "Sign up" : "Log in"}
+    </Link>
   );
 }
 

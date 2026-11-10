@@ -99,6 +99,17 @@ export const primaryNav: NavItem[] = [
   // in My profile, for the customers whose company's project shares it.
 ];
 
+/**
+ * The account screens: logging in, registering, and resetting a password.
+ * Each is one task, so they show no navigation bar, footer or chat bubble
+ * (client, 10 November 2026: "no navigation bar when log in").
+ */
+export const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"] as const;
+
+export function isAuthPath(pathname: string | null | undefined): boolean {
+  return !!pathname && (AUTH_PATHS as readonly string[]).includes(pathname);
+}
+
 /** The tabs a visitor sees: Events and Appointment only once signed in. */
 export function navFor(signedIn: boolean): NavItem[] {
   return primaryNav.filter((item) => signedIn || !item.membersOnly);
