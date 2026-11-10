@@ -52,13 +52,10 @@ export function Hero() {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-sand-50/80 to-transparent"
       />
 
-      {/* Edge taglines — fill the wide-viewport gutters with intent. */}
+      {/* Edge tagline for wide screens. The right-hand one repeated the
+          "Made for Courageous & Purposeful Solutions" chip and went
+          (10 November 2026). */}
       <EdgeGutter side="left" top="28%" label="EST · MANILA · PHILIPPINES" />
-      <EdgeGutter
-        side="right"
-        top="22%"
-        label="MADE FOR COURAGEOUS & PURPOSEFUL SOLUTIONS"
-      />
 
       <div className="container-x relative pt-6 md:pt-10">
         <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">

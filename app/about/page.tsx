@@ -252,7 +252,7 @@ export default function AboutPage() {
                 Four convictions we <span className="accent-ital gradient-text">don&rsquo;t</span> compromise on.
               </>
             }
-            description="Integrity. Partnership. Agility. Progress. The lines we won&rsquo;t cross — and the principles that shape every program, conversation, and engagement."
+            description="The principles that shape every program, conversation, and engagement."
             align="center"
           />
           <RevealStagger className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
