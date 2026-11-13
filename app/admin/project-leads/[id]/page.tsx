@@ -178,13 +178,30 @@ export default async function ProjectLeadDetail({
                         href={`/admin/courses/${encodeURIComponent(c.id)}`}
                         className="group flex items-center justify-between gap-1 rounded-xl border border-cocoa-700/10 bg-white px-2.5 py-1.5 transition hover:border-maroon-700/30"
                       >
-                        <span className="min-w-0 truncate text-xs font-medium text-ink-900">{c.title}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-medium text-ink-900">{c.title}</span>
+                          <span className="block text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
+                            {c.delivery === "sync" ? "Session code" : "Self-paced"}
+                          </span>
+                        </span>
                         <IconArrowRight className="h-3 w-3 shrink-0 text-maroon-800 transition-transform group-hover:translate-x-0.5" />
                       </Link>
                     </li>
                   ))}
                 </ul>
               )}
+              {/* A session-code course stays locked for everyone until a held
+                  session issues its code (client, 13 November 2026: the
+                  course "can not be accessed" — no code had been issued). */}
+              {connected.some((c) => c.delivery === "sync") &&
+              !lead.meetings.some((m) => m.attendance === "present" && m.accessCode) ? (
+                <p className="mt-3 rounded-xl bg-gold-500/10 px-2.5 py-2 text-[0.7rem] leading-snug text-cocoa-900">
+                  Session-code courses stay locked until you issue a code: in the Session Tracker, click{" "}
+                  <span className="font-semibold">Issue a course code</span> under a held session, pick the
+                  course and press <span className="font-semibold">Issue code</span>. Employees type it in
+                  their Learning Hub.
+                </p>
+              ) : null}
             </div>
           </div>
         </aside>

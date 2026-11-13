@@ -1,26 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findCourse } from "@/lib/catalog";
+import { findCourse, managedToCourse } from "@/lib/catalog";
+import { isSeededCourse } from "@/data/courses";
+import { readerLessons } from "@/lib/learning/reader";
+import { LessonReader } from "@/components/learning/LessonReader";
 import { isNewlyPublished } from "@/lib/courses";
 import { getCurriculum, type Curriculum } from "@/data/curricula";
-import { ProjectAccess } from "@/lib/db/store";
+import { Courses, ProjectAccess } from "@/lib/db/store";
 import { GrantCourseAccess } from "@/components/admin/GrantCourseAccess";
 import { CourseDeliveryToggle } from "@/components/admin/CourseDeliveryToggle";
 import { Reveal } from "@/components/ui/Reveal";
-import {
-  IconBookOpen,
-  IconChevronLeft,
-  IconClock,
-  IconPlay,
-} from "@/components/icons/Icon";
+import { IconBookOpen, IconChevronLeft, IconClock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+/** A published course, or — for the Consultant only — a draft to preview. */
+async function courseFor(id: string) {
+  const published = await findCourse(id);
+  if (published) return { course: published, draft: false };
+  if (isSeededCourse(id)) return null;
+  const managed = await Courses.byId(id).catch(() => null);
+  return managed && !managed.published ? { course: managedToCourse(managed), draft: true } : null;
+}
+
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const course = await findCourse(params.id);
-  return { title: course ? `Consultant · ${course.title}` : "Course not found" };
+  const found = await courseFor(params.id);
+  return { title: found ? `Consultant · ${found.course.title}` : "Course not found" };
 }
 
 /**
@@ -30,8 +37,13 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
  * reaches anyone — the Learning Hub is no longer a public catalog.
  */
 export default async function AdminCoursePage({ params }: { params: { id: string } }) {
-  const course = await findCourse(params.id);
-  if (!course) notFound();
+  const found = await courseFor(params.id);
+  if (!found) notFound();
+  const { course, draft } = found;
+  // A course built in the console: its lessons, as learners read them
+  // (client, 13 November 2026 — the course could not be viewed).
+  const managed = course.managed ? await Courses.byId(course.id).catch(() => null) : null;
+  const lessons = managed ? readerLessons(managed) : null;
 
   const [projects, participants, links] = await Promise.all([
     ProjectAccess.projects().catch(() => []),
@@ -66,7 +78,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
         }
       : undefined);
   const totalLessons =
-    curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
+    lessons?.length ?? curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
 
   return (
     <>
@@ -83,7 +95,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
             className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
           >
             <IconChevronLeft className="h-4 w-4" />
-            Back to catalog
+            Back to Courses
           </Link>
 
           <div className="mt-6 grid gap-8 lg:grid-cols-12">
@@ -95,6 +107,11 @@ export default async function AdminCoursePage({ params }: { params: { id: string
                 <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider backdrop-blur">
                   {course.level}
                 </span>
+                {draft ? (
+                  <span className="rounded-full bg-cream-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cocoa-900">
+                    Draft preview
+                  </span>
+                ) : null}
                 {isNewlyPublished(course.publishedAt) ? (
                   <span className="rounded-full bg-gold-500 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cocoa-900">
                     New
@@ -118,8 +135,17 @@ export default async function AdminCoursePage({ params }: { params: { id: string
               </p>
 
               <div className="mt-7 max-w-xl space-y-4">
-                <CourseDeliveryToggle courseId={course.id} delivery={course.delivery ?? "async"} />
-                <GrantCourseAccess courseId={course.id} companies={companies} linked={linked} />
+                {draft ? (
+                  <p className="rounded-2xl bg-cream-50/15 px-4 py-3 text-sm text-cream-50">
+                    This is a draft. It reads below exactly as learners will see it. Publish it from
+                    Courses, then connect it to a company&rsquo;s project here.
+                  </p>
+                ) : (
+                  <>
+                    <CourseDeliveryToggle courseId={course.id} delivery={course.delivery ?? "async"} />
+                    <GrantCourseAccess courseId={course.id} companies={companies} linked={linked} />
+                  </>
+                )}
               </div>
             </div>
 
@@ -141,15 +167,13 @@ export default async function AdminCoursePage({ params }: { params: { id: string
                     />
                   ) : null}
                   <div aria-hidden className="absolute inset-0 bg-grain opacity-30" />
-                  <span className="relative grid h-14 w-14 place-items-center rounded-full bg-cream-50/90 text-maroon-900 shadow-soft">
-                    <IconPlay className="h-6 w-6" />
-                  </span>
+                  <span className="relative px-6 text-center font-display text-2xl text-cream-50">{course.title}</span>
                 </div>
                 <a
                   href="#curriculum"
                   className="mt-5 flex w-full items-center justify-center rounded-full bg-maroon-800 px-5 py-2.5 text-sm font-medium text-cream-50 transition hover:bg-maroon-700"
                 >
-                  View course
+                  Read the lessons
                 </a>
               </div>
             </aside>
@@ -161,12 +185,24 @@ export default async function AdminCoursePage({ params }: { params: { id: string
         <Reveal>
           <h2 className="font-display text-2xl text-ink-900">What&rsquo;s inside.</h2>
           <p className="mt-1 text-sm text-ink-400">
-            {curriculum
+            {lessons
+              ? `${totalLessons} lessons · read them as a learner will. Nothing is recorded while you preview.`
+              : curriculum
               ? `${curriculum.modules.length} ${curriculum.modules.length === 1 ? "module" : "modules"} · ${totalLessons} lessons`
               : "No lesson list yet."}
           </p>
         </Reveal>
-        {curriculum ? (
+        {lessons ? (
+          <div className="mt-5">
+            <LessonReader
+              courseId={course.id}
+              lessons={lessons}
+              mode="preview"
+              fileBase={`/api/admin/courses/${encodeURIComponent(course.id)}/sections`}
+            />
+          </div>
+        ) : null}
+        {!lessons && curriculum ? (
           <div className="mt-5 space-y-3">
             {curriculum.modules.map((mod, i) => (
               <Reveal key={mod.title}>
@@ -186,7 +222,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
                     {mod.lessons.map((l) => (
                       <li key={l.title} className="flex items-center justify-between px-1 py-1.5 text-sm">
                         <span className="flex items-center gap-2 text-ink-900">
-                          <IconPlay className="h-4 w-4 text-maroon-800" />
+                          <IconBookOpen className="h-4 w-4 text-maroon-800" />
                           {l.title}
                         </span>
                         <span className="text-xs text-ink-400">{l.duration}</span>

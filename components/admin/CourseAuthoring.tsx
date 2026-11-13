@@ -388,6 +388,12 @@ function CourseRow({
                       Add a page with at least one section before publishing.
                     </p>
                   ) : null}
+                  <a
+                    href={`/admin/courses/${encodeURIComponent(course.id)}`}
+                    className="rounded-full border border-cocoa-700/20 px-4 py-2 text-sm text-ink-900 transition hover:border-maroon-700"
+                  >
+                    preview
+                  </a>
                   <button
                     type="button"
                     disabled={busy}

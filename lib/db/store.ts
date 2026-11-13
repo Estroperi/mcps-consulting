@@ -4381,6 +4381,8 @@ export type ManagedCourse = {
   createdBy: string;
   createdAt: string;
   lessons: CourseLesson[];
+  /** "What you'll walk away with": up to a dozen short outcomes. */
+  highlights?: string[];
 };
 
 function rowToOption(r: Record<string, unknown>): SectionOption {
@@ -4439,6 +4441,9 @@ function rowToCourse(r: Record<string, unknown>): ManagedCourse {
     price: r.price == null ? null : Number(r.price),
     instructor: (r.instructor as string) ?? "Coach Tina Sioson",
     coverImage: (r.cover_image as string) ?? null,
+    highlights: Array.isArray(r.highlights)
+      ? (r.highlights as unknown[]).map((h) => String(h)).filter((h) => h.trim())
+      : [],
     published: Boolean(r.published),
     publishedAt: (r.published_at as string) ?? null,
     createdBy: (r.created_by as string) ?? "Coach Tina Sioson",
@@ -4521,6 +4526,7 @@ export const Courses = {
     price?: number | null;
     instructor: string;
     coverImage?: string | null;
+    highlights?: string[];
     createdBy: string;
   }): Promise<{ ok: true; course: ManagedCourse } | { ok: false; reason: string }> {
     const id = slugifyCourse(input.title);
@@ -4545,6 +4551,7 @@ export const Courses = {
       createdBy: input.createdBy,
       createdAt: new Date().toISOString(),
       lessons: [],
+      highlights: (input.highlights ?? []).map((h) => h.trim()).filter(Boolean),
     };
 
     const sb = getSupabaseAdmin();
@@ -4562,7 +4569,7 @@ export const Courses = {
         price: course.price,
         instructor: course.instructor,
         cover_image: course.coverImage,
-        highlights: [],
+        highlights: course.highlights ?? [],
         published: false,
         created_by: course.createdBy,
       };

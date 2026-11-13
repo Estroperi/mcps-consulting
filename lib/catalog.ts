@@ -41,7 +41,9 @@ export function managedToCourse(m: ManagedCourse): CatalogCourse {
     price: m.tier === "premium" ? (m.price ?? 0) : undefined,
     cover: MANAGED_COVER,
     instructor: m.instructor || "Coach Tina Sioson",
-    highlights: lessons.slice(0, 3).map((l) => l.title),
+    // The author's own outcomes when there are any; the first lesson
+    // titles otherwise, so the section is never empty.
+    highlights: m.highlights && m.highlights.length > 0 ? m.highlights : lessons.slice(0, 3).map((l) => l.title),
     publishedAt: m.publishedAt ?? null,
     managed: true,
     coverImage: m.coverImage ?? null,
