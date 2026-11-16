@@ -306,7 +306,7 @@ export default async function ReportsPage({
           </Reveal>
 
           {/* ─── Year breakdowns ─────────────────────────────────────── */}
-          <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3">
             <Reveal>
               <Panel eyebrow="Rails" title={`Method mix — ${year}`}>
                 <ShareBars

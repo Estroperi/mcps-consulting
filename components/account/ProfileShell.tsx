@@ -125,7 +125,7 @@ export async function ProfileShell({
       </section>
 
       <section className="container-x pb-20 pt-8">
-        <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
           <ProfileNav
             active={active}
             pendingAppointments={ctx.pendingAppointments}
