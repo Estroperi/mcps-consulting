@@ -91,7 +91,9 @@ export const primaryNav: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about", description: "Our story & people" },
   { label: "Services", href: "/services", description: "Coaching, OD, culture work" },
-  { label: "Events", href: "/events", description: "Free webinars", membersOnly: true },
+  // Public again since the client's revision of 17 November 2026 (it was
+  // members-only from 9 November). Registering still needs an account.
+  { label: "Events", href: "/events", description: "Free webinars" },
   { label: "Newsletter", href: "/newsletter", description: "Articles & insights" },
   { label: "Appointment", href: "/schedule", description: "Book a session", membersOnly: true },
   { label: "Contact", href: "/contact" },

@@ -17,7 +17,6 @@ import {
   IconSparkle,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
-import { requireMember } from "@/lib/auth/members";
 
 interface RouteProps {
   params: { slug: string };
@@ -37,7 +36,6 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
 }
 
 export default async function EventPage({ params }: RouteProps) {
-  await requireMember(`/events/${params.slug}`);
   const row = await liveEvent(params.slug);
   if (!row) notFound();
   // Once an event starts, or every seat is taken, it is gone from the

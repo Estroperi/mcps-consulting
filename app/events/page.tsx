@@ -12,7 +12,6 @@ import {
   IconCalendar,
 } from "@/components/icons/Icon";
 import { AskTinaWordmark } from "@/components/ui/AskTinaWordmark";
-import { requireMember } from "@/lib/auth/members";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -25,7 +24,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function EventsPage() {
-  await requireMember("/events");
   const list = await openEvents();
   const featured = list[0];
   // The banner shows the next event; the grid shows the ones after it, so

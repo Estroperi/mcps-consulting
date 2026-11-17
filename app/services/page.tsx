@@ -7,6 +7,14 @@ import { services } from "@/data/services";
 import { ServiceCover } from "@/components/services/ServiceCover";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { ServiceInquiry } from "@/components/services/ServiceInquiryDialog";
+
+/** Which inquiry reason a service files under in the Consultant's Inquiries. */
+function reasonFor(slug: string): "consult" | "training" | "speaking" {
+  if (slug.includes("keynote")) return "speaking";
+  if (slug.includes("leadership-development")) return "training";
+  return "consult";
+}
 
 export const metadata: Metadata = {
   title: "Services",
@@ -54,6 +62,13 @@ export default function ServicesPage() {
                 services.length % 2 === 1 && i === services.length - 1 && "sm:col-span-2 lg:col-span-2",
               )}
             >
+              {/* Clicking a service opens its form in a pop-up (client,
+                  17 November 2026). The whole card is the button. */}
+              <ServiceInquiry
+                service={s.title}
+                reason={reasonFor(s.slug)}
+                className="block h-full w-full text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/25 rounded-3xl"
+              >
               <article
                 id={s.slug}
                 className="group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"
@@ -77,15 +92,13 @@ export default function ServicesPage() {
                     ))}
                   </ul>
 
-                  <Link
-                    href="/contact"
-                    className="mt-auto inline-flex items-center gap-1.5 self-start pt-7 text-sm font-medium text-maroon-800"
-                  >
+                  <span className="mt-auto inline-flex items-center gap-1.5 self-start pt-7 text-sm font-medium text-maroon-800">
                     <span className="underline-grow">Talk to us about this</span>
                     <IconArrowRight className="transition-transform group-hover:translate-x-0.5" />
-                  </Link>
+                  </span>
                 </div>
               </article>
+              </ServiceInquiry>
             </RevealItem>
           ))}
         </RevealStagger>

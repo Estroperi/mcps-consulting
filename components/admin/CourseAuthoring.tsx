@@ -506,41 +506,11 @@ function PublishConfirm({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-3xl bg-cream-50 p-6 shadow-glow md:p-8"
       >
+        {/* Just the question and the two buttons (client, 17 November
+            2026: no lesson counts or explanation). */}
         <h3 id="publish-title" className="font-display text-2xl text-ink-900">
-          Publish “{summary.title}”?
+          Are you sure you want to publish &ldquo;{summary.title}&rdquo;?
         </h3>
-
-        <p className="mt-3 text-sm text-ink-700">
-          This puts the course in the catalog where people can enrol and pay
-          for it.
-        </p>
-
-        <ul className="mt-4 space-y-2 rounded-2xl bg-bone-50/70 p-4 text-sm text-ink-900">
-          <li className="flex gap-2">
-            <span className="text-maroon-800">•</span>
-            {summary.lessons}{" "}
-            {summary.lessons === 1 ? "lesson" : "lessons"} and{" "}
-            {summary.sections}{" "}
-            {summary.sections === 1 ? "section" : "sections"} will go live.
-          </li>
-          <li className="flex gap-2">
-            <span className="text-maroon-800">•</span>
-            It joins the catalog in Courses. Open it there and grant access
-            to companies, so their teams can open it in the Learning Hub.
-          </li>
-          <li className="flex gap-2">
-            <span className="text-maroon-800">•</span>
-            <span>
-              <strong>This cannot be undone.</strong> Once published, the
-              course can&rsquo;t be edited or deleted — people will be part-way
-              through it.
-            </span>
-          </li>
-        </ul>
-
-        <p className="mt-4 text-xs text-ink-400">
-          Check the title and every lesson before you go ahead.
-        </p>
 
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <button
