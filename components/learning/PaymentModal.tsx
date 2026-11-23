@@ -13,6 +13,7 @@ import {
   IconClock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
+import { billing } from "@/lib/site";
 
 export type PaymentMethod = "gcash" | "maya";
 
@@ -21,27 +22,36 @@ export type PaymentSubmission = {
   reference: string;
 };
 
-const ACCOUNT_NAME = "MCPS Consulting Inc.";
-
+/* The wallets customers pay into come from the billing settings in
+   lib/site.ts (number, account name, QR image). They used to be a made-up
+   0917 555 0144 and a drawn "QR" that no phone could scan (client,
+   24 November 2026: "fix the e-payment system, make it work"). */
 const methods: Array<{
   id: PaymentMethod;
   label: string;
   number: string;
+  accountName: string;
+  qr: string;
   accent: string;
 }> = [
   {
     id: "gcash",
     label: "GCash",
-    number: "0917 555 0144",
+    ...billing.wallets.gcash,
     accent: "from-[#0070ff] to-[#0046aa]",
   },
   {
     id: "maya",
     label: "Maya",
-    number: "0917 555 0144",
+    ...billing.wallets.maya,
     accent: "from-[#00c2a8] to-[#005f4e]",
   },
 ];
+
+/** "₱336,000.00" — centavos kept, since invoices carry VAT. */
+function peso(n: number): string {
+  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 interface PaymentModalProps {
   open: boolean;
@@ -53,8 +63,8 @@ interface PaymentModalProps {
 }
 
 /**
- * GCash / Maya manual-checkout sheet — shared by the Learning Hub
- * (premium course unlock) and the scheduling flow (paid sessions).
+ * GCash / Maya pay sheet for an issued invoice (My Profile → Project and
+ * Billing).
  *
  * Two steps:
  *   1. "pay"     — pick a wallet, scan/copy the number, send the money.
@@ -133,8 +143,10 @@ export function PaymentModal({
     setError(null);
     try {
       await onSubmit({ method, reference: ref });
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (e) {
+      // The server's own reason ("already settled", a bad reference…),
+      // not a generic line.
+      setError(e instanceof Error && e.message && e.message !== "failed" ? e.message : "We couldn't record that payment. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -173,7 +185,7 @@ export function PaymentModal({
             {/* Header */}
             <div className="px-7 pt-7 pb-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                <IconShield className="h-3 w-3" /> Secure checkout
+                <IconShield className="h-3 w-3" /> Pay by GCash or Maya
               </span>
               {/* Step indicator */}
               <div className="mt-4 flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.18em]">
@@ -192,9 +204,7 @@ export function PaymentModal({
                   </p>
                   <p className="line-clamp-1 text-xs text-ink-400">{itemLabel}</p>
                 </div>
-                <p className="font-display text-2xl text-ink-900">
-                  ₱{amount.toLocaleString()}
-                </p>
+                <p className="font-display text-2xl tabular-nums text-ink-900">{peso(amount)}</p>
               </div>
             </div>
 
@@ -244,12 +254,15 @@ export function PaymentModal({
                   {/* QR + account */}
                   <div className="px-7 py-5">
                     <div className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5">
-                      <div className="grid place-items-center rounded-2xl bg-white p-5">
-                        <FauxQR method={method} />
-                      </div>
+                      {active.qr ? (
+                        <div className="mb-4 grid place-items-center rounded-2xl bg-white p-4">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={active.qr} alt={`${active.label} QR code`} className="h-44 w-44 object-contain" />
+                        </div>
+                      ) : null}
 
-                      <div className="mt-4 space-y-2.5">
-                        <Field label="Account name" value={ACCOUNT_NAME} />
+                      <div className="space-y-2.5">
+                        {active.accountName ? <Field label="Account name" value={active.accountName} /> : null}
                         <div className="flex items-end justify-between gap-3">
                           <Field label={`${active.label} number`} value={active.number} mono />
                           <button
@@ -268,13 +281,15 @@ export function PaymentModal({
                         </div>
                       </div>
 
-                      <p className="mt-4 text-xs leading-relaxed text-ink-400">
-                        Open {active.label}, send{" "}
-                        <span className="font-medium text-ink-900">
-                          ₱{amount.toLocaleString()}
-                        </span>{" "}
-                        to the number above, then come back with your receipt.
-                      </p>
+                      <ol className="mt-4 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-ink-700">
+                        <li>
+                          Open {active.label} and choose {active.qr ? "Scan QR or " : ""}Send Money.
+                        </li>
+                        <li>
+                          Send exactly <span className="font-semibold text-ink-900">{peso(amount)}</span> to the number above.
+                        </li>
+                        <li>Keep the receipt screen open: you&rsquo;ll need its reference number next.</li>
+                      </ol>
                     </div>
                   </div>
 
@@ -328,8 +343,8 @@ export function PaymentModal({
                     ) : (
                       <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-400">
                         <IconClock className="h-3.5 w-3.5" />
-                        Access unlocks straight away. Keep your receipt — we
-                        reconcile references against our statements.
+                        Your receipt is issued straight away. MCPS checks each
+                        reference against its {active.label} statement.
                       </p>
                     )}
                   </div>
@@ -346,7 +361,7 @@ export function PaymentModal({
                       ) : (
                         <>
                           <IconCheck className="h-4 w-4" />
-                          Confirm payment &amp; unlock
+                          Submit payment
                           <IconArrowUpRight className="h-4 w-4" />
                         </>
                       )}
@@ -416,72 +431,4 @@ function Field({
       </p>
     </div>
   );
-}
-
-/**
- * A QR-shaped pattern for the demo. Generated deterministically from the
- * method name so the visual is stable and "scannable-looking" without
- * pulling in a QR encoder dependency. Real QR happens at integration time.
- */
-function FauxQR({ method }: { method: PaymentMethod }) {
-  const SIZE = 21;
-  const seedStr = `mcps-pay-${method}`;
-  const cells = React.useMemo(() => buildCells(SIZE, seedStr), [seedStr]);
-  const accent = method === "gcash" ? "#0070ff" : "#00a896";
-
-  return (
-    <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      className="h-40 w-40"
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label={`${method.toUpperCase()} payment QR`}
-    >
-      <rect width={SIZE} height={SIZE} fill="white" />
-      {cells.map(([x, y], i) => (
-        <rect key={i} x={x} y={y} width={1} height={1} fill="#1a1a1a" />
-      ))}
-      {/* finder squares */}
-      {[
-        [0, 0],
-        [SIZE - 7, 0],
-        [0, SIZE - 7],
-      ].map(([fx, fy], i) => (
-        <g key={`f-${i}`}>
-          <rect x={fx} y={fy} width={7} height={7} fill="#1a1a1a" />
-          <rect x={fx + 1} y={fy + 1} width={5} height={5} fill="white" />
-          <rect x={fx + 2} y={fy + 2} width={3} height={3} fill={accent} />
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function buildCells(size: number, seed: string): Array<[number, number]> {
-  // Tiny deterministic PRNG based on the seed string.
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  const rand = () => {
-    h ^= h << 13;
-    h ^= h >>> 17;
-    h ^= h << 5;
-    return ((h >>> 0) % 1000) / 1000;
-  };
-
-  const inFinder = (x: number, y: number) =>
-    (x < 7 && y < 7) ||
-    (x >= size - 7 && y < 7) ||
-    (x < 7 && y >= size - 7);
-
-  const cells: Array<[number, number]> = [];
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (inFinder(x, y)) continue;
-      if (rand() > 0.55) cells.push([x, y]);
-    }
-  }
-  return cells;
 }

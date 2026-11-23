@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Invoices, ProjectLeads, Audit, docLabel } from "@/lib/db/store";
 import { requireFinance } from "@/lib/auth";
-import { peso } from "@/lib/finance";
+import { peso, pesoExact } from "@/lib/finance";
 import { billing } from "@/lib/site";
 
 export const runtime = "nodejs";
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           ok: false,
-          error: `The instalments add up to ${peso(scheduled)}, but the invoice totals ${peso(total)}${vat_rate > 0 ? " including VAT" : ""}.`,
+          error: `The instalments add up to ${pesoExact(scheduled)}, but the invoice totals ${pesoExact(total)}${vat_rate > 0 ? " including VAT" : ""}.`,
         },
         { status: 400 },
       );

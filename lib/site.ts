@@ -65,6 +65,25 @@ export const billing = {
     accountName: "",
     accountNumber: "",
   },
+  /**
+   * Where customers send an invoice payment (the pay sheet on My Profile →
+   * Project and Billing). The site is not connected to a gateway: the
+   * customer sends the money in the GCash or Maya app, then enters the
+   * reference number, which records the payment against the invoice.
+   *
+   * number       the mobile number registered to the wallet. Defaults to
+   *              MCPS's published business number; confirm it is the
+   *              wallet that should receive client payments.
+   * accountName  the name the app shows on the recipient's account, so the
+   *              customer can check it before sending. Left blank until
+   *              confirmed — an invented name would read as genuine.
+   * qr           a path under /public to the wallet's own QR image (e.g.
+   *              "/payments/gcash-qr.png"), shown when set. Empty = no QR.
+   */
+  wallets: {
+    gcash: { number: "0917 818 0802", accountName: "", qr: "" },
+    maya: { number: "0917 818 0802", accountName: "", qr: "" },
+  },
 } as const;
 
 /** True when the invoice document still has blanks the owner must fill. */

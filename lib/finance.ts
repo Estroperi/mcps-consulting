@@ -148,6 +148,11 @@ export function peso(n: number): string {
   return `₱${rounded.toLocaleString("en-PH")}`;
 }
 
+/** ₱55,307.84 — centavos shown, for messages where a few centavos matter. */
+export function pesoExact(n: number): string {
+  return `₱${n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 /** Compact form for tight KPI tiles: ₱1.2k / ₱1.4M. */
 export function pesoCompact(n: number): string {
   const abs = Math.abs(n);

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Invoices, Audit, Notifications, Payments } from "@/lib/db/store";
 import { requireFinance } from "@/lib/auth";
-import { peso, formatDateShort, invoiceBalance } from "@/lib/finance";
+import { peso, pesoExact, formatDateShort, invoiceBalance } from "@/lib/finance";
 
 export const runtime = "nodejs";
 
@@ -82,7 +82,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           ok: false,
-          error: `The instalments add up to ${peso(scheduled)}, but ${before.number} totals ${peso(before.amount)}.`,
+          error: `The instalments add up to ${pesoExact(scheduled)}, but ${before.number} totals ${pesoExact(before.amount)}.`,
         },
         { status: 400 },
       );

@@ -63,8 +63,8 @@ export function InvoicePayPanel({
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) {
-      setError(j?.error ?? "We couldn't record that payment. Please try again.");
-      throw new Error(j?.error ?? "failed");
+      // Shown inside the pay sheet, which stays open so they can fix it.
+      throw new Error(j?.error ?? "We couldn't record that payment. Please try again.");
     }
     setPayOpen(false);
     setReceipt(j.receipt_href as string);
@@ -258,7 +258,7 @@ export function InvoicePayPanel({
       {next ? (
         <PaymentModal
           open={payOpen}
-          amount={Math.round(next.balance)}
+          amount={next.balance}
           itemLabel={`${invoice.number} — ${next.label}`}
           onClose={() => setPayOpen(false)}
           onSubmit={pay}
