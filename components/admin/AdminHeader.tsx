@@ -229,7 +229,13 @@ function menuFor(role: string): ConsoleLink[] {
       { label: "Manage user accounts", href: "/admin/accounts" },
     ];
   }
-  return [{ label: "Manage profile", href: "/finance/manage-profile" }];
+  // Payment methods: the GCash / Maya / bank QR codes clients pay into
+  // (24 November 2026). Kept in this menu so the bar stays the client's
+  // three pages.
+  return [
+    { label: "Manage profile", href: "/finance/manage-profile" },
+    { label: "Payment methods", href: "/finance/payment-methods" },
+  ];
 }
 
 function ProfileMenu({ user }: { user: { name?: string; email: string; role: string } }) {

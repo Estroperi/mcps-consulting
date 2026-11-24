@@ -13,40 +13,31 @@ import {
   IconClock,
 } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
-import { billing } from "@/lib/site";
+import { site } from "@/lib/site";
+import type { PaymentChannelKind, PaymentChannelView } from "@/lib/db/store";
 
-export type PaymentMethod = "gcash" | "maya";
+export type PaymentMethod = PaymentChannelKind;
 
 export type PaymentSubmission = {
+  channel_id: string;
   method: PaymentMethod;
   reference: string;
 };
 
-/* The wallets customers pay into come from the billing settings in
-   lib/site.ts (number, account name, QR image). They used to be a made-up
-   0917 555 0144 and a drawn "QR" that no phone could scan (client,
-   24 November 2026: "fix the e-payment system, make it work"). */
-const methods: Array<{
-  id: PaymentMethod;
-  label: string;
-  number: string;
-  accountName: string;
-  qr: string;
-  accent: string;
-}> = [
-  {
-    id: "gcash",
-    label: "GCash",
-    ...billing.wallets.gcash,
-    accent: "from-[#0070ff] to-[#0046aa]",
-  },
-  {
-    id: "maya",
-    label: "Maya",
-    ...billing.wallets.maya,
-    accent: "from-[#00c2a8] to-[#005f4e]",
-  },
-];
+/* The accounts customers pay into are the accountant's list on Finance >
+   Payment methods: any number of GCash, Maya and bank (InstaPay / QR Ph)
+   accounts, each with its own QR code (client, 24 November 2026:
+   "multiple QR payments"). */
+const ACCENT: Record<PaymentMethod, string> = {
+  gcash: "from-[#0070ff] to-[#0046aa]",
+  maya: "from-[#00c2a8] to-[#005f4e]",
+  bank_transfer: "from-maroon-700 to-maroon-900",
+};
+const KIND_NOTE: Record<PaymentMethod, string> = {
+  gcash: "e-wallet",
+  maya: "e-wallet",
+  bank_transfer: "bank · InstaPay",
+};
 
 /** "₱336,000.00" — centavos kept, since invoices carry VAT. */
 function peso(n: number): string {
@@ -56,6 +47,8 @@ function peso(n: number): string {
 interface PaymentModalProps {
   open: boolean;
   amount: number;
+  /** The methods the accountant has switched on, in their order. */
+  channels: PaymentChannelView[];
   /** What the customer is paying for — course title, session summary, … */
   itemLabel: string;
   onClose: () => void;
@@ -63,14 +56,14 @@ interface PaymentModalProps {
 }
 
 /**
- * GCash / Maya pay sheet for an issued invoice (My Profile → Project and
- * Billing).
+ * GCash / Maya / bank pay sheet for an issued invoice (My Profile →
+ * Project and Billing).
  *
  * Two steps:
- *   1. "pay"     — pick a wallet, scan/copy the number, send the money.
+ *   1. "pay"     — pick an account, scan its QR or copy the number, send.
  *   2. "confirm" — paste the transaction reference from the receipt.
  *
- * On submit we hand the { method, reference } up to the caller, which
+ * On submit we hand { channel_id, method, reference } up to the caller, which
  * records the payment. It auto-verifies on submission — finance reviews
  * the ledger afterwards rather than gating access.
  * This mirrors how almost every Filipino SME actually collects payment.
@@ -78,11 +71,12 @@ interface PaymentModalProps {
 export function PaymentModal({
   open,
   amount,
+  channels,
   itemLabel,
   onClose,
   onSubmit,
 }: PaymentModalProps) {
-  const [method, setMethod] = React.useState<PaymentMethod>("gcash");
+  const [method, setMethod] = React.useState<string>(channels[0]?.id ?? "");
   const [step, setStep] = React.useState<"pay" | "confirm">("pay");
   const [reference, setReference] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
@@ -91,14 +85,14 @@ export function PaymentModal({
 
   React.useEffect(() => {
     if (!open) {
-      setMethod("gcash");
+      setMethod(channels[0]?.id ?? "");
       setStep("pay");
       setReference("");
       setSubmitting(false);
       setError(null);
       setCopied(false);
     }
-  }, [open]);
+  }, [open, channels]);
 
   /* Rendered straight onto <body>. Inside the page it sat under the
      Reveal sections, whose transforms make "position: fixed" fixed to
@@ -117,11 +111,13 @@ export function PaymentModal({
     };
   }, [open]);
 
-  const active = methods.find((m) => m.id === method)!;
+  const active = channels.find((m) => m.id === method) ?? channels[0];
+  const isBank = active?.kind === "bank_transfer";
 
   async function copyNumber() {
+    if (!active) return;
     try {
-      await navigator.clipboard.writeText(active.number.replace(/\s/g, ""));
+      await navigator.clipboard.writeText(active.account_number.replace(/\s/g, ""));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -130,6 +126,7 @@ export function PaymentModal({
   }
 
   async function handleSubmit() {
+    if (!active) return;
     const ref = reference.trim();
     if (ref.length < 6) {
       setError("Enter the reference number from your receipt (min 6 characters).");
@@ -142,7 +139,7 @@ export function PaymentModal({
     setSubmitting(true);
     setError(null);
     try {
-      await onSubmit({ method, reference: ref });
+      await onSubmit({ channel_id: active.id, method: active.kind, reference: ref });
     } catch (e) {
       // The server's own reason ("already settled", a bad reference…),
       // not a generic line.
@@ -185,7 +182,10 @@ export function PaymentModal({
             {/* Header */}
             <div className="px-7 pt-7 pb-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
-                <IconShield className="h-3 w-3" /> Pay by GCash or Maya
+                <IconShield className="h-3 w-3" />{" "}
+                {channels.length
+                  ? `Pay by ${channels.length > 1 ? `${channels.slice(0, -1).map((c) => c.label).join(", ")} or ${channels[channels.length - 1].label}` : channels[0].label}`
+                  : "Pay this invoice"}
               </span>
               {/* Step indicator */}
               <div className="mt-4 flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.18em]">
@@ -209,7 +209,17 @@ export function PaymentModal({
             </div>
 
             <AnimatePresence mode="wait">
-              {step === "pay" ? (
+              {!active ? (
+                <div key="none" className="px-7 py-6 text-sm leading-relaxed text-ink-700">
+                  <p>
+                    Online payment isn&rsquo;t set up yet. Please contact MCPS at{" "}
+                    <a href={`mailto:${site.email}`} className="font-medium text-maroon-800 underline">
+                      {site.email}
+                    </a>{" "}
+                    for the payment details.
+                  </p>
+                </div>
+              ) : step === "pay" ? (
                 <motion.div
                   key="pay"
                   initial={{ opacity: 0, x: 8 }}
@@ -217,33 +227,38 @@ export function PaymentModal({
                   exit={{ opacity: 0, x: -8 }}
                   transition={{ duration: 0.18 }}
                 >
-                  {/* Method picker */}
+                  {/* Method picker: every account the accountant switched on */}
                   <div className="px-7 pt-4">
-                    <div className="grid grid-cols-2 gap-2">
-                      {methods.map((m) => {
-                        const isActive = method === m.id;
+                    <p className="mb-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+                      Choose where to send it
+                    </p>
+                    <div className={cn("grid gap-2", channels.length > 2 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
+                      {channels.map((m) => {
+                        const isActive = active.id === m.id;
                         return (
                           <button
                             key={m.id}
                             type="button"
+                            aria-pressed={isActive}
                             onClick={() => setMethod(m.id)}
                             className={cn(
-                              "rounded-2xl border p-3 text-left transition",
+                              "min-w-0 rounded-2xl border p-3 text-left transition",
                               isActive
-                                ? `border-transparent bg-gradient-to-br ${m.accent} text-cream-50 shadow-soft`
+                                ? `border-transparent bg-gradient-to-br ${ACCENT[m.kind]} text-cream-50 shadow-soft`
                                 : "border-ink-900/10 hover:border-maroon-700/40",
                             )}
                           >
-                            <p className={cn("font-display text-base", isActive && "text-cream-50")}>
+                            <p className={cn("truncate font-display text-base", isActive && "text-cream-50")}>
                               {m.label}
                             </p>
                             <p
                               className={cn(
-                                "mt-0.5 text-[0.65rem] uppercase tracking-[0.18em]",
+                                "mt-0.5 text-[0.6rem] uppercase tracking-[0.16em]",
                                 isActive ? "text-cream-50/80" : "text-ink-400",
                               )}
                             >
-                              e-wallet
+                              {KIND_NOTE[m.kind]}
+                              {m.qr_src ? " · QR" : ""}
                             </p>
                           </button>
                         );
@@ -254,17 +269,36 @@ export function PaymentModal({
                   {/* QR + account */}
                   <div className="px-7 py-5">
                     <div className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5">
-                      {active.qr ? (
-                        <div className="mb-4 grid place-items-center rounded-2xl bg-white p-4">
+                      {active.qr_src ? (
+                        <div className="mb-4 rounded-2xl bg-white p-4 text-center">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={active.qr} alt={`${active.label} QR code`} className="h-44 w-44 object-contain" />
+                          <img
+                            key={active.qr_src}
+                            src={active.qr_src}
+                            alt={`${active.label} QR code`}
+                            className="mx-auto h-52 w-52 object-contain"
+                          />
+                          {/* On a phone they can't scan their own screen: save it,
+                              then upload it in the app's Scan QR screen. */}
+                          <a
+                            href={active.qr_src}
+                            download={`${active.label}-QR`}
+                            className="mt-2 inline-flex items-center gap-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-maroon-800 underline-grow"
+                          >
+                            Save QR image
+                            <IconArrowUpRight className="h-3 w-3" />
+                          </a>
                         </div>
                       ) : null}
 
                       <div className="space-y-2.5">
-                        {active.accountName ? <Field label="Account name" value={active.accountName} /> : null}
+                        {active.account_name ? <Field label="Account name" value={active.account_name} /> : null}
                         <div className="flex items-end justify-between gap-3">
-                          <Field label={`${active.label} number`} value={active.number} mono />
+                          <Field
+                            label={isBank ? `${active.label} account number` : `${active.label} number`}
+                            value={active.account_number}
+                            mono
+                          />
                           <button
                             type="button"
                             onClick={copyNumber}
@@ -282,11 +316,19 @@ export function PaymentModal({
                       </div>
 
                       <ol className="mt-4 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-ink-700">
+                        {isBank ? (
+                          <li>
+                            Open your bank or e-wallet app and choose {active.qr_src ? "Scan QR (QR Ph) or " : ""}
+                            Send via InstaPay to {active.label}.
+                          </li>
+                        ) : (
+                          <li>
+                            Open {active.label} and choose {active.qr_src ? "Scan QR or " : ""}Send Money.
+                          </li>
+                        )}
                         <li>
-                          Open {active.label} and choose {active.qr ? "Scan QR or " : ""}Send Money.
-                        </li>
-                        <li>
-                          Send exactly <span className="font-semibold text-ink-900">{peso(amount)}</span> to the number above.
+                          Send exactly <span className="font-semibold text-ink-900">{peso(amount)}</span>
+                          {active.qr_src ? "" : " to the number above"}.
                         </li>
                         <li>Keep the receipt screen open: you&rsquo;ll need its reference number next.</li>
                       </ol>
@@ -317,8 +359,8 @@ export function PaymentModal({
                       Drop your reference number.
                     </h2>
                     <p className="mt-1 text-sm text-ink-400">
-                      It&rsquo;s on your {active.label} receipt — usually labelled
-                      &ldquo;Ref No.&rdquo;. We use it to match your payment.
+                      It&rsquo;s on your {isBank ? "transfer" : active.label} receipt — usually labelled
+                      &ldquo;Ref No.&rdquo; or &ldquo;Reference&rdquo;. We use it to match your payment.
                     </p>
 
                     <label className="mt-5 block text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">

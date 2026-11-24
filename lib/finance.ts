@@ -679,6 +679,11 @@ export const auditMeta: Record<
     chip: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
     dot: "bg-cocoa-400",
   },
+  "settings.payment_methods": {
+    label: "Payment methods updated",
+    chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/25",
+    dot: "bg-gold-500",
+  },
   "lead.meeting_plan_set": {
     label: "Meeting plan set",
     chip: "bg-gold-500/15 text-cocoa-900 ring-gold-500/30",

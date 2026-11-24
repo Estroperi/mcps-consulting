@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getCustomerContext } from "@/lib/dashboard";
-import { ProjectLeads } from "@/lib/db/store";
+import { ProjectLeads, PaymentChannels, paymentChannelView } from "@/lib/db/store";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 import { EngagementCard } from "@/components/dashboard/EngagementCard";
@@ -48,10 +48,13 @@ export default async function ProjectAndBillingPage() {
   if (user.role === "admin" || user.role === "employee") redirect("/admin");
   if (user.role === "accountant") redirect("/finance");
 
-  const [ctx, leads] = await Promise.all([
+  const [ctx, leads, channelRows] = await Promise.all([
     getCustomerContext(user),
     ProjectLeads.listForCustomer(user.email),
+    PaymentChannels.enabled(),
   ]);
+  // The accounts the accountant switched on (Finance > Payment methods).
+  const channels = channelRows.map(paymentChannelView);
   const billing = summarizeBilling(ctx.invoices, ctx.payments);
   const ledger = paymentsByInvoice(ctx.payments);
   const receiptable = ctx.payments.filter((p) => p.status === "verified");
@@ -163,6 +166,7 @@ export default async function ProjectAndBillingPage() {
                 <InvoicePayPanel
                   invoice={invoice}
                   payments={ledger.get(invoice.id) ?? []}
+                  channels={channels}
                 />
               </Reveal>
             ))}

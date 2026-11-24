@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Invoices, Payments, Audit, Notifications } from "@/lib/db/store";
+import { Invoices, Payments, Audit, Notifications, PaymentChannels } from "@/lib/db/store";
 import { requireUser } from "@/lib/auth";
-import { peso, invoiceBalance } from "@/lib/finance";
+import { peso, invoiceBalance, methodLabel } from "@/lib/finance";
 
 export const runtime = "nodejs";
 
@@ -19,7 +19,9 @@ export const runtime = "nodejs";
 const Body = z.object({
   invoice_id: z.string().min(1),
   installment_id: z.string().min(1).optional(),
-  method: z.enum(["gcash", "maya"]),
+  /** Which of MCPS's accounts they paid into (Finance → Payment methods). */
+  channel_id: z.string().trim().min(1).max(60).optional(),
+  method: z.enum(["gcash", "maya", "bank_transfer"]).optional(),
   reference: z
     .string()
     .trim()
@@ -47,6 +49,23 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+
+  // The account they paid into decides the method; it has to be one MCPS
+  // still accepts payments on.
+  const channel = parsed.data.channel_id
+    ? await PaymentChannels.byId(parsed.data.channel_id)
+    : null;
+  if (parsed.data.channel_id && (!channel || !channel.enabled)) {
+    return NextResponse.json(
+      { ok: false, error: "That payment method is no longer offered. Close this and pick another." },
+      { status: 409 },
+    );
+  }
+  const method = channel?.kind ?? parsed.data.method;
+  if (!method) {
+    return NextResponse.json({ ok: false, error: "Pick how you paid" }, { status: 400 });
+  }
+  const via = channel ? channel.label : methodLabel(method);
 
   const invoice = await Invoices.byId(parsed.data.invoice_id);
   // Same 404 for "doesn't exist" and "isn't yours" — an invoice number
@@ -93,9 +112,10 @@ export async function POST(req: Request) {
     invoice_id: invoice.id,
     installment_id: tranche.id,
     amount,
-    method: parsed.data.method,
+    method,
     reference: parsed.data.reference,
     description: `${invoice.number} — ${tranche.label}`,
+    notes: channel ? `Paid into ${channel.label} ${channel.account_number}` : undefined,
     payer_name: user.name ?? invoice.customer_name,
     payer_email: user.email,
     // Logged below with the invoice and resulting balance attached.
@@ -111,13 +131,14 @@ export async function POST(req: Request) {
     action: "payment.recorded",
     entity_kind: "payment",
     entity_id: payment.id,
-    summary: `${parsed.data.method === "maya" ? "Maya" : "GCash"} payment of ${peso(amount)} cleared against ${invoice.number} (${tranche.label}). Balance now ${peso(after.balance)}.`,
+    summary: `${via} payment of ${peso(amount)} cleared against ${invoice.number} (${tranche.label}). Balance now ${peso(after.balance)}.`,
     amount,
     meta: {
       reference: payment.reference,
       invoice: invoice.number,
       customer: invoice.customer_name,
-      method: parsed.data.method,
+      method,
+      ...(channel ? { paid_into: `${channel.label} ${channel.account_number}` } : {}),
       balance: String(after.balance),
     },
   });

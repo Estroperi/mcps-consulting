@@ -22,6 +22,7 @@ import { noStoreFetch } from "@/lib/supabase/no-store";
 import { hashPassword, verifyPassword } from "@/lib/auth/passwords";
 import { addDays, manilaHHMM, manilaInstant, manilaYmd } from "@/lib/time/manila";
 import type { CourseDelivery } from "@/data/courses";
+import { billing as billingDefaults } from "@/lib/site";
 
 /* ─── Public types ───────────────────────────────────────────────────── */
 
@@ -477,6 +478,7 @@ export type AuditAction =
   | "ledger.exported"
   | "settings.ai_enabled"
   | "settings.ai_disabled"
+  | "settings.payment_methods"
   | "lead.meeting_plan_set"
   | "lead.meeting_added"
   | "lead.attendance_marked"
@@ -617,6 +619,8 @@ type FileShape = {
   project_courses: ProjectCourseLink[];
   /** Attendees who typed a session's code — see SessionCheckins. */
   session_checkins?: SessionCheckin[];
+  /** GCash / Maya / bank accounts and their QR codes — see PaymentChannels. */
+  payment_channels?: PaymentChannel[];
 };
 
 /**
@@ -1909,6 +1913,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     project_participants: s.project_participants ?? [],
     project_courses: s.project_courses ?? [],
     session_checkins: s.session_checkins ?? [],
+    payment_channels: s.payment_channels,
   };
 }
 
@@ -5573,6 +5578,136 @@ export const Settings = {
   /** Clears the cache — used right after a write from another process. */
   invalidate(): void {
     settingsCache = null;
+  },
+};
+
+/* ─── API: Payment methods (QR codes) ────────────────────────────────── */
+
+/**
+ * The accounts a customer can pay an invoice into: as many GCash, Maya
+ * and bank (InstaPay / QR Ph) accounts as MCPS keeps, each with its own
+ * QR code. The accountant manages them on Finance → Payment methods
+ * (client, 24 November 2026: "multiple QR payments").
+ *
+ * Kept as one row of app_settings (key "payment_channels", a jsonb
+ * list), so no new table or migration is needed. The QR image is stored
+ * as a data URL; lists sent to the browser carry a link to it instead
+ * (/api/payment-channels/<id>/qr), never the bytes.
+ */
+export type PaymentChannelKind = "gcash" | "maya" | "bank_transfer";
+
+export type PaymentChannel = {
+  id: string;
+  kind: PaymentChannelKind;
+  /** What the customer picks: "GCash", "BPI", "BDO savings"… */
+  label: string;
+  /** The name the app shows for the receiving account. */
+  account_name: string;
+  /** Mobile number for a wallet, account number for a bank. */
+  account_number: string;
+  /** data:image/…;base64,… — "" when there is no QR. */
+  qr: string;
+  enabled: boolean;
+  updated_at: string;
+};
+
+/** What the browser gets: the QR as a link, not the image itself. */
+export type PaymentChannelView = Omit<PaymentChannel, "qr"> & {
+  qr_src: string | null;
+};
+
+const CHANNELS_KEY = "payment_channels";
+
+/** Before anything is saved: the GCash and Maya numbers in lib/site.ts. */
+function defaultPaymentChannels(): PaymentChannel[] {
+  const at = new Date(0).toISOString();
+  return [
+    { id: "gcash", kind: "gcash", label: "GCash", account_name: billingDefaults.wallets.gcash.accountName, account_number: billingDefaults.wallets.gcash.number, qr: billingDefaults.wallets.gcash.qr, enabled: true, updated_at: at },
+    { id: "maya", kind: "maya", label: "Maya", account_name: billingDefaults.wallets.maya.accountName, account_number: billingDefaults.wallets.maya.number, qr: billingDefaults.wallets.maya.qr, enabled: true, updated_at: at },
+  ];
+}
+
+function normalizeChannel(c: Partial<PaymentChannel>): PaymentChannel {
+  const kind: PaymentChannelKind =
+    c.kind === "maya" || c.kind === "bank_transfer" ? c.kind : "gcash";
+  return {
+    id: String(c.id ?? uuid()),
+    kind,
+    label: String(c.label ?? "").trim() || (kind === "gcash" ? "GCash" : kind === "maya" ? "Maya" : "Bank transfer"),
+    account_name: String(c.account_name ?? "").trim(),
+    account_number: String(c.account_number ?? "").trim(),
+    qr: typeof c.qr === "string" ? c.qr : "",
+    enabled: c.enabled !== false,
+    updated_at: String(c.updated_at ?? new Date(0).toISOString()),
+  };
+}
+
+export function paymentChannelView(c: PaymentChannel): PaymentChannelView {
+  const { qr, ...rest } = c;
+  return {
+    ...rest,
+    // A path under /public is served as is; a stored image goes through
+    // the QR route, versioned so a replaced code isn't served from cache.
+    qr_src: !qr
+      ? null
+      : qr.startsWith("/")
+        ? qr
+        : `/api/payment-channels/${encodeURIComponent(c.id)}/qr?v=${encodeURIComponent(c.updated_at)}`,
+  };
+}
+
+export const PaymentChannels = {
+  /** Every method, on and off, in the order the accountant set. */
+  async all(): Promise<PaymentChannel[]> {
+    let list: Partial<PaymentChannel>[] | null = null;
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data, error } = await sb
+        .from("app_settings")
+        .select("value")
+        .eq("key", CHANNELS_KEY)
+        .maybeSingle();
+      if (!error && data && Array.isArray(data.value)) {
+        list = data.value as Partial<PaymentChannel>[];
+      }
+    } else {
+      const file = await readFileStore();
+      list = file.payment_channels ?? null;
+    }
+    return (list ?? defaultPaymentChannels()).map(normalizeChannel);
+  },
+
+  /** What a customer can pay with right now. */
+  async enabled(): Promise<PaymentChannel[]> {
+    return (await PaymentChannels.all()).filter(
+      (c) => c.enabled && c.account_number,
+    );
+  },
+
+  async byId(id: string): Promise<PaymentChannel | null> {
+    return (await PaymentChannels.all()).find((c) => c.id === id) ?? null;
+  },
+
+  async save(list: PaymentChannel[], by: string): Promise<PaymentChannel[]> {
+    const next = list.map(normalizeChannel);
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("app_settings").upsert(
+        {
+          key: CHANNELS_KEY,
+          value: next,
+          updated_at: new Date().toISOString(),
+          updated_by: by,
+        },
+        { onConflict: "key" },
+      );
+      if (error) throw new Error(error.message);
+    } else {
+      const file = await readFileStore();
+      file.payment_channels = next;
+      await writeFileStore(file);
+    }
+    return next;
   },
 };
 

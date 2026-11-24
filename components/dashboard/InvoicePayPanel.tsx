@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Invoice, Payment } from "@/lib/db/store";
+import type { Invoice, Payment, PaymentChannelView } from "@/lib/db/store";
 import {
   peso,
   invoiceBalance,
@@ -37,9 +37,11 @@ import { cn } from "@/lib/utils";
 export function InvoicePayPanel({
   invoice,
   payments,
+  channels,
 }: {
   invoice: Invoice;
   payments: Payment[];
+  channels: PaymentChannelView[];
 }) {
   const router = useRouter();
   const balance = invoiceBalance(invoice, payments);
@@ -57,6 +59,7 @@ export function InvoicePayPanel({
       body: JSON.stringify({
         invoice_id: invoice.id,
         installment_id: next?.id,
+        channel_id: submission.channel_id,
         method: submission.method,
         reference: submission.reference,
       }),
@@ -259,6 +262,7 @@ export function InvoicePayPanel({
         <PaymentModal
           open={payOpen}
           amount={next.balance}
+          channels={channels}
           itemLabel={`${invoice.number} — ${next.label}`}
           onClose={() => setPayOpen(false)}
           onSubmit={pay}
