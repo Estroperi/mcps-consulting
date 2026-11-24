@@ -12,6 +12,7 @@ import {
   peso,
   summarizeBilling,
   paymentsByInvoice,
+  invoiceBalance,
   formatDateShort,
   methodLabel,
 } from "@/lib/finance";
@@ -60,6 +61,12 @@ export default async function ProjectAndBillingPage() {
   const receiptable = ctx.payments.filter((p) => p.status === "verified");
 
   const open = ctx.invoices.filter((i) => i.status !== "void");
+  // The soonest instalment still owing, across every invoice: what the
+  // customer most needs to know when they land here.
+  const nextDue = open
+    .map((i) => invoiceBalance(i, ledger.get(i.id) ?? []).next)
+    .filter((t): t is NonNullable<typeof t> => Boolean(t))
+    .sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
 
   return (
     <ProfileShell user={user} active="project">
@@ -132,9 +139,11 @@ export default async function ProjectAndBillingPage() {
             sub={
               billing.overdue > 0
                 ? `${peso(billing.overdue)} past due`
-                : billing.outstanding > 0
-                  ? "Nothing overdue"
-                  : "All settled"
+                : billing.outstanding > 0 && nextDue
+                  ? `Next: ${peso(nextDue.balance)} due ${formatDateShort(nextDue.due_at)}`
+                  : billing.outstanding > 0
+                    ? "Nothing overdue"
+                    : "All settled"
             }
             warn={billing.overdue > 0}
           />

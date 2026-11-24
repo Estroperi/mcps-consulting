@@ -48,6 +48,7 @@ export function InvoicePayPanel({
   const [payOpen, setPayOpen] = React.useState(false);
   const [receipt, setReceipt] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const paidWhileOpen = React.useRef(false);
 
   const next = balance.next;
 
@@ -69,9 +70,20 @@ export function InvoicePayPanel({
       // Shown inside the pay sheet, which stays open so they can fix it.
       throw new Error(j?.error ?? "We couldn't record that payment. Please try again.");
     }
-    setPayOpen(false);
+    // The sheet stays open on its "Payment received" screen; the balance
+    // behind it refreshes once they close it, so the amount they just
+    // paid doesn't change under them.
     setReceipt(j.receipt_href as string);
-    router.refresh();
+    paidWhileOpen.current = true;
+    return { receipt_href: j.receipt_href as string };
+  }
+
+  function closeSheet() {
+    setPayOpen(false);
+    if (paidWhileOpen.current) {
+      paidWhileOpen.current = false;
+      router.refresh();
+    }
   }
 
   return (
@@ -264,7 +276,7 @@ export function InvoicePayPanel({
           amount={next.balance}
           channels={channels}
           itemLabel={`${invoice.number} — ${next.label}`}
-          onClose={() => setPayOpen(false)}
+          onClose={closeSheet}
           onSubmit={pay}
         />
       ) : null}
