@@ -28,6 +28,10 @@ export function NewsletterCTA() {
   const [signedIn, setSignedIn] = React.useState(false);
   const [email, setEmail] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState<string | null>(null);
+  // Already on the list when the page opened: the box isn't shown at all
+  // (client, 25 November 2026). Unsubscribing is in My Profile, Manage
+  // Profile. Someone who subscribes right here still sees it confirmed.
+  const [alreadySubscribed, setAlreadySubscribed] = React.useState(false);
 
   const subscribe = React.useCallback(async () => {
     setState("loading");
@@ -66,6 +70,7 @@ export function NewsletterCTA() {
         if (j?.subscribed) {
           setState("ok");
           setMessage(`You're subscribed as ${j.email}.`);
+          setAlreadySubscribed(true);
           return;
         }
         setState("idle");
@@ -118,6 +123,8 @@ export function NewsletterCTA() {
   }
 
   const done = state === "ok";
+
+  if (alreadySubscribed) return null;
 
   return (
     <section id="newsletter" className="container-x py-12 md:py-16 scroll-mt-24">

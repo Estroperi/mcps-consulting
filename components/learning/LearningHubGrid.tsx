@@ -30,11 +30,11 @@ export type HubCourse = {
  */
 export function LearningHubGrid({
   courses,
-  gateActive,
   unlock,
 }: {
   courses: HubCourse[];
-  gateActive: boolean;
+  /** Kept for callers; the strip it switched on is gone. */
+  gateActive?: boolean;
   /** A course the course page sent back here to be opened with a code. */
   unlock: string | null;
 }) {
@@ -46,22 +46,8 @@ export function LearningHubGrid({
 
   return (
     <>
-      {gateActive ? (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cocoa-700/10 bg-bone-50 px-4 py-3">
-          <p className="text-sm text-ink-700">
-            <span className="font-medium text-ink-900">Synchronous courses open with your session&rsquo;s code.</span>{" "}
-            Typing it also records your attendance. Self-paced courses are open any time.
-          </p>
-          <button
-            type="button"
-            onClick={() => setAsking("any")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700"
-          >
-            <IconLock className="h-3.5 w-3.5" /> Enter a session code
-          </button>
-        </div>
-      ) : null}
-
+      {/* No explainer strip above the courses (client, 25 November 2026):
+          a locked course has its own "Enter code to open" button. */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {courses.map((course) => {
           const done = course.progress >= 100;

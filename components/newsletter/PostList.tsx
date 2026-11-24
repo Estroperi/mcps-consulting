@@ -158,18 +158,22 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                     </p>
                     {fresh ? <FreshBadge /> : null}
                   </div>
+                  {/* Every card the same shape (client, 25 November 2026:
+                      "be consistent on the aligning"): two lines kept for
+                      the title, three for the excerpt, date row at the
+                      bottom. */}
                   <h3
                     className={cn(
-                      "mt-3 font-display text-2xl leading-snug",
+                      "mt-3 line-clamp-2 min-h-[2lh] font-display text-2xl leading-snug",
                       fresh ? "text-cocoa-900" : "text-ink-900",
                     )}
                   >
                     {p.title}
                   </h3>
-                  <p className="mt-3 line-clamp-3 text-justify hyphens-auto text-ink-400">
+                  <p className="mb-6 mt-3 line-clamp-3 min-h-[3lh] text-justify hyphens-auto text-ink-400">
                     {p.excerpt}
                   </p>
-                  <div className="mt-6 flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">
+                  <div className="mt-auto flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">
                     <span>{formatDate(p.publishedAt)}</span>
                     <span className="inline-flex items-center gap-1">
                       <IconClock className="h-3.5 w-3.5" />

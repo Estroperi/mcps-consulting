@@ -4,7 +4,7 @@ import { PageHero } from "@/components/layout/PageHero";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { services } from "@/data/services";
-import { ServiceCover } from "@/components/services/ServiceCover";
+import { ServiceHeading } from "@/components/services/ServiceCover";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 import { ServiceInquiry } from "@/components/services/ServiceInquiryDialog";
@@ -73,14 +73,9 @@ export default function ServicesPage() {
                 id={s.slug}
                 className="group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"
               >
-                <ServiceCover
-                  slug={s.slug}
-                  title={s.title}
-                  image={s.image}
-                  accent={s.accent}
-                />
+                <ServiceHeading slug={s.slug} title={s.title} />
 
-                <div className="flex flex-1 flex-col p-7">
+                <div className="flex flex-1 flex-col px-7 pb-7 pt-4">
                   <p className="text-pretty text-ink-400">{s.summary}</p>
 
                   <ul className="mt-6 space-y-2">
@@ -110,7 +105,6 @@ export default function ServicesPage() {
           <SectionHeading
             eyebrow="The process"
             title="A five-step engagement model."
-            description="Same shape, every time. The depth of each step flexes with your scale and stakes."
           />
           <RevealStagger className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-5">
             {process.map((p) => (

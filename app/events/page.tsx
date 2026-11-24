@@ -129,12 +129,9 @@ export default async function EventsPage() {
         {list.length === 0 ? (
           <Reveal>
             <div className="mt-10 rounded-3xl border-2 border-dashed border-maroon-700/25 bg-bone-50/50 p-12 text-center">
-              <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-                nothing on the calendar yet
-              </p>
-              <p className="mt-3 text-ink-400">
-                We're between events. New webinars show up here as soon as they open.
-              </p>
+              {/* Client, 25 November 2026: "No available event yet", and no
+                  explanation under it. */}
+              <p className="font-display text-2xl text-ink-900">No available event yet.</p>
               <Link href="/newsletter" className="btn-ghost mt-6">
                 Read the newsletter
               </Link>

@@ -68,3 +68,23 @@ export function ServiceCover({ slug, title, image, accent }: Props) {
     </div>
   );
 }
+
+/**
+ * The card heading without a photo: the client's revision of 25 November
+ * 2026 took the pictures off the service cards. Title and the service's
+ * icon, on the card itself.
+ */
+export function ServiceHeading({ slug, title }: { slug: string; title: string }) {
+  const Icon = iconBySlug[slug] ?? IconCompass;
+  return (
+    <div className="flex items-start justify-between gap-4 px-7 pt-7">
+      <h2 className="text-balance font-display text-2xl leading-tight text-ink-900 md:text-[1.7rem]">{title}</h2>
+      <span
+        aria-hidden
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15 transition group-hover:bg-maroon-800 group-hover:text-cream-50"
+      >
+        <Icon className="h-6 w-6" />
+      </span>
+    </div>
+  );
+}

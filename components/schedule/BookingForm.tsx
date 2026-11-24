@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { IconArrowRight, IconCalendar, IconClock, IconLock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 import { cellYmd } from "@/lib/time/manila";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { BOOKING_TOPICS, MEETING_MINUTES, OTHER_TOPIC } from "@/lib/schedule/topics";
 
 /** A rejected or expired request coming back to be booked again — see /api/schedule/rebook. */
@@ -179,10 +180,18 @@ export function BookingForm({
     }
   }
 
+  // "Are you sure?" before the request is sent (client, 25 November 2026).
+  const [confirming, setConfirming] = React.useState(false);
+
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!ready) return;
-    void submitBooking();
+    setConfirming(true);
+  }
+
+  async function confirmBooking() {
+    await submitBooking();
+    setConfirming(false);
   }
 
   if (status === "ok") {
@@ -201,11 +210,10 @@ export function BookingForm({
         <h3 className="mt-3 font-display text-2xl text-ink-900">
           Request received.
         </h3>
-        <p className="mt-2 text-ink-400">
-          We&rsquo;ve sent an acknowledgement to{" "}
-          <span className="font-medium text-ink-900">{email}</span>. Coach
-          Tina&rsquo;s team reviews every request — you&rsquo;ll be emailed once
-          it&rsquo;s approved, along with the meeting link.
+        {/* The site doesn't email booking decisions: they show in My
+            Profile, Bookings, with the meeting link once approved. */}
+        <p className="mt-2 text-ink-700">
+          Once it&rsquo;s approved, the meeting link appears in My Profile under Bookings.
         </p>
         <Link href="/dashboard/appointments" className="btn-primary mt-6">
           Track this appointment
@@ -277,8 +285,8 @@ export function BookingForm({
         label={isOther ? "Tell us what you'd like to discuss" : "Anything else we should know? (optional)"}
         placeholder={
           isOther
-            ? "Your reason for booking isn't on the list — describe it here: the challenge, the team or program in scope, and what you're hoping for."
-            : "Current challenges, the team or program in scope, and any outcomes you're hoping for."
+            ? "Tell us what you'd like to talk about."
+            : "Type anything you'd like Coach Tina to know before the meeting."
         }
         multiline
         required={isOther}
@@ -341,7 +349,7 @@ export function BookingForm({
           ? "Sending request…"
           : date && times.length > 0 && times.length < minTimes
             ? `Pick ${minTimes - times.length} more time${minTimes - times.length === 1 ? "" : "s"}`
-            : "Request this slot"}
+            : "Submit booking"}
         <IconArrowRight />
       </button>
 
@@ -359,6 +367,27 @@ export function BookingForm({
         </p>
       ) : null}
 
+      <ConfirmDialog
+        open={confirming}
+        title="Submit this booking?"
+        confirmLabel="Yes, submit booking"
+        busy={status === "loading"}
+        busyLabel="Submitting…"
+        onConfirm={() => void confirmBooking()}
+        onCancel={() => setConfirming(false)}
+      >
+        {date ? (
+          <>
+            <p className="font-medium text-ink-900">
+              {date.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+            </p>
+            <p>
+              {times.map((t) => to12h(t)).join(", ")} (PHT) · {MEETING_MINUTES}-minute online meeting
+            </p>
+            {topics.length ? <p className="mt-2">Topics: {topics.join(", ")}</p> : null}
+          </>
+        ) : null}
+      </ConfirmDialog>
     </form>
   );
 }
@@ -403,8 +432,7 @@ function RebookNote({ rebook }: { rebook: RebookDetails }) {
         <p className="mt-1 text-xs text-ink-700">That request&rsquo;s date passed before it was answered.</p>
       ) : null}
       <p className="mt-1 text-xs text-ink-400">
-        Just pick a new date and three times on the calendar — your topics and notes are kept, and
-        you can still change them.
+        Pick a new date and three times. Your topics and notes are kept.
       </p>
     </div>
   );

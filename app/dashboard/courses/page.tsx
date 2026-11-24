@@ -67,13 +67,7 @@ export default async function DashboardCoursesPage({
       {courses.length === 0 ? (
         <Reveal>
           <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
-            <p className="font-script text-2xl text-maroon-700/80 -rotate-2">
-              No courses shared with you yet.
-            </p>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-ink-400">
-              Courses come through your company&rsquo;s project with Coach
-              Tina. Once her team connects one, it appears here.
-            </p>
+            <p className="font-display text-xl text-ink-900">No courses yet.</p>
           </div>
         </Reveal>
       ) : (

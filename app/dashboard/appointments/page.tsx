@@ -85,14 +85,7 @@ export default async function AppointmentsPage() {
         {ctx.bookings.length === 0 ? (
           <Reveal>
             <div className="mt-5 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
-              <p className="font-script text-2xl -rotate-2 text-maroon-700/80">
-                nothing booked yet
-              </p>
-              <p className="mx-auto mt-3 max-w-md text-sm text-ink-400">
-                When you request a session it lands here straight away — marked
-                pending — so you can watch it move to approved without chasing
-                anyone.
-              </p>
+              <p className="font-display text-xl text-ink-900">No appointments yet.</p>
               <Link href="/schedule" className="btn-primary mt-6">
                 Book a discovery call <IconArrowRight />
               </Link>

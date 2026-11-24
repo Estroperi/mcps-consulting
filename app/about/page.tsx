@@ -148,7 +148,9 @@ export default function AboutPage() {
             <h2 className="mt-4 text-display-md text-balance text-ink-900">
               A coach for leaders who refuse to choose between <span className="accent-ital gradient-text">performance</span> and humanity.
             </h2>
-            <div className="mt-6 space-y-5 text-pretty text-ink-400">
+            {/* Justified (client, 25 November 2026); hyphenated so the lines
+                don't open wide gaps, and left-aligned on narrow phones. */}
+            <div className="mt-6 space-y-5 text-pretty text-ink-400 sm:text-justify sm:hyphens-auto">
               <p>
                 Coach Tina is a respected Leadership Coach, Speaker, and Human
                 Capital Strategist known for her ability to ignite courageous
@@ -252,7 +254,6 @@ export default function AboutPage() {
                 Four convictions we <span className="accent-ital gradient-text">don&rsquo;t</span> compromise on.
               </>
             }
-            description="The principles that shape every program, conversation, and engagement."
             align="center"
           />
           <RevealStagger className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

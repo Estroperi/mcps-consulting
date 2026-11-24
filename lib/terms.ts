@@ -18,52 +18,111 @@ export const TERMS_COOKIE = "mcps_terms";
 /** Shown under the title of the terms, and on /terms. */
 export const TERMS_UPDATED = "November 2026";
 
-export type TermsSection = { heading: string; body: string[] };
+/** A section: an opening line or two, an optional list, closing lines. */
+export type TermsSection = {
+  heading: string;
+  body?: string[];
+  list?: string[];
+  after?: string[];
+};
 
-/** Written to what the system does — nothing here promises a feature it lacks. */
+/** Under the title, on the log-in screen and on /terms (client, 25 November 2026). */
+export const TERMS_SUBTITLE = "Please read it before you continue.";
+
+/** Opens the text, before the numbered sections. */
+export const TERMS_INTRO =
+  "At MCPS Consulting, we value your privacy and keep your personal information safe. These terms explain what information we collect, how we use it, how we protect it, and the few rules for using our website.";
+
+/** Closes the text. */
+export const TERMS_CLOSING =
+  "By pressing “I accept”, you confirm that you have read and understood these Terms and Conditions.";
+
+/*
+ * The client's own text (revision of 25 November 2026), in plain words,
+ * checked against what the system really does:
+ *  - "Login history" became the last log-in time: that is all the system
+ *    keeps, and only MCPS staff can see it — customers have no login
+ *    history page.
+ *  - "Payment providers" became a line saying payments happen in the
+ *    customer's own GCash, Maya or bank app: the site never sends them
+ *    anyone's details.
+ *  - A short "Using our website" section keeps the rules the old terms
+ *    had (appointments, events, courses, payments, blocked accounts).
+ */
 export const TERMS_SECTIONS: TermsSection[] = [
   {
-    heading: "Your account",
-    body: [
-      "Your account is for you alone. Keep your password private and use your real name and an email address you can receive mail at — meeting links and replies are sent there.",
-      "MCPS may block an account that is misused (shared, used to impersonate someone, or used to disrupt the site). You can delete your own account at any time from Manage profile.",
+    heading: "Information we collect",
+    body: ["When you use our website, we may collect:"],
+    list: [
+      "Personal details: your name, email address, country and company.",
+      "Account details: your email and password. Your password is stored scrambled, so no one at MCPS can read it.",
+      "Log-in record: the date and time you last logged in.",
+      "Service records: your appointment requests, event registrations, course progress and project information.",
+      "Payment details: the reference numbers you submit and your receipts.",
+      "Messages and feedback: inquiries, comments and other messages you send through our website.",
     ],
   },
   {
-    heading: "Appointments",
-    body: [
-      "An appointment is a 30-minute online meeting with an MCPS consultant. You suggest three times; the consultant approves one and sends the meeting link, or declines the request with a reason. A request is only booked once it shows as Approved in My profile.",
-      "A request whose times all pass without an answer expires, and you can book again.",
+    heading: "How we use your information",
+    body: ["We use your information to:"],
+    list: [
+      "Create and manage your account.",
+      "Handle your appointment requests and give you the meeting link.",
+      "Register you for events and send you the webinar details.",
+      "Open your courses and keep track of your progress.",
+      "Record your payments and issue your receipts.",
+      "Answer your inquiries and read your feedback.",
+      "Keep your account and our website secure.",
     ],
   },
   {
-    heading: "Events",
+    heading: "Keeping your account safe",
     body: [
-      "Events are free webinars. One registration per person per event; the join link is sent to your account's email before it starts. Registration closes when the event starts or every seat is taken.",
+      "We keep the date and time of your last log-in to help protect your account. Only authorized MCPS staff can see it, and only when checking a security concern.",
+      "Keep your password private and don't share your account with anyone.",
     ],
   },
   {
-    heading: "Learning Hub",
+    heading: "Sharing your information",
     body: [
-      "Courses open only for people on the roster of an active MCPS project with their company. Some courses open after a session's attendance code is entered. Course materials belong to MCPS: use them for yourself and your team, but do not copy, republish or sell them.",
+      "MCPS Consulting does not sell your personal information. We only use trusted services that run our website, such as the service that hosts our website and database and the email service that sends your account emails.",
+      "When you pay by GCash, Maya or your bank, the payment happens in their app, under their own privacy policy. Our website does not send them your details.",
     ],
   },
   {
-    heading: "Projects and billing",
+    heading: "How we protect and keep your information",
     body: [
-      "Project work follows the signed proposal letter with your company. Payments are made outside the site (for example by GCash, Maya or bank transfer); the site records the payment reference you submit, and MCPS confirms it.",
+      "We take reasonable steps to protect your information from unauthorized access, misuse or disclosure. Only authorized MCPS staff can see customer records.",
+      "We keep your information only as long as we need it for our work and as the law requires.",
     ],
   },
   {
-    heading: "Your information",
+    heading: "Your privacy rights",
     body: [
-      "MCPS keeps the details you give (name, email, country, company, bookings, registrations, course progress and messages) to provide these services, and does not sell them. See the Privacy page for more.",
+      "You can ask to see your personal information, ask us to correct it, or raise a concern about how we use it. You can also ask us to remove or block your information when the law allows it, and you can delete your account at any time from Manage Profile.",
+      "MCPS Consulting handles personal information in line with the Data Privacy Act of 2012 (Republic Act No. 10173).",
     ],
   },
   {
-    heading: "Liability",
+    heading: "Using our website",
+    list: [
+      "An appointment is a 30-minute online meeting. It is only booked once it shows as Approved in My Profile.",
+      "Events are free webinars, with one registration per person.",
+      "Courses are for you and your team only. Please don't copy, share or sell the materials.",
+      "When you pay, send the exact amount and enter the correct reference number from your receipt.",
+      "MCPS may block an account that is shared, used to pretend to be someone else, or used to disrupt the website.",
+    ],
+  },
+  {
+    heading: "Changes to these terms",
     body: [
-      "MCPS does its best to make its programs and content useful, but results depend on many things outside its control. MCPS is not liable for business decisions made on the strength of the site's content.",
+      "We may update these terms when needed. Any changes will be posted on our website with the new date.",
+    ],
+  },
+  {
+    heading: "Contact us",
+    body: [
+      "For questions or concerns about your personal information and privacy, contact MCPS Consulting through the Contact page of our website.",
     ],
   },
 ];

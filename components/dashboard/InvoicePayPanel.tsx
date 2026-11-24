@@ -225,11 +225,7 @@ export function InvoicePayPanel({
 
       {/* Action */}
       {!balance.settled && next ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/8 pt-4">
-          <p className="text-xs text-ink-400">
-            Paying by cash or bank transfer instead? Send it through and
-            we&rsquo;ll record it against this invoice.
-          </p>
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cocoa-700/8 pt-4">
           <button
             type="button"
             onClick={() => setPayOpen(true)}

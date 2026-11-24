@@ -70,27 +70,20 @@ export default async function ProjectAndBillingPage() {
 
   return (
     <ProfileShell user={user} active="project">
-        <SectionHead
-          title="Project and Billing"
-          note="Your engagement with Coach Tina's team, its sessions and its invoices."
-          action={
-            <>
-              <Link href="/dashboard/appointments" className="btn-ghost">
-                See appointments <IconArrowRight />
-              </Link>
-            </>
-          }
-        />
+        <SectionHead title="Project and Billing" />
 
-        {/* Project documentation */}
+        {/* Project documentation. "See appointments" sits on the heading's
+            row, with no line of explanation under it (client, 25 November
+            2026), so nothing leaves a gap above. */}
         <Reveal>
-          <h2 className="font-display text-xl text-ink-900">
-            Your <span className="accent-ital gradient-text">project documentation</span>.
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Each session of your engagement, whether it happened, and what
-            your coach shared at it. Private to you and the team.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-xl text-ink-900">
+              Your <span className="accent-ital gradient-text">project documentation</span>.
+            </h2>
+            <Link href="/dashboard/appointments" className="btn-ghost">
+              See appointments <IconArrowRight />
+            </Link>
+          </div>
         </Reveal>
         {leads.length === 0 ? (
           <Reveal>
@@ -158,14 +151,7 @@ export default async function ProjectAndBillingPage() {
         {open.length === 0 ? (
           <Reveal>
             <div className="mt-6 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
-              <p className="font-script text-2xl -rotate-2 text-maroon-700/80">
-                nothing billed to you
-              </p>
-              <p className="mx-auto mt-3 max-w-md text-sm text-ink-400">
-                When an engagement is contracted, the invoice and its payment
-                schedule appear here — including anything paid in cash, which
-                the accountant records against your balance.
-              </p>
+              <p className="font-display text-xl text-ink-900">No invoices yet.</p>
             </div>
           </Reveal>
         ) : (
@@ -187,11 +173,6 @@ export default async function ProjectAndBillingPage() {
           <h3 className="mt-6 font-display text-lg text-ink-900">
             Receipts.
           </h3>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Every payment we&rsquo;ve received from you — courses, sessions and
-            engagement invoices alike. Each one opens as a printable official
-            receipt.
-          </p>
         </Reveal>
         {receiptable.length === 0 ? (
           <Reveal>

@@ -86,8 +86,7 @@ export function CourseFeedback({ courseId, courseTitle }: CourseFeedbackProps) {
                   Finished the course?
                 </h2>
                 <p className="mt-1 max-w-xl text-sm text-ink-400">
-                  Mark it complete to unlock a quick rating + reflection. Your
-                  feedback shapes future cohorts and the catalog.
+                  Mark it complete, then rate it.
                 </p>
               </div>
               <button type="button" onClick={markComplete} className="btn-primary">

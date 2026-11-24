@@ -59,10 +59,7 @@ export function CoachPortrait() {
 
         {/* Caption */}
         <div className="absolute inset-x-6 bottom-6 text-sand-50">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-gold-400">
-            Founder · ICF Credentialed Coach
-          </p>
-          <p className="mt-2 font-display text-3xl leading-tight">
+          <p className="font-display text-3xl leading-tight">
             Coach Tina Sioson
           </p>
           <p className="font-script text-2xl text-gold-400/90 -rotate-1 mt-1">

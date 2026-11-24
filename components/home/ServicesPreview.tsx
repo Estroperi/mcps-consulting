@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { services } from "@/data/services";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 import { RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { Ornament } from "@/components/ui/Ornament";
 import { IconArrowUpRight } from "@/components/icons/Icon";
@@ -19,18 +18,9 @@ export function ServicesPreview() {
         className="pointer-events-none absolute right-1/4 bottom-10 -z-10 h-80 w-80 rounded-full bg-gold-400/20 blur-3xl"
       />
       <div className="container-x">
-        <div>
-          <SectionHeading
-            eyebrow="What we do"
-            title={
-              <>
-                Programs that move people <span className="italic font-light gradient-text">and</span> the business.
-              </>
-            }
-            description="Five service lines, one philosophy: design experiences that respect people and produce measurable results."
-            className="md:max-w-2xl"
-          />
-        </div>
+        {/* Just the label: the heading and its line went in the client's
+            revision of 25 November 2026. */}
+        <h2 className="chip">What we do</h2>
 
         <RevealStagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {services.map((s) => (

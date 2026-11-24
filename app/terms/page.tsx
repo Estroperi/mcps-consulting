@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
-import { TERMS_SECTIONS, TERMS_UPDATED } from "@/lib/terms";
+import { TermsText } from "@/components/account/TermsText";
+import { TERMS_SUBTITLE } from "@/lib/terms";
 
 export const metadata: Metadata = { title: "Terms and Conditions" };
 
@@ -12,23 +13,12 @@ export const metadata: Metadata = { title: "Terms and Conditions" };
 export default function TermsPage() {
   return (
     <>
-      <PageHero title="Terms and Conditions" />
+      <PageHero title="Terms and conditions" />
 
       <section className="container-x pb-16">
-        <div className="mx-auto max-w-3xl space-y-6 text-justify text-ink-900">
-          {TERMS_SECTIONS.map((s) => (
-            <div key={s.heading}>
-              <h2 className="font-display text-2xl">{s.heading}</h2>
-              {s.body.map((p, i) => (
-                <p key={i} className="mt-2 text-ink-400">
-                  {p}
-                </p>
-              ))}
-            </div>
-          ))}
-          <p className="pt-4 text-xs uppercase tracking-[0.22em] text-ink-400">
-            Last updated: {TERMS_UPDATED}
-          </p>
+        <div className="mx-auto max-w-3xl">
+          <p className="mb-6 font-semibold text-ink-900">{TERMS_SUBTITLE}</p>
+          <TermsText size="base" />
         </div>
       </section>
     </>

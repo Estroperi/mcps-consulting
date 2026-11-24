@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { ChangePasswordForm } from "@/components/account/ChangePasswordForm";
 import { DeleteAccount } from "@/components/account/DeleteAccount";
+import { NewsletterSetting } from "@/components/account/NewsletterSetting";
 import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 
 export const metadata: Metadata = { title: "Manage profile" };
@@ -32,11 +33,15 @@ export default async function ManageProfilePage() {
             <ChangePasswordForm />
           </div>
         </section>
-        <section className="card border-maroon-700/15 px-5 py-4">
+        {/* The newsletter box hides once you're subscribed (client,
+            25 November 2026), so this is where you leave or rejoin. */}
+        <section className="card flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <h3 className="font-display text-lg text-ink-900">Newsletter</h3>
+          <NewsletterSetting />
+        </section>
+        <section className="card flex flex-wrap items-center justify-between gap-3 border-maroon-700/15 px-5 py-4">
           <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800">Delete account</h3>
-          <div className="mt-1.5">
-            <DeleteAccount email={user.email} />
-          </div>
+          <DeleteAccount email={user.email} />
         </section>
       </div>
     </ProfileShell>

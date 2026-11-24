@@ -6,12 +6,8 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useSiteUser } from "@/components/layout/AuthMenu";
 import { isAuthPath, site } from "@/lib/site";
-import {
-  TERMS_SECTIONS,
-  TERMS_UPDATED,
-  acceptTerms,
-  hasAcceptedTerms,
-} from "@/lib/terms";
+import { TERMS_SUBTITLE, acceptTerms, hasAcceptedTerms } from "@/lib/terms";
+import { TermsText } from "@/components/account/TermsText";
 import { IconCheck, IconLogomark } from "@/components/icons/Icon";
 
 
@@ -106,36 +102,24 @@ export function TermsGate() {
           className="card flex max-h-full w-full max-w-2xl flex-col overflow-hidden sm:max-h-[min(42rem,100%)]"
         >
           <header className="border-b border-cocoa-700/10 px-6 pb-4 pt-6 sm:px-8">
-            <h2 id="terms-title" className="font-display text-2xl text-ink-900">
-              Terms and Conditions
+            <h2 id="terms-title" className="font-display text-3xl text-ink-900">
+              Terms and conditions
             </h2>
-            <p className="mt-1 text-sm text-ink-400">
-              Please read these before you continue. Last updated {TERMS_UPDATED}.
-            </p>
+            <p className="mt-1 text-sm font-semibold text-ink-900">{TERMS_SUBTITLE}</p>
           </header>
 
           <div
             ref={bodyRef}
             onScroll={onScroll}
-            className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5 text-left text-sm leading-relaxed text-ink-700 sm:px-8 sm:text-justify"
+            tabIndex={0}
+            aria-label="Terms and conditions text"
+            className="min-h-0 flex-1 overflow-y-auto px-6 py-5 text-left outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-maroon-700/20 sm:px-8"
           >
-            {TERMS_SECTIONS.map((sec, n) => (
-              <section key={sec.heading}>
-                <h3 className="flex items-baseline gap-2 font-display text-lg text-ink-900">
-                  <span className="text-sm tabular-nums text-maroon-800">{n + 1}.</span>
-                  {sec.heading}
-                </h3>
-                {sec.body.map((para, i) => (
-                  <p key={i} className="mt-1.5 text-sm">
-                    {para}
-                  </p>
-                ))}
-              </section>
-            ))}
+            <TermsText />
           </div>
 
           <footer className="flex flex-col items-stretch gap-1.5 border-t border-cocoa-700/10 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <span className="text-center text-xs text-ink-400 sm:text-left" aria-live="polite">
+            <span className="text-center text-xs text-ink-700 sm:text-left" aria-live="polite">
               {scrolledToEnd ? "Thank you for reading." : "Scroll to the end to accept."}
             </span>
             <button
