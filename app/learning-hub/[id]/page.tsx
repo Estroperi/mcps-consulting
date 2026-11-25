@@ -6,11 +6,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { courseAccessFor } from "@/lib/learning/access";
 import { curriculumFor } from "@/lib/learning/lessons";
 import { readerLessons } from "@/lib/learning/reader";
-import { Courses, Enrollments } from "@/lib/db/store";
+import { CourseRatings, Courses, Enrollments } from "@/lib/db/store";
 import { CurriculumProgress } from "@/components/learning/CurriculumProgress";
 import { LessonReader } from "@/components/learning/LessonReader";
 import { isNewlyPublished } from "@/lib/courses";
-import { CourseFeedbackGate } from "@/components/learning/CourseFeedbackGate";
+import { CourseFeedback } from "@/components/learning/CourseFeedback";
 import { IconBookOpen, IconCheck, IconChevronLeft, IconClock, IconLock } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +62,10 @@ export default async function CourseDetailPage({ params }: RouteProps) {
   const mine = enrollments.find((e) => e.course_id === course.id);
   if (!mine) await Enrollments.enroll(user.id, course.id).catch(() => null);
   const completed = mine?.completed_lessons ?? [];
+  // The rating form appears once every lesson is done (the same mark as
+  // the e-certificate), with the learner's earlier rating if any.
+  const finished = (mine?.progress ?? 0) >= 100;
+  const myRating = finished ? await CourseRatings.mine(user.id, course.id).catch(() => null) : null;
 
   // A course built in the console has real lessons to read; the eight
   // built-in sample courses only ever had a list of lesson titles.
@@ -144,7 +148,13 @@ export default async function CourseDetailPage({ params }: RouteProps) {
         )}
       </section>
 
-      <CourseFeedbackGate courseId={course.id} courseTitle={course.title} />
+      {finished ? (
+        <CourseFeedback
+          courseId={course.id}
+          courseTitle={course.title}
+          initial={myRating ? { rating: myRating.rating, recommend: myRating.recommend, comment: myRating.comment } : null}
+        />
+      ) : null}
     </>
   );
 }

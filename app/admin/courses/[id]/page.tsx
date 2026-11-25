@@ -7,11 +7,11 @@ import { readerLessons } from "@/lib/learning/reader";
 import { LessonReader } from "@/components/learning/LessonReader";
 import { isNewlyPublished } from "@/lib/courses";
 import { getCurriculum, type Curriculum } from "@/data/curricula";
-import { Courses, ProjectAccess } from "@/lib/db/store";
+import { CourseRatings, Courses, ProjectAccess } from "@/lib/db/store";
 import { GrantCourseAccess } from "@/components/admin/GrantCourseAccess";
 import { CourseDeliveryToggle } from "@/components/admin/CourseDeliveryToggle";
 import { Reveal } from "@/components/ui/Reveal";
-import { IconBookOpen, IconChevronLeft, IconClock } from "@/components/icons/Icon";
+import { IconBookOpen, IconChevronLeft, IconClock, IconStar } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -45,11 +45,13 @@ export default async function AdminCoursePage({ params }: { params: { id: string
   const managed = course.managed ? await Courses.byId(course.id).catch(() => null) : null;
   const lessons = managed ? readerLessons(managed) : null;
 
-  const [projects, participants, links] = await Promise.all([
+  const [projects, participants, links, ratings] = await Promise.all([
     ProjectAccess.projects().catch(() => []),
     ProjectAccess.participants().catch(() => []),
     ProjectAccess.links().catch(() => []),
+    draft ? Promise.resolve([]) : CourseRatings.forCourse(course.id).catch(() => []),
   ]);
+  const average = ratings.length ? ratings.reduce((a, r) => a + r.rating, 0) / ratings.length : 0;
   const companies = projects
     .filter((p) => p.status === "active")
     .map((p) => ({
@@ -235,6 +237,50 @@ export default async function AdminCoursePage({ params }: { params: { id: string
           </div>
         ) : null}
       </section>
+
+      {/* What learners said once they finished (rated from the course page). */}
+      {draft ? null : (
+        <section className="mt-10" aria-labelledby="ratings-h">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="ratings-h" className="font-display text-2xl text-ink-900">Learner ratings</h2>
+            {ratings.length ? (
+              <p className="inline-flex items-center gap-1.5 text-sm text-ink-700">
+                <IconStar className="h-4 w-4 text-gold-500" fill="currentColor" aria-hidden />
+                <span className="font-semibold text-ink-900">{average.toFixed(1)}</span> of 5 ·{" "}
+                {ratings.length} rating{ratings.length === 1 ? "" : "s"}
+              </p>
+            ) : null}
+          </div>
+          {ratings.length === 0 ? (
+            <p className="mt-4 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-6 text-sm text-ink-700">No ratings yet.</p>
+          ) : (
+            <ul className="mt-4 grid gap-3 md:grid-cols-2">
+              {ratings.map((r) => (
+                <li key={r.id} className="rounded-2xl border border-cocoa-700/10 bg-bone-50 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-ink-900">{r.name}</span>
+                    <span className="flex items-center gap-0.5" aria-label={`${r.rating} of 5 stars`} role="img">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <IconStar
+                          key={n}
+                          aria-hidden
+                          className={cn("h-4 w-4", n <= r.rating ? "text-gold-500" : "text-ink-400/30")}
+                          fill={n <= r.rating ? "currentColor" : "none"}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  {r.comment ? <p className="mt-2 text-sm text-ink-700">&ldquo;{r.comment}&rdquo;</p> : null}
+                  <p className="mt-2 text-xs text-ink-700">
+                    {r.recommend ? `Would recommend: ${r.recommend} · ` : ""}
+                    {new Date(r.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila" })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </>
   );
 }

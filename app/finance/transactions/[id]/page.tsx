@@ -262,9 +262,9 @@ export default async function TransactionDetailPage({
                   payment.payer_email ? (
                     <a
                       href={`mailto:${payment.payer_email}`}
-                      className="inline-flex items-center gap-1.5 text-maroon-800 hover:underline"
+                      className="text-maroon-800 [overflow-wrap:anywhere] hover:underline"
                     >
-                      <IconMail className="h-3.5 w-3.5" />
+                      <IconMail className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
                       {payment.payer_email}
                     </a>
                   ) : (

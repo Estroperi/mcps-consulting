@@ -621,6 +621,8 @@ type FileShape = {
   session_checkins?: SessionCheckin[];
   /** GCash / Maya / bank accounts and their QR codes — see PaymentChannels. */
   payment_channels?: PaymentChannel[];
+  /** Learners' ratings of finished courses — see CourseRatings. */
+  course_feedback?: CourseRating[];
 };
 
 /**
@@ -1914,6 +1916,7 @@ function normalizeStore(s: Partial<FileShape>): FileShape {
     project_courses: s.project_courses ?? [],
     session_checkins: s.session_checkins ?? [],
     payment_channels: s.payment_channels,
+    course_feedback: s.course_feedback,
   };
 }
 
@@ -5708,6 +5711,82 @@ export const PaymentChannels = {
       await writeFileStore(file);
     }
     return next;
+  },
+};
+
+/* ─── API: Course ratings ────────────────────────────────────────────── */
+
+/**
+ * A learner's rating of a course they finished: stars, whether they'd
+ * recommend it, and an optional comment. The Consultant reads them on the
+ * course's page in the console.
+ *
+ * Kept as one row of app_settings (key "course_feedback", a jsonb list),
+ * like the payment methods, so it works without a new table. One entry per
+ * learner per course; rating again replaces the old one.
+ */
+export type CourseRecommend = "yes" | "maybe" | "no";
+export type CourseRating = {
+  id: string;
+  course_id: string;
+  user_id: string;
+  name: string;
+  rating: number;
+  recommend: CourseRecommend | null;
+  comment: string;
+  created_at: string;
+};
+
+const RATINGS_KEY = "course_feedback";
+
+async function readRatings(): Promise<CourseRating[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from("app_settings")
+      .select("value")
+      .eq("key", RATINGS_KEY)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return Array.isArray(data?.value) ? (data!.value as CourseRating[]) : [];
+  }
+  const file = await readFileStore();
+  return file.course_feedback ?? [];
+}
+
+export const CourseRatings = {
+  async forCourse(course_id: string): Promise<CourseRating[]> {
+    return (await readRatings())
+      .filter((r) => r.course_id === course_id)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  },
+
+  async mine(user_id: string, course_id: string): Promise<CourseRating | null> {
+    return (await readRatings()).find((r) => r.user_id === user_id && r.course_id === course_id) ?? null;
+  },
+
+  async save(input: Omit<CourseRating, "id" | "created_at">): Promise<CourseRating> {
+    const list = await readRatings();
+    const prev = list.find((r) => r.user_id === input.user_id && r.course_id === input.course_id);
+    const entry: CourseRating = {
+      ...input,
+      id: prev?.id ?? uuid(),
+      created_at: new Date().toISOString(),
+    };
+    const next = [...list.filter((r) => r !== prev), entry];
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { error } = await sb.from("app_settings").upsert(
+        { key: RATINGS_KEY, value: next, updated_at: entry.created_at, updated_by: input.name },
+        { onConflict: "key" },
+      );
+      if (error) throw new Error(error.message);
+    } else {
+      const file = await readFileStore();
+      file.course_feedback = next;
+      await writeFileStore(file);
+    }
+    return entry;
   },
 };
 
