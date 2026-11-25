@@ -8,6 +8,7 @@ import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import { ProfileShell, SectionHead } from "@/components/account/ProfileShell";
 import { EngagementCard } from "@/components/dashboard/EngagementCard";
 import { InvoicePayPanel } from "@/components/dashboard/InvoicePayPanel";
+import { xenditEnabled } from "@/lib/payments/xendit";
 import {
   peso,
   summarizeBilling,
@@ -162,6 +163,7 @@ export default async function ProjectAndBillingPage() {
                   invoice={invoice}
                   payments={ledger.get(invoice.id) ?? []}
                   channels={channels}
+                  online={xenditEnabled()}
                 />
               </Reveal>
             ))}

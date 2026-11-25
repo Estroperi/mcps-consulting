@@ -16,6 +16,7 @@ import {
   PaymentModal,
   type PaymentSubmission,
 } from "@/components/learning/PaymentModal";
+import { OnlinePaySheet } from "@/components/dashboard/OnlinePaySheet";
 import {
   IconCheck,
   IconClock,
@@ -38,14 +39,18 @@ export function InvoicePayPanel({
   invoice,
   payments,
   channels,
+  online = false,
 }: {
   invoice: Invoice;
   payments: Payment[];
   channels: PaymentChannelView[];
+  /** Xendit checkout is set up (XENDIT_SECRET_KEY): offer "Pay online". */
+  online?: boolean;
 }) {
   const router = useRouter();
   const balance = invoiceBalance(invoice, payments);
   const [payOpen, setPayOpen] = React.useState(false);
+  const [onlineOpen, setOnlineOpen] = React.useState(false);
   const [receipt, setReceipt] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const paidWhileOpen = React.useRef(false);
@@ -78,8 +83,14 @@ export function InvoicePayPanel({
     return { receipt_href: j.receipt_href as string };
   }
 
+  const onlinePaid = React.useCallback((href: string) => {
+    setReceipt(href);
+    paidWhileOpen.current = true;
+  }, []);
+
   function closeSheet() {
     setPayOpen(false);
+    setOnlineOpen(false);
     if (paidWhileOpen.current) {
       paidWhileOpen.current = false;
       router.refresh();
@@ -226,14 +237,34 @@ export function InvoicePayPanel({
       {/* Action */}
       {!balance.settled && next ? (
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cocoa-700/8 pt-4">
-          <button
-            type="button"
-            onClick={() => setPayOpen(true)}
-            className="btn-primary text-xs"
-          >
-            Pay {peso(next.balance)} now
-            <IconArrowRight className="h-3.5 w-3.5" />
-          </button>
+          {online ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setPayOpen(true)}
+                className="btn-ghost text-xs"
+              >
+                Enter reference number
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlineOpen(true)}
+                className="btn-primary text-xs"
+              >
+                Pay {peso(next.balance)} online
+                <IconArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPayOpen(true)}
+              className="btn-primary text-xs"
+            >
+              Pay {peso(next.balance)} now
+              <IconArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -274,6 +305,16 @@ export function InvoicePayPanel({
           itemLabel={`${invoice.number} — ${next.label}`}
           onClose={closeSheet}
           onSubmit={pay}
+        />
+      ) : null}
+      {next && online ? (
+        <OnlinePaySheet
+          open={onlineOpen}
+          invoiceId={invoice.id}
+          installmentId={next.id}
+          itemLabel={`${invoice.number} — ${next.label}`}
+          onClose={closeSheet}
+          onPaid={onlinePaid}
         />
       ) : null}
     </article>

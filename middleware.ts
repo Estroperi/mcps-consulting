@@ -32,7 +32,7 @@ const OPEN_TO: Record<string, string[]> = {
   accountant: ["/finance"],
 };
 
-const ALWAYS_OPEN = ["/login", "/register", "/forgot-password", "/reset-password", "/api"];
+const ALWAYS_OPEN = ["/login", "/register", "/forgot-password", "/reset-password", "/api", "/payment-complete"];
 
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
 

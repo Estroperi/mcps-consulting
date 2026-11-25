@@ -163,7 +163,9 @@ export function ReceiptDocument({
             <p className="mt-2 text-[0.68rem] leading-relaxed text-ink-400">
               {encoded
                 ? `Received as ${methodLabel(payment.method).toLowerCase()} and encoded by ${payment.reviewed_by ?? "MCPS Finance"}`
-                : `Recorded automatically on submission of the ${methodLabel(payment.method)} reference above. Verified by ${payment.reviewed_by ?? "the system"}`}
+                : payment.reviewed_by === "Xendit"
+                  ? `Paid online with ${methodLabel(payment.method)} and confirmed by Xendit`
+                  : `Recorded automatically on submission of the ${methodLabel(payment.method)} reference above. Verified by ${payment.reviewed_by ?? "the system"}`}
               {payment.reviewed_at
                 ? ` on ${formatDateTime(payment.reviewed_at)}`
                 : ""}

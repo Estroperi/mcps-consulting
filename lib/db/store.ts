@@ -2934,6 +2934,12 @@ async function logPaymentRecorded(p: Payment): Promise<void> {
 
 export const Payments = {
   async create(input: {
+    /**
+     * A fixed id, for a payment that may be reported twice (a gateway's
+     * webhook and the browser's status check): the second insert then
+     * fails as a duplicate instead of recording the money twice.
+     */
+    id?: string;
     user_id?: string | null;
     course_id?: string | null;
     booking_id?: string | null;
@@ -2965,7 +2971,7 @@ export const Payments = {
     const payment: Payment = {
       // Bare uuid — payments.id is a `uuid` column in Supabase, so a
       // "pay-" prefix would make every production insert fail.
-      id: uuid(),
+      id: input.id ?? uuid(),
       user_id: input.user_id ?? null,
       course_id: input.course_id ?? null,
       booking_id: input.booking_id ?? null,
@@ -3002,6 +3008,10 @@ export const Payments = {
     }
 
     const file = await readFileStore();
+    if (file.payments.some((p) => p.id === payment.id)) {
+      // Same answer Postgres gives for a duplicate primary key.
+      throw Object.assign(new Error("duplicate payment"), { code: "23505" });
+    }
     file.payments.unshift(payment);
     await writeFileStore(file);
     if (input.audit !== "caller") await logPaymentRecorded(payment);

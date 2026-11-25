@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Invoices, Payments, Audit, Notifications, PaymentChannels } from "@/lib/db/store";
+import { Invoices, PaymentChannels } from "@/lib/db/store";
+import { recordInvoicePayment } from "@/lib/payments/record";
 import { requireUser } from "@/lib/auth";
-import { peso, invoiceBalance, methodLabel } from "@/lib/finance";
+import { methodLabel } from "@/lib/finance";
 
 export const runtime = "nodejs";
 
@@ -76,92 +77,25 @@ export async function POST(req: Request) {
   ) {
     return NextResponse.json({ ok: false, error: "Invoice not found" }, { status: 404 });
   }
-  if (invoice.status === "void" || invoice.status === "draft") {
-    return NextResponse.json(
-      { ok: false, error: "Nothing is payable on that invoice." },
-      { status: 409 },
-    );
-  }
-
-  const existing = await Payments.listForInvoice(invoice.id);
-  const before = invoiceBalance(invoice, existing);
-  if (before.balance <= 0) {
-    return NextResponse.json(
-      { ok: false, error: "That invoice is already settled in full." },
-      { status: 409 },
-    );
-  }
-
-  // Pay a named tranche, or the next one still owing.
-  const tranche = parsed.data.installment_id
-    ? before.schedule.find((t) => t.id === parsed.data.installment_id)
-    : before.next;
-  if (!tranche || tranche.balance <= 0) {
-    return NextResponse.json(
-      { ok: false, error: "That instalment is already paid." },
-      { status: 409 },
-    );
-  }
-
-  // The amount is the tranche's outstanding balance — never a number the
-  // browser gets to choose.
-  const amount = Math.min(tranche.balance, before.balance);
-
-  const { payment } = await Payments.create({
-    user_id: user.id,
-    invoice_id: invoice.id,
-    installment_id: tranche.id,
-    amount,
+  const result = await recordInvoicePayment({
+    payer: { id: user.id, email: user.email, name: user.name, role: user.role },
+    invoice,
+    installment_id: parsed.data.installment_id,
     method,
     reference: parsed.data.reference,
-    description: `${invoice.number} — ${tranche.label}`,
+    via,
     notes: channel ? `Paid into ${channel.label} ${channel.account_number}` : undefined,
-    payer_name: user.name ?? invoice.customer_name,
-    payer_email: user.email,
-    // Logged below with the invoice and resulting balance attached.
-    audit: "caller",
   });
-
-  const after = await Invoices.settle(invoice.id);
-
-  await Audit.log({
-    actor_name: user.name ?? user.email,
-    actor_email: user.email,
-    actor_role: user.role,
-    action: "payment.recorded",
-    entity_kind: "payment",
-    entity_id: payment.id,
-    summary: `${via} payment of ${peso(amount)} cleared against ${invoice.number} (${tranche.label}). Balance now ${peso(after.balance)}.`,
-    amount,
-    meta: {
-      reference: payment.reference,
-      invoice: invoice.number,
-      customer: invoice.customer_name,
-      method,
-      ...(channel ? { paid_into: `${channel.label} ${channel.account_number}` } : {}),
-      balance: String(after.balance),
-    },
-  });
-
-  await Notifications.push({
-    user_id: user.id,
-    email: user.email,
-    kind: "payment_received",
-    title: `Payment received — ${invoice.number}`,
-    body: after.settled
-      ? `${peso(amount)} received against ${invoice.number}. That settles it in full — your receipt is ready.`
-      : `${peso(amount)} received against ${invoice.number}. Remaining balance: ${peso(after.balance)}.`,
-    ref_kind: "payment",
-    ref_id: payment.id,
-    href: `/dashboard/receipts/${payment.id}`,
-  });
+  if (!result.ok) {
+    return NextResponse.json({ ok: false, error: result.error }, { status: result.status });
+  }
 
   return NextResponse.json({
     ok: true,
-    payment_id: payment.id,
-    amount,
-    balance: after.balance,
-    settled: after.settled,
-    receipt_href: `/dashboard/receipts/${payment.id}`,
+    payment_id: result.payment.id,
+    amount: result.payment.amount,
+    balance: result.balance,
+    settled: result.settled,
+    receipt_href: `/dashboard/receipts/${result.payment.id}`,
   });
 }
