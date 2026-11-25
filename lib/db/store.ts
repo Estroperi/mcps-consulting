@@ -5587,8 +5587,8 @@ export const Settings = {
 /* ─── API: Payment methods (QR codes) ────────────────────────────────── */
 
 /**
- * The accounts a customer can pay an invoice into: as many GCash, Maya
- * and bank (InstaPay / QR Ph) accounts as MCPS keeps, each with its own
+ * The accounts a customer can pay an invoice into: as many GCash and Maya
+ * accounts as MCPS keeps, each with its own
  * QR code. The accountant manages them on Finance → Payment methods
  * (client, 24 November 2026: "multiple QR payments").
  *
@@ -5597,7 +5597,8 @@ export const Settings = {
  * as a data URL; lists sent to the browser carry a link to it instead
  * (/api/payment-channels/<id>/qr), never the bytes.
  */
-export type PaymentChannelKind = "gcash" | "maya" | "bank_transfer";
+// GCash and Maya only, as the paper states (Scope and Limitations 3).
+export type PaymentChannelKind = "gcash" | "maya";
 
 export type PaymentChannel = {
   id: string;
@@ -5631,12 +5632,11 @@ function defaultPaymentChannels(): PaymentChannel[] {
 }
 
 function normalizeChannel(c: Partial<PaymentChannel>): PaymentChannel {
-  const kind: PaymentChannelKind =
-    c.kind === "maya" || c.kind === "bank_transfer" ? c.kind : "gcash";
+  const kind: PaymentChannelKind = c.kind === "maya" ? "maya" : "gcash";
   return {
     id: String(c.id ?? uuid()),
     kind,
-    label: String(c.label ?? "").trim() || (kind === "gcash" ? "GCash" : kind === "maya" ? "Maya" : "Bank transfer"),
+    label: String(c.label ?? "").trim() || (kind === "maya" ? "Maya" : "GCash"),
     account_name: String(c.account_name ?? "").trim(),
     account_number: String(c.account_number ?? "").trim(),
     qr: typeof c.qr === "string" ? c.qr : "",
@@ -5677,7 +5677,9 @@ export const PaymentChannels = {
       const file = await readFileStore();
       list = file.payment_channels ?? null;
     }
-    return (list ?? defaultPaymentChannels()).map(normalizeChannel);
+    return (list ?? defaultPaymentChannels())
+      .filter((c) => (c.kind as string | undefined) !== "bank_transfer")
+      .map(normalizeChannel);
   },
 
   /** What a customer can pay with right now. */

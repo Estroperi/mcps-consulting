@@ -24,9 +24,7 @@ export default async function PaymentMethodsPage() {
         <p className="font-script text-3xl text-maroon-700/80 -rotate-2">where clients pay,</p>
         <h1 className="mt-1 font-display text-display-md text-ink-900">Payment methods.</h1>
         <p className="mt-2 max-w-2xl text-sm text-ink-400">
-          Add every GCash, Maya or bank account clients may pay an invoice into, and upload its QR
-          code. Clients choose one on the pay screen (My Profile, Project and Billing), send the
-          exact amount, then enter the reference number from their receipt.
+          The GCash and Maya accounts clients pay invoices into, with their QR codes.
         </p>
       </header>
       <PaymentChannelsEditor initial={channels} />

@@ -21,7 +21,7 @@ const Body = z.object({
   installment_id: z.string().min(1).optional(),
   /** Which of MCPS's accounts they paid into (Finance → Payment methods). */
   channel_id: z.string().trim().min(1).max(60).optional(),
-  method: z.enum(["gcash", "maya", "bank_transfer"]).optional(),
+  method: z.enum(["gcash", "maya"]).optional(),
   reference: z
     .string()
     .trim()

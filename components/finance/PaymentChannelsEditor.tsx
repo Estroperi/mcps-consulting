@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  * Finance → Payment methods.
  *
  * The accountant lists every account customers may pay an invoice into
- * (GCash, Maya, a bank's InstaPay / QR Ph account) and uploads each one's
+ * (GCash or Maya) and uploads each one's
  * QR code. Customers see the methods that are on, in this order, on the
  * pay sheet in My Profile → Project and Billing.
  */
@@ -37,7 +37,6 @@ type Row = {
 const KINDS: { id: PaymentChannelKind; label: string; hint: string }[] = [
   { id: "gcash", label: "GCash", hint: "Mobile number registered to GCash" },
   { id: "maya", label: "Maya", hint: "Mobile number registered to Maya" },
-  { id: "bank_transfer", label: "Bank (InstaPay / QR Ph)", hint: "Bank account number" },
 ];
 
 const fromView = (c: PaymentChannelView): Row => ({
@@ -122,7 +121,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
       ...rs,
       {
         key: `new-${Date.now()}`,
-        kind: "bank_transfer",
+        kind: "gcash",
         label: "",
         account_name: "",
         account_number: "",
@@ -283,7 +282,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
                   <input
                     value={r.label}
                     onChange={(e) => update(r.key, { label: e.target.value })}
-                    placeholder={r.kind === "bank_transfer" ? "e.g. BPI" : kind.label}
+                    placeholder={kind.label}
                     maxLength={40}
                     className={inputCls}
                   />
@@ -297,7 +296,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
                     className={inputCls}
                   />
                 </Labelled>
-                <Labelled label={r.kind === "bank_transfer" ? "Account number" : "Mobile number"}>
+                <Labelled label="Mobile number">
                   <input
                     value={r.account_number}
                     onChange={(e) => update(r.key, { account_number: e.target.value })}

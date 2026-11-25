@@ -25,7 +25,7 @@ const MAX_QR_CHARS = 950_000;
 
 const Channel = z.object({
   id: z.string().trim().max(60).optional(),
-  kind: z.enum(["gcash", "maya", "bank_transfer"]),
+  kind: z.enum(["gcash", "maya"]),
   label: z.string().trim().min(1, "Give each method a name, like GCash or BPI").max(40),
   account_name: z.string().trim().max(80),
   account_number: z.string().trim().min(4, "Each method needs its number").max(40),

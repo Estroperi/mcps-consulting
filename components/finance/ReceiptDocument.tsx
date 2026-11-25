@@ -35,11 +35,7 @@ export function ReceiptDocument({
   // Cash and bank transfers were witnessed by a person, not cleared by a
   // gateway — the receipt has to say which, since only one of the two
   // has a reference the customer can check against an app.
-  // A bank transfer the customer submitted with its reference (a QR Ph /
-  // InstaPay account on the pay sheet) was cleared like GCash, not keyed in.
-  const encoded =
-    isEncodedMethod(payment.method) &&
-    !(payment.method === "bank_transfer" && payment.reviewed_by === "System · auto-verified");
+  const encoded = isEncodedMethod(payment.method);
 
   return (
     <article className="relative overflow-hidden rounded-3xl border border-cocoa-700/15 bg-bone-50 p-6 shadow-soft md:p-10 print:rounded-none print:border-0 print:shadow-none">

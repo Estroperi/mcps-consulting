@@ -28,8 +28,7 @@ export type PaymentSubmission = {
 export type PaymentResult = { receipt_href?: string } | void;
 
 /* The accounts customers pay into are the accountant's list on Finance >
-   Payment methods: any number of GCash, Maya and bank (InstaPay / QR Ph)
-   accounts, each with its own QR code (client, 24 November 2026:
+   Payment methods: any number of GCash and Maya accounts, each with its own QR code (client, 24 November 2026:
    "multiple QR payments").
 
    The selected method is maroon whatever the brand, so the sheet stays in
@@ -38,12 +37,10 @@ export type PaymentResult = { receipt_href?: string } | void;
 const BRAND_DOT: Record<PaymentMethod, string> = {
   gcash: "bg-[#0070ff]",
   maya: "bg-[#00b39b]",
-  bank_transfer: "bg-gold-500",
 };
 const KIND_NOTE: Record<PaymentMethod, string> = {
   gcash: "E-wallet",
   maya: "E-wallet",
-  bank_transfer: "Bank · InstaPay",
 };
 
 /** "₱336,000.00" — centavos kept, since invoices carry VAT. */
@@ -184,7 +181,6 @@ export function PaymentModal({
   }
 
   const active = channels.find((m) => m.id === method) ?? channels[0];
-  const isBank = active?.kind === "bank_transfer";
 
   function onRadioKey(e: React.KeyboardEvent, i: number) {
     const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -424,14 +420,14 @@ export function PaymentModal({
                         {active.account_name ? <Field label="Account name" value={active.account_name} /> : null}
                         <div className="flex items-end justify-between gap-3">
                           <Field
-                            label={isBank ? `${active.label} account number` : `${active.label} number`}
+                            label={`${active.label} number`}
                             value={active.account_number}
                             mono
                           />
                           <button
                             type="button"
                             onClick={copyNumber}
-                            aria-label={`Copy ${isBank ? "account" : active.label} number`}
+                            aria-label={`Copy ${active.label} number`}
                             className={cn(
                               "inline-flex min-h-[2.5rem] shrink-0 items-center gap-1 rounded-full bg-maroon-50 px-4 text-xs font-semibold text-maroon-800 transition hover:bg-maroon-100",
                               FOCUS,
@@ -452,16 +448,9 @@ export function PaymentModal({
                       </div>
 
                       <ol className="mt-4 list-decimal space-y-1.5 pl-4 text-sm leading-relaxed text-ink-700">
-                        {isBank ? (
-                          <li>
-                            Open your bank or e-wallet app and choose {active.qr_src ? "Scan QR (QR Ph) or " : ""}
-                            Send via InstaPay to {active.label}.
-                          </li>
-                        ) : (
-                          <li>
-                            Open {active.label} and choose {active.qr_src ? "Scan QR or " : ""}Send Money.
-                          </li>
-                        )}
+                        <li>
+                          Open {active.label} and choose {active.qr_src ? "Scan QR or " : ""}Send Money.
+                        </li>
                         <li>
                           Send exactly <span className="font-semibold text-ink-900">{peso(amount)}</span>
                           {active.qr_src ? "" : " to the number above"}.
@@ -497,12 +486,12 @@ export function PaymentModal({
                       Enter your reference number.
                     </h3>
                     <p className="mt-1 text-sm text-ink-700">
-                      It&rsquo;s on your {isBank ? "transfer" : active.label} receipt, usually labelled
+                      It&rsquo;s on your {active.label} receipt, usually labelled
                       &ldquo;Ref No.&rdquo; or &ldquo;Reference&rdquo;. MCPS uses it to match your payment.
                     </p>
 
                     <label htmlFor={refId} className="mt-5 block text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-700">
-                      {isBank ? "Transfer" : active.label} reference number
+                      {active.label} reference number
                     </label>
                     <input
                       id={refId}
