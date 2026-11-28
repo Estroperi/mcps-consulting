@@ -51,7 +51,7 @@ export function Panel({
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           {eyebrow ? (
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
               {eyebrow}
             </p>
           ) : null}
@@ -60,7 +60,7 @@ export function Panel({
         {href ? (
           <Link
             href={href}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium uppercase tracking-[0.2em] text-maroon-800 transition hover:gap-2"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium uppercase tracking-[0.1em] text-maroon-800 transition hover:gap-2"
           >
             {hrefLabel}
             <IconArrowRight className="h-3.5 w-3.5" />
@@ -118,7 +118,7 @@ export function StatCard({
       <div className="flex items-start justify-between gap-3">
         <p
           className={cn(
-            "text-[0.6rem] font-semibold uppercase tracking-[0.22em]",
+            "text-[0.7rem] font-semibold uppercase tracking-[0.1em]",
             isDark ? "text-cream-50/70" : "text-ink-400",
           )}
         >
@@ -160,7 +160,7 @@ export function DeltaPill({ pct }: { pct: number }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[0.62rem] font-bold tabular-nums",
+        "inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[0.7rem] font-bold tabular-nums",
         up ? "bg-maroon-50 text-maroon-800" : "bg-cocoa-900/8 text-cocoa-700",
       )}
       title="vs the previous period of equal length"
@@ -184,10 +184,10 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-bold uppercase tracking-[0.16em] ring-1",
+        "inline-flex items-center gap-1.5 rounded-full font-bold uppercase tracking-[0.08em] ring-1",
         size === "md"
-          ? "px-3 py-1 text-[0.65rem]"
-          : "px-2.5 py-0.5 text-[0.58rem]",
+          ? "px-3 py-1 text-[0.72rem]"
+          : "px-2.5 py-0.5 text-[0.7rem]",
         statusMeta[status].chip,
       )}
     >
@@ -201,7 +201,7 @@ export function MethodChip({ method }: { method: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.16em] ring-1",
+        "inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] ring-1",
         meta.chip,
       )}
     >
@@ -249,7 +249,7 @@ export function ShareBars({
               style={{ width: `${Math.max(2, (s.revenue / max) * 100)}%` }}
             />
           </div>
-          <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400 tabular-nums">
+          <p className="mt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400 tabular-nums">
             {s.count} transaction{s.count === 1 ? "" : "s"} ·{" "}
             {(s.share * 100).toFixed(0)}% of revenue
           </p>

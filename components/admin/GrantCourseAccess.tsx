@@ -88,11 +88,11 @@ export function GrantCourseAccess({
   return (
     <div className="rounded-2xl bg-cream-50 p-4 text-ink-900 shadow-soft">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-2 text-[0.65rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+        <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
           <IconUsers className="h-4 w-4" />
           Grant access to companies
         </p>
-        <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-semibold text-maroon-800">
+        <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.7rem] font-semibold text-maroon-800">
           {selected.length} {selected.length === 1 ? "company" : "companies"} selected
         </span>
       </div>
@@ -183,7 +183,7 @@ export function GrantCourseAccess({
                           </span>
                           <span
                             className={cn(
-                              "shrink-0 rounded-full px-2 py-0.5 text-[0.6rem] font-semibold",
+                              "shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold",
                               wasLinked ? "bg-emerald-100 text-emerald-900" : "bg-bone-100 text-ink-400",
                             )}
                           >

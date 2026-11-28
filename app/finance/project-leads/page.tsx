@@ -122,16 +122,16 @@ export default async function FinanceProjectLeadsPage({
                       <div className="flex flex-wrap items-center gap-2">
                         <span
                           className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.18em]",
+                            "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                             statusStyles[lead.status],
                           )}
                         >
                           {lead.status}
                         </span>
-                        <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                        <span className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                           Owner · {lead.owner}
                         </span>
-                        <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                        <span className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                           Started {formatDateShort(lead.startedAt)}
                         </span>
                       </div>
@@ -158,7 +158,7 @@ export default async function FinanceProjectLeadsPage({
                       {/* The headline fact for finance. */}
                       <p
                         className={cn(
-                          "mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.65rem] font-medium",
+                          "mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.72rem] font-medium",
                           contract
                             ? "bg-maroon-50 text-maroon-800"
                             : "bg-gold-500/20 text-cocoa-900",
@@ -186,7 +186,7 @@ export default async function FinanceProjectLeadsPage({
                             <span
                               key={l}
                               className={cn(
-                                "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
+                                "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em]",
                                 docLabelMeta[l]?.chip ?? docLabelMeta.other!.chip,
                               )}
                             >
@@ -200,7 +200,7 @@ export default async function FinanceProjectLeadsPage({
                     <div className="shrink-0 text-right">
                       {billing && billing.count > 0 ? (
                         <>
-                          <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                             {billing.outstanding > 0 ? "Outstanding" : "Billed"}
                           </p>
                           <p
@@ -217,18 +217,18 @@ export default async function FinanceProjectLeadsPage({
                                 : billing.collected,
                             )}
                           </p>
-                          <p className="text-[0.6rem] text-ink-400">
+                          <p className="text-[0.7rem] text-ink-400">
                             {billing.count} invoice
                             {billing.count === 1 ? "" : "s"}
                             {billing.overdue > 0 ? " · overdue" : ""}
                           </p>
                         </>
                       ) : lead.status === "active" ? (
-                        <p className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                        <p className="text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                           Not yet invoiced
                         </p>
                       ) : null}
-                      <span className="mt-2 inline-flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition group-hover:gap-2">
+                      <span className="mt-2 inline-flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition group-hover:gap-2">
                         {lead.status === "active" ? "Open & bill" : "Open"}
                         <IconArrowRight className="h-3.5 w-3.5" />
                       </span>

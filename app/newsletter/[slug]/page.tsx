@@ -49,7 +49,7 @@ export default async function PostPage({ params }: RouteProps) {
         <div className="container-x">
           <Link
             href="/newsletter"
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
           >
             <IconChevronLeft className="h-4 w-4" />
             All field notes
@@ -114,7 +114,7 @@ export default async function PostPage({ params }: RouteProps) {
                 <p className="font-script text-3xl text-maroon-800 leading-none -rotate-1">
                   {post.author}
                 </p>
-                <p className="mt-1 text-xs uppercase tracking-[0.22em] text-ink-400">
+                <p className="mt-1 text-xs uppercase tracking-[0.1em] text-ink-400">
                   Founder, MCPS Consulting
                 </p>
               </div>
@@ -148,7 +148,7 @@ export default async function PostPage({ params }: RouteProps) {
                 className="group block h-full"
               >
                 <article className="card card-hover flex h-full flex-col p-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                     {p.category}
                   </p>
                   <h3 className="mt-3 font-display text-xl text-ink-900">{p.title}</h3>

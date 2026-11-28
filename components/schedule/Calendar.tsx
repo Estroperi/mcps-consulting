@@ -90,7 +90,7 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
       </div>
 
       {/* Day headers */}
-      <div className="mt-5 grid grid-cols-7 text-center text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <div className="mt-5 grid grid-cols-7 text-center text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <span key={d} className="py-2">
             {d}
@@ -120,7 +120,7 @@ export function Calendar({ selected, onSelect, isDisabled }: CalendarProps) {
                 onClick={() => onSelect(date)}
                 className={cn(
                   "relative aspect-square rounded-full text-sm font-medium transition-all",
-                  outside ? "text-ink-400/50" : "text-ink-900",
+                  outside ? "text-ink-400/75" : "text-ink-900",
                   // A day that still has times on it reads bold; one with
                   // nothing left fades back. No outline circles: the
                   // consultant found the grey rings busy, and bold against

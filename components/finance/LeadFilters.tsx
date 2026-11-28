@@ -132,7 +132,7 @@ export function LeadFilters({
             onClick={() =>
               startTransition(() => router.replace(pathname, { scroll: false }))
             }
-            className="ml-auto inline-flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-maroon-800 transition hover:text-maroon-700"
+            className="ml-auto inline-flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
           >
             <IconClose className="h-3 w-3" />
             Reset

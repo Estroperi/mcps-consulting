@@ -176,7 +176,7 @@ export function BlockScheduleForm({
                           : undefined
                   }
                   className={cn(
-                    "rounded-lg border px-1.5 py-1.5 text-[0.68rem] font-semibold tabular-nums transition",
+                    "rounded-lg border px-1.5 py-1.5 text-[0.72rem] font-semibold tabular-nums transition",
                     isBlocked
                       ? "border-cocoa-700/20 bg-cocoa-900/15 text-ink-400 line-through decoration-ink-400/60 hover:bg-cocoa-900/5 hover:text-ink-900 hover:no-underline"
                       : asked
@@ -193,7 +193,7 @@ export function BlockScheduleForm({
               );
             })}
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.62rem] text-ink-400">
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.7rem] text-ink-400">
             <span className="inline-flex items-center gap-1">
               <span aria-hidden className="h-2.5 w-2.5 rounded-sm border border-cocoa-700/20 bg-cocoa-900/15" />
               Blocked — click to reopen

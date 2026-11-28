@@ -44,7 +44,7 @@ export default async function CustomerReceiptPage({
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             href="/dashboard/project"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
           >
             <IconChevronLeft className="h-3.5 w-3.5" />
             Back to project and billing

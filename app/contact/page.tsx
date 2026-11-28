@@ -209,7 +209,7 @@ export default function ContactPage() {
                     ) : null}
 
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                      <label className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                         Reason for contact
                       </label>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -295,7 +295,7 @@ function ContactItem({
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           {heading}
         </p>
         <p className="mt-1 text-ink-900">{value}</p>
@@ -335,7 +335,7 @@ function Field({
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
         {required ? (
           <span aria-hidden className="ml-1 text-maroon-800">*</span>

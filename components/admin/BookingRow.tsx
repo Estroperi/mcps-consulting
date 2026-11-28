@@ -184,7 +184,7 @@ export function BookingRow({
           </p>
           <span
             className={cn(
-              "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] ring-1",
+              "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] ring-1",
               lapsed ? EXPIRED_STYLE : STATUS_STYLE[booking.status],
             )}
           >
@@ -211,7 +211,7 @@ export function BookingRow({
 
       {pending ? (
         <div className="mt-4">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
             Pick a time, or reject
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export function BookingRow({
                 >
                   <span
                     className={cn(
-                      "inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.6rem] font-bold",
+                      "inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.7rem] font-bold",
                       on ? "bg-cream-50/25 text-cream-50" : "bg-gold-500/80 text-cocoa-900",
                     )}
                   >
@@ -274,7 +274,7 @@ export function BookingRow({
             </button>
           </div>
           {timeChosen ? (
-            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+            <p className="mt-1.5 text-[0.72rem] text-ink-400">
               {to12h(choice as string)} picked — the other times and Reject are
               greyed out. Click it again to choose differently.
             </p>
@@ -285,11 +285,12 @@ export function BookingRow({
             disabled={busy || !timeChosen}
             className={cn("mt-4 transition-opacity", !timeChosen && "opacity-40")}
           >
-            <legend className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+            <legend className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
               Meeting link {timeChosen ? `· ${to12h(choice as string)}` : ""}
             </legend>
             <div className="mt-2 flex flex-wrap items-stretch gap-2">
               <select
+                aria-label="Meeting app"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as Provider)}
                 className="rounded-2xl border border-cocoa-700/15 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed"
@@ -317,7 +318,7 @@ export function BookingRow({
                 {busy && timeChosen ? "Sending…" : "Send link"}
               </button>
             </div>
-            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+            <p className="mt-1.5 text-[0.72rem] text-ink-400">
               Sending approves the request and emails the customer the time and link.
             </p>
           </fieldset>
@@ -325,7 +326,7 @@ export function BookingRow({
           {/* Reject: a reason, then send. Only once Reject is chosen. */}
           {rejecting ? (
             <div className="mt-4">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Pick a reason
               </p>
               {/* A list to pick from, and Others for anything it doesn't
@@ -376,7 +377,7 @@ export function BookingRow({
                   <IconArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="mt-1.5 text-[0.65rem] text-ink-400">
+              <p className="mt-1.5 text-[0.72rem] text-ink-400">
                 A rejection is final — it can&rsquo;t be changed once sent.
               </p>
             </div>

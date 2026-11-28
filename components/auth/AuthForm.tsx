@@ -262,7 +262,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
 
 function FieldLabel({ label, required, hint }: { label: string; required?: boolean; hint?: string }) {
   return (
-    <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+    <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
       {label}
       {required ? (
         <span aria-hidden className="ml-1 text-maroon-800">*</span>

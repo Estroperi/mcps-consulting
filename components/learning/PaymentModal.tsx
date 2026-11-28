@@ -278,7 +278,7 @@ export function PaymentModal({
 
             {/* Header */}
             <div className="px-6 pb-2 pt-6 sm:px-7 sm:pt-7">
-              <p className="inline-flex max-w-[calc(100%-3rem)] items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-maroon-800">
+              <p className="inline-flex max-w-[calc(100%-3rem)] items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-maroon-800">
                 <IconShield className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="truncate">{badge}</span>
               </p>
@@ -286,7 +286,7 @@ export function PaymentModal({
                 Pay {itemLabel}
               </h2>
               {step !== "done" ? (
-                <ol aria-label="Payment steps" className="mt-4 flex items-center gap-2 text-[0.68rem] font-semibold uppercase tracking-[0.14em]">
+                <ol aria-label="Payment steps" className="mt-4 flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em]">
                   <StepDot active={step === "pay"} done={step === "confirm"} label="1 · Send" />
                   <li aria-hidden className="h-px flex-1 bg-cocoa-700/15" />
                   <StepDot active={step === "confirm"} label="2 · Confirm" />
@@ -299,7 +299,7 @@ export function PaymentModal({
               <div className="px-6 pt-4 sm:px-7">
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-bone-50 px-4 py-3 ring-1 ring-cocoa-700/10">
                   <div className="min-w-0">
-                    <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-700">Amount to send</p>
+                    <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-ink-700">Amount to send</p>
                     <p className="truncate text-xs text-ink-700" title={itemLabel}>
                       {itemLabel}
                     </p>
@@ -334,7 +334,7 @@ export function PaymentModal({
                       id={`${ids}-methods`}
                       data-step-heading
                       tabIndex={-1}
-                      className="mb-2 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-700 outline-none"
+                      className="mb-2 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-ink-700 outline-none"
                     >
                       Choose where to send it
                     </p>
@@ -369,7 +369,7 @@ export function PaymentModal({
                             </span>
                             <span
                               className={cn(
-                                "mt-0.5 block text-[0.68rem] font-medium tracking-[0.04em]",
+                                "mt-0.5 block text-[0.72rem] font-medium tracking-[0.04em]",
                                 isActive ? "text-cream-50/90" : "text-ink-700",
                               )}
                             >
@@ -490,7 +490,7 @@ export function PaymentModal({
                       &ldquo;Ref No.&rdquo; or &ldquo;Reference&rdquo;. MCPS uses it to match your payment.
                     </p>
 
-                    <label htmlFor={refId} className="mt-5 block text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-700">
+                    <label htmlFor={refId} className="mt-5 block text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-ink-700">
                       {active.label} reference number
                     </label>
                     <input
@@ -653,7 +653,7 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink-700">{label}</p>
+      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-ink-700">{label}</p>
       <p className={cn("break-words text-base font-medium text-ink-900", mono && "font-mono tracking-wide")}>
         {value}
       </p>

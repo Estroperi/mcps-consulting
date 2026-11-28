@@ -101,7 +101,7 @@ export function CurriculumProgress({
               <details className="group rounded-2xl border border-ink-900/10 bg-blush-50 p-5 transition open:shadow-warm-glow" open={i === 0}>
                 <summary className="flex cursor-pointer items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                       Module {i + 1}
                     </p>
                     <h3 className="mt-1 font-display text-xl text-ink-900">{mod.title}</h3>

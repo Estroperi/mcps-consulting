@@ -48,7 +48,7 @@ export default async function FinanceSessionPage({
       <Reveal>
         <Link
           href={`/finance/project-leads/${lead.id}`}
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to {lead.title}
@@ -56,7 +56,7 @@ export default async function FinanceSessionPage({
       </Reveal>
 
       <article className="card mx-auto mt-6 max-w-3xl p-6 md:p-10">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
           Session Tracker · shared document
         </p>
         <h1 className="mt-2 font-display text-3xl text-ink-900">{meetingLabel(meeting)}</h1>
@@ -68,7 +68,7 @@ export default async function FinanceSessionPage({
         </p>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">Write-up</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">Write-up</h2>
           {writeUp ? (
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-900">{writeUp}</p>
           ) : (
@@ -77,7 +77,7 @@ export default async function FinanceSessionPage({
         </section>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             Files shared at this session
           </h2>
           {files.length === 0 ? (

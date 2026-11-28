@@ -87,14 +87,14 @@ export default async function ProjectLeadDetail({
       <Reveal>
         <Link
           href="/admin/project-leads"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to project leads
         </Link>
 
         <div className="mt-5">
-          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
             {lead.status}
           </span>
           <h1 className="mt-2 font-display text-display-md text-ink-900">
@@ -163,7 +163,7 @@ export default async function ProjectLeadDetail({
               className="h-full"
             />
             <div className="card flex h-full flex-col p-4">
-              <p className="text-center text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-900">
+              <p className="text-center text-[0.72rem] font-bold uppercase tracking-[0.1em] text-ink-900">
                 Connected courses
               </p>
               {connected.length === 0 ? (
@@ -180,7 +180,7 @@ export default async function ProjectLeadDetail({
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-medium text-ink-900">{c.title}</span>
-                          <span className="block text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
+                          <span className="block text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                             {c.delivery === "sync" ? "Session code" : "Self-paced"}
                           </span>
                         </span>
@@ -234,7 +234,7 @@ function InfoCard({
 }) {
   const inner = (
     <div className="card h-full px-5 py-3.5">
-      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-1 inline-flex items-center gap-2 font-display text-base text-ink-900">

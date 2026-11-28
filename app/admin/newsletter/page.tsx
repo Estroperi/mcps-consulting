@@ -85,7 +85,7 @@ export default async function AdminNewsletterPage() {
                           </p>
                         </div>
                         {fresh ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-900">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-gold-500 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cocoa-900">
                             <IconSparkle className="h-2.5 w-2.5" /> Just posted
                           </span>
                         ) : null}
@@ -144,7 +144,7 @@ export default async function AdminNewsletterPage() {
             ) : (
               // Its own scroll, so the page itself doesn't have to scroll
               // to get through the list.
-              <ul className="max-h-[32rem] divide-y divide-cocoa-700/5 overflow-y-auto overscroll-contain lg:max-h-[calc(100vh-13rem)]">
+              <ul tabIndex={0} aria-label="Posts" className="max-h-[32rem] divide-y divide-cocoa-700/5 overflow-y-auto overscroll-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-maroon-700/30 lg:max-h-[calc(100dvh-13rem)]">
                 {subs.map((s) => (
                   <li key={s.id} className="flex items-center gap-3 px-5 py-3">
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-maroon-100 font-display text-xs text-maroon-800">
@@ -154,7 +154,7 @@ export default async function AdminNewsletterPage() {
                       <p className="truncate text-sm text-ink-900" title={s.email}>
                         {s.email}
                       </p>
-                      <p className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                      <p className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                         Joined {formatDate(s.created_at)}
                       </p>
                     </div>

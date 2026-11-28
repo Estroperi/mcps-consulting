@@ -103,7 +103,7 @@ export async function ProfileShell({
             </dl>
 
             <div className="min-w-[14rem] flex-1">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Project progress
               </p>
               {progress === null ? (

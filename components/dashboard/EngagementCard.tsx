@@ -57,7 +57,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                 lead.status === "active"
                   ? "bg-maroon-50 text-maroon-800"
                   : "bg-bone-100 text-cocoa-700",
@@ -65,7 +65,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
             >
               {lead.status}
             </span>
-            <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+            <span className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
               With {lead.owner}
             </span>
           </div>
@@ -85,7 +85,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
             >
               {progress.percent}%
             </p>
-            <p className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+            <p className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
               {progress.present} of {progress.contracted} sessions
             </p>
           </div>
@@ -158,7 +158,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
                   const details = sharedAt(m) ? (
                     <Link
                       href={`/dashboard/project/${lead.id}/sessions/${m.id}`}
-                      className="whitespace-nowrap text-xs text-maroon-800 underline transition hover:text-maroon-700"
+                      className="inline-flex min-h-[24px] items-center whitespace-nowrap text-xs text-maroon-800 underline transition hover:text-maroon-700"
                     >
                       View details
                     </Link>
@@ -177,7 +177,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
                           {date ?? "No date yet"}
                         </p>
                         {m.replacesMeetingId ? (
-                          <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400">
+                          <p className="mt-0.5 text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
                             Replacement
                           </p>
                         ) : null}
@@ -188,7 +188,7 @@ export function EngagementCard({ lead }: { lead: ProjectLead }) {
                       <td className="py-3 sm:pr-4">
                         <span
                           className={cn(
-                            "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em]",
+                            "inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-[0.12em]",
                             status.tone,
                           )}
                         >
@@ -225,7 +225,7 @@ function Th({
   return (
     <th
       className={cn(
-        "pb-2 pr-4 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400 last:pr-0",
+        "pb-2 pr-4 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400 last:pr-0",
         right && "text-right",
         wide && "hidden sm:table-cell",
       )}

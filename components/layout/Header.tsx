@@ -58,7 +58,7 @@ export function Header() {
             <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">
               MCPS
             </span>
-            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">
+            <span className="block text-[0.7rem] uppercase tracking-[0.1em] text-maroon-800">
               Consulting
             </span>
           </div>

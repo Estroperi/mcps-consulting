@@ -74,7 +74,7 @@ export function CourseCard({ course }: CourseCardProps) {
 
         {/* Body */}
         <div className="flex flex-1 flex-col p-5">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-maroon-800">
+          <p className="text-xs font-medium uppercase tracking-[0.1em] text-maroon-800">
             {course.category} · {course.level}
           </p>
           <p className="mt-2 line-clamp-2 text-pretty text-sm text-ink-900">

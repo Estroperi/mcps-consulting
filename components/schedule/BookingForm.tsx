@@ -204,7 +204,7 @@ export function BookingForm({
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold-500 text-cocoa-900">
           <IconClock className="h-7 w-7" />
         </div>
-        <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-gold-500/20 px-3 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-cocoa-900">
+        <span className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-gold-500/20 px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cocoa-900">
           Pending confirmation
         </span>
         <h3 className="mt-3 font-display text-2xl text-ink-900">
@@ -316,7 +316,7 @@ export function BookingForm({
                   <ul className="mt-1.5 space-y-0.5 text-xs text-ink-400">
                     {times.map((t, i) => (
                       <li key={t}>
-                        <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.6rem] font-bold text-cocoa-900">
+                        <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-gold-500/80 text-[0.7rem] font-bold text-cocoa-900">
                           {i + 1}
                         </span>
                         {to12h(t)} (PHT) · {MEETING_MINUTES} min online
@@ -331,7 +331,7 @@ export function BookingForm({
               <button
                 type="button"
                 onClick={onReset}
-                className="text-xs font-medium uppercase tracking-[0.22em] text-maroon-800 underline-grow"
+                className="text-xs font-medium uppercase tracking-[0.1em] text-maroon-800 underline-grow"
               >
                 Change
               </button>
@@ -399,7 +399,7 @@ function MeetingFormat() {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-maroon-800 text-cream-50">
         <span className="text-center leading-none">
           <span className="block font-display text-lg">{MEETING_MINUTES}</span>
-          <span className="block text-[0.55rem] uppercase tracking-[0.14em]">min</span>
+          <span className="block text-[0.7rem] uppercase tracking-[0.08em]">min</span>
         </span>
       </span>
       <div className="min-w-0">
@@ -448,7 +448,7 @@ function TopicPicker({
 }) {
   return (
     <fieldset>
-      <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <legend className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         What would you like to discuss with Coach Tina?
         <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
         <span className="ml-1.5 normal-case tracking-normal text-ink-400/80">Pick one or more</span>
@@ -518,7 +518,7 @@ function Field({
       htmlFor={id}
       className={cn("block", className)}
     >
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
         {required ? (
           <span aria-hidden className="ml-0.5 text-maroon-800">*</span>

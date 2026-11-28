@@ -11,7 +11,7 @@ export function AskTinaWordmark({ className }: { className?: string }) {
       className={cn("inline-flex items-end gap-2 leading-none", className)}
       aria-label="Ask Tina Sioson"
     >
-      <span className="font-display text-[0.62rem] font-semibold uppercase tracking-[0.32em] text-ink-700/80">
+      <span className="font-display text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-700/80">
         Ask
       </span>
       <span className="font-display text-2xl font-bold uppercase tracking-tight text-ink-900 md:text-3xl">

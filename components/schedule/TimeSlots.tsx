@@ -68,7 +68,7 @@ export function TimeSlots({
     <div className={cn("rounded-3xl border border-ink-900/8 bg-blush-50 shadow-warm-glow", compact ? "p-4 sm:p-5" : "p-5 sm:p-7")}>
       <div className="flex items-baseline justify-between">
         <h3 className={cn("font-display text-ink-900", compact ? "text-lg" : "text-xl")}>{dayLabel}</h3>
-        <span className="text-xs uppercase tracking-[0.22em] text-ink-400">
+        <span className="text-xs uppercase tracking-[0.1em] text-ink-400">
           {loading ? "Checking…" : "PHT (UTC+8)"}
         </span>
       </div>
@@ -142,7 +142,7 @@ export function TimeSlots({
               {isSelected ? (
                 <span
                   aria-hidden
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-gold-500 text-[0.65rem] font-bold text-cocoa-900 ring-2 ring-blush-50"
+                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-gold-500 text-[0.72rem] font-bold text-cocoa-900 ring-2 ring-blush-50"
                 >
                   {pickIndex + 1}
                 </span>

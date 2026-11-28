@@ -49,7 +49,7 @@ export default async function AdminEventDetailPage({
       <Reveal>
         <Link
           href="/admin/events"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           All events
@@ -57,7 +57,7 @@ export default async function AdminEventDetailPage({
 
         <header className="mt-6 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
               <IconCalendar className="mr-1 inline-block h-3 w-3" />
               {formatEventDate(event.starts_at)}
             </p>
@@ -93,7 +93,7 @@ export default async function AdminEventDetailPage({
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
               {/* The admin console no longer opens the public site, so the
                   poster is shown here rather than linked to. */}
-              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 <IconSparkle className="h-3 w-3" />
                 Pubmat · what registrants see
               </p>
@@ -183,7 +183,7 @@ export default async function AdminEventDetailPage({
         ) : (
           <div className="mt-6 overflow-hidden rounded-3xl border border-cocoa-700/8 bg-bone-50">
             <table className="w-full text-sm">
-              <thead className="bg-bone-100 text-left text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+              <thead className="bg-bone-100 text-left text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Name</th>
                   <th className="px-5 py-3 font-semibold">Email</th>
@@ -238,7 +238,7 @@ export default async function AdminEventDetailPage({
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="card p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-2 font-display text-3xl text-ink-900">{value}</p>

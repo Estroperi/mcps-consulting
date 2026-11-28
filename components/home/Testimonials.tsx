@@ -31,7 +31,7 @@ export function Testimonials() {
       />
       <div className="container-x">
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-gold-400">
+          <span className="inline-flex items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-gold-400">
             <span className="glyph-diamond" />
             What clients say
           </span>
@@ -105,17 +105,24 @@ export function Testimonials() {
             </motion.figure>
           </AnimatePresence>
 
-          <div className="mt-6 flex justify-center gap-1.5">
+          <div className="mt-6 flex justify-center">
             {testimonials.map((_, idx) => (
+              // The dot stays small; the button around it is a 24px tap area.
               <button
                 key={idx}
                 type="button"
                 onClick={() => setI(idx)}
                 aria-label={`Go to testimonial ${idx + 1}`}
-                className={`h-1.5 rounded-full transition-all ${
-                  idx === i ? "w-8 bg-gold-400" : "w-1.5 bg-cream-50/25"
-                }`}
-              />
+                aria-current={idx === i ? "true" : undefined}
+                className="grid h-6 place-items-center px-[9px]"
+              >
+                <span
+                  aria-hidden
+                  className={`block h-1.5 rounded-full transition-all ${
+                    idx === i ? "w-8 bg-gold-400" : "w-1.5 bg-cream-50/40"
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </div>

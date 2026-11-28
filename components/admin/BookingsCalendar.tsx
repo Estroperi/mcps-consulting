@@ -135,13 +135,13 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               setCursor(manilaMonthStart());
               setSelectedKey(todayKey);
             }}
-            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
+            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-3 py-1.5 text-xs uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
           >
             Today
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-400">
-          <span className="inline-flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-ink-400">
+          <span className="inline-flex items-center gap-1.5 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
             <IconClock className="h-3 w-3 text-maroon-800" />
             8:00 AM – 5:00 PM PHT
           </span>
@@ -157,7 +157,7 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
             <div
               key={d}
-              className="bg-bone-50 py-1.5 text-center text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-ink-400"
+              className="bg-bone-50 py-1.5 text-center text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400"
             >
               {d}
             </div>
@@ -208,15 +208,15 @@ export function BookingsCalendar({ bookings, blocks = [] }: Props) {
               >
                 <span
                   className={cn(
-                    "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.68rem] font-medium",
-                    muted ? "text-ink-400/60" : "text-ink-900",
+                    "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.72rem] font-medium",
+                    muted ? "text-ink-400/80" : "text-ink-900",
                     isToday && "bg-maroon-800 text-cream-50",
                   )}
                 >
                   {cell.date.getDate()}
                 </span>
                 {closedAllDay ? (
-                  <span className="mt-auto w-full rounded-full bg-cocoa-900 px-1.5 py-0.5 text-center text-[0.5rem] font-semibold leading-[1.15] text-cream-50">
+                  <span className="mt-auto w-full rounded-full bg-cocoa-900 px-1.5 py-0.5 text-center text-[0.7rem] font-semibold leading-[1.15] text-cream-50">
                     Blocked whole day
                   </span>
                 ) : (
@@ -302,7 +302,7 @@ function DayPanel({
                 type="button"
                 onClick={reopenDay}
                 disabled={reopening}
-                className="inline-flex items-center gap-1 rounded-full bg-cocoa-900 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-cream-50 transition hover:bg-cocoa-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-full bg-cocoa-900 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-cream-50 transition hover:bg-cocoa-700 disabled:opacity-50"
               >
                 {reopening ? "Reopening…" : "Reopen day"}
               </button>
@@ -315,7 +315,7 @@ function DayPanel({
               aria-pressed={blocking}
               title={whole ? "Reopen the day first" : undefined}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-40",
+                "inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.12em] transition disabled:cursor-not-allowed disabled:opacity-40",
                 blocking
                   ? "border-maroon-800 bg-maroon-800 text-cream-50"
                   : "border-cocoa-700/20 bg-white text-cocoa-700 hover:border-maroon-700 hover:text-maroon-800",
@@ -345,7 +345,7 @@ function DayPanel({
               className="overflow-hidden"
             >
               <div className="rounded-2xl border border-cocoa-700/12 bg-white/70 p-3">
-                <p className="mb-2 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <p className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Block Schedule
                 </p>
                 <BlockScheduleForm
@@ -415,10 +415,10 @@ function Item({ booking, tone }: { booking: Booking; tone: "pending" | "confirme
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-ink-900">{booking.name}</span>
             {topic ? (
-              <span className="block truncate text-[0.68rem] text-maroon-800">{topic}</span>
+              <span className="block truncate text-[0.72rem] text-maroon-800">{topic}</span>
             ) : null}
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink-400 transition group-hover:text-maroon-800">
+          <span className="inline-flex shrink-0 items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-ink-400 transition group-hover:text-maroon-800">
             {tone === "pending" ? "Answer" : "View"}
             <IconArrowRight className="h-3 w-3" />
           </span>
@@ -428,13 +428,13 @@ function Item({ booking, tone }: { booking: Booking; tone: "pending" | "confirme
             preferredTimesOf(booking).map((t, i) => (
               <span
                 key={t}
-                className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.62rem] font-semibold text-amber-950"
+                className="rounded-full bg-amber-100 px-2 py-0.5 text-[0.7rem] font-semibold text-amber-950"
               >
                 {i + 1}. {to12h(t)}
               </span>
             ))
           ) : (
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.62rem] font-semibold text-emerald-900">
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[0.7rem] font-semibold text-emerald-900">
               {formatManila(booking.scheduled_at, { hour: "numeric", minute: "2-digit" })}
             </span>
           )}
@@ -457,7 +457,7 @@ function Section({
 }) {
   return (
     <section>
-      <p className="mb-1.5 flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <p className="mb-1.5 flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         <span className={cn("h-2 w-2 rounded-full", DOT[tone])} />
         {title}
         <span className="text-ink-400/80">· {count}</span>
@@ -479,7 +479,7 @@ function Count({ tone, n }: { tone: "pending" | "confirmed" | "blocked"; n: numb
     <span
       title={tone === "pending" ? "Pending" : tone === "confirmed" ? "Approved" : "Slots blocked"}
       className={cn(
-        "inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full px-1 text-[0.62rem] font-bold tabular-nums shadow-sm",
+        "inline-flex h-[1.15rem] min-w-[1.15rem] items-center justify-center rounded-full px-1 text-[0.7rem] font-bold tabular-nums shadow-sm",
         tone === "pending"
           ? "bg-amber-400 text-amber-950"
           : tone === "confirmed"
@@ -500,7 +500,7 @@ function Legend({
   children: React.ReactNode;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+    <span className="inline-flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
       <span className={cn("h-2.5 w-2.5 rounded-full", DOT[tone])} />
       {children}
     </span>

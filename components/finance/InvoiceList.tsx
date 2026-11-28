@@ -142,20 +142,20 @@ function InvoiceRow({
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] ring-1",
+                  "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] ring-1",
                   meta.chip,
                 )}
               >
                 {meta.label}
               </span>
               {overdue ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-gold-500/20 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-900">
+                <span className="inline-flex items-center gap-1 rounded-full bg-gold-500/20 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-900">
                   <IconClock className="h-3 w-3" />
                   Overdue
                 </span>
               ) : null}
               {partly ? (
-                <span className="rounded-full bg-cocoa-700/10 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+                <span className="rounded-full bg-cocoa-700/10 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
                   Part paid
                 </span>
               ) : null}
@@ -185,7 +185,7 @@ function InvoiceRow({
           {invoice.status !== "void" ? (
             <span
               className={cn(
-                "block text-[0.62rem] tabular-nums",
+                "block text-[0.7rem] tabular-nums",
                 balance.settled ? "text-maroon-800" : "text-ink-400",
               )}
             >
@@ -211,7 +211,7 @@ function InvoiceRow({
               )}
             />
           </div>
-          <p className="mt-1 text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+          <p className="mt-1 text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
             {peso(balance.paid)} collected of {peso(balance.total)}
           </p>
         </div>
@@ -230,16 +230,16 @@ function InvoiceRow({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left">
-                    <th className="pb-2 text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    <th className="pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Description
                     </th>
-                    <th className="pb-2 text-right text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Qty
                     </th>
-                    <th className="pb-2 text-right text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Unit
                     </th>
-                    <th className="pb-2 text-right text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Total
                     </th>
                   </tr>
@@ -276,7 +276,7 @@ function InvoiceRow({
 
               {/* Payment plan */}
               <div className="mt-5 border-t border-cocoa-700/10 pt-4">
-                <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Payment plan
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -299,7 +299,7 @@ function InvoiceRow({
                           <span className="h-1.5 w-1.5 rounded-full bg-cocoa-400" />
                         )}
                         {t.count > 1 ? (
-                          <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                          <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
                             {installmentSequence(t)}
                           </span>
                         ) : null}
@@ -308,7 +308,7 @@ function InvoiceRow({
                           due {formatDateShort(t.due_at)}
                         </span>
                         {t.overdue ? (
-                          <span className="font-semibold uppercase tracking-[0.14em] text-cocoa-900">
+                          <span className="font-semibold uppercase tracking-[0.08em] text-cocoa-900">
                             overdue
                           </span>
                         ) : null}
@@ -338,7 +338,7 @@ function InvoiceRow({
               {/* Money received against it */}
               {payments.length > 0 ? (
                 <div className="mt-4 border-t border-cocoa-700/10 pt-4">
-                  <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                  <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Payments received
                   </p>
                   <ul className="mt-2 divide-y divide-cocoa-700/8">
@@ -362,7 +362,7 @@ function InvoiceRow({
                           </span>
                           <Link
                             href={`/finance/transactions/${p.id}`}
-                            className="rounded-full bg-bone-100 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-cocoa-700 transition hover:bg-bone-200"
+                            className="rounded-full bg-bone-100 px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-cocoa-700 transition hover:bg-bone-200"
                           >
                             Receipt
                           </Link>
@@ -380,7 +380,7 @@ function InvoiceRow({
               ) : null}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                <p className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                   Raised by {invoice.created_by}
                   {invoice.paid_at
                     ? ` · settled ${formatDateShort(invoice.paid_at)}`
@@ -388,7 +388,7 @@ function InvoiceRow({
                 </p>
                 <Link
                   href={`/finance/invoices/${invoice.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-3.5 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-cocoa-700/20 px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-cocoa-700 transition hover:border-maroon-700 hover:text-maroon-800"
                 >
                   Open invoice document
                 </Link>
@@ -396,7 +396,7 @@ function InvoiceRow({
 
               {/* Lifecycle controls */}
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-cocoa-700/10 pt-3">
-                <span className="text-[0.6rem] uppercase tracking-[0.18em] text-ink-400">
+                <span className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                   {NEXT_STATUS[invoice.status].length === 0
                     ? `${meta.blurb} — settled by the payments above`
                     : `${meta.blurb} — move to:`}
@@ -408,7 +408,7 @@ function InvoiceRow({
                     disabled={busy !== null}
                     onClick={() => setStatus(s)}
                     className={cn(
-                      "rounded-full px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.14em] transition disabled:opacity-40",
+                      "rounded-full px-3 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] transition disabled:opacity-40",
                       s === "paid"
                         ? "bg-maroon-800 text-cream-50 hover:bg-maroon-700"
                         : s === "void"

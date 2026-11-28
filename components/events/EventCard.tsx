@@ -50,7 +50,7 @@ export function EventCard({ event }: { event: Event }) {
             className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-cocoa-900/55 to-transparent"
           />
           <div className="relative flex w-full items-center justify-between">
-            <span className="rounded-full bg-cocoa-900/55 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] backdrop-blur">
+            <span className="rounded-full bg-cocoa-900/55 px-3 py-1 text-[0.72rem] font-semibold uppercase tracking-[0.1em] backdrop-blur">
               Webinar
             </span>
           </div>
@@ -58,7 +58,7 @@ export function EventCard({ event }: { event: Event }) {
 
         {/* Body */}
         <div className="flex flex-1 flex-col p-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
             <span className="inline-flex items-center gap-1.5">
               <IconCalendar className="h-3.5 w-3.5" />
               {formatEventDate(event.starts_at)}

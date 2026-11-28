@@ -111,11 +111,11 @@ export function InvoicePayPanel({
               {invoice.number}
             </span>
             {balance.settled ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.16em] text-maroon-800">
+              <span className="inline-flex items-center gap-1 rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-maroon-800">
                 <IconCheck className="h-3 w-3" /> Paid in full
               </span>
             ) : (
-              <span className="rounded-full bg-gold-500/20 px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.16em] text-cocoa-900">
+              <span className="rounded-full bg-gold-500/20 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-900">
                 {peso(balance.balance)} due
               </span>
             )}
@@ -135,7 +135,7 @@ export function InvoicePayPanel({
           </Link>
         </div>
         <div className="text-right">
-          <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
             Contract total
           </p>
           <p className="font-display text-2xl tabular-nums text-ink-900">
@@ -157,7 +157,7 @@ export function InvoicePayPanel({
             )}
           />
         </div>
-        <div className="mt-1.5 flex justify-between text-[0.65rem] uppercase tracking-[0.16em] text-ink-400">
+        <div className="mt-1.5 flex justify-between text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
           <span>{peso(balance.paid)} paid</span>
           <span>{Math.round(balance.progress * 100)}%</span>
         </div>
@@ -184,7 +184,7 @@ export function InvoicePayPanel({
                 <IconClock className="h-3.5 w-3.5 text-cocoa-600" />
               )}
               {t.count > 1 ? (
-                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
                   {installmentSequence(t)}
                 </span>
               ) : null}
@@ -193,7 +193,7 @@ export function InvoicePayPanel({
                 {t.settled ? "paid" : `due ${formatDateShort(t.due_at)}`}
               </span>
               {t.overdue ? (
-                <span className="font-semibold uppercase tracking-[0.14em] text-cocoa-900">
+                <span className="font-semibold uppercase tracking-[0.08em] text-cocoa-900">
                   overdue
                 </span>
               ) : null}
@@ -223,7 +223,7 @@ export function InvoicePayPanel({
                 </span>
                 <Link
                   href={`/dashboard/receipts/${p.id}`}
-                  className="inline-flex items-center gap-1 rounded-full bg-bone-100 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-cocoa-700 transition hover:bg-bone-200"
+                  className="inline-flex items-center gap-1 rounded-full bg-bone-100 px-2.5 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-cocoa-700 transition hover:bg-bone-200"
                 >
                   Receipt
                   <IconArrowUpRight className="h-3 w-3" />

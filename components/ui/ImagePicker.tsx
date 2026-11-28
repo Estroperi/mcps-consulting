@@ -70,7 +70,7 @@ export function ImagePicker({
 
   return (
     <div className={cn("block", className)}>
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
         {required ? (
           <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
@@ -95,13 +95,13 @@ export function ImagePicker({
             <button
               type="button"
               onClick={clear}
-              className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-cocoa-900/80 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-cream-50 backdrop-blur transition hover:bg-cocoa-900"
+              className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-cocoa-900/80 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-cream-50 backdrop-blur transition hover:bg-cocoa-900"
             >
               <IconClose className="h-3 w-3" />
               Remove
             </button>
             {filename ? (
-              <p className="absolute bottom-3 left-3 max-w-[70%] truncate rounded-full bg-cream-50/90 px-3 py-1 text-[0.65rem] font-medium text-ink-900 backdrop-blur">
+              <p className="absolute bottom-3 left-3 max-w-[70%] truncate rounded-full bg-cream-50/90 px-3 py-1 text-[0.72rem] font-medium text-ink-900 backdrop-blur">
                 {filename}
               </p>
             ) : null}

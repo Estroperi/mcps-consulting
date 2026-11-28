@@ -251,7 +251,7 @@ function Field({
   const id = React.useId();
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
         {required ? (
           <span aria-hidden className="ml-1 text-maroon-800">*</span>

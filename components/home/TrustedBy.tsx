@@ -17,7 +17,7 @@ export function TrustedBy() {
         <Reveal>
           <div className="flex items-center justify-center gap-4 text-ink-400">
             <span className="glyph-diamond" />
-            <p className="text-center text-xs font-medium uppercase tracking-[0.32em]">
+            <p className="text-center text-xs font-medium uppercase tracking-[0.08em]">
               Trusted by teams across the Philippines &amp; beyond
             </p>
             <span className="glyph-diamond" />

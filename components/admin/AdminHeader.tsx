@@ -111,17 +111,17 @@ export function ConsoleHeader({
         "fixed inset-x-0 top-0 z-50 transition-all duration-300 print:hidden",
         scrolled
           ? "border-b border-ink-900/5 bg-cream-50/85 shadow-soft backdrop-blur-xl"
-          : "bg-cream-50/60 backdrop-blur-md",
+          : "bg-cream-50/90 backdrop-blur-md",
       )}
     >
       <div className="container-console flex h-20 items-center justify-between gap-3 md:h-24">
         <Link href={home} className="group flex shrink-0 items-center gap-2.5" aria-label={label}>
           <IconLogomark className="h-9 w-9 transition-transform group-hover:rotate-[-6deg]" />
-          <div className="leading-none">
+          <div className="hidden leading-none min-[360px]:block">
             <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">
               MCPS
             </span>
-            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">
+            <span className="block text-[0.7rem] uppercase tracking-[0.1em] text-maroon-800">
               Consulting
             </span>
           </div>
@@ -129,7 +129,7 @@ export function ConsoleHeader({
 
         <DesktopNav pathname={pathname} nav={nav} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {bell}
           <ProfileMenu user={user} />
           <button
@@ -276,7 +276,7 @@ function ProfileMenu({ user }: { user: { name?: string; email: string; role: str
           {initials}
         </span>
         <span className="hidden max-w-[8rem] truncate text-ink-900 sm:inline xl:hidden 2xl:inline">{label}</span>
-        <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-maroon-800 sm:inline xl:hidden 2xl:inline">
+        <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800 sm:inline xl:hidden 2xl:inline">
           {user.role}
         </span>
         <IconChevronDown className={cn("h-4 w-4 text-ink-400 transition-transform", open && "rotate-180")} />
@@ -293,7 +293,7 @@ function ProfileMenu({ user }: { user: { name?: string; email: string; role: str
             className="absolute right-0 top-12 w-60 overflow-hidden rounded-2xl border border-cocoa-700/8 bg-bone-50 shadow-warm-glow"
           >
             <div className="border-b border-cocoa-700/5 px-4 py-3">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Signed in as
               </p>
               <p className="truncate text-sm text-ink-900">{user.email}</p>

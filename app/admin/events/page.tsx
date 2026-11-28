@@ -60,7 +60,7 @@ export default async function AdminEventsPage() {
       </Reveal>
 
       <section>
-        <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <h2 className="mb-4 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           Upcoming · visible to customers
         </h2>
         {upcoming.length === 0 ? (
@@ -78,7 +78,7 @@ export default async function AdminEventsPage() {
       </section>
 
       <section className="mt-12">
-        <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           Archived · hidden from customers
         </h2>
         <p className="mb-4 text-xs text-ink-400">
@@ -133,7 +133,7 @@ function EventRow({ row }: { row: LiveEvent }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                    "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                     chip.tone,
                   )}
                 >
@@ -159,7 +159,7 @@ function EventRow({ row }: { row: LiveEvent }) {
                   </span>
                 ) : null}
               </p>
-              <p className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+              <p className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                 registered
               </p>
             </div>
@@ -176,7 +176,7 @@ function EventRow({ row }: { row: LiveEvent }) {
                   )}
                 />
               </div>
-              <p className="mt-1.5 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+              <p className="mt-1.5 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                 {pct}% full
               </p>
             </div>

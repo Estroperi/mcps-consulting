@@ -102,7 +102,7 @@ function PasswordInput({
   const id = React.useId();
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
       <input
         id={id}
         type="password"

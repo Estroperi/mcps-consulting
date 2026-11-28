@@ -67,14 +67,14 @@ export default async function MeetingDetailPage({
       <Reveal>
         <Link
           href={`/admin/project-leads/${lead.id}`}
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to {lead.title}
         </Link>
 
         <div className="mt-6">
-          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+          <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
             {lead.status}
           </span>
           <h1 className="mt-2 font-display text-display-md text-ink-900">
@@ -211,7 +211,7 @@ function InfoCard({
 }) {
   return (
     <div className="card h-full p-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-2 inline-flex items-center gap-2 font-display text-lg text-ink-900">

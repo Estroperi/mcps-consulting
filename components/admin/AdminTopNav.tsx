@@ -61,7 +61,7 @@ export function AdminTopNav() {
         {/* No "Public site" button any more: an admin works in the console
             only. Page navigation lives in the header; this row is just the
             shortcuts for making things. */}
-        <span className="shrink-0 px-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <span className="shrink-0 px-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
           Compose
         </span>
         <div className="h-6 w-px shrink-0 bg-cocoa-700/10" />

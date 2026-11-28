@@ -63,7 +63,7 @@ export function MeetingLinkBlast({ eventTitle, when, registrantEmails }: Props) 
     <article className="card mt-10 p-6 md:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+          <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             <IconSend className="h-3.5 w-3.5" />
             Meeting link
           </p>
@@ -76,7 +76,7 @@ export function MeetingLinkBlast({ eventTitle, when, registrantEmails }: Props) 
             registrant&rsquo;s email in BCC.
           </p>
         </div>
-        <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-cocoa-700">
+        <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.72rem] font-medium uppercase tracking-[0.1em] text-cocoa-700">
           {registrantEmails.length} recipient
           {registrantEmails.length === 1 ? "" : "s"}
         </span>
@@ -84,7 +84,7 @@ export function MeetingLinkBlast({ eventTitle, when, registrantEmails }: Props) 
 
       <div className="mt-5">
         <label className="block" htmlFor="meeting-link-url">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             Meeting link
           </span>
           <input

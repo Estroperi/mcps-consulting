@@ -41,7 +41,7 @@ export function ServicesPreview() {
               href="/services"
               className="group flex h-full min-h-[14rem] flex-col justify-between rounded-3xl bg-gradient-brand p-8 text-cream-50 shadow-card transition hover:-translate-y-1 md:p-9"
             >
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-cream-100/80">
+              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-cream-100/80">
                 Services Offered
               </span>
               <span className="font-display text-3xl text-balance">

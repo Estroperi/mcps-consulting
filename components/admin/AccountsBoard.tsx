@@ -109,7 +109,7 @@ export function AccountsBoard({
                 {t.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums",
+                    "rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold tabular-nums",
                     active ? "bg-cream-50/20 text-cream-50" : "bg-bone-100 text-ink-400",
                   )}
                 >
@@ -214,7 +214,7 @@ function HeaderRow({ tab }: { tab: Tab }) {
   return (
     <div
       className={cn(
-        "hidden gap-4 border-b border-cocoa-700/10 bg-bone-100/60 px-5 py-3 text-[0.65rem] font-semibold uppercase tracking-[0.2em] text-ink-400 sm:grid",
+        "hidden gap-4 border-b border-cocoa-700/10 bg-bone-100/60 px-5 py-3 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400 sm:grid",
         GRID[tab],
       )}
     >
@@ -374,7 +374,7 @@ function ConfirmBlock({ row, onCancel, onDone }: { row: AccountRow; onCancel: ()
         initial={{ opacity: 0, y: 8, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 8, scale: 0.98 }}
-        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <h3 className="font-display text-lg text-ink-900">
           {blocked ? "Unblock this customer?" : "Block this customer?"}

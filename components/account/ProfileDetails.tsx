@@ -37,7 +37,7 @@ export function ProfileDetails({ rows }: { rows: { label: string; value: string 
     <dl className="grid gap-4 sm:grid-cols-2">
       {rows.map((r) => (
         <div key={r.label}>
-          <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{r.label}</dt>
+          <dt className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{r.label}</dt>
           <dd className="mt-1.5 flex items-center justify-between gap-3 rounded-2xl border border-cocoa-700/10 bg-bone-100/60 px-4 py-3 text-sm text-ink-900">
             <span className="min-w-0 truncate">{r.value}</span>
             <IconLock aria-label="Can't be changed" className="h-4 w-4 shrink-0 text-ink-400" />

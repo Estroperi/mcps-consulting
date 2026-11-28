@@ -95,7 +95,7 @@ export function ProjectRoster({
   return (
     <>
       <div className={cn("card flex flex-col p-4", className)}>
-        <p className="text-center text-[0.68rem] font-bold uppercase tracking-[0.18em] text-ink-900">
+        <p className="text-center text-[0.72rem] font-bold uppercase tracking-[0.1em] text-ink-900">
           Enrolled employees
         </p>
         {rows.length === 0 ? (
@@ -266,7 +266,7 @@ function RosterDialog({
         <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6 sm:pt-6">
           <div className="min-w-0">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+              <span className="rounded-full bg-maroon-50 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
                 Company roster
               </span>
               <span className="text-ink-400">
@@ -541,7 +541,7 @@ function ConfirmRemove({
         aria-label="Remove participant"
         initial={{ opacity: 0, y: 8, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl"
+        className="w-full max-w-sm rounded-2xl bg-cream-50 p-5 shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <h3 className="font-display text-lg text-ink-900">Remove this participant?</h3>
         <p className="mt-1.5 text-sm text-ink-700">
@@ -585,7 +585,7 @@ function MembersList({
 }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-cocoa-700/10 bg-white">
-      <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_3rem] gap-3 bg-bone-50 px-4 py-3 text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400 sm:grid">
+      <div className="hidden grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_3rem] gap-3 bg-bone-50 px-4 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400 sm:grid">
         <span>Participant name</span>
         <span>Registered email</span>
         <span>Access status</span>
@@ -603,7 +603,7 @@ function MembersList({
               className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_9rem_3rem]"
             >
               <span className="flex min-w-0 items-center gap-2.5">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-maroon-50 text-[0.65rem] font-semibold text-maroon-800">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-maroon-50 text-[0.72rem] font-semibold text-maroon-800">
                   {initials(r.name)}
                 </span>
                 <span className="min-w-0">
@@ -616,7 +616,7 @@ function MembersList({
                 <span
                   title={STATUS[r.status].title}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold",
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.72rem] font-semibold",
                     STATUS[r.status].tone,
                   )}
                 >
@@ -692,7 +692,7 @@ function ProgressList({
             <li key={r.id} className="rounded-2xl border border-cocoa-700/10 bg-white p-4">
               <div className="flex items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-maroon-50 text-[0.65rem] font-semibold text-maroon-800">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-maroon-50 text-[0.72rem] font-semibold text-maroon-800">
                     {initials(r.name)}
                   </span>
                   <span className="min-w-0">
@@ -702,7 +702,7 @@ function ProgressList({
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-display text-xl tabular-nums text-ink-900">{r.overall ?? 0}%</span>
-                  <span className="block text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">overall</span>
+                  <span className="block text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">overall</span>
                 </span>
               </div>
               {r.status === "no_account" ? (

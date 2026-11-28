@@ -12,7 +12,7 @@
    render-blocking @import request on first paint. */
 
 :root {
-  --bg: 248 237 210;       /* sand-50 */
+  --bg: 250 245 236;       /* sand-50, warm ivory */
   --fg: 22 16 10;          /* ink-900 */
   --maroon: 124 29 46;
   --gold: 198 147 55;
@@ -21,8 +21,11 @@
 @layer base {
   /* Bumped html font size — every rem-based value scales up. This is the
      "bigger UI at 100% zoom" lever the team asked for. */
+  /* Fluid: 17.5px on a desktop (as tuned), easing down to 15.5px on a
+     phone, so the whole UI scales smoothly as a window is resized
+     instead of jumping at breakpoints. */
   html {
-    font-size: 17.5px;
+    font-size: clamp(15.5px, calc(14.4px + 0.22vw), 17.5px);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -34,7 +37,7 @@
      ConditionalMain marks the public <main>, and :has() lets the root
      size follow it (browsers without :has() keep 17.5px). */
   html:has(#main[data-site="public"]) {
-    font-size: 16px;
+    font-size: clamp(15px, calc(14.2px + 0.14vw), 16px);
   }
   /* Headline sizes one step down on the public site only — the consoles
      use the same utilities and keep their size. */
@@ -51,11 +54,10 @@
        lower alphas, and NO background-attachment:fixed — a fixed
        attachment forces the browser to repaint the full gradient stack
        on every scroll frame, which was the main source of scroll lag. */
-    background-color: #f7ebce;
-    background-image:
-      radial-gradient(1400px circle at 0% -10%, rgba(198, 147, 55, 0.16), transparent 48%),
-      radial-gradient(1100px circle at 100% 0%, rgba(168, 39, 66, 0.09), transparent 52%),
-      radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.14), transparent 55%);
+    /* Warm ivory with one faint gold wash at the top: calmer on the eyes
+       than the old honey beige, and cards (near-white) now stand off it. */
+    background-color: #faf5ec;
+    background-image: radial-gradient(1200px circle at 0% -10%, rgba(198, 147, 55, 0.08), transparent 50%);
     /* Plus Jakarta — refined feature settings:
        - calt, liga: standard ligatures & contextual alternates
        - ss01, ss02: stylistic sets (better g, a)
@@ -108,15 +110,13 @@
 
   /* Custom beige scrollbar */
   ::-webkit-scrollbar { width: 12px; height: 12px; }
-  ::-webkit-scrollbar-track { background: rgb(243 227 191); }
+  ::-webkit-scrollbar-track { background: rgb(245 238 226); }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgb(139 30 63 / 0.55), rgb(198 147 55 / 0.55));
+    background: rgb(124 29 46 / 0.35);
     border-radius: 12px;
-    border: 3px solid rgb(243 227 191);
+    border: 3px solid rgb(245 238 226);
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, rgb(139 30 63 / 0.85), rgb(198 147 55 / 0.85));
-  }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(124 29 46 / 0.6); }
 }
 
 @layer components {
@@ -142,7 +142,9 @@
            hover:-translate-y-0.5 hover:shadow-glow
            focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/35 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50
            disabled:opacity-50 disabled:cursor-not-allowed;
-    background-image: linear-gradient(135deg, #5a1322 0%, #7c1d2e 35%, #a73b22 100%);
+    /* Maroon with a slight lift, no orange end: text stays strong across
+       the whole button. */
+    background-image: linear-gradient(135deg, #6a1828 0%, #7c1d2e 60%, #8b1e3f 100%);
     letter-spacing: 0.005em;
   }
   .btn-primary::after {
@@ -151,6 +153,9 @@
     inset: 0;
     background-image: linear-gradient(110deg, transparent 30%, rgba(255,250,240,0.42) 50%, transparent 70%);
     background-size: 200% 100%;
+    /* no-repeat: a repeating tile left the shine parked on the right
+       edge of every wide button (the pale pink end of "Send message"). */
+    background-repeat: no-repeat;
     background-position: -200% 0;
     transition: background-position 0.6s ease;
     pointer-events: none;
@@ -158,8 +163,8 @@
   .btn-primary:hover::after { background-position: 200% 0; }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cocoa-700/20 bg-bone-50/70 px-7 py-3.5
-           text-base font-medium text-ink-900 backdrop-blur transition-all
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-cocoa-700/20 bg-bone-50 px-7 py-3.5
+           text-base font-medium text-ink-900 transition-all
            hover:border-maroon-800 hover:bg-bone-50 hover:text-maroon-800 hover:-translate-y-0.5
            focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/25 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50;
   }
@@ -172,16 +177,15 @@
 
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3.5 py-1.5
-           text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800;
+           text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800;
   }
 
-  /* Cards — warm beige with gradient warmth, never sterile white */
+  /* Cards — warm near-white on the ivory page, one flat colour (cheaper to
+     paint than the old gradient, and the card edge reads clearly). */
   .card {
     position: relative;
     @apply rounded-3xl shadow-card ring-1 ring-cocoa-700/10 transition-all;
-    background-color: #fdf6e3;
-    background-image:
-      linear-gradient(135deg, rgba(248, 237, 210, 0.6), rgba(253, 246, 227, 0.95));
+    background-color: #fffcf7;
   }
 
   /* Lighter lift — smaller travel + shorter duration feels smoother
@@ -224,16 +228,9 @@
     position: relative;
     isolation: isolate;
   }
-  .grain-overlay::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    pointer-events: none;
-    mix-blend-mode: multiply;
-    opacity: 0.5;
-    z-index: 1;
-  }
+  /* The noise texture layer is gone: an SVG turbulence filter blended
+     over a whole section is costly to paint, especially on phones, and
+     it muddied the colours. The class stays so existing markup works. */
 
   .underline-grow {
     @apply relative inline-block;
@@ -344,20 +341,19 @@
      Layered beige gradients that read as "lit warmth", never flat.   */
   .surface-warm {
     background:
-      radial-gradient(1100px circle at -10% 20%, rgba(198, 147, 55, 0.20), transparent 50%),
-      radial-gradient(900px circle at 110% 80%, rgba(168, 39, 66, 0.10), transparent 50%),
-      linear-gradient(180deg, #f8edd2 0%, #f3e3bf 100%);
+      radial-gradient(1100px circle at -10% 20%, rgba(198, 147, 55, 0.10), transparent 50%),
+      linear-gradient(180deg, #faf5ec 0%, #f4ecdd 100%);
   }
 
   .surface-honey {
     background:
       radial-gradient(900px circle at 0% 0%, rgba(226, 181, 106, 0.45), transparent 55%),
       radial-gradient(900px circle at 100% 100%, rgba(198, 147, 55, 0.30), transparent 55%),
-      linear-gradient(180deg, #f1dfb2 0%, #efd9a4 100%);
+      linear-gradient(180deg, #f2e9d8 0%, #efe3cc 100%);
   }
 
   .surface-cream {
-    background: linear-gradient(180deg, #fdf6e3 0%, #faedd0 100%);
+    background: linear-gradient(180deg, #fffcf7 0%, #faf3e6 100%);
   }
 
   .surface-deep {
@@ -395,6 +391,28 @@
       radial-gradient(700px 700px at 60% 110%, rgba(168, 39, 66, 0.25), transparent 60%);
     background-size: 200% 200%;
   }
+}
+
+/* ─── Light on phones and tablets ──────────────────────────────────────
+   Frosted-glass blur and big blurred glows are the heaviest things to
+   paint, and on a phone they are what makes scrolling stutter. Below
+   1024px or on touch screens they're switched off; translucent bars get
+   a near-solid background instead, so text over them stays readable. */
+@media (max-width: 1023px), (pointer: coarse) {
+  .backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .backdrop-blur-2xl {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .blur-2xl, .blur-3xl { display: none; }
+  header.fixed, header.sticky { background-color: rgb(250 245 236 / 0.97); }
+}
+
+/* ─── Easy to tap ──────────────────────────────────────────────────────
+   On touch screens every control is at least 24px tall (WCAG 2.2 AA
+   target size). Links inside sentences are inline, so this leaves them. */
+@media (pointer: coarse) {
+  :where(a[href], button, [role="button"], summary, select) { min-height: 24px; }
+  :where(button, [role="button"]) { min-width: 24px; }
 }
 
 /* Reduced motion */

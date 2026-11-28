@@ -45,7 +45,7 @@ export function AppointmentStatusPill({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
         meta.chip,
         className,
       )}
@@ -133,7 +133,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
               setCursor(manilaMonthStart());
               setSelectedKey(null);
             }}
-            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-2.5 py-1 text-[0.6rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
+            className="ml-1 hidden rounded-full border border-cocoa-700/10 px-2.5 py-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800 sm:inline-block"
           >
             Today
           </button>
@@ -149,7 +149,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <div
             key={d}
-            className="bg-bone-50 py-1.5 text-center text-[0.55rem] font-semibold uppercase tracking-[0.16em] text-ink-400"
+            className="bg-bone-50 py-1.5 text-center text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400"
           >
             {d}
           </div>
@@ -182,8 +182,8 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
             >
               <span
                 className={cn(
-                  "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.65rem] font-medium",
-                  muted ? "text-ink-400/60" : "text-ink-900",
+                  "inline-flex h-5 w-5 items-center justify-center rounded-full text-[0.72rem] font-medium",
+                  muted ? "text-ink-400/80" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
@@ -196,7 +196,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
                     <span
                       key={b.id}
                       className={cn(
-                        "block truncate rounded px-1 py-px text-[0.55rem] font-medium",
+                        "block truncate rounded px-1 py-px text-[0.7rem] font-medium",
                         appointmentStatus(bookingStatus(b)).chip,
                       )}
                     >
@@ -204,7 +204,7 @@ export function AppointmentsCalendar({ bookings }: { bookings: Booking[] }) {
                     </span>
                   ))}
                   {dayBookings.length > 1 ? (
-                    <span className="block text-[0.55rem] text-ink-400">
+                    <span className="block text-[0.7rem] text-ink-400">
                       +{dayBookings.length - 1} more
                     </span>
                   ) : null}

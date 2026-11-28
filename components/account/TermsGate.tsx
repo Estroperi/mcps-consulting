@@ -75,7 +75,7 @@ export function TermsGate() {
     <div
       className="fixed inset-0 z-[100] flex flex-col overflow-hidden"
       style={{
-        backgroundColor: "#f7ebce",
+        backgroundColor: "#faf5ec",
         backgroundImage:
           "radial-gradient(1200px circle at 0% -10%, rgba(198,147,55,0.16), transparent 48%)," +
           "radial-gradient(900px circle at 100% 0%, rgba(168,39,66,0.09), transparent 52%)",
@@ -89,7 +89,7 @@ export function TermsGate() {
           <IconLogomark className="h-9 w-9" />
           <span className="leading-none">
             <span className="block font-display text-lg font-semibold tracking-tight text-ink-900">MCPS</span>
-            <span className="block text-[0.625rem] uppercase tracking-[0.22em] text-maroon-800">Consulting</span>
+            <span className="block text-[0.7rem] uppercase tracking-[0.1em] text-maroon-800">Consulting</span>
           </span>
         </span>
       </div>

@@ -116,7 +116,7 @@ export function BookingsList({ bookings }: { bookings: Booking[] }) {
                 {t.label}
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums",
+                    "rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold tabular-nums",
                     on
                       ? "bg-cream-50/20 text-cream-50"
                       : t.id === "pending" && n > 0

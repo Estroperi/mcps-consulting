@@ -219,13 +219,13 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
                 </span>
                 <h2 className="font-display text-lg text-ink-900">{r.label || "New payment method"}</h2>
                 {!r.enabled ? (
-                  <span className="rounded-full bg-bone-100 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.14em] text-ink-400">
+                  <span className="rounded-full bg-bone-100 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-ink-400">
                     Off
                   </span>
                 ) : null}
               </div>
               <div className="flex items-center gap-1">
-                <label className="mr-2 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-700">
+                <label className="mr-2 inline-flex min-h-[24px] cursor-pointer items-center gap-2 text-xs font-medium text-ink-700">
                   <input
                     type="checkbox"
                     checked={r.enabled}
@@ -309,7 +309,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
               </div>
 
               <div className="min-w-0">
-                <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400">QR code</p>
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">QR code</p>
                 <div className="mt-1.5 grid aspect-square place-items-center overflow-hidden rounded-2xl border border-cocoa-700/10 bg-white">
                   {r.qr_src ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -319,7 +319,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
                   )}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <label className="cursor-pointer rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-maroon-800 transition hover:bg-maroon-100">
+                  <label className="cursor-pointer rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-maroon-800 transition hover:bg-maroon-100">
                     {r.qr_src ? "Replace" : "Upload QR"}
                     <input
                       type="file"
@@ -335,7 +335,7 @@ export function PaymentChannelsEditor({ initial }: { initial: PaymentChannelView
                     <button
                       type="button"
                       onClick={() => update(r.key, { qr: "", qr_src: null, qrWarning: undefined })}
-                      className="rounded-full bg-bone-100 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-ink-700 transition hover:bg-bone-200"
+                      className="rounded-full bg-bone-100 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-ink-700 transition hover:bg-bone-200"
                     >
                       Remove
                     </button>
@@ -387,7 +387,7 @@ const inputCls =
 function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block min-w-0">
-      <span className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400">{label}</span>
+      <span className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
       <div className="mt-1.5">{children}</div>
     </label>
   );

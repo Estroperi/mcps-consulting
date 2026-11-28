@@ -62,10 +62,10 @@ export function LearningHubGrid({
                   </span>
                 ) : null}
               </div>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-maroon-800">
+              <p className="mt-4 text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 {course.category} · {course.level}
               </p>
-              <p className="mt-1 text-[0.65rem] font-medium text-ink-400">
+              <p className="mt-1 text-[0.72rem] font-medium text-ink-400">
                 {course.delivery === "sync"
                   ? "Synchronous · opens with your session's code"
                   : "Asynchronous · self-paced, open any time"}
@@ -79,7 +79,7 @@ export function LearningHubGrid({
                 <div className="h-1.5 overflow-hidden rounded-full bg-bone-100">
                   <div style={{ width: `${course.progress}%` }} className="h-full bg-maroon-700" />
                 </div>
-                <p className="mt-1 text-[0.65rem] uppercase tracking-[0.2em] text-ink-400">
+                <p className="mt-1 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                   {course.progress}% complete
                 </p>
                 {done && !course.locked ? (

@@ -119,6 +119,7 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
           onClick={() => setOpen((v) => !v)}
           aria-haspopup="menu"
           aria-expanded={open}
+          aria-label={`Account menu, ${user.name ?? user.email}`}
           className="flex items-center gap-2 rounded-full border border-cocoa-700/15 bg-bone-50 px-2 py-1.5 text-sm shadow-soft transition hover:border-maroon-700/40"
         >
           <span
@@ -131,11 +132,11 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
           >
             {initials(user.name ?? user.email)}
           </span>
-          <span className="max-w-[8rem] truncate text-ink-900">
+          <span className="hidden max-w-[8rem] truncate text-ink-900 xl:inline">
             {user.name ?? user.email.split("@")[0]}
           </span>
           {isStaff ? (
-            <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+            <span className="hidden rounded-full bg-maroon-50 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800 xl:inline">
               {user.role}
             </span>
           ) : null}
@@ -159,7 +160,7 @@ export function AuthMenu({ user, loaded }: { user: SiteUser | null; loaded: bool
             >
               {isStaff ? (
                 <div className="border-b border-cocoa-700/5 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Signed in as
                   </p>
                   <p className="truncate text-sm text-ink-900">{user.email}</p>

@@ -165,7 +165,7 @@ export function ProjectLeadDocs({
             className="mb-5 overflow-hidden rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5"
           >
             <label className="block">
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Choose a file
               </span>
               <input
@@ -183,7 +183,7 @@ export function ProjectLeadDocs({
                 contract behind an invoice. Guessed from the filename,
                 overridable here. */}
             <fieldset className="mt-4">
-              <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <legend className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Document type
               </legend>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -196,7 +196,7 @@ export function ProjectLeadDocs({
                       onClick={() => setLabel(l)}
                       aria-pressed={selected}
                       className={cn(
-                        "rounded-full px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.14em] transition",
+                        "rounded-full px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.08em] transition",
                         selected
                           ? "bg-maroon-800 text-cream-50 shadow-soft"
                           : "bg-bone-100 text-ink-400 hover:text-cocoa-900",
@@ -262,7 +262,7 @@ export function ProjectLeadDocs({
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   className={cn(
-                    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                    "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                     kindStyles[d.kind] ?? kindStyles.other,
                   )}
                 >
@@ -276,7 +276,7 @@ export function ProjectLeadDocs({
                     {d.label && d.label !== "other" ? (
                       <span
                         className={cn(
-                          "shrink-0 rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
+                          "shrink-0 rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em]",
                           docLabelMeta[d.label]?.chip ?? docLabelMeta.other!.chip,
                         )}
                       >
@@ -305,7 +305,7 @@ export function ProjectLeadDocs({
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-[0.6rem] uppercase tracking-[0.22em] text-maroon-800">
+                <span className="text-[0.7rem] uppercase tracking-[0.1em] text-maroon-800">
                   Visible to customer
                 </span>
                 {d.has_bytes ? (
@@ -318,7 +318,7 @@ export function ProjectLeadDocs({
                     <IconArrowUpRight className="h-3.5 w-3.5" />
                   </a>
                 ) : (
-                  <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                  <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                     Sample
                   </span>
                 )}
@@ -390,7 +390,7 @@ function DocTypePicker({
         disabled={busy}
         onChange={(e) => change(e.target.value as ProjectLeadDocLabel)}
         className={cn(
-          "rounded-full border bg-bone-50 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700 outline-none transition",
+          "rounded-full border bg-bone-50 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-cocoa-700 outline-none transition",
           failed
             ? "border-maroon-700 text-maroon-800"
             : "border-cocoa-700/20 hover:border-maroon-700/50",

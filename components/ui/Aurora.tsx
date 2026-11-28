@@ -22,9 +22,9 @@ export function Aurora({ variant = "light", className }: AuroraProps) {
          radial-gradient(48rem 40rem at 104% 6%, rgba(168, 39, 66, 0.42), transparent 62%),
          radial-gradient(44rem 38rem at 30% 108%, rgba(124, 29, 46, 0.45), transparent 64%)`
       : variant === "honey"
-      ? `radial-gradient(52rem 44rem at -8% -8%, rgba(198, 147, 55, 0.45), transparent 62%),
-         radial-gradient(48rem 40rem at 104% 6%, rgba(226, 181, 106, 0.45), transparent 62%),
-         radial-gradient(44rem 38rem at 30% 108%, rgba(168, 39, 66, 0.24), transparent 64%)`
+      ? `radial-gradient(52rem 44rem at -8% -8%, rgba(198, 147, 55, 0.14), transparent 62%),
+         radial-gradient(48rem 40rem at 104% 6%, rgba(226, 181, 106, 0.16), transparent 62%),
+         radial-gradient(44rem 38rem at 30% 108%, rgba(168, 39, 66, 0.10), transparent 64%)`
       : `radial-gradient(52rem 44rem at -8% -8%, rgba(198, 147, 55, 0.34), transparent 62%),
          radial-gradient(48rem 40rem at 104% 6%, rgba(168, 39, 66, 0.26), transparent 62%),
          radial-gradient(44rem 38rem at 30% 108%, rgba(226, 181, 106, 0.36), transparent 64%)`;

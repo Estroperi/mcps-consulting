@@ -40,7 +40,7 @@ export default async function ManageProfilePage() {
           <NewsletterSetting />
         </section>
         <section className="card flex flex-wrap items-center justify-between gap-3 border-maroon-700/15 px-5 py-4">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-maroon-800">Delete account</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">Delete account</h3>
           <DeleteAccount email={user.email} />
         </section>
       </div>

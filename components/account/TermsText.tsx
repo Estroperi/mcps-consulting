@@ -44,7 +44,7 @@ export function TermsText({ size = "sm" }: { size?: "sm" | "base" }) {
         </section>
       ))}
       <p className="font-medium text-ink-900">{TERMS_CLOSING}</p>
-      <p className="text-xs uppercase tracking-[0.18em] text-ink-700">Last updated {TERMS_UPDATED}</p>
+      <p className="text-xs uppercase tracking-[0.1em] text-ink-700">Last updated {TERMS_UPDATED}</p>
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function CoachPortrait() {
           aria-hidden
           animate={reduced ? {} : { y: [0, -6, 0] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-sand-50/95 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 shadow-soft backdrop-blur"
+          className="absolute right-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-sand-50/95 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 shadow-soft backdrop-blur"
         >
           <IconSparkle className="h-3 w-3 text-gold-500" />
           Top 15 Motivational Creators · PH

@@ -36,7 +36,7 @@ export default async function FinanceInvoicePage({
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <Link
               href={`/finance/project-leads/${invoice.lead_id}`}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
             >
               <IconChevronLeft className="h-3.5 w-3.5" />
               Back to engagement
@@ -60,7 +60,7 @@ export default async function FinanceInvoicePage({
           <Reveal>
             <div className="mb-6 space-y-4 rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5 shadow-soft">
               <div>
-                <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Payment received on this invoice?
                 </p>
                 <CashPaymentEncoder
@@ -69,7 +69,7 @@ export default async function FinanceInvoicePage({
                 />
               </div>
               <div className="border-t border-cocoa-700/10 pt-4">
-                <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Payment plan ·{" "}
                   {invoice.installments.length === 1
                     ? "due in full"

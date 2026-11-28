@@ -40,9 +40,13 @@ export function ReceiptDocument({
   return (
     <article className="relative overflow-hidden rounded-3xl border border-cocoa-700/15 bg-bone-50 p-6 shadow-soft md:p-10 print:rounded-none print:border-0 print:shadow-none">
       {/* Paid watermark */}
-      <span className="pointer-events-none absolute right-6 top-16 -rotate-12 rounded-2xl border-4 border-maroon-800 px-6 py-2 font-display text-3xl uppercase tracking-[0.2em] text-maroon-800 opacity-15 md:text-4xl">
-        Paid
-      </span>
+      {/* Drawn as decoration (CSS content), so it isn't read out or
+          counted as page text; the receipt already says it's paid. */}
+      <span
+        aria-hidden
+        data-stamp="Paid"
+        className="pointer-events-none absolute right-6 top-16 -rotate-12 rounded-2xl border-4 border-maroon-800 px-6 py-2 font-display text-3xl uppercase tracking-[0.1em] text-maroon-800 opacity-15 before:content-[attr(data-stamp)] md:text-4xl"
+      />
 
       {/* Letterhead */}
       <header className="flex flex-wrap items-start justify-between gap-6 border-b border-cocoa-700/15 pb-8">
@@ -61,7 +65,7 @@ export function ReceiptDocument({
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-cocoa-600">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
             Official Receipt
           </p>
           <p className="mt-1 font-mono text-xl font-semibold text-maroon-800">
@@ -106,13 +110,13 @@ export function ReceiptDocument({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-cocoa-700/15 text-left">
-              <th className="pb-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Description
               </th>
-              <th className="pb-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Category
               </th>
-              <th className="pb-2 text-right text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Amount
               </th>
             </tr>
@@ -160,7 +164,7 @@ export function ReceiptDocument({
               <IconCheck className="h-3.5 w-3.5" />
               This payment was received in full.
             </p>
-            <p className="mt-2 text-[0.68rem] leading-relaxed text-ink-400">
+            <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-400">
               {encoded
                 ? `Received as ${methodLabel(payment.method).toLowerCase()} and encoded by ${payment.reviewed_by ?? "MCPS Finance"}`
                 : payment.reviewed_by === "Xendit"
@@ -175,7 +179,7 @@ export function ReceiptDocument({
           </div>
           <div className="text-right">
             <div className="mb-1 w-48 border-b border-cocoa-700/30" />
-            <p className="text-[0.6rem] uppercase tracking-[0.2em] text-ink-400">
+            <p className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
               Authorised signatory
             </p>
           </div>
@@ -194,7 +198,7 @@ function Block({
 }) {
   return (
     <div>
-      <p className="mb-2 text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+      <p className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
         {label}
       </p>
       {children}

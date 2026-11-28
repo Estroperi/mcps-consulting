@@ -106,7 +106,7 @@ export default async function FinanceCustomerPage({
       <Reveal>
         <Link
           href="/finance/transactions"
-          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
         >
           <IconChevronLeft className="h-3.5 w-3.5" />
           Back to ledger
@@ -116,7 +116,7 @@ export default async function FinanceCustomerPage({
       {/* Who they are */}
       <Reveal>
         <header className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-soft md:p-8">
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
             Customer
           </p>
           <h1 className="mt-1 font-display text-display-sm text-ink-900">
@@ -221,7 +221,7 @@ export default async function FinanceCustomerPage({
                           </Link>
                           <span
                             className={cn(
-                              "rounded-full px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] ring-1",
+                              "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] ring-1",
                               meta.chip,
                             )}
                           >
@@ -244,7 +244,7 @@ export default async function FinanceCustomerPage({
                         </p>
                         <p
                           className={cn(
-                            "text-[0.65rem] tabular-nums",
+                            "text-[0.72rem] tabular-nums",
                             bal.settled ? "text-maroon-800" : "text-cocoa-900",
                           )}
                         >
@@ -265,7 +265,7 @@ export default async function FinanceCustomerPage({
                             className="flex flex-wrap items-center justify-between gap-2 text-xs"
                           >
                             <span className="inline-flex items-center gap-2">
-                              <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
+                              <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
                                 {installmentSequence(t)}
                               </span>
                               <span className="text-ink-900">{t.label}</span>
@@ -325,7 +325,7 @@ export default async function FinanceCustomerPage({
                       <p className="truncate text-sm font-medium text-ink-900">
                         {p.description ?? "Payment"}
                       </p>
-                      <p className="font-mono text-[0.68rem] text-ink-400">
+                      <p className="font-mono text-[0.72rem] text-ink-400">
                         {receipts.get(p.id)} · {p.reference} ·{" "}
                         {formatDateTime(p.created_at)}
                       </p>

@@ -184,7 +184,7 @@ export function PaymentPlanEditor({
             className="overflow-hidden"
           >
             <div className="mt-4 rounded-2xl border border-cocoa-700/15 bg-bone-100/50 p-4">
-              <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-cocoa-600">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
                 Dividing {peso(invoice.amount)}
               </p>
               <p className="mt-0.5 text-xs text-ink-400">
@@ -196,7 +196,7 @@ export function PaymentPlanEditor({
               </p>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                <span className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Quick split
                 </span>
                 {[1, 2, 3, 4].map((n) => (
@@ -204,7 +204,7 @@ export function PaymentPlanEditor({
                     key={n}
                     type="button"
                     onClick={() => applySplit(n)}
-                    className="rounded-full bg-bone-100 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-900 transition hover:bg-bone-200"
+                    className="rounded-full bg-bone-100 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-900 transition hover:bg-bone-200"
                   >
                     {n === 1 ? "Full" : `${n}×`}
                   </button>
@@ -267,7 +267,7 @@ export function PaymentPlanEditor({
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition hover:gap-2"
+                  className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition hover:gap-2"
                 >
                   <IconPlus className="h-3 w-3" />
                   Add instalment

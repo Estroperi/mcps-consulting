@@ -94,7 +94,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
           <div aria-hidden className="absolute inset-0 -z-10 bg-grain opacity-30" />
           <Link
             href="/admin/courses"
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-cream-100/75 transition hover:text-cream-50"
           >
             <IconChevronLeft className="h-4 w-4" />
             Back to Courses
@@ -211,7 +211,7 @@ export default async function AdminCoursePage({ params }: { params: { id: string
                 <details className="group rounded-2xl border border-cocoa-700/10 bg-bone-50 p-5" open={i === 0}>
                   <summary className="flex cursor-pointer items-center justify-between">
                     <span>
-                      <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                      <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                         Module {i + 1}
                       </span>
                       <span className="mt-1 block font-display text-lg text-ink-900">{mod.title}</span>

@@ -93,7 +93,7 @@ export function DeleteAccount({ email }: { email: string }) {
                     exit={{ opacity: 0, y: 8, scale: 0.98 }}
                     transition={{ duration: 0.2 }}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full max-w-md rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow sm:p-7"
+                    className="w-full max-w-md rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow sm:p-7 max-h-[calc(100dvh-2rem)] overflow-y-auto"
                   >
                     <h2 id="delete-title" className="font-display text-2xl text-ink-900">
                       Delete your account?

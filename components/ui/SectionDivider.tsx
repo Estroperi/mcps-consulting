@@ -31,7 +31,7 @@ export function SectionDivider({
       {label ? (
         <span
           className={cn(
-            "relative z-10 inline-flex items-center gap-3 px-5 font-mono text-[0.62rem] font-semibold uppercase tracking-[0.45em]",
+            "relative z-10 inline-flex items-center gap-3 px-5 font-mono text-[0.7rem] font-semibold uppercase tracking-[0.08em]",
             labelTone,
           )}
         >

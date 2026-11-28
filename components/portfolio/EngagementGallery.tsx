@@ -59,7 +59,7 @@ export function EngagementGallery({ engagements }: EngagementGalleryProps) {
                 e.cover_gradient,
               )}
             >
-              <p className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-cream-100/90">
+              <p className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-cream-100/90">
                 <IconCalendar className="h-3 w-3" />
                 {e.date}
               </p>
@@ -145,7 +145,7 @@ export function EngagementGallery({ engagements }: EngagementGalleryProps) {
                 <p className="font-display text-lg">
                   {engagements[lightbox.engagementIdx].title}
                 </p>
-                <span className="text-xs uppercase tracking-[0.22em] text-cream-100/70">
+                <span className="text-xs uppercase tracking-[0.1em] text-cream-100/70">
                   Photo {lightbox.photoIdx + 1} of{" "}
                   {engagements[lightbox.engagementIdx].photos.length} · use ←/→
                 </span>
@@ -153,7 +153,7 @@ export function EngagementGallery({ engagements }: EngagementGalleryProps) {
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
-                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-cream-50/95 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-900 transition hover:bg-cream-50"
+                className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-cream-50/95 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-900 transition hover:bg-cream-50"
               >
                 <IconClose className="h-3 w-3" />
                 Close

@@ -182,11 +182,11 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
                           defeated Clairéa changes how you read it, and
                           that has to be visible while triaging the list. */}
                       {c.source === "clairea" ? (
-                        <span className="rounded-full bg-maroon-800 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cream-50">
+                        <span className="rounded-full bg-maroon-800 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cream-50">
                           Escalated from AI
                         </span>
                       ) : null}
-                      <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] text-cocoa-700">
+                      <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
                         {REASON_LABEL[c.reason] ?? c.reason}
                       </span>
                       <span className="text-xs text-ink-400">
@@ -224,7 +224,7 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
                           otherwise the customer explains twice. */}
                       {c.ai_context ? (
                         <div className="border-b border-cocoa-700/5 p-6">
-                          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+                          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                             Conversation with Clairéa
                           </p>
                           <p className="mt-2 text-sm text-ink-900">
@@ -246,7 +246,7 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
 
                       <div className="grid gap-4 p-6 md:grid-cols-[1fr_auto] md:items-center">
                         <div>
-                          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+                          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                             Sender
                           </p>
                           <p className="mt-1 font-display text-lg text-ink-900">

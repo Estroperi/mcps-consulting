@@ -83,7 +83,7 @@ export default async function FinanceLeadDetail({
       <Reveal>
         <Link
           href="/finance/project-leads"
-          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
         >
           <IconChevronLeft className="h-3.5 w-3.5" />
           Back to project leads
@@ -95,16 +95,16 @@ export default async function FinanceLeadDetail({
           <div className="flex flex-wrap items-center gap-2">
             <span
               className={cn(
-                "rounded-full px-2.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.18em]",
+                "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                 statusStyles[lead.status],
               )}
             >
               {lead.status}
             </span>
-            <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+            <span className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
               Owner · {lead.owner}
             </span>
-            <span className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+            <span className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
               Started {formatDateShort(lead.startedAt)}
             </span>
           </div>
@@ -295,7 +295,7 @@ export default async function FinanceLeadDetail({
           {billing.billed > 0 ? (
             <div className="mb-5 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Collected to date
                 </p>
                 <p className="text-xs tabular-nums text-ink-400">
@@ -396,7 +396,7 @@ export default async function FinanceLeadDetail({
                       <p className="truncate text-sm font-medium text-ink-900">
                         {p.description ?? "Payment"}
                       </p>
-                      <p className="font-mono text-[0.68rem] text-ink-400">
+                      <p className="font-mono text-[0.72rem] text-ink-400">
                         {p.reference} · {formatDateTime(p.created_at)}
                       </p>
                     </div>
@@ -441,14 +441,14 @@ function Figure({
             : "border-cocoa-700/10 bg-bone-50",
       )}
     >
-      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-0.5 font-display text-xl text-ink-900 tabular-nums">
         {value}
       </p>
       {sub ? (
-        <p className="truncate text-[0.62rem] text-ink-400" title={sub}>
+        <p className="truncate text-[0.7rem] text-ink-400" title={sub}>
           {sub}
         </p>
       ) : null}
@@ -459,7 +459,7 @@ function Figure({
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-0.5 text-sm text-ink-900">{value}</p>

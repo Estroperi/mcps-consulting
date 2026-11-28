@@ -49,7 +49,7 @@ export function CourseDeliveryToggle({
 
   return (
     <div className="rounded-2xl bg-cream-50/10 p-3 ring-1 ring-cream-50/20">
-      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-cream-100/80">Delivery</p>
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cream-100/80">Delivery</p>
       <div role="radiogroup" className="mt-2 inline-flex rounded-full bg-cream-50/15 p-1">
         {(
           [

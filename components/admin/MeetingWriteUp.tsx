@@ -242,7 +242,7 @@ function Minutes(props: Props) {
             Your notes
           </label>
           {locked ? (
-            <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+            <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
               Shared — read only
             </span>
           ) : saving === "saved" ? (
@@ -486,7 +486,7 @@ function NoShowReport(props: Props) {
                   The report
                 </label>
                 {locked ? (
-                  <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+                  <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
                     Shared — read only
                   </span>
                 ) : saved ? (

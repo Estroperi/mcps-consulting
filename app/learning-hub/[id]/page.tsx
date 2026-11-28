@@ -84,7 +84,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
         <div className="container-x">
           <Link
             href="/dashboard/courses"
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-cream-100/75 transition hover:text-cream-50"
           >
             <IconChevronLeft className="h-4 w-4" />
             Back to the Learning Hub
@@ -94,7 +94,7 @@ export default async function CourseDetailPage({ params }: RouteProps) {
             <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider">{course.category}</span>
             <span className="rounded-full bg-cream-50/15 px-3 py-1 text-xs font-medium uppercase tracking-wider">{course.level}</span>
             {isNew ? (
-              <span className="rounded-full bg-gold-500 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-cocoa-900">New</span>
+              <span className="rounded-full bg-gold-500 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-cocoa-900">New</span>
             ) : null}
           </div>
           <h1 className="mt-3 max-w-4xl font-display text-3xl text-balance md:text-4xl">{course.title}</h1>

@@ -147,7 +147,7 @@ export function CalendarPopover({
         <div className="flex items-center justify-between">
           <div className="min-w-0">
             {eyebrow ? (
-              <p className="truncate text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
+              <p className="truncate text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 {eyebrow}
               </p>
             ) : null}
@@ -183,7 +183,7 @@ export function CalendarPopover({
 
         <div className="mt-2 grid grid-cols-7 text-center">
           {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-            <span key={d} className="py-1 text-[0.62rem] font-semibold text-ink-400">
+            <span key={d} className="py-1 text-[0.7rem] font-semibold text-ink-400">
               {d}
             </span>
           ))}
@@ -231,7 +231,7 @@ export function CalendarPopover({
 
         {withTime && day ? (
           <div className="mt-2 border-t border-cocoa-700/10 pt-2">
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
               {formatManila(manilaInstant(day) ?? day, { weekday: "short", month: "short", day: "numeric" })} · time
             </p>
             <div className="mt-1.5 grid grid-cols-4 gap-1">
@@ -247,7 +247,7 @@ export function CalendarPopover({
                     aria-pressed={hour === h}
                     title={clash ? "Another session of this project is at this time" : gone ? "Already passed" : undefined}
                     className={cn(
-                      "rounded-md border px-1 py-1 text-[0.65rem] font-medium transition disabled:cursor-not-allowed",
+                      "rounded-md border px-1 py-1 text-[0.72rem] font-medium transition disabled:cursor-not-allowed",
                       hour === h && !gone && !clash
                         ? "border-maroon-800 bg-maroon-800 text-cream-50"
                         : clash

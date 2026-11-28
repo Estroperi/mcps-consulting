@@ -75,7 +75,7 @@ export function AiLayerSwitch({ initial }: { initial: State }) {
             </h2>
             <span
               className={cn(
-                "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] ring-1",
+                "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] ring-1",
                 live
                   ? "bg-maroon-800 text-cream-50 ring-maroon-800"
                   : "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",

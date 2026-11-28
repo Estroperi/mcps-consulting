@@ -22,7 +22,7 @@ export function EngagementChecklist({ report }: { report: RequirementReport }) {
           </h2>
           <span
             className={cn(
-              "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em] ring-1",
+              "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] ring-1",
               contracted
                 ? "bg-maroon-800 text-cream-50 ring-maroon-800"
                 : "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
@@ -71,13 +71,13 @@ export function EngagementChecklist({ report }: { report: RequirementReport }) {
                 </p>
 
                 {!r.satisfied && r.severity === "required" ? (
-                  <span className="rounded-full bg-maroon-800 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cream-50">
+                  <span className="rounded-full bg-maroon-800 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cream-50">
                     Missing
                   </span>
                 ) : null}
 
                 {r.count > 1 ? (
-                  <span className="text-[0.65rem] text-ink-400">
+                  <span className="text-[0.72rem] text-ink-400">
                     ×{r.count}
                   </span>
                 ) : null}

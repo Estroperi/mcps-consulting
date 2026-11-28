@@ -532,7 +532,7 @@ function MeetingRow({
       <td className="py-3 pr-4 align-top">
         <p className="font-medium text-ink-900">{meetingLabel(meeting)}</p>
         {meeting.replacesMeetingId ? (
-          <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-ink-400">
+          <p className="mt-0.5 text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
             Rescheduled session
           </p>
         ) : null}
@@ -556,7 +556,7 @@ function MeetingRow({
             <button
               type="button"
               onClick={onCode}
-              className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.68rem] text-emerald-900 ring-1 ring-emerald-600/20 transition hover:ring-emerald-600/50"
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[0.72rem] text-emerald-900 ring-1 ring-emerald-600/20 transition hover:ring-emerald-600/50"
               title="Show the code"
             >
               <span className="font-mono font-bold tracking-[0.12em]">{meeting.accessCode}</span>
@@ -568,7 +568,7 @@ function MeetingRow({
             <button
               type="button"
               onClick={onCode}
-              className="mt-1 text-[0.68rem] font-medium text-maroon-800 underline"
+              className="mt-1 text-[0.72rem] font-medium text-maroon-800 underline"
             >
               Issue a course code
             </button>
@@ -700,7 +700,7 @@ function MissedDetails({
     <tr className="border-b border-cocoa-700/8">
       <td colSpan={6} className="pb-4">
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-cocoa-700/15 bg-bone-50 p-4">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
             {meetingLabel(meeting)} rescheduled to
           </p>
           <button
@@ -722,7 +722,7 @@ function MissedDetails({
               ? `${formatManila(manilaInstant(value.date) ?? value.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${hourLabel(value.hour!)}`
               : "Pick the new date and time"}
           </button>
-          <p className="w-full text-[0.65rem] text-ink-400">
+          <p className="w-full text-[0.72rem] text-ink-400">
             Suggested a week on, at the same time — click to change it. The new session is made as
             the replacement for the {meetingLabel(meeting)}. The reasons go in its no-show report —
             open &ldquo;add details&rdquo; once saved.
@@ -768,7 +768,7 @@ function HeldDetails({
     <tr className="border-b border-cocoa-700/8">
       <td colSpan={6} className="pb-4">
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-emerald-600/20 bg-emerald-50/50 p-4">
-          <label className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400" htmlFor={`course-${meeting.id}`}>
+          <label className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400" htmlFor={`course-${meeting.id}`}>
             Course used in the {meetingLabel(meeting)}
           </label>
           <select
@@ -785,7 +785,7 @@ function HeldDetails({
               </option>
             ))}
           </select>
-          <p className="w-full text-[0.65rem] text-ink-400">
+          <p className="w-full text-[0.72rem] text-ink-400">
             Saving issues a code. Show it to the attendees — typing it opens the course and records
             their attendance.
           </p>
@@ -859,10 +859,10 @@ function CodeDialog({
         onMouseDown={(e) => e.stopPropagation()}
         initial={{ opacity: 0, y: 12, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="w-full max-w-md rounded-3xl border border-cocoa-700/10 bg-cream-50 p-6 text-center shadow-2xl"
+        className="w-full max-w-md rounded-3xl border border-cocoa-700/10 bg-cream-50 p-6 text-center shadow-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <div className="flex items-start justify-between">
-          <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             {meetingLabel(meeting)} · course code
           </p>
           <button type="button" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2 rounded-full p-2 text-ink-400 hover:bg-bone-100">
@@ -872,7 +872,7 @@ function CodeDialog({
 
         {meeting.accessCode ? (
           <>
-            <p className="mt-4 select-all font-mono text-5xl font-bold tracking-[0.25em] text-ink-900">
+            <p className="mt-4 select-all font-mono text-5xl font-bold tracking-[0.1em] text-ink-900">
               {meeting.accessCode}
             </p>
             <button
@@ -1007,7 +1007,7 @@ function Th({
   return (
     <th
       className={cn(
-        "pb-2 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400",
+        "pb-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400",
         center && "text-center",
       )}
     >

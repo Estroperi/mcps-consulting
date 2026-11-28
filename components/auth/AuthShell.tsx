@@ -16,7 +16,7 @@ interface AuthShellProps {
  */
 export function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
   return (
-    <section className="relative isolate min-h-[calc(100vh-5rem)] overflow-hidden grain-overlay">
+    <section className="relative isolate min-h-[calc(100svh-5rem)] overflow-hidden grain-overlay">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-32 top-10 h-[28rem] w-[28rem] rounded-full bg-maroon-700/15 blur-3xl"
@@ -26,7 +26,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
         className="pointer-events-none absolute -right-32 top-32 h-80 w-80 rounded-full bg-gold-400/15 blur-3xl"
       />
 
-      <div className="container-x flex min-h-[calc(100vh-5rem)] items-center justify-center py-10">
+      <div className="container-x flex min-h-[calc(100svh-5rem)] items-center justify-center py-10">
         <div className="w-full max-w-md">
           <div className="card overflow-hidden p-8">
             <h1 className="font-display text-3xl text-ink-900">{title}</h1>

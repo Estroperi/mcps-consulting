@@ -79,7 +79,7 @@ export default function PrivacyPage() {
             satisfied, you may complain to the National Privacy Commission.
           </p>
 
-          <p className="pt-6 text-xs uppercase tracking-[0.22em] text-ink-700">Last updated: November 2026</p>
+          <p className="pt-6 text-xs uppercase tracking-[0.1em] text-ink-700">Last updated: November 2026</p>
         </div>
       </section>
     </>

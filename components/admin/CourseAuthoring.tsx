@@ -184,7 +184,7 @@ function CourseGroup({
 }) {
   return (
     <section className="mt-6">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <div className="mt-2.5 space-y-2">
@@ -296,7 +296,7 @@ function CourseRow({
               className="h-11 w-16 shrink-0 rounded-lg object-cover ring-1 ring-cocoa-700/10"
             />
           ) : (
-            <span className="grid h-11 w-16 shrink-0 place-items-center rounded-lg bg-bone-100 text-[0.55rem] uppercase tracking-[0.12em] text-ink-400">
+            <span className="grid h-11 w-16 shrink-0 place-items-center rounded-lg bg-bone-100 text-[0.7rem] uppercase tracking-[0.12em] text-ink-400">
               no cover
             </span>
           )}
@@ -305,7 +305,7 @@ function CourseRow({
               <p className="font-medium text-ink-900">{course.title}</p>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em]",
+                  "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em]",
                   course.published
                     ? "bg-maroon-800 text-cream-50"
                     : "bg-bone-100 text-cocoa-700",
@@ -317,11 +317,11 @@ function CourseRow({
                 // The author sees how long the mark has left; a learner
                 // just sees "New". A countdown is a fact about the badge,
                 // not about the course.
-                <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-900">
+                <span className="rounded-full bg-gold-500 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-900">
                   New · {newBadgeRemaining(course.publishedAt)}
                 </span>
               ) : null}
-              <span className="text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
+              <span className="text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                 {course.category || "Uncategorised"}
               </span>
             </div>
@@ -597,7 +597,7 @@ function LessonEditor({
   return (
     <div className="rounded-2xl border border-cocoa-700/12 bg-cream-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
           Page {lesson.sequence}
         </span>
         {!locked ? (
@@ -605,7 +605,7 @@ function LessonEditor({
             type="button"
             onClick={removeLesson}
             disabled={busy}
-            className="text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
+            className="text-[0.72rem] uppercase tracking-[0.08em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
           >
             remove page
           </button>
@@ -692,10 +692,10 @@ function SectionCard({
     <li className="rounded-xl border border-cocoa-700/10 bg-bone-50/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="font-mono text-[0.65rem] text-ink-400">
+          <span className="font-mono text-[0.72rem] text-ink-400">
             {String(section.sequence).padStart(2, "0")}
           </span>
-          <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.14em] text-maroon-800">
+          <span className="rounded-full bg-maroon-50 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-maroon-800">
             {SECTION_TYPES.find((t) => t.id === section.type)?.label ??
               section.type}
           </span>
@@ -893,7 +893,7 @@ function NewSection({
                 </button>
               </p>
             ) : null}
-            <p className="mt-1.5 text-[0.65rem] text-ink-400">
+            <p className="mt-1.5 text-[0.72rem] text-ink-400">
               Video, image, slides or a document. Max 25 MB.
             </p>
           </div>
@@ -966,7 +966,7 @@ function NewSection({
               <span className="grid h-4 w-4 place-items-center rounded-full border-2 border-cocoa-700/25" />
               add option
             </button>
-            <p className="text-[0.65rem] text-ink-400">
+            <p className="text-[0.72rem] text-ink-400">
               The filled circle marks the correct answer.
             </p>
           </div>
@@ -1182,7 +1182,7 @@ function NewCourse({
         />
 
         <fieldset>
-          <legend className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+          <legend className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
             Delivery
           </legend>
           <div className="mt-1 grid gap-2 sm:grid-cols-2">
@@ -1217,7 +1217,7 @@ function NewCourse({
 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
               Category
             </span>
             <select
@@ -1234,7 +1234,7 @@ function NewCourse({
           </label>
 
           <label className="block">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
               Level
             </span>
             <select
@@ -1251,7 +1251,7 @@ function NewCourse({
           </label>
 
           <label className="block">
-            <span className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+            <span className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
               Time
             </span>
             <input
@@ -1275,7 +1275,7 @@ function NewCourse({
               className="h-16 w-24 rounded-xl object-cover ring-1 ring-cocoa-700/15"
             />
           ) : (
-            <span className="grid h-16 w-24 place-items-center rounded-xl bg-bone-100 text-[0.55rem] uppercase tracking-[0.12em] text-ink-400">
+            <span className="grid h-16 w-24 place-items-center rounded-xl bg-bone-100 text-[0.7rem] uppercase tracking-[0.12em] text-ink-400">
               cover
             </span>
           )}
@@ -1286,7 +1286,7 @@ function NewCourse({
               onChange={(e) => pickCover(e.target.files?.[0] ?? null)}
               className="block text-xs text-ink-900 file:mr-3 file:rounded-full file:border-0 file:bg-maroon-800 file:px-3 file:py-1.5 file:text-xs file:text-cream-50"
             />
-            <p className="mt-1 text-[0.65rem] text-ink-400">
+            <p className="mt-1 text-[0.72rem] text-ink-400">
               Shown on the course card in the Learning Hub. Under 3 MB.
             </p>
           </div>
@@ -1296,7 +1296,7 @@ function NewCourse({
             published in one sitting — the page and section editor a saved
             draft has, held here until the course is saved. */}
         <div className="border-t border-cocoa-700/10 pt-4">
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-ink-400">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-400">
             Pages · {pages.length}
           </p>
           {pages.length === 0 ? (
@@ -1425,14 +1425,14 @@ function DraftPageEditor({
   return (
     <div className="rounded-2xl border border-cocoa-700/12 bg-cream-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+        <span className="rounded-full bg-bone-100 px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
           Page {number}
         </span>
         <button
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="text-[0.65rem] uppercase tracking-[0.14em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
+          className="text-[0.72rem] uppercase tracking-[0.08em] text-ink-400 transition hover:text-maroon-800 disabled:opacity-40"
         >
           remove page
         </button>

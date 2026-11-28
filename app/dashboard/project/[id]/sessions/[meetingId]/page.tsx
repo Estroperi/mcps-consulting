@@ -60,7 +60,7 @@ export default async function CustomerSessionPage({
       <Reveal>
         <Link
           href="/dashboard/project"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
         >
           <IconChevronLeft className="h-3.5 w-3.5" />
           Back to project and billing
@@ -68,7 +68,7 @@ export default async function CustomerSessionPage({
       </Reveal>
 
       <article className="card mx-auto mt-6 max-w-3xl p-6 md:p-10">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
           {lead.title}
         </p>
         <h1 className="mt-2 font-display text-3xl text-ink-900">
@@ -82,7 +82,7 @@ export default async function CustomerSessionPage({
         </p>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             Notes from the session
           </h2>
           {writeUp ? (
@@ -97,7 +97,7 @@ export default async function CustomerSessionPage({
         </section>
 
         <section className="mt-8">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             Files shared at this session
           </h2>
           {files.length === 0 ? (
@@ -130,7 +130,7 @@ export default async function CustomerSessionPage({
                     </a>
                   ) : (
                     // A seeded listing with no file behind it.
-                    <span className="shrink-0 rounded-full bg-bone-100 px-3 py-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                    <span className="shrink-0 rounded-full bg-bone-100 px-3 py-1 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                       Sample
                     </span>
                   )}

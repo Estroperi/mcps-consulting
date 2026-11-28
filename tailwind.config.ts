@@ -26,9 +26,9 @@ const config: Config = {
 
         // ─── New base palette: SAND (warm beige, replaces cream as bg) ──
         sand: {
-          50: "#f8edd2",   // page bg — pale honey beige
-          100: "#f1dfb2",  // card surfaces
-          200: "#e6cb8c",  // active beige
+          50: "#faf5ec",   // page bg — warm ivory (was honey #f8edd2)
+          100: "#f2e9d8",  // soft beige panels
+          200: "#e5d4b4",  // active beige
           300: "#d3ad62",  // mid beige
           400: "#b78c43",  // dark beige
           500: "#8e6a30",  // bronze
@@ -37,9 +37,9 @@ const config: Config = {
 
         // ─── BONE: lighter beige tier for cards / panels / inputs ──────
         bone: {
-          50: "#fdf6e3",   // softest beige (cards)
-          100: "#f6e9cb",  // input bg / chips
-          200: "#ecd9a8",  // borders / dividers
+          50: "#fffcf7",   // cards: near-white so they stand off the ivory page
+          100: "#f5eee2",  // input bg / chips
+          200: "#e8dcc7",  // borders / dividers
         },
 
         // ─── COCOA: warm brown for text & dark sections ─────────────────
@@ -53,18 +53,18 @@ const config: Config = {
 
         // ─── Cream — kept as alias for legacy class names ───────────────
         cream: {
-          50: "#f8edd2",
-          100: "#f1dfb2",
-          200: "#e6cb8c",
+          50: "#faf5ec",
+          100: "#f2e9d8",
+          200: "#e5d4b4",
           300: "#d3ad62",
           400: "#b78c43",
         },
 
         // ─── Blush — kept as alias mapped to new bone tier ──────────────
         blush: {
-          50: "#fdf6e3",
-          100: "#f6e9cb",
-          200: "#ecd9a8",
+          50: "#fffcf7",
+          100: "#f5eee2",
+          200: "#e8dcc7",
         },
 
         gold: {
@@ -93,7 +93,7 @@ const config: Config = {
         ink: {
           50: "#f4eede",
           100: "#e9dfc6",
-          400: "#5b4d3a",
+          400: "#4a3e31",
           700: "#2d2317",
           900: "#16100a",
         },
@@ -141,7 +141,7 @@ const config: Config = {
 
       boxShadow: {
         soft: "0 1px 2px rgba(45,35,23,0.05), 0 8px 24px -8px rgba(45,35,23,0.10)",
-        card: "0 2px 6px rgba(124,29,46,0.04), 0 18px 40px -16px rgba(124,29,46,0.18)",
+        card: "0 1px 2px rgba(45,35,23,0.05), 0 12px 32px -16px rgba(45,35,23,0.16)",
         glow: "0 0 0 1px rgba(139,30,63,0.20), 0 18px 50px -12px rgba(139,30,63,0.45)",
         "warm-glow":
           "0 1px 2px rgba(124,29,46,0.06), 0 24px 60px -20px rgba(198,147,55,0.32), 0 8px 24px -10px rgba(124,29,46,0.18)",

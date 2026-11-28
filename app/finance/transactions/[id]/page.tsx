@@ -149,7 +149,7 @@ export default async function TransactionDetailPage({
       <Reveal>
         <Link
           href="/finance/transactions"
-          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400 transition hover:text-maroon-800"
+          className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
         >
           <IconChevronLeft className="h-3.5 w-3.5" />
           Back to ledger
@@ -164,7 +164,7 @@ export default async function TransactionDetailPage({
               <div className="flex flex-wrap items-center gap-2">
                 <MethodChip method={payment.method} />
                 <StatusChip status={payment.status} size="md" />
-                <span className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <span className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   {sourceMeta[source].label}
                 </span>
               </div>
@@ -189,7 +189,7 @@ export default async function TransactionDetailPage({
               ) : null}
             </div>
             <div className="text-right">
-              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Amount
               </p>
               <p
@@ -453,7 +453,7 @@ export default async function TransactionDetailPage({
           >
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
-                <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Courses enrolled · {enrollments.length}
                 </p>
                 {enrollments.length === 0 ? (
@@ -481,7 +481,7 @@ export default async function TransactionDetailPage({
               </div>
 
               <div>
-                <p className="text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Events attended · {attendedEvents.length}
                 </p>
                 {attendedEvents.length === 0 ? (
@@ -552,7 +552,7 @@ export default async function TransactionDetailPage({
           <section id="receipt" className="mt-10 scroll-mt-24">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-3 print:hidden">
               <div>
-                <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+                <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
                   Issued document
                 </p>
                 <h2 className="font-display text-xl text-ink-900">
@@ -591,7 +591,7 @@ export default async function TransactionDetailPage({
                       <p className="truncate text-sm font-medium text-ink-900">
                         {p.description ?? "Payment"}
                       </p>
-                      <p className="font-mono text-[0.68rem] text-ink-400">
+                      <p className="font-mono text-[0.72rem] text-ink-400">
                         {p.reference} · {formatDateTime(p.created_at)}
                       </p>
                     </div>
@@ -686,13 +686,13 @@ function InvoiceSummary({
                 <IconClock className="h-3.5 w-3.5 text-cocoa-600" />
               )}
               {t.count > 1 ? (
-                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
+                <span className="rounded-full bg-cocoa-700/10 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-cocoa-700">
                   {installmentSequence(t)}
                 </span>
               ) : null}
               {t.label}
               {t.id === settledBy ? (
-                <span className="text-[0.6rem] font-bold uppercase tracking-[0.14em] text-maroon-800">
+                <span className="text-[0.7rem] font-bold uppercase tracking-[0.08em] text-maroon-800">
                   this payment
                 </span>
               ) : null}
@@ -718,7 +718,7 @@ function Row({
 }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-cocoa-700/6 pb-2.5 last:border-0">
-      <dt className="text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </dt>
       <dd className="min-w-0 max-w-[60%] break-words text-right text-ink-900">
@@ -755,7 +755,7 @@ function TimelineItem({
         )}
       />
       <p className="font-display text-base text-ink-900">{title}</p>
-      <p className="text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+      <p className="text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
         {when}
       </p>
       <p className="mt-1 text-sm text-ink-400">{detail}</p>

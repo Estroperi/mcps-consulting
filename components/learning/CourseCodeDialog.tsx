@@ -96,7 +96,7 @@ export function CourseCodeDialog({
             role="dialog"
             aria-modal="true"
             aria-labelledby="code-title"
-            className="w-full max-w-sm rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow"
+            className="w-full max-w-sm rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow max-h-[calc(100dvh-2rem)] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-2xl bg-maroon-800 text-cream-50">
@@ -130,7 +130,7 @@ export function CourseCodeDialog({
               spellCheck={false}
               aria-label="Session code"
               placeholder="e.g. K7P2QX"
-              className="mt-4 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] text-ink-900 outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-400/70 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+              className="mt-4 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.08em] text-ink-900 outline-none placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-ink-400/70 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
             />
             {error ? (
               <p role="alert" className="mt-2 text-xs font-medium text-maroon-800">

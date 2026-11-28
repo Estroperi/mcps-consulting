@@ -106,7 +106,7 @@ export default function AboutPage() {
           ].map((c) => (
             <Reveal key={c.label}>
               <article className="card gradient-border flex h-full flex-col justify-center p-7 md:p-8">
-                <p className="text-xs font-semibold uppercase tracking-[0.32em] text-maroon-800">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-maroon-800">
                   {c.label}
                 </p>
                 <p className="mt-3 text-pretty font-display text-xl leading-snug text-ink-900">
@@ -130,7 +130,7 @@ export default function AboutPage() {
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-cocoa-900/95 via-cocoa-900/55 to-transparent"
               />
               <div className="absolute inset-x-6 bottom-6 text-cream-50">
-                <p className="text-xs uppercase tracking-[0.3em] text-cream-100/80">
+                <p className="text-xs uppercase tracking-[0.08em] text-cream-100/80">
                   Founder · ICF PCC · HSD Practitioner
                 </p>
                 <p className="mt-1 font-display text-3xl">Coach Tina Sioson</p>
@@ -178,13 +178,13 @@ export default function AboutPage() {
                 themselves so they can be active contributors to the growth and
                 transformation of individuals, teams, organizations, and
                 nations.&rdquo;
-                <footer className="mt-3 font-sans text-xs not-italic uppercase tracking-[0.22em] text-maroon-800">
+                <footer className="mt-3 font-sans text-xs not-italic uppercase tracking-[0.1em] text-maroon-800">
                   — Coach Tina Sioson
                 </footer>
               </blockquote>
             </div>
 
-            <h3 className="mt-10 text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+            <h3 className="mt-10 text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
               Past Roles
             </h3>
             <ul className="mt-3 space-y-1.5">
@@ -223,7 +223,7 @@ export default function AboutPage() {
         <Reveal>
           <div className="rounded-3xl bg-cocoa-900 p-8 text-cream-50 md:p-10">
             <div aria-hidden className="absolute inset-0 bg-grain opacity-15" />
-            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-gold-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-gold-400">
               Credentials & Certifications
             </p>
             <h2 className="mt-4 font-display text-display-md text-balance">

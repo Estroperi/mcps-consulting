@@ -17,7 +17,7 @@ function FreshBadge({ tone = "light" }: { tone?: "light" | "dark" }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
         tone === "dark"
           ? "bg-gold-400 text-cocoa-900"
           : "bg-gold-500 text-sand-50",
@@ -153,7 +153,7 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                       {p.category}
                     </p>
                     {fresh ? <FreshBadge /> : null}

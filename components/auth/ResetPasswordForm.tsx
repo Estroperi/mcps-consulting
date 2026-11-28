@@ -116,7 +116,7 @@ export function ResetPasswordForm() {
         { label: "Confirm new password", value: confirm, set: setConfirm },
       ].map((f) => (
         <label key={f.label} className="block">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             {f.label}
             <span aria-hidden className="ml-1 text-maroon-800">*</span>
           </span>

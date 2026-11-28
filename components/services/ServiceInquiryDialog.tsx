@@ -145,7 +145,7 @@ function ServiceInquiryDialog({
   if (!mounted) return null;
   const field =
     "mt-1 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10";
-  const label = "text-xs font-semibold uppercase tracking-[0.16em] text-ink-400";
+  const label = "text-xs font-semibold uppercase tracking-[0.08em] text-ink-400";
 
   return createPortal(
     <AnimatePresence>
@@ -166,11 +166,11 @@ function ServiceInquiryDialog({
             initial={{ opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8 }}
-            className="card w-full max-w-lg p-6 sm:p-7"
+            className="card w-full max-w-lg p-6 sm:p-7 max-h-[calc(100dvh-2rem)] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">Services Offered</p>
+                <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">Services Offered</p>
                 <h2 id="svc-title" className="mt-1 font-display text-2xl text-ink-900">
                   {service}
                 </h2>

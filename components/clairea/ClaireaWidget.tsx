@@ -258,7 +258,7 @@ export function ClaireaWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed bottom-24 right-3 z-50 flex h-[min(78vh,640px)] w-[min(96vw,420px)] flex-col overflow-hidden rounded-3xl border border-ink-900/8 bg-cream-50 shadow-glow sm:bottom-28 sm:right-7"
+            className="fixed bottom-24 right-3 z-50 flex h-[min(calc(100dvh-8rem),640px)] w-[min(96vw,420px)] flex-col overflow-hidden rounded-3xl border border-ink-900/8 bg-cream-50 shadow-glow sm:bottom-28 sm:right-7"
           >
             <Header onClose={() => setOpen(false)} />
 
@@ -483,7 +483,7 @@ function RecommendationCard({ rec }: { rec: Recommendation }) {
           {rec.badge ? (
             <span
               className={cn(
-                "shrink-0 rounded-full px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wider",
+                "shrink-0 rounded-full px-1.5 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider",
                 rec.badge === "Premium"
                   ? "bg-gold-500/20 text-gold-600"
                   : "bg-maroon-50 text-maroon-800",

@@ -35,7 +35,7 @@ export function Footer() {
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <Link href="/" className="shrink-0">
             <p className="font-display text-xl font-semibold tracking-tight">{site.name}</p>
-            <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.22em] text-cream-100/70">
+            <p className="mt-0.5 text-[0.72rem] uppercase tracking-[0.1em] text-cream-100/70">
               HR · OD · Coaching
             </p>
           </Link>

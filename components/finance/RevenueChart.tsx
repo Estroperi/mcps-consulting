@@ -40,7 +40,7 @@ export function RevenueChart({
       {/* Readout — shows the hovered column, or the period summary at rest. */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
             {active ? active.label : "Period total"}
           </p>
           <p className="font-display text-2xl text-ink-900 tabular-nums">
@@ -107,7 +107,7 @@ export function RevenueChart({
           <span
             key={b.key}
             className={cn(
-              "flex-1 text-center text-[0.55rem] uppercase tracking-[0.1em] text-ink-400",
+              "flex-1 text-center text-[0.7rem] uppercase tracking-[0.1em] text-ink-400",
               i % step === 0 || i === buckets.length - 1 ? "" : "invisible",
             )}
           >
@@ -116,7 +116,7 @@ export function RevenueChart({
         ))}
       </div>
 
-      <p className="mt-3 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+      <p className="mt-3 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
         Peak {pesoCompact(max)} · verified payments
       </p>
     </div>

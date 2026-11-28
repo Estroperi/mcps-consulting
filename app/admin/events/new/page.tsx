@@ -98,7 +98,7 @@ export default function NewEventPage() {
       <Reveal>
         <Link
           href="/admin/events"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to events
@@ -323,7 +323,7 @@ function Field({
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </span>
       <Element

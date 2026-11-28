@@ -143,7 +143,7 @@ export default async function TransactionsPage({
                             <span className="whitespace-nowrap text-xs text-ink-400">
                               {formatDateTime(p.created_at)}
                             </span>
-                            <span className="mt-0.5 block font-mono text-[0.6rem] text-maroon-800">
+                            <span className="mt-0.5 block font-mono text-[0.7rem] text-maroon-800">
                               {numbers.get(p.id)}
                             </span>
                           </Td>
@@ -165,7 +165,7 @@ export default async function TransactionsPage({
                                 <span className="block max-w-[16rem] truncate font-medium text-ink-900">
                                   {p.description ?? "Payment"}
                                 </span>
-                                <span className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                                <span className="text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                                   {sourceMeta[txSource(p)].label}
                                 </span>
                               </>
@@ -174,7 +174,7 @@ export default async function TransactionsPage({
                                 <span className="block font-medium text-ink-400">
                                   {methodLabel(p.method)} payment
                                 </span>
-                                <span className="text-[0.6rem] uppercase tracking-[0.16em] text-ink-400">
+                                <span className="text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                                   No line item · open to manage invoice
                                 </span>
                               </>
@@ -207,7 +207,7 @@ export default async function TransactionsPage({
                           <Td>
                             <StatusChip status={p.status} />
                             {p.reviewed_by ? (
-                              <span className="mt-1 block max-w-[9rem] truncate text-[0.6rem] uppercase tracking-[0.14em] text-ink-400">
+                              <span className="mt-1 block max-w-[9rem] truncate text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                                 by {p.reviewed_by}
                               </span>
                             ) : null}
@@ -216,7 +216,7 @@ export default async function TransactionsPage({
                             <Link
                               href={`/finance/transactions/${p.id}`}
                               aria-label={`Open transaction ${p.reference}`}
-                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-maroon-800 transition group-hover:bg-maroon-50"
+                              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-maroon-800 transition group-hover:bg-maroon-50"
                             >
                               Open
                               <IconArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
@@ -258,7 +258,7 @@ export default async function TransactionsPage({
                         {p.payer_name ?? "Guest"}
                         {p.payer_email ? ` · ${p.payer_email}` : ""}
                       </p>
-                      <p className="mt-1 font-mono text-[0.68rem] text-ink-400">
+                      <p className="mt-1 font-mono text-[0.72rem] text-ink-400">
                         {p.reference} · {formatDateTime(p.created_at)}
                       </p>
                     </Link>
@@ -344,13 +344,13 @@ function Total({
           : "border-cocoa-700/10 bg-bone-50",
       )}
     >
-      <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-0.5 font-display text-xl text-ink-900 tabular-nums">
         {value}
       </p>
-      {sub ? <p className="text-[0.62rem] text-ink-400">{sub}</p> : null}
+      {sub ? <p className="text-[0.7rem] text-ink-400">{sub}</p> : null}
     </div>
   );
 }
@@ -366,7 +366,7 @@ function Th({
     <th
       scope="col"
       className={cn(
-        "px-4 py-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400",
+        "px-4 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400",
         className,
       )}
     >

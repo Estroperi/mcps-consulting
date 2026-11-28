@@ -241,7 +241,7 @@ export default async function ReportsPage({
                         <Td>
                           <span className="font-medium text-ink-900">{m.name}</span>
                           {bestMonth?.idx === m.idx ? (
-                            <span className="ml-2 rounded-full bg-maroon-800 px-2 py-0.5 text-[0.52rem] font-bold uppercase tracking-[0.16em] text-cream-50">
+                            <span className="ml-2 rounded-full bg-maroon-800 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cream-50">
                               Best
                             </span>
                           ) : null}
@@ -263,7 +263,7 @@ export default async function ReportsPage({
                         <Td className="text-right">
                           <Link
                             href={`/finance/transactions?from=${year}-${String(m.idx + 1).padStart(2, "0")}-01&to=${monthEnd(year, m.idx)}`}
-                            className="whitespace-nowrap text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-maroon-800 hover:underline"
+                            className="whitespace-nowrap text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-maroon-800 hover:underline"
                           >
                             Open
                           </Link>
@@ -355,7 +355,7 @@ function Th({
     <th
       scope="col"
       className={cn(
-        "px-3 py-3 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400",
+        "px-3 py-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400",
         className,
       )}
     >

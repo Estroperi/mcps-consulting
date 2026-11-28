@@ -152,7 +152,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
 
       <div className="mt-3 grid grid-cols-7 gap-px overflow-hidden rounded-xl bg-cocoa-700/10">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
-          <div key={i} className="bg-bone-50 py-1 text-center text-[0.58rem] font-semibold text-ink-400">
+          <div key={i} className="bg-bone-50 py-1 text-center text-[0.7rem] font-semibold text-ink-400">
             {d}
           </div>
         ))}
@@ -186,8 +186,8 @@ export function LeadCalendar({ leadId, meetings }: Props) {
             >
               <span
                 className={cn(
-                  "grid h-5 w-5 place-items-center rounded-full text-[0.68rem] font-medium",
-                  muted ? "text-ink-400/60" : "text-ink-900",
+                  "grid h-5 w-5 place-items-center rounded-full text-[0.72rem] font-medium",
+                  muted ? "text-ink-400/80" : "text-ink-900",
                   isToday && "bg-maroon-800 text-cream-50",
                 )}
               >
@@ -223,7 +223,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
             className="overflow-hidden"
           >
             <div className="mt-3 rounded-xl border border-cocoa-700/12 bg-bone-50/60 p-3">
-              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 {formatManila(manilaInstant(selectedKey) ?? selectedKey, {
                   weekday: "long",
                   month: "long",
@@ -237,7 +237,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
                     <li key={m.id} className="flex flex-wrap items-center gap-1.5 text-xs">
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.12em]",
+                          "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.12em]",
                           TONE[meetingTone(m)].chip,
                         )}
                       >
@@ -268,7 +268,7 @@ export function LeadCalendar({ leadId, meetings }: Props) {
                           onClick={() => setPickedHour(pickedHour === h ? null : h)}
                           title={gone ? "This time has already passed" : undefined}
                           className={cn(
-                            "rounded-md border px-1 py-1 text-[0.62rem] transition",
+                            "rounded-md border px-1 py-1 text-[0.7rem] transition",
                             clash
                               ? "cursor-not-allowed border-cocoa-700/10 text-ink-400/50 line-through"
                               : gone
@@ -316,7 +316,7 @@ const TONE: Record<ReturnType<typeof meetingTone>, { chip: string; dot: string; 
 
 function Legend({ tone, children }: { tone: "booked" | "present" | "no_show"; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 text-[0.58rem] uppercase tracking-[0.14em] text-ink-400">
+    <span className="inline-flex items-center gap-1 text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
       <span className={cn("h-1.5 w-1.5 rounded-full", TONE[tone].dot)} />
       {children}
     </span>

@@ -108,14 +108,14 @@ export default async function AdminNotificationsPage() {
                     <div className="mt-1.5 flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                           k.tone,
                         )}
                       >
                         <Icon className="h-3 w-3" />
                         {k.label}
                       </span>
-                      <span className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+                      <span className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                         {a.meta ? `${a.meta} · ` : ""}
                         {formatManila(a.at, {
                           month: "short",

@@ -165,7 +165,7 @@ export function OnlinePaySheet({
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-cream-50 shadow-glow"
+            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-cream-50 shadow-glow"
           >
             <span id={`${ids}-t`} className="sr-only">
               Pay {label} online

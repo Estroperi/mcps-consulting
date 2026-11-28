@@ -59,7 +59,7 @@ export function ProfileNav({
                 {n > 0 ? (
                   <span
                     className={cn(
-                      "ml-auto rounded-full px-1.5 py-0.5 text-[0.6rem] font-bold tabular-nums",
+                      "ml-auto rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold tabular-nums",
                       on ? "bg-cream-50/20 text-cream-50" : "bg-gold-500/25 text-cocoa-900",
                     )}
                   >

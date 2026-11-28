@@ -21,7 +21,7 @@ export default async function NewNewsletterPage() {
       <Reveal>
         <Link
           href="/admin/newsletter"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to newsletter
@@ -39,7 +39,7 @@ export default async function NewNewsletterPage() {
               readers&rsquo; comments collect under it there.
             </p>
           </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800">
+          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             <IconSparkle className="h-3 w-3" /> New post
           </span>
         </div>

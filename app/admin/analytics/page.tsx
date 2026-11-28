@@ -88,7 +88,7 @@ export default async function AnalyticsPage() {
     <>
       <Reveal>
         <header className="mb-8">
-          <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+          <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             <IconSparkle className="h-3.5 w-3.5" />
             Data analytics & feedback
           </p>
@@ -157,7 +157,7 @@ export default async function AnalyticsPage() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex items-center justify-between text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+          <div className="mt-3 flex items-center justify-between text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
             <span>{buckets[0]?.label}</span>
             <span>{buckets[Math.floor(buckets.length / 2)]?.label}</span>
             <span>Today</span>
@@ -190,7 +190,7 @@ export default async function AnalyticsPage() {
                       }}
                     />
                   </div>
-                  <p className="mt-1 inline-flex items-center gap-2 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                  <p className="mt-1 inline-flex items-center gap-2 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                     <span>{c.category}</span>
                     <span>·</span>
                     <IconStar className="h-3 w-3 text-gold-500" />
@@ -230,7 +230,7 @@ export default async function AnalyticsPage() {
                       }}
                     />
                   </div>
-                  <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                  <p className="mt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                     {p.category}
                   </p>
                 </li>
@@ -265,7 +265,7 @@ export default async function AnalyticsPage() {
                       }}
                     />
                   </div>
-                  <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-ink-400">
+                  <p className="mt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
                     {event.kind} · {event.is_online ? "Online" : "In-person"}
                   </p>
                 </li>
@@ -305,7 +305,7 @@ function Kpi({
       <div className="grid h-11 w-11 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
         <Icon className="h-5 w-5" />
       </div>
-      <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+      <p className="mt-5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-1 font-display text-3xl text-ink-900 tnum">{value}</p>
@@ -330,7 +330,7 @@ function Panel({
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           {eyebrow ? (
-            <p className="text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
               {eyebrow}
             </p>
           ) : null}
@@ -339,7 +339,7 @@ function Panel({
         {href ? (
           <Link
             href={href}
-            className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
+            className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.1em] text-maroon-800"
           >
             Open
             <IconArrowRight className="h-3.5 w-3.5" />

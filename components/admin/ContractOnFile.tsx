@@ -77,7 +77,7 @@ export function ContractOnFile({
       <dl className="grid gap-x-6 gap-y-2 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3 md:p-5">
         {rows.map(([label, value]) => (
           <div key={label} className="min-w-0">
-            <dt className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-ink-400">{label}</dt>
+            <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</dt>
             <dd className="mt-0.5 whitespace-pre-line text-ink-900">{value}</dd>
           </div>
         ))}

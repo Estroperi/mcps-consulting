@@ -35,7 +35,7 @@ export default async function AdminNewsletterPostPage({
       <Reveal>
         <Link
           href="/admin/newsletter"
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to newsletter

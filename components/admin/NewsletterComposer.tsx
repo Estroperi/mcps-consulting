@@ -196,7 +196,7 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
             />
 
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+              <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Category
               </span>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -290,7 +290,7 @@ function TopicTags({
 
   return (
     <div>
-      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         Topic Tags
       </label>
       <div className="mt-1.5 flex min-h-[3rem] flex-wrap items-center gap-2 rounded-2xl border border-ink-900/10 bg-white px-3 py-2 transition focus-within:border-maroon-700 focus-within:ring-4 focus-within:ring-maroon-700/10">
@@ -338,7 +338,7 @@ function TopicTags({
       </div>
       {suggested.length > 0 ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[0.65rem] uppercase tracking-[0.16em] text-ink-400">
+          <span className="mr-1 text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
             Suggested from your post
           </span>
           {suggested.map((t) => (
@@ -385,7 +385,7 @@ function Field({
     "mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10";
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{label}</span>
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
       {multiline ? (
         <textarea
           id={id}

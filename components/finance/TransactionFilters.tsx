@@ -122,7 +122,7 @@ export function TransactionFilters({
         >
           Export CSV
           {active > 0 ? (
-            <span className="rounded-full bg-cocoa-900/10 px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.14em]">
+            <span className="rounded-full bg-cocoa-900/10 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em]">
               filtered
             </span>
           ) : null}
@@ -209,7 +209,7 @@ export function TransactionFilters({
             onClick={() =>
               startTransition(() => router.replace(pathname, { scroll: false }))
             }
-            className="ml-auto inline-flex items-center gap-1 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-maroon-800 transition hover:text-maroon-700"
+            className="ml-auto inline-flex items-center gap-1 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
           >
             <IconClose className="h-3 w-3" />
             Clear {active} filter{active === 1 ? "" : "s"}
@@ -237,7 +237,7 @@ function Select({
     <div>
       <label
         htmlFor={id}
-        className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+        className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
       >
         {label}
       </label>
@@ -280,7 +280,7 @@ function DateInput({
     <div>
       <label
         htmlFor={id}
-        className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+        className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
       >
         {label}
       </label>

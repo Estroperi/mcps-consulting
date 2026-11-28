@@ -69,7 +69,7 @@ export default async function EventPage({ params }: RouteProps) {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/events"
-              className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-cream-100/75 transition hover:text-cream-50"
+              className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-cream-100/75 transition hover:text-cream-50"
             >
               <IconChevronLeft className="h-4 w-4" />
               Back to events
@@ -136,7 +136,7 @@ export default async function EventPage({ params }: RouteProps) {
                       unoptimized={event.cover_image.startsWith("/api/")}
                     />
                   </div>
-                  <figcaption className="flex flex-wrap items-center gap-2 px-4 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  <figcaption className="flex flex-wrap items-center gap-2 px-4 py-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                     <IconSparkle className="h-3 w-3" />
                     Event poster
                   </figcaption>
@@ -180,7 +180,7 @@ export default async function EventPage({ params }: RouteProps) {
           {/* No "One click. Done." or reminder line (client, 9 November 2026). */}
           <Reveal direction="right" className="lg:col-span-4">
             <div className="rounded-3xl border border-cocoa-700/10 bg-bone-50 p-5 shadow-warm-glow lg:sticky lg:top-24">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 <IconSparkle className="-mt-0.5 mr-1 inline-block h-3 w-3" />
                 Reserve your seat
               </p>
@@ -206,7 +206,7 @@ export default async function EventPage({ params }: RouteProps) {
                 className="group block h-full"
               >
                 <article className="card card-hover flex h-full flex-col p-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                     {formatEventDate(e.starts_at)}
                   </p>
                   <h3 className="mt-3 font-display text-xl text-ink-900">{e.title}</h3>

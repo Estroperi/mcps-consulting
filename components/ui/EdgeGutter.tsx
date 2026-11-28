@@ -55,7 +55,7 @@ export function EdgeGutter({
     >
       <span
         className={cn(
-          "inline-flex items-center gap-3 whitespace-nowrap font-mono text-[0.6rem] font-semibold uppercase tracking-[0.42em]",
+          "inline-flex items-center gap-3 whitespace-nowrap font-mono text-[0.7rem] font-semibold uppercase tracking-[0.08em]",
           toneClass,
         )}
         style={writingMode}

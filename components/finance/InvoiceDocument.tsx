@@ -40,7 +40,7 @@ export function InvoiceDocument({
   return (
     <article className="relative overflow-hidden rounded-3xl border border-cocoa-700/15 bg-bone-50 p-6 shadow-soft md:p-10 print:rounded-none print:border-0 print:shadow-none">
       {balance.settled ? (
-        <span className="pointer-events-none absolute right-6 top-16 -rotate-12 rounded-2xl border-4 border-maroon-800 px-6 py-2 font-display text-3xl uppercase tracking-[0.2em] text-maroon-800 opacity-15 md:text-4xl">
+        <span className="pointer-events-none absolute right-6 top-16 -rotate-12 rounded-2xl border-4 border-maroon-800 px-6 py-2 font-display text-3xl uppercase tracking-[0.1em] text-maroon-800 opacity-15 md:text-4xl">
           Paid
         </span>
       ) : null}
@@ -66,7 +66,7 @@ export function InvoiceDocument({
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-cocoa-600">
+          <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
             {tax.taxed ? "VAT Invoice" : "Invoice"}
           </p>
           <p className="mt-1 font-mono text-xl font-semibold text-maroon-800">
@@ -114,16 +114,16 @@ export function InvoiceDocument({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-cocoa-700/15 text-left">
-              <th className="pb-2 text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Description
               </th>
-              <th className="pb-2 text-right text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Rate
               </th>
-              <th className="pb-2 text-right text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Qty / Hrs
               </th>
-              <th className="pb-2 text-right text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+              <th className="pb-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                 Amount
               </th>
             </tr>
@@ -141,13 +141,13 @@ export function InvoiceDocument({
                   </td>
                   <td className="py-3.5 text-right tabular-nums text-ink-400">
                     {peso(it.unit_amount)}
-                    <span className="block text-[0.6rem] uppercase tracking-[0.14em]">
+                    <span className="block text-[0.7rem] uppercase tracking-[0.08em]">
                       {labels.rate}
                     </span>
                   </td>
                   <td className="py-3.5 text-right tabular-nums text-ink-400">
                     {it.quantity}
-                    <span className="block text-[0.6rem] uppercase tracking-[0.14em]">
+                    <span className="block text-[0.7rem] uppercase tracking-[0.08em]">
                       {labels.qty}
                     </span>
                   </td>
@@ -180,7 +180,7 @@ export function InvoiceDocument({
             <tr>
               <td
                 colSpan={3}
-                className="pt-3 text-right text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+                className="pt-3 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
               >
                 Total amount due
               </td>
@@ -203,7 +203,7 @@ export function InvoiceDocument({
                 <tr>
                   <td
                     colSpan={3}
-                    className="pt-2 text-right text-[0.6rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+                    className="pt-2 text-right text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
                   >
                     Balance
                   </td>
@@ -227,7 +227,7 @@ export function InvoiceDocument({
       {/* Payment schedule */}
       {staggered ? (
         <div className="border-t border-cocoa-700/10 py-6">
-          <p className="mb-3 text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+          <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
             Payment schedule
           </p>
           <table className="w-full text-sm">
@@ -277,7 +277,7 @@ export function InvoiceDocument({
       <footer className="mt-6 border-t border-cocoa-700/15 pt-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
-            <p className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
               Payment terms
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-400">
@@ -288,10 +288,10 @@ export function InvoiceDocument({
             </p>
           </div>
           <div>
-            <p className="text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+            <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
               Bank details
             </p>
-            <dl className="mt-2 space-y-1 text-xs">
+            <div className="mt-2 space-y-1 text-xs">
               <Line
                 k="Bank"
                 v={<Fact value={billing.bank.name} placeholder="Bank not set" />}
@@ -314,11 +314,11 @@ export function InvoiceDocument({
                   />
                 }
               />
-            </dl>
+            </div>
           </div>
         </div>
 
-        <p className="mt-6 text-[0.68rem] text-ink-400">
+        <p className="mt-6 text-[0.72rem] text-ink-400">
           This invoice is computer-generated and valid without a signature.
           Please quote {invoice.number} on your remittance.
         </p>
@@ -357,7 +357,7 @@ function Block({
 }) {
   return (
     <div>
-      <p className="mb-2 text-[0.58rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+      <p className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
         {label}
       </p>
       {children}

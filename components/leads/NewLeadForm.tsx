@@ -393,7 +393,7 @@ export function NewLeadForm({
       <Reveal>
         <Link
           href={basePath}
-          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.22em] text-maroon-800 transition hover:text-maroon-700"
+          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.1em] text-maroon-800 transition hover:text-maroon-700"
         >
           <IconChevronLeft className="h-4 w-4" />
           Back to project leads
@@ -459,7 +459,7 @@ export function NewLeadForm({
               >
                 {/* ─── 1. The contract ──────────────────────────────── */}
                 <fieldset className="rounded-2xl border border-dashed border-maroon-700/30 bg-bone-50/60 p-5">
-                  <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                  <legend className="px-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Step 1 · Attach the signed contract (required)
                   </legend>
 
@@ -510,7 +510,7 @@ export function NewLeadForm({
                         clearRead();
                         if (fileInputRef.current) fileInputRef.current.value = "";
                       }}
-                      className="mt-3 inline-flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.18em] text-ink-400 transition hover:text-maroon-800"
+                      className="mt-3 inline-flex items-center gap-1 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400 transition hover:text-maroon-800"
                     >
                       <IconClose className="h-3 w-3" />
                       Remove {file.name}
@@ -521,7 +521,7 @@ export function NewLeadForm({
                 {/* ─── 2. The project, filled in from the contract ───── */}
                 {checked ? (
                   <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
-                    <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                    <legend className="px-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Step 2 · Project details
                     </legend>
                     <div className="space-y-5">
@@ -591,7 +591,7 @@ export function NewLeadForm({
                       />
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                          <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                             Proposal date
                             <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
                             {proposalDate && readFrom.proposalDate ? (
@@ -640,7 +640,7 @@ export function NewLeadForm({
                   </fieldset>
                 ) : (
                   <div className="rounded-2xl border border-cocoa-700/10 bg-bone-50/40 p-5">
-                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400/70">
+                    <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Step 2 · Project details
                     </p>
                     <p className="mt-1.5 text-sm text-ink-400">
@@ -717,7 +717,7 @@ function SignedDateField({
     <div className="mt-4 rounded-2xl border border-cocoa-700/15 bg-cream-50 p-4">
       <label
         htmlFor={id}
-        className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400"
+        className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400"
       >
         Date the contract was signed
       </label>
@@ -792,7 +792,7 @@ function MeetingPlanBuilder({
 }) {
   return (
     <fieldset className="rounded-2xl border border-cocoa-700/15 bg-bone-50/60 p-5">
-      <legend className="px-2 text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <legend className="px-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         Step 3 · Session Tracker
       </legend>
 
@@ -824,7 +824,7 @@ function MeetingPlanBuilder({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        <label className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           Sessions
         </label>
         <input
@@ -852,27 +852,27 @@ function MeetingPlanBuilder({
           being made. */}
       {planned > 0 ? (
         <div className="mt-4 rounded-2xl border border-cocoa-700/10 bg-cream-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
             {planned} {planned === 1 ? "session" : "sessions"} will be created
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {Array.from({ length: Math.min(planned, 12) }, (_, i) => (
               <span
                 key={i}
-                className="rounded-full bg-bone-100 px-2.5 py-1 text-[0.65rem] text-cocoa-700"
+                className="rounded-full bg-bone-100 px-2.5 py-1 text-[0.72rem] text-cocoa-700"
               >
                 {ordinal(i + 1)}
               </span>
             ))}
             {planned > 12 ? (
-              <span className="px-1 py-1 text-[0.65rem] text-ink-400">
+              <span className="px-1 py-1 text-[0.72rem] text-ink-400">
                 +{planned - 12} more
               </span>
             ) : null}
           </div>
 
           <div className="mt-4 border-t border-cocoa-700/10 pt-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
               First session (optional)
             </p>
             <p className="mt-1 text-xs text-ink-400">
@@ -1009,7 +1009,7 @@ function FromContract({ evidence }: { evidence: string }) {
   return (
     <span
       title={`Read from “${evidence}”`}
-      className="ml-2 rounded-full bg-maroon-50 px-2 py-0.5 text-[0.55rem] font-bold tracking-[0.14em] text-maroon-800"
+      className="ml-2 rounded-full bg-maroon-50 px-2 py-0.5 text-[0.7rem] font-bold tracking-[0.08em] text-maroon-800"
     >
       FROM THE CONTRACT
     </span>
@@ -1062,7 +1062,7 @@ function ContactPersonField({
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         Contact person
         <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
         {readFrom ? <FromContract evidence={readFrom} /> : null}
@@ -1138,7 +1138,7 @@ function RegisteredEmailField({
   const typed = value.trim().length > 0;
   return (
     <div>
-      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <label htmlFor={id} className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         Registered email
         <span aria-hidden className="ml-0.5 text-maroon-800">*</span>
         {readFrom ? <FromContract evidence={readFrom} /> : null}
@@ -1204,7 +1204,7 @@ function Field({
   const Element = (multiline ? "textarea" : "input") as "input" | "textarea";
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
         {required ? <span aria-hidden className="ml-0.5 text-maroon-800">*</span> : null}
         {readFrom ? <FromContract evidence={readFrom} /> : null}

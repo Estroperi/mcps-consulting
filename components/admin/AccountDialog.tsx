@@ -194,7 +194,7 @@ export function AccountDialog({
   const fieldBase =
     "w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-2.5 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10 disabled:bg-bone-100 disabled:text-ink-400";
   const field = `mt-1.5 ${fieldBase}`;
-  const label = "text-xs font-semibold uppercase tracking-[0.16em] text-ink-400";
+  const label = "text-xs font-semibold uppercase tracking-[0.08em] text-ink-400";
   const req = <span aria-hidden className="ml-0.5 text-maroon-800">*</span>;
   const role: RoleId = mode === "add" ? "accountant" : account?.roleId ?? "accountant";
 
@@ -219,7 +219,7 @@ export function AccountDialog({
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="my-6 w-full max-w-lg rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow sm:p-7"
+            className="w-full max-w-lg rounded-3xl border border-cocoa-700/10 bg-bone-50 p-6 shadow-warm-glow sm:p-7 max-h-[calc(100dvh-2rem)] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-4">
               <h2 id="account-dialog-title" className="font-display text-2xl text-ink-900">

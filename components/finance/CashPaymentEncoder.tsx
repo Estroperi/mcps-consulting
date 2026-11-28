@@ -146,7 +146,7 @@ export function CashPaymentEncoder({
 
   if (!invoice || !balance) {
     return (
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-maroon-800">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-maroon-800">
         <IconCheck className="h-3.5 w-3.5" />
         Nothing outstanding to record
       </p>
@@ -175,7 +175,7 @@ export function CashPaymentEncoder({
         </button>
 
         {!open ? (
-          <span className="text-[0.65rem] uppercase tracking-[0.16em] text-ink-400">
+          <span className="text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
             {peso(balance.balance)} outstanding
             {open_invoices.length > 1
               ? ` across ${open_invoices.length} invoices`
@@ -209,7 +209,7 @@ export function CashPaymentEncoder({
             className="overflow-hidden"
           >
             <div className="mt-4 rounded-2xl border border-gold-500/40 bg-gold-500/[0.06] p-4">
-              <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-cocoa-600">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
                 Encoding against {invoice.number}
               </p>
               <p className="mt-0.5 text-xs text-ink-400">
@@ -219,7 +219,7 @@ export function CashPaymentEncoder({
               {/* Which invoice — only asked when there's a choice */}
               {open_invoices.length > 1 ? (
                 <div className="mt-4">
-                  <span className="mb-1.5 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Invoice
                   </span>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -253,7 +253,7 @@ export function CashPaymentEncoder({
               {/* Which tranche */}
               {balance.schedule.length > 1 ? (
                 <div className="mt-4">
-                  <span className="mb-1.5 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1.5 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Apply to
                   </span>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -274,7 +274,7 @@ export function CashPaymentEncoder({
                       >
                         <span className="block font-medium text-ink-900">
                           {t.count > 1 ? (
-                            <span className="mr-1.5 rounded-full bg-cocoa-700/10 px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
+                            <span className="mr-1.5 rounded-full bg-cocoa-700/10 px-1.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em] text-cocoa-700">
                               {installmentSequence(t)}
                             </span>
                           ) : null}
@@ -293,7 +293,7 @@ export function CashPaymentEncoder({
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="block">
-                  <span className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Amount received (₱)
                   </span>
                   <input
@@ -305,7 +305,7 @@ export function CashPaymentEncoder({
                     className="w-full rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-2 text-right text-sm tabular-nums text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
                   />
                   {selected && value !== Math.round(selected.balance) ? (
-                    <span className="mt-1 block text-[0.62rem] text-cocoa-700">
+                    <span className="mt-1 block text-[0.7rem] text-cocoa-700">
                       Partial — {peso(selected.balance)} is due on this
                       instalment.
                     </span>
@@ -313,7 +313,7 @@ export function CashPaymentEncoder({
                 </label>
 
                 <label className="block">
-                  <span className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     Date received
                   </span>
                   <input
@@ -326,7 +326,7 @@ export function CashPaymentEncoder({
                 </label>
 
                 <div>
-                  <span className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     How it was paid
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -355,7 +355,7 @@ export function CashPaymentEncoder({
                 </div>
 
                 <label className="block">
-                  <span className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                  <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                     {method === "cash" ? "OR number" : "Bank reference"}
                   </span>
                   <input
@@ -369,7 +369,7 @@ export function CashPaymentEncoder({
               </div>
 
               <label className="mt-3 block">
-                <span className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Note (optional)
                 </span>
                 <textarea
@@ -389,7 +389,7 @@ export function CashPaymentEncoder({
               ) : null}
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-3">
-                <p className="text-[0.62rem] text-ink-400">
+                <p className="text-[0.7rem] text-ink-400">
                   Posts to the ledger, issues a receipt, and updates the
                   balance. Written to the activity log under your name.
                 </p>

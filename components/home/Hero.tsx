@@ -69,7 +69,7 @@ export function Hero() {
             >
               {/* One line since the client's revision of 25 November 2026,
                   which also took out the "hi, we're glad you're here" note. */}
-              <span className="inline-flex items-center gap-2 rounded-full bg-maroon-50 px-4 py-2 text-[0.7rem] font-semibold uppercase leading-snug tracking-[0.18em] text-maroon-800">
+              <span className="inline-flex items-center gap-2 rounded-full bg-maroon-50 px-4 py-2 text-[0.7rem] font-semibold uppercase leading-snug tracking-[0.1em] text-maroon-800">
                 <IconSparkle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span>Made for Courageous &amp; Purposeful Solutions</span>
               </span>
@@ -103,7 +103,7 @@ export function Hero() {
               transition={{ delay: 1.4, duration: 0.8 }}
               className="mt-7 rounded-3xl border border-cocoa-700/10 bg-bone-50/60 p-4 shadow-soft backdrop-blur sm:max-w-xl"
             >
-              <p className="mb-3 inline-flex items-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.32em] text-maroon-800/90">
+              <p className="mb-3 inline-flex items-center gap-2 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-maroon-800/90">
                 <span className="glyph-diamond" />
                 Trust signals
               </p>
@@ -173,7 +173,7 @@ function Stat({ value, label }: { value: string; label: string }) {
       <div className="font-display text-xl text-ink-900 sm:text-2xl">
         {value}
       </div>
-      <div className="mt-1 text-[0.65rem] uppercase tracking-[0.22em]">
+      <div className="mt-1 text-[0.72rem] uppercase tracking-[0.1em]">
         {label}
       </div>
     </div>

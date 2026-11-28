@@ -98,7 +98,7 @@ export function ConfirmDialog({
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-            className="w-full max-w-md rounded-3xl bg-cream-50 p-6 shadow-glow sm:p-7"
+            className="w-full max-w-md rounded-3xl bg-cream-50 p-6 shadow-glow sm:p-7 max-h-[calc(100dvh-2rem)] overflow-y-auto"
           >
             <h2 id={`${ids}-t`} className="font-display text-2xl text-ink-900">
               {title}

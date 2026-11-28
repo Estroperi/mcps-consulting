@@ -44,7 +44,7 @@ export function CommentBubble({ c }: { c: NewsletterComment }) {
       <div className="min-w-0 pt-0.5">
         <p className="text-xs font-semibold text-ink-900">
           {c.author_name}
-          <span className="ml-2 font-normal text-[0.65rem] text-ink-400">
+          <span className="ml-2 font-normal text-[0.72rem] text-ink-400">
             {ago(c.created_at)}
           </span>
         </p>

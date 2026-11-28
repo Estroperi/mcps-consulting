@@ -153,7 +153,7 @@ export function LessonReader({
 
         {/* The lesson */}
         <article className="card min-w-0 p-5 sm:p-7 lg:col-span-8">
-          <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             Lesson {index + 1} of {total}
             {isDone ? <span className="ml-2 text-ink-400">· done</span> : null}
           </p>
@@ -297,7 +297,7 @@ function Question({ section: s }: { section: ReaderSection }) {
   const name = `q-${s.id}`;
   return (
     <section className="rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4 sm:p-5">
-      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.2em] text-maroon-800">{s.title || "Question"}</p>
+      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">{s.title || "Question"}</p>
       <p className="mt-1 font-medium text-ink-900">{s.body}</p>
       <fieldset className="mt-3 grid gap-2">
         <legend className="sr-only">{s.body}</legend>

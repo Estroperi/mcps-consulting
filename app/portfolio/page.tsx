@@ -39,7 +39,7 @@ export default function PortfolioPage() {
           {stats.map((s) => (
             <RevealItem key={s.label} className="bg-cream-50 p-8 text-center">
               <p className="font-display text-4xl text-maroon-800">{s.value}</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.22em] text-ink-400">{s.label}</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.1em] text-ink-400">{s.label}</p>
             </RevealItem>
           ))}
         </RevealStagger>
@@ -50,7 +50,7 @@ export default function PortfolioPage() {
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 <IconSparkle className="h-3 w-3" />
                 See past engagements
               </p>
@@ -62,7 +62,7 @@ export default function PortfolioPage() {
                 shared with each client's permission.
               </p>
             </div>
-            <span className="rounded-full bg-maroon-50 px-3 py-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+            <span className="rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
               {engagements.length} engagements · 2026
             </span>
           </div>
@@ -76,7 +76,7 @@ export default function PortfolioPage() {
       {/* Logos */}
       <section className="container-x mt-20">
         <Reveal>
-          <p className="text-center text-xs font-medium uppercase tracking-[0.32em] text-ink-400">
+          <p className="text-center text-xs font-medium uppercase tracking-[0.08em] text-ink-400">
             Selected clients
           </p>
         </Reveal>

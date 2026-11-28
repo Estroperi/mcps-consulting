@@ -54,13 +54,13 @@ export default async function AdminProjectLeadsPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+                        "rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
                         statusStyles[lead.status],
                       )}
                     >
                       {lead.status}
                     </span>
-                    <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                    <span className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                       Owner · {lead.owner}
                     </span>
                   </div>

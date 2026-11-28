@@ -267,7 +267,7 @@ export function InvoiceEncoder({
             className="overflow-hidden"
           >
             <div className="mt-4 rounded-3xl border border-cocoa-700/15 bg-bone-100/50 p-5 md:p-6">
-              <p className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-cocoa-600">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
                 Billing {customerName}
               </p>
               <h3 className="mt-0.5 font-display text-lg text-ink-900">
@@ -317,7 +317,7 @@ export function InvoiceEncoder({
                         }
                         aria-label={`Line ${i + 1} billed as ${hourly ? "hours" : "items"}`}
                         className={cn(
-                          "rounded-xl border px-2 py-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] transition",
+                          "rounded-xl border px-2 py-2 text-[0.72rem] font-semibold uppercase tracking-[0.12em] transition",
                           hourly
                             ? "border-cocoa-700 bg-cocoa-700 text-cream-50"
                             : "border-cocoa-700/15 bg-bone-50 text-ink-400 hover:border-maroon-700/40",
@@ -370,7 +370,7 @@ export function InvoiceEncoder({
                 <button
                   type="button"
                   onClick={() => setLines((prev) => [...prev, blankLine()])}
-                  className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition hover:gap-2"
+                  className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition hover:gap-2"
                 >
                   <IconPlus className="h-3 w-3" />
                   Add line item
@@ -382,7 +382,7 @@ export function InvoiceEncoder({
                 <div>
                   <label
                     htmlFor={`due-${leadId}`}
-                    className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+                    className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
                   >
                     Due date
                   </label>
@@ -393,7 +393,7 @@ export function InvoiceEncoder({
                     onChange={(e) => setDueAt(e.target.value)}
                     className="w-full rounded-xl border border-cocoa-700/15 bg-bone-50 px-3 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
                   />
-                  <p className="mt-1 text-[0.62rem] text-ink-400">
+                  <p className="mt-1 text-[0.7rem] text-ink-400">
                     Defaults to net 30.
                   </p>
                 </div>
@@ -426,13 +426,13 @@ export function InvoiceEncoder({
                     ) : null}
                   </dl>
                   <div className="mt-2 border-t border-maroon-700/20 pt-2 text-right">
-                    <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Total amount due
                     </p>
                     <p className="font-display text-3xl tabular-nums text-ink-900">
                       {peso(total)}
                     </p>
-                    <p className="text-[0.62rem] text-ink-400">
+                    <p className="text-[0.7rem] text-ink-400">
                       {lines.length} line item{lines.length === 1 ? "" : "s"}
                       {vat ? " · VAT inclusive" : ""}
                     </p>
@@ -444,7 +444,7 @@ export function InvoiceEncoder({
               <div className="mt-6 rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                    <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Payment plan
                     </p>
                     <p className="mt-0.5 text-xs text-ink-400">
@@ -464,7 +464,7 @@ export function InvoiceEncoder({
                       }
                     }}
                     className={cn(
-                      "rounded-full px-3.5 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.14em] transition",
+                      "rounded-full px-3.5 py-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.08em] transition",
                       staggered
                         ? "border border-cocoa-700/25 text-cocoa-700 hover:border-cocoa-900 hover:text-cocoa-900"
                         : "bg-cocoa-700 text-cream-50 hover:bg-cocoa-600",
@@ -477,7 +477,7 @@ export function InvoiceEncoder({
                 {staggered ? (
                   <>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <span className="text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400">
+                      <span className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                         Quick split
                       </span>
                       {[2, 3, 4].map((n) => (
@@ -486,13 +486,13 @@ export function InvoiceEncoder({
                           type="button"
                           disabled={total <= 0}
                           onClick={() => applySplit(n)}
-                          className="rounded-full bg-bone-100 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-ink-900 transition hover:bg-bone-200 disabled:opacity-40"
+                          className="rounded-full bg-bone-100 px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-900 transition hover:bg-bone-200 disabled:opacity-40"
                         >
                           {n}×
                         </button>
                       ))}
                       {total <= 0 ? (
-                        <span className="text-[0.62rem] text-ink-400">
+                        <span className="text-[0.7rem] text-ink-400">
                           Enter the line items first.
                         </span>
                       ) : null}
@@ -568,7 +568,7 @@ export function InvoiceEncoder({
                             },
                           ])
                         }
-                        className="inline-flex items-center gap-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-maroon-800 transition hover:gap-2"
+                        className="inline-flex items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800 transition hover:gap-2"
                       >
                         <IconPlus className="h-3 w-3" />
                         Add instalment
@@ -604,7 +604,7 @@ export function InvoiceEncoder({
               <div className="mt-4">
                 <label
                   htmlFor={`notes-${leadId}`}
-                  className="mb-1 block text-[0.58rem] font-semibold uppercase tracking-[0.2em] text-ink-400"
+                  className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400"
                 >
                   Notes / terms (optional)
                 </label>
@@ -626,7 +626,7 @@ export function InvoiceEncoder({
               ) : null}
 
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-4">
-                <p className="text-[0.62rem] text-ink-400">
+                <p className="text-[0.7rem] text-ink-400">
                   Saved as a <strong className="text-ink-900">draft</strong> and
                   written to the activity log. Mark it sent when it goes out.
                 </p>
@@ -657,7 +657,7 @@ function Head({
   return (
     <span
       className={cn(
-        "text-[0.55rem] font-semibold uppercase tracking-[0.18em] text-ink-400",
+        "text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400",
         className,
       )}
     >

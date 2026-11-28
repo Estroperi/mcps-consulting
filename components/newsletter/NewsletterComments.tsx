@@ -127,7 +127,7 @@ export function NewsletterComments({ postSlug }: Props) {
       <div className="mx-auto max-w-5xl">
         <header className="mb-8 flex items-end justify-between gap-3">
           <div>
-            <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+            <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
               <IconChat className="h-3.5 w-3.5" />
               Conversation
             </p>
@@ -146,7 +146,7 @@ export function NewsletterComments({ postSlug }: Props) {
                     <p className="font-display text-lg text-ink-900">
                       {maskName(c.author_name)}
                     </p>
-                    <p className="text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+                    <p className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                       {formatDate(c.created_at)}
                     </p>
                   </div>
@@ -187,7 +187,7 @@ export function NewsletterComments({ postSlug }: Props) {
 
             <div className="mt-5">
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+                <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
                   Your reply
                 </span>
                 <textarea

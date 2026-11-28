@@ -12,7 +12,7 @@ export function NewSticker({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "pointer-events-none z-10 inline-block -rotate-[10deg] rounded-md bg-gold-500 px-2 py-0.5 text-[0.6rem] font-extrabold uppercase tracking-[0.2em] text-cocoa-900 shadow-soft ring-2 ring-cream-50",
+        "pointer-events-none z-10 inline-block -rotate-[10deg] rounded-md bg-gold-500 px-2 py-0.5 text-[0.7rem] font-extrabold uppercase tracking-[0.1em] text-cocoa-900 shadow-soft ring-2 ring-cream-50",
         className,
       )}
     >

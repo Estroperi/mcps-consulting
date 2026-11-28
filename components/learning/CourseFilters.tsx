@@ -37,7 +37,7 @@ export function CourseFilters({
           aria-label="Search the Learning Hub"
           className="w-full rounded-full border border-ink-900/10 bg-white px-14 py-4 text-base shadow-soft outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
         />
-        <span className="pointer-events-none absolute right-5 top-1/2 inline-flex -translate-y-1/2 items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-wider text-maroon-800">
+        <span className="pointer-events-none absolute right-5 top-1/2 inline-flex -translate-y-1/2 items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1 text-[0.72rem] font-semibold uppercase tracking-wider text-maroon-800">
           <IconSparkle className="h-3 w-3" /> AI search
         </span>
       </div>

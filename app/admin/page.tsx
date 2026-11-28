@@ -156,7 +156,7 @@ export default async function AdminOverviewPage() {
         <article className="card mt-10 p-6 md:p-8">
           <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-maroon-800">
+              <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
                 <IconTarget className="h-3.5 w-3.5" /> Analytics & feedback
               </p>
               <h2 className="mt-1 font-display text-2xl text-ink-900">
@@ -165,7 +165,7 @@ export default async function AdminOverviewPage() {
             </div>
             <Link
               href="/admin/courses"
-              className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
+              className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.1em] text-maroon-800"
             >
               Open catalog
               <IconArrowRight className="h-3.5 w-3.5" />
@@ -176,7 +176,7 @@ export default async function AdminOverviewPage() {
             {topCourses.map((c) => (
               <div key={c.id} className="rounded-2xl bg-bone-100 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-maroon-800">
+                  <span className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
                     {c.category}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs text-cocoa-900">
@@ -347,7 +347,7 @@ export default async function AdminOverviewPage() {
                       <span className="font-medium text-ink-900 group-hover:text-maroon-800">{n.name}</span>{" "}
                       {n.text}
                     </p>
-                    <p className="mt-1 text-[0.65rem] uppercase tracking-[0.22em] text-ink-400">
+                    <p className="mt-1 text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                       {n.meta ? `${n.meta} · ` : ""}
                       {formatManila(n.at, {
                         month: "short",
@@ -409,7 +409,7 @@ function StatCard({
           <div className={cn("grid h-11 w-11 place-items-center rounded-2xl ring-1", accents[accent])}>
             <Icon className="h-5 w-5" />
           </div>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
             {label}
           </p>
           <p className="mt-1 font-display text-3xl text-ink-900">{value}</p>
@@ -436,7 +436,7 @@ function MiniStat({
       <Icon className="h-5 w-5 text-maroon-800" />
       <p className="mt-3 font-display text-2xl text-ink-900">{value}</p>
       <p className="text-xs text-ink-400">{label}</p>
-      {sub ? <p className="mt-1 text-[0.65rem] text-ink-400">{sub}</p> : null}
+      {sub ? <p className="mt-1 text-[0.72rem] text-ink-400">{sub}</p> : null}
     </div>
   );
 }
@@ -444,7 +444,7 @@ function MiniStat({
 function Tiny({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-ink-400">
+      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
         {label}
       </p>
       <p className="mt-1 font-display text-xl text-ink-900">{value}</p>
@@ -472,7 +472,7 @@ function Panel({
         {href ? (
           <Link
             href={href}
-            className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.22em] text-maroon-800"
+            className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.1em] text-maroon-800"
           >
             Open
             <IconArrowRight className="h-3.5 w-3.5" />
@@ -499,7 +499,7 @@ function StatusPill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.18em]",
+        "inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.1em]",
         map[status] ?? "bg-bone-100 text-ink-400",
       )}
     >

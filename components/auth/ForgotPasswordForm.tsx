@@ -69,7 +69,7 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
   return (
     <form onSubmit={submit} className="space-y-4">
       <label className="block">
-        <span className="text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">
+        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           Email<span aria-hidden className="ml-1 text-maroon-800">*</span>
         </span>
         <input

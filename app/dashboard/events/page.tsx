@@ -133,7 +133,7 @@ function EventGrid({ items, ended }: { items: Registered[]; ended?: boolean }) {
                 )}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-maroon-800">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800">
                   {formatEventDate(event.starts_at)}
                 </p>
                 <p className="mt-1 line-clamp-1 font-display text-lg text-ink-900">
@@ -145,7 +145,7 @@ function EventGrid({ items, ended }: { items: Registered[]; ended?: boolean }) {
                 </p>
               </div>
               {ended ? (
-                <span className="shrink-0 self-center rounded-full bg-bone-100 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-cocoa-700">
+                <span className="shrink-0 self-center rounded-full bg-bone-100 px-2.5 py-1 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-cocoa-700">
                   Ended
                 </span>
               ) : (

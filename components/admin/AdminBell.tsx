@@ -193,7 +193,7 @@ export function AdminBell() {
       >
         <IconBell className="h-5 w-5" />
         {unread.length > 0 ? (
-          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-maroon-700 px-1 text-[0.6rem] font-bold tabular-nums text-cream-50 ring-2 ring-cream-50">
+          <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-maroon-700 px-1 text-[0.7rem] font-bold tabular-nums text-cream-50 ring-2 ring-cream-50">
             {unread.length > 9 ? "9+" : unread.length}
           </span>
         ) : null}
@@ -208,7 +208,7 @@ export function AdminBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16 }}
-            className="absolute right-0 top-12 z-50 flex max-h-[min(34rem,calc(100vh-7rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50 shadow-warm-glow"
+            className="absolute right-0 top-12 z-50 flex max-h-[min(34rem,calc(100dvh-7rem))] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-cocoa-700/10 bg-bone-50 shadow-warm-glow"
           >
             <div className="flex items-center justify-between px-4 pb-2 pt-4">
               <p className="font-display text-xl text-ink-900">Notifications</p>

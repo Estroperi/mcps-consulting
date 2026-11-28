@@ -116,7 +116,7 @@ export default async function AdminCoursesPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[0.65rem] uppercase tracking-[0.18em] text-ink-400">
+                    <span className="text-[0.72rem] uppercase tracking-[0.1em] text-ink-400">
                       {c.category} · {c.level}
                     </span>
                   </div>

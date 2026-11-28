@@ -195,7 +195,7 @@ export default async function ProjectAndBillingPage() {
                       <p className="truncate text-sm font-medium text-ink-900">
                         {p.description ?? "Payment"}
                       </p>
-                      <p className="font-mono text-[0.68rem] text-ink-400">
+                      <p className="font-mono text-[0.72rem] text-ink-400">
                         {ctx.receiptNos.get(p.id)} · {methodLabel(p.method)} ·{" "}
                         {formatDateShort(p.created_at)}
                       </p>
@@ -235,7 +235,7 @@ function Figure({
         <div className="grid h-11 w-11 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
           <Icon className="h-5 w-5" />
         </div>
-        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-ink-400">
+        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           {label}
         </p>
         <p className="mt-1 font-display text-2xl tabular-nums text-ink-900">
