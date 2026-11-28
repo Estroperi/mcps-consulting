@@ -81,7 +81,7 @@ export function ServiceHeading({ slug, title }: { slug: string; title: string })
       <h2 className="text-balance font-display text-2xl leading-tight text-ink-900 md:text-[1.7rem]">{title}</h2>
       <span
         aria-hidden
-        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15 transition group-hover:bg-maroon-800 group-hover:text-cream-50"
+        className="stat-chip grid h-12 w-12 shrink-0 place-items-center rounded-2xl shadow-soft transition group-hover:scale-105"
       >
         <Icon className="h-6 w-6" />
       </span>

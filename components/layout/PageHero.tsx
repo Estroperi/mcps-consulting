@@ -35,7 +35,7 @@ export function PageHero({
   return (
     <section
       className={cn(
-        "relative isolate overflow-hidden grain-overlay surface-warm pt-8 pb-6 md:pt-10 md:pb-8",
+        "hero-band relative isolate overflow-hidden grain-overlay surface-warm pt-8 pb-6 md:pt-10 md:pb-8",
         className,
       )}
     >

@@ -12,7 +12,7 @@
    render-blocking @import request on first paint. */
 
 :root {
-  --bg: 250 245 236;       /* sand-50, warm ivory */
+  --bg: 249 240 221;       /* sand-50, warm cream */
   --fg: 22 16 10;          /* ink-900 */
   --maroon: 124 29 46;
   --gold: 198 147 55;
@@ -54,10 +54,13 @@
        lower alphas, and NO background-attachment:fixed — a fixed
        attachment forces the browser to repaint the full gradient stack
        on every scroll frame, which was the main source of scroll lag. */
-    /* Warm ivory with one faint gold wash at the top: calmer on the eyes
-       than the old honey beige, and cards (near-white) now stand off it. */
-    background-color: #faf5ec;
-    background-image: radial-gradient(1200px circle at 0% -10%, rgba(198, 147, 55, 0.08), transparent 50%);
+    /* Warm cream with three soft washes (gold, a touch of maroon, gold):
+       static gradients, painted once, so warmth without scroll cost. */
+    background-color: #f9f0dd;
+    background-image:
+      radial-gradient(1400px circle at 0% -10%, rgba(198, 147, 55, 0.16), transparent 48%),
+      radial-gradient(1100px circle at 100% 0%, rgba(168, 39, 66, 0.07), transparent 52%),
+      radial-gradient(1000px circle at 50% 110%, rgba(226, 181, 106, 0.12), transparent 55%);
     /* Plus Jakarta — refined feature settings:
        - calt, liga: standard ligatures & contextual alternates
        - ss01, ss02: stylistic sets (better g, a)
@@ -142,9 +145,9 @@
            hover:-translate-y-0.5 hover:shadow-glow
            focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-maroon-700/35 focus-visible:ring-offset-2 focus-visible:ring-offset-sand-50
            disabled:opacity-50 disabled:cursor-not-allowed;
-    /* Maroon with a slight lift, no orange end: text stays strong across
-       the whole button. */
-    background-image: linear-gradient(135deg, #6a1828 0%, #7c1d2e 60%, #8b1e3f 100%);
+    /* Deep maroon into ember, the logo's terracotta. Ember #a73b22 still
+       gives cream text over 5:1, so the whole button stays readable. */
+    background-image: linear-gradient(135deg, #5a1322 0%, #7c1d2e 45%, #a73b22 100%);
     letter-spacing: 0.005em;
   }
   .btn-primary::after {
@@ -180,12 +183,13 @@
            text-xs font-semibold uppercase tracking-[0.1em] text-maroon-800;
   }
 
-  /* Cards — warm near-white on the ivory page, one flat colour (cheaper to
-     paint than the old gradient, and the card edge reads clearly). */
+  /* Cards — warm white with a soft honey fall-off, a clear step lighter
+     than the cream page so the edge reads, never sterile white. */
   .card {
     position: relative;
     @apply rounded-3xl shadow-card ring-1 ring-cocoa-700/10 transition-all;
-    background-color: #fffcf7;
+    background-color: #fffaf0;
+    background-image: linear-gradient(160deg, #fffcf6 0%, #fdf3e1 100%);
   }
 
   /* Lighter lift — smaller travel + shorter duration feels smoother
@@ -228,6 +232,59 @@
     position: relative;
     isolation: isolate;
   }
+  /* ─── Palette accents ────────────────────────────────────────────────
+     A row of number tiles takes the palette in turn: maroon, gold, ember,
+     cocoa. Each gets a 3px stripe across the top, a faint tint fading
+     down the tile and a matching icon, so a dashboard reads as colour
+     rather than a row of identical beige boxes. Works whether the tile
+     is the grid's child or wrapped in a reveal animation. */
+  .stat-tile {
+    position: relative;
+    overflow: hidden;
+    --accent: linear-gradient(90deg, #7c1d2e, #a82742);
+    --tint: rgba(124, 29, 46, 0.07);
+    --ink: #7c1d2e;
+    --chip: linear-gradient(135deg, #8b1e3f, #5a1322);
+    background-image: linear-gradient(165deg, var(--tint) 0%, transparent 55%);
+  }
+  .stat-tile::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--accent);
+  }
+  .stat-tile .stat-icon { color: var(--ink); }
+  .stat-chip { background: linear-gradient(135deg, #8b1e3f, #5a1322); color: #fffaf0; }
+  .stat-tile .stat-chip { background: var(--chip); }
+  :nth-child(4n + 2) > .stat-tile, :nth-child(4n + 2) > * > .stat-tile, .stat-tile:nth-child(4n + 2) {
+    --accent: linear-gradient(90deg, #c69337, #e2b56a);
+    --tint: rgba(198, 147, 55, 0.12);
+    --ink: #9c7322;
+    --chip: linear-gradient(135deg, #e2b56a, #9c7322);
+  }
+  :nth-child(4n + 3) > .stat-tile, :nth-child(4n + 3) > * > .stat-tile, .stat-tile:nth-child(4n + 3) {
+    --accent: linear-gradient(90deg, #8c2a2a, #b8472a);
+    --tint: rgba(184, 71, 42, 0.08);
+    --ink: #8c2a2a;
+    --chip: linear-gradient(135deg, #b8472a, #6c1f1f);
+  }
+  :nth-child(4n + 4) > .stat-tile, :nth-child(4n + 4) > * > .stat-tile, .stat-tile:nth-child(4n + 4) {
+    --accent: linear-gradient(90deg, #3f2e19, #8a6c4a);
+    --tint: rgba(91, 67, 38, 0.08);
+    --ink: #5b4326;
+    --chip: linear-gradient(135deg, #8a6c4a, #2b1f10);
+  }
+
+  /* Page-title bands end in a maroon–gold–ember hairline. */
+  .hero-band::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(124, 29, 46, 0.55), rgba(198, 147, 55, 0.7) 50%, rgba(184, 71, 42, 0.55));
+  }
+
   /* The noise texture layer is gone: an SVG turbulence filter blended
      over a whole section is costly to paint, especially on phones, and
      it muddied the colours. The class stays so existing markup works. */
@@ -341,8 +398,9 @@
      Layered beige gradients that read as "lit warmth", never flat.   */
   .surface-warm {
     background:
-      radial-gradient(1100px circle at -10% 20%, rgba(198, 147, 55, 0.10), transparent 50%),
-      linear-gradient(180deg, #faf5ec 0%, #f4ecdd 100%);
+      radial-gradient(1100px circle at -10% 20%, rgba(198, 147, 55, 0.18), transparent 50%),
+      radial-gradient(900px circle at 110% 80%, rgba(168, 39, 66, 0.08), transparent 50%),
+      linear-gradient(180deg, #f9f0dd 0%, #f3e5c8 100%);
   }
 
   .surface-honey {
@@ -394,17 +452,17 @@
 }
 
 /* ─── Light on phones and tablets ──────────────────────────────────────
-   Frosted-glass blur and big blurred glows are the heaviest things to
-   paint, and on a phone they are what makes scrolling stutter. Below
-   1024px or on touch screens they're switched off; translucent bars get
-   a near-solid background instead, so text over them stays readable. */
+   Frosted-glass blur (backdrop-filter) is re-computed on every scroll
+   frame and is what makes phones stutter. Below 1024px or on touch
+   screens it's switched off; translucent bars get a near-solid
+   background instead, so text over them stays readable. The soft colour
+   glows stay: they're static and painted once. */
 @media (max-width: 1023px), (pointer: coarse) {
   .backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .backdrop-blur-2xl {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  .blur-2xl, .blur-3xl { display: none; }
-  header.fixed, header.sticky { background-color: rgb(250 245 236 / 0.97); }
+  header.fixed, header.sticky { background-color: rgb(249 240 221 / 0.97); }
 }
 
 /* ─── Easy to tap ──────────────────────────────────────────────────────

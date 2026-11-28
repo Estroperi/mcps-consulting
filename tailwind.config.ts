@@ -26,9 +26,9 @@ const config: Config = {
 
         // ─── New base palette: SAND (warm beige, replaces cream as bg) ──
         sand: {
-          50: "#faf5ec",   // page bg — warm ivory (was honey #f8edd2)
-          100: "#f2e9d8",  // soft beige panels
-          200: "#e5d4b4",  // active beige
+          50: "#f9f0dd",   // page bg — warm cream (between the old honey and plain ivory)
+          100: "#f3e4c4",  // beige panels
+          200: "#e7cf9c",  // active beige
           300: "#d3ad62",  // mid beige
           400: "#b78c43",  // dark beige
           500: "#8e6a30",  // bronze
@@ -37,9 +37,9 @@ const config: Config = {
 
         // ─── BONE: lighter beige tier for cards / panels / inputs ──────
         bone: {
-          50: "#fffcf7",   // cards: near-white so they stand off the ivory page
-          100: "#f5eee2",  // input bg / chips
-          200: "#e8dcc7",  // borders / dividers
+          50: "#fffaf0",   // cards: warm white, a clear step lighter than the page
+          100: "#f7ebd3",  // input bg / chips
+          200: "#ecd9b4",  // borders / dividers
         },
 
         // ─── COCOA: warm brown for text & dark sections ─────────────────
@@ -53,18 +53,18 @@ const config: Config = {
 
         // ─── Cream — kept as alias for legacy class names ───────────────
         cream: {
-          50: "#faf5ec",
-          100: "#f2e9d8",
-          200: "#e5d4b4",
+          50: "#f9f0dd",
+          100: "#f3e4c4",
+          200: "#e7cf9c",
           300: "#d3ad62",
           400: "#b78c43",
         },
 
         // ─── Blush — kept as alias mapped to new bone tier ──────────────
         blush: {
-          50: "#fffcf7",
-          100: "#f5eee2",
-          200: "#e8dcc7",
+          50: "#fffaf0",
+          100: "#f7ebd3",
+          200: "#ecd9b4",
         },
 
         gold: {

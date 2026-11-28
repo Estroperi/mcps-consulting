@@ -97,9 +97,9 @@ export async function ProfileShell({
             </div>
 
             <dl className="flex gap-6 sm:gap-8">
-              <Stat value={appointments} label="Appointments" />
-              <Stat value={registered} label="Events registered" />
-              <Stat value={certificates} label="Certificates" />
+              <Stat value={appointments} label="Appointments" tone="maroon" />
+              <Stat value={registered} label="Events registered" tone="ember" />
+              <Stat value={certificates} label="Certificates" tone="gold" />
             </dl>
 
             <div className="min-w-[14rem] flex-1">
@@ -125,7 +125,7 @@ export async function ProfileShell({
       </section>
 
       <section className="container-x pb-20 pt-8">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
           <ProfileNav
             active={active}
             pendingAppointments={ctx.pendingAppointments}
@@ -139,10 +139,11 @@ export async function ProfileShell({
   );
 }
 
-function Stat({ value, label }: { value: number; label: string }) {
+function Stat({ value, label, tone }: { value: number; label: string; tone: "maroon" | "ember" | "gold" }) {
+  const ink = { maroon: "text-maroon-800", ember: "text-ember-600", gold: "text-gold-600" }[tone];
   return (
     <div className="text-center">
-      <dd className="font-display text-3xl font-semibold text-maroon-800 tabular-nums">{value}</dd>
+      <dd className={`font-display text-3xl font-semibold tabular-nums ${ink}`}>{value}</dd>
       <dt className="mt-0.5 max-w-[5.5rem] text-xs leading-tight text-ink-400">{label}</dt>
     </div>
   );

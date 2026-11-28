@@ -230,9 +230,9 @@ function Figure({
   return (
     <RevealItem>
       <article
-        className={`card p-6 ${warn ? "border-gold-500/40 bg-gold-500/[0.05]" : ""}`}
+        className={`card stat-tile p-6 ${warn ? "border-gold-500/40 bg-gold-500/[0.05]" : ""}`}
       >
-        <div className="grid h-11 w-11 place-items-center rounded-2xl bg-maroon-100 text-maroon-800 ring-1 ring-maroon-700/15">
+        <div className="stat-chip grid h-11 w-11 place-items-center rounded-2xl shadow-soft">
           <Icon className="h-5 w-5" />
         </div>
         <p className="mt-5 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">

@@ -71,7 +71,7 @@ export default function ServicesPage() {
               >
               <article
                 id={s.slug}
-                className="group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"
+                className="stat-tile group flex h-full scroll-mt-32 flex-col overflow-hidden rounded-3xl bg-blush-50 shadow-card ring-1 ring-ink-900/5 transition-all hover:-translate-y-1 hover:shadow-warm-glow"
               >
                 <ServiceHeading slug={s.slug} title={s.title} />
 

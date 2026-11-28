@@ -130,7 +130,7 @@ export default async function AdminOverviewPage() {
           label="Sessions this cycle"
           value={(completedCount + upcomingBookings.length).toString()}
           sub={`${pendingCount} awaiting your reply`}
-          accent="gold"
+          accent="ember"
           href="/admin/bookings"
         />
         <StatCard
@@ -138,7 +138,7 @@ export default async function AdminOverviewPage() {
           label="Avg course rating"
           value={`${avgCourseRating.toFixed(2)} / 5`}
           sub={`${totalCourseRatings} learner ratings`}
-          accent="ink"
+          accent="gold"
           href="/admin/courses"
         />
         <StatCard
@@ -146,7 +146,7 @@ export default async function AdminOverviewPage() {
           label="Inquiries to action"
           value={openInquiries.toString()}
           sub="From the contact form"
-          accent="maroon"
+          accent="cocoa"
           href="/admin/contacts"
         />
       </RevealStagger>
@@ -393,13 +393,14 @@ function StatCard({
   label: string;
   value: string;
   sub: string;
-  accent: "maroon" | "gold" | "ink";
+  accent: "maroon" | "gold" | "ember" | "cocoa";
   href: string;
 }) {
   const accents = {
-    maroon: "bg-maroon-100 text-maroon-800 ring-maroon-700/15",
-    gold: "bg-sand-100 text-gold-600 ring-gold-600/20",
-    ink: "bg-bone-100 text-cocoa-700 ring-cocoa-700/15",
+    maroon: "bg-gradient-to-br from-maroon-700 to-maroon-900 text-cream-50 ring-maroon-900/20 shadow-soft",
+    gold: "bg-gradient-to-br from-gold-400 to-gold-600 text-cream-50 ring-gold-700/20 shadow-soft",
+    ember: "bg-gradient-to-br from-ember-400 to-ember-600 text-cream-50 ring-ember-700/20 shadow-soft",
+    cocoa: "bg-gradient-to-br from-cocoa-600 to-cocoa-800 text-cream-50 ring-cocoa-900/20 shadow-soft",
   } as const;
 
   return (

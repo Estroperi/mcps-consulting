@@ -112,6 +112,7 @@ export function StatCard({
     <article
       className={cn(
         "rounded-3xl border p-6 transition-shadow hover:shadow-soft",
+        !isDark && "stat-tile",
         tones[tone],
       )}
     >
@@ -128,7 +129,7 @@ export function StatCard({
           <Icon
             className={cn(
               "h-4 w-4 shrink-0",
-              isDark ? "text-cream-50/60" : "text-cocoa-400",
+              isDark ? "text-cream-50/60" : "stat-icon",
             )}
           />
         ) : null}

@@ -338,7 +338,7 @@ function Total({
   return (
     <div
       className={cn(
-        "rounded-2xl border p-4",
+        "stat-tile rounded-2xl border p-4",
         strong
           ? "border-maroon-700/20 bg-maroon-50/60"
           : "border-cocoa-700/10 bg-bone-50",

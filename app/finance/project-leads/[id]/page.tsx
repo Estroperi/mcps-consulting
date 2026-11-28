@@ -433,7 +433,7 @@ function Figure({
   return (
     <div
       className={cn(
-        "rounded-2xl border p-4",
+        "stat-tile rounded-2xl border p-4",
         warn
           ? "border-gold-500/40 bg-gold-500/10"
           : strong

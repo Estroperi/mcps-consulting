@@ -75,7 +75,7 @@ export function TermsGate() {
     <div
       className="fixed inset-0 z-[100] flex flex-col overflow-hidden"
       style={{
-        backgroundColor: "#faf5ec",
+        backgroundColor: "#f9f0dd",
         backgroundImage:
           "radial-gradient(1200px circle at 0% -10%, rgba(198,147,55,0.16), transparent 48%)," +
           "radial-gradient(900px circle at 100% 0%, rgba(168,39,66,0.09), transparent 52%)",
