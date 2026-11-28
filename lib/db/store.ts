@@ -4031,20 +4031,26 @@ export const Invoices = {
 
     // Numbered at creation and stored, so an issued invoice number never
     // shifts when another is added or voided.
+    // The highest number used this year, not how many there are: once an
+    // invoice is deleted, a count repeats a number that's still taken
+    // (live: 0001-0003, 0005, 0006 gave a second 0006 and the insert failed).
+    const highest = (numbers: string[]) =>
+      numbers.reduce((max, n) => {
+        const m = /^INV-\d{4}-(\d+)$/.exec(n);
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 0);
     let usedThisYear: number;
     let file: FileShape | null = null;
     if (sb) {
-      const { count, error } = await sb
+      const { data, error } = await sb
         .from("invoices")
-        .select("id", { count: "exact", head: true })
+        .select("number")
         .like("number", `INV-${year}-%`);
       if (error) throw error;
-      usedThisYear = count ?? 0;
+      usedThisYear = highest((data as { number: string }[]).map((r) => r.number));
     } else {
       file = await readFileStore();
-      usedThisYear = file.invoices.filter((i) =>
-        i.number.startsWith(`INV-${year}-`),
-      ).length;
+      usedThisYear = highest(file.invoices.map((i) => i.number).filter((n) => n.startsWith(`INV-${year}-`)));
     }
 
     const subtotal = input.items.reduce(
@@ -4090,11 +4096,17 @@ export const Invoices = {
     };
 
     if (sb) {
-      const { data, error } = await sb
+      let { data, error } = await sb
         .from("invoices")
         .insert(invoiceToRow(invoice))
         .select("*")
         .single();
+      // Two invoices raised at the same moment can pick the same number:
+      // take the next one and try once more.
+      if (error?.code === "23505") {
+        invoice.number = `INV-${year}-${String(usedThisYear + 2).padStart(4, "0")}`;
+        ({ data, error } = await sb.from("invoices").insert(invoiceToRow(invoice)).select("*").single());
+      }
       if (error) throw error;
       return { ok: true, invoice: rowToInvoice(data as Record<string, unknown>) };
     }
