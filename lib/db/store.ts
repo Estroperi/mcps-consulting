@@ -3302,7 +3302,12 @@ export const EventRegistrations = {
 /* ─── API: Notifications ─────────────────────────────────────────────── */
 
 export const Notifications = {
-  async push(n: Omit<Notification, "id" | "created_at">): Promise<{ ok: true; id: string }> {
+  /**
+   * Never throws: a notice is a side effect. When it threw, an invoice
+   * marked Sent (or a payment recorded) was already saved, but the
+   * accountant saw "Could not update — try again" and had to click twice.
+   */
+  async push(n: Omit<Notification, "id" | "created_at">): Promise<{ ok: boolean; id: string | null }> {
     const sb = getSupabaseAdmin();
     if (sb) {
       const { data, error } = await sb
@@ -3310,7 +3315,10 @@ export const Notifications = {
         .insert(n)
         .select("id")
         .single();
-      if (error) throw error;
+      if (error) {
+        console.error("[notifications] not saved:", error.code, error.message, error.details ?? "");
+        return { ok: false, id: null };
+      }
       return { ok: true, id: data.id as string };
     }
     const file = await readFileStore();
