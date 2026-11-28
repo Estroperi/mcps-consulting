@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ProjectLeads, Audit, Accounts } from "@/lib/db/store";
 import { getCurrentUser, canEditLeads } from "@/lib/auth";
+import { checkContractPass } from "@/lib/leads/contract-pass";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,22 @@ export async function POST(req: Request) {
 
   if (!title || !customerName || !customerEmail || !organization || !summary) {
     return NextResponse.json({ ok: false, error: "missing_fields" }, { status: 400 });
+  }
+
+  // Only on a contract in MCPS's format (client, 28 November 2026). The
+  // pass comes from verify-contract when the file passed the format check;
+  // without it — no file checked, a file that failed, or a pass made up in
+  // the browser — no project is created.
+  if (!checkContractPass(body.contractPass)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "contract_format",
+        message:
+          "Attach the signed contract in MCPS's proposal-letter format first. It has to pass the format check before the project can be created.",
+      },
+      { status: 400 },
+    );
   }
 
   // The contract's details, all required (client, 10 October 2026, from

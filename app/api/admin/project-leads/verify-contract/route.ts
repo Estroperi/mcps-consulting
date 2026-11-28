@@ -12,6 +12,8 @@ import {
   describeProject,
   draftDescriptionWithClaude,
 } from "@/lib/clairea/documents";
+import { readContractFormat } from "@/lib/clairea/contract-format-ai";
+import { fileHash, issueContractPass } from "@/lib/leads/contract-pass";
 
 export const runtime = "nodejs";
 
@@ -70,6 +72,13 @@ export async function POST(req: Request) {
   // proposal letters, which the classifier calls proposals). What can't be
   // read comes back empty and the form asks the admin to encode it.
   const { text, error: readError } = await extractText(buf, mimeType, file.name);
+  // MCPS's format or no project (client, 28 November 2026): judged on
+  // how close the letter is to the Twinbee proposal letter, not on exact
+  // wording. A pass is signed for this exact file; the create route asks
+  // for it, so the form can't be skipped.
+  const format = await readContractFormat(text, ai);
+  const contractPass = format.ok ? issueContractPass(fileHash(buf)) : null;
+
   const proposal = extractProposalDetails(text);
   // The interventions' session count when the letter lists them; the
   // plainly-stated forms ("ten (10) sessions") otherwise.
@@ -110,6 +119,8 @@ export async function POST(req: Request) {
     details,
     proposal,
     description,
+    format,
+    contractPass,
     /** Nothing readable at all: a scan or a photo. */
     unreadable: !text.trim(),
   });

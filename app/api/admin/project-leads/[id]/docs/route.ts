@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { ProjectLeads, Audit, isAiEnabled } from "@/lib/db/store";
 import type { ProjectLeadDocLabel } from "@/lib/db/store";
 import { getCurrentUser, canEditLeads } from "@/lib/auth";
-import { classifyByRules, analyzeWithClaude } from "@/lib/clairea/documents";
+import { classifyByRules, analyzeWithClaude, extractText } from "@/lib/clairea/documents";
+import { readContractFormat } from "@/lib/clairea/contract-format-ai";
+import { checkContractPass, fileHash } from "@/lib/leads/contract-pass";
 
 export const runtime = "nodejs";
 
@@ -88,6 +90,20 @@ export async function POST(
   const buf = Buffer.from(await file.arrayBuffer());
   const base64 = buf.toString("base64");
   const mimeType = file.type || "application/octet-stream";
+
+  // A contract has to be in MCPS's format (client, 28 November 2026). The
+  // New Project form sends the pass it got for this exact file; any other
+  // contract upload is read and checked here.
+  if (label === "contract" && !checkContractPass(form.get("contractPass"), fileHash(buf))) {
+    const { text } = await extractText(buf, mimeType, file.name);
+    const format = await readContractFormat(text, await isAiEnabled());
+    if (!format.ok) {
+      return NextResponse.json(
+        { ok: false, error: "contract_format", message: format.reason, format },
+        { status: 422 },
+      );
+    }
+  }
 
   // Read the document before filing it. The rule pass always runs and is
   // what the verdict rests on; the model, when switched on, only refines

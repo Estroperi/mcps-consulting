@@ -13,6 +13,7 @@ import type {
   ProposalDetails,
   SignedDateGuess,
 } from "@/lib/clairea/documents";
+import type { FormatCheck } from "@/lib/clairea/contract-format";
 import { ordinal } from "@/lib/meetings";
 import { CalendarPopover, DateField, hourLabel } from "@/components/ui/CreamCalendar";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
@@ -108,6 +109,11 @@ export function NewLeadForm({
   const [guess, setGuess] = React.useState<MeetingCountGuess | null>(null);
   /** Nothing in the file could be read — a scan or a photo. */
   const [unreadable, setUnreadable] = React.useState(false);
+  // MCPS's format or no project (client, 28 November 2026): how close the
+  // file is to the Twinbee proposal letter, and the server's signed pass
+  // when it's close enough.
+  const [format, setFormat] = React.useState<FormatCheck | null>(null);
+  const [contractPass, setContractPass] = React.useState<string | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // When the contract was signed — the engagement's date started. Read
@@ -124,7 +130,9 @@ export function NewLeadForm({
   const planned = Number(count) > 0 ? Number(count) : 0;
   // Read, whatever the classifier thinks of it: the client asked for the
   // "doesn't look like a contract" warning to go (10 October 2026).
-  const checked = Boolean(file) && !checking && analysis !== null;
+  const read = Boolean(file) && !checking && analysis !== null;
+  // Everything after the upload opens only for a contract in the format.
+  const checked = read && format?.ok === true && Boolean(contractPass);
   const investmentOk = Number(investment.replace(/[^\d.]/g, "")) > 0;
   const canSubmit =
     checked &&
@@ -148,6 +156,8 @@ export function NewLeadForm({
     if (readFrom.paymentTerms) setPaymentTerms("");
     if (readFrom.scope) setSummary("");
     setReadFrom({});
+    setFormat(null);
+    setContractPass(null);
   }
 
   /** Fill the form from what the contract said. */
@@ -233,6 +243,8 @@ export function NewLeadForm({
         proposal?: ProposalDetails;
         description?: { value: string; evidence: string } | null;
         unreadable?: boolean;
+        format?: FormatCheck;
+        contractPass?: string | null;
         error?: string;
       };
       if (!res.ok || !j.ok || !j.analysis) {
@@ -244,6 +256,8 @@ export function NewLeadForm({
         return;
       }
       setAnalysis(j.analysis);
+      setFormat(j.format ?? null);
+      setContractPass(j.contractPass ?? null);
       if (j.meetings) {
         setGuess(j.meetings);
         setCount(String(j.meetings.count));
@@ -285,6 +299,7 @@ export function NewLeadForm({
           organization,
           summary,
           startedAt: signedDate,
+          contractPass,
           contract: {
             contactPerson,
             contactPosition,
@@ -308,6 +323,8 @@ export function NewLeadForm({
             ? "You don't have permission to create leads."
             : j.error === "not_registered"
               ? "That email isn't a registered customer's — check the registered email."
+              : j.error === "contract_format"
+                ? "The contract isn't in MCPS's proposal-letter format. Attach the signed proposal letter."
               : j.error === "missing_contract_fields"
                 ? "Fill in every contract detail — the contact person, position, address, proposal date, investment and terms of payment."
                 : "Could not create lead. Please check the fields.",
@@ -328,6 +345,7 @@ export function NewLeadForm({
       const form = new FormData();
       form.set("file", file);
       form.set("label", "contract");
+      if (contractPass) form.set("contractPass", contractPass);
       const up = await fetch(`/api/admin/project-leads/${leadId}/docs`, {
         method: "POST",
         body: form,
@@ -471,9 +489,10 @@ export function NewLeadForm({
                     className="mt-1 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
                   />
                   <p className="mt-2 text-[0.7rem] text-ink-400">
-                    Max 25 MB. PDF or DOCX. It&rsquo;s read on upload to fill in
-                    the project details below — what it can&rsquo;t tell, you
-                    enter by hand.
+                    Max 25 MB. PDF or DOCX. It has to be MCPS&rsquo;s signed
+                    proposal letter (the same format as the Twinbee letter):
+                    it&rsquo;s checked on upload, then read to fill in the
+                    project details below.
                   </p>
 
                   {checking ? (
@@ -482,12 +501,7 @@ export function NewLeadForm({
                     </p>
                   ) : null}
 
-                  {checked && unreadable ? (
-                    <p className="mt-4 rounded-2xl border border-gold-500/40 bg-gold-500/10 p-4 text-sm text-cocoa-900">
-                      This file couldn&rsquo;t be read — it may be a scan or a photo.
-                      Enter the project details below by hand.
-                    </p>
-                  ) : null}
+                  {read && format ? <FormatCard format={format} /> : null}
 
                   {checked ? (
                     <SignedDateField
@@ -644,8 +658,9 @@ export function NewLeadForm({
                       Step 2 · Project details
                     </p>
                     <p className="mt-1.5 text-sm text-ink-400">
-                      Attach the contract first — the details are read from it,
-                      and you only type in what it can&rsquo;t tell us.
+                      {read && format && !format.ok
+                        ? "Opens once the contract passes the format check above."
+                        : "Attach the contract first — the details are read from it, and you only type in what it can’t tell us."}
                     </p>
                   </div>
                 )}
@@ -1221,5 +1236,76 @@ function Field({
       />
       {hint ? <span className="mt-1.5 block text-[0.7rem] text-ink-400">{hint}</span> : null}
     </label>
+  );
+}
+
+/* ─── Is it in MCPS's format? ────────────────────────────────────────── */
+
+/**
+ * The format check, as a checklist (client, 28 November 2026). Passing
+ * opens the rest of the form; failing says what's missing, so the
+ * Consultant knows it's the wrong file rather than a broken form.
+ */
+function FormatCard({ format }: { format: FormatCheck }) {
+  const ok = format.ok;
+  return (
+    <div
+      role={ok ? "status" : "alert"}
+      className={cn(
+        "mt-4 rounded-2xl border p-4",
+        ok ? "border-emerald-600/30 bg-emerald-50/70" : "border-maroon-700/30 bg-maroon-50/70",
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className={cn("inline-flex items-center gap-2 text-sm font-semibold", ok ? "text-emerald-900" : "text-maroon-800")}>
+          {ok ? <IconCheck className="h-4 w-4" /> : <IconClose className="h-4 w-4" />}
+          {ok ? "In MCPS's contract format" : "Not in MCPS's contract format"}
+        </p>
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5 text-[0.72rem] font-bold tabular-nums",
+            ok ? "bg-emerald-700 text-white" : "bg-maroon-800 text-cream-50",
+          )}
+          title={`${format.needed}% needed`}
+        >
+          {format.similarity}% similar
+        </span>
+      </div>
+      {format.reason ? <p className="mt-1.5 text-xs text-maroon-800">{format.reason}</p> : null}
+      {!format.unreadable ? (
+        <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          {format.parts.map((p) => (
+            <li key={p.id} className="flex items-start gap-2 text-xs" title={p.evidence ? `Found: “${p.evidence}”` : `e.g. ${p.example}`}>
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[0.6rem] font-bold",
+                  p.found === 1
+                    ? "bg-emerald-700 text-white"
+                    : p.found === 0.5
+                      ? "bg-gold-500 text-cocoa-900"
+                      : "bg-maroon-800/15 text-maroon-800",
+                )}
+              >
+                {p.found === 1 ? "✓" : p.found === 0.5 ? "~" : "✕"}
+              </span>
+              <span className={p.found === 0 ? "text-ink-400" : "text-ink-900"}>
+                {p.label}
+                <span className="sr-only">
+                  {p.found === 1 ? ": found" : p.found === 0.5 ? ": partly found" : ": missing"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="mt-3 text-[0.7rem] text-ink-400">
+        {ok
+          ? format.decidedBy === "rules+ai"
+            ? "Close to the Twinbee proposal letter; the AI check confirmed it's the same format."
+            : "Matched against MCPS's proposal letter (the Twinbee format). Wording can differ; the parts have to be there."
+          : "Upload the signed proposal letter: a date, the client's name and position, what MCPS proposes, the investment cost, the terms of payment, and the Agreed and Approved by block."}
+      </p>
+    </div>
   );
 }
