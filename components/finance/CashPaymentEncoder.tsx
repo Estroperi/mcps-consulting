@@ -94,7 +94,7 @@ export function CashPaymentEncoder({
     balance !== null &&
     value > 0 &&
     value <= balance.balance &&
-    reference.trim().length >= 3;
+    (method === "cash" || reference.trim().length >= 3);
 
   function selectTranche(id: string) {
     setTrancheId(id);
@@ -116,7 +116,8 @@ export function CashPaymentEncoder({
           installment_id: trancheId || undefined,
           amount: value,
           method,
-          reference: reference.trim(),
+          // Cash gets its OR number from the system.
+          ...(method === "bank_transfer" ? { reference: reference.trim() } : {}),
           received_on: receivedOn,
           notes: notes.trim() || undefined,
         }),
@@ -127,10 +128,12 @@ export function CashPaymentEncoder({
         setBusy(false);
         return;
       }
+      const ref = j.payment?.reference as string | undefined;
+      const orText = method === "cash" && ref ? `${ref} issued. ` : "";
       setDone(
         j.settled
-          ? `${invoice.number} settled in full.`
-          : `Recorded. Balance now ${peso(j.balance)}.`,
+          ? `${orText}${invoice.number} settled in full.`
+          : `${orText}Recorded. Balance now ${peso(j.balance)}.`,
       );
       setBusy(false);
       setOpen(false);
@@ -354,18 +357,30 @@ export function CashPaymentEncoder({
                   </div>
                 </div>
 
-                <label className="block">
-                  <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
-                    {method === "cash" ? "OR number" : "Bank reference"}
-                  </span>
-                  <input
-                    value={reference}
-                    onChange={(e) => setReference(e.target.value.toUpperCase())}
-                    placeholder={method === "cash" ? "OR-2026-0188" : "BPI-449021"}
-                    maxLength={40}
-                    className="w-full rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-2 font-mono text-sm tracking-wide text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
-                  />
-                </label>
+                {method === "cash" ? (
+                  <div>
+                    <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
+                      OR number
+                    </span>
+                    <p className="rounded-xl border border-dashed border-cocoa-700/20 bg-bone-50 px-3 py-2 text-xs text-ink-700">
+                      Made by the system when you record it, and printed on the
+                      receipt.
+                    </p>
+                  </div>
+                ) : (
+                  <label className="block">
+                    <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
+                      Bank reference
+                    </span>
+                    <input
+                      value={reference}
+                      onChange={(e) => setReference(e.target.value.toUpperCase())}
+                      placeholder="BPI-449021"
+                      maxLength={40}
+                      className="w-full rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-2 font-mono text-sm tracking-wide text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
+                    />
+                  </label>
+                )}
               </div>
 
               <label className="mt-3 block">
@@ -377,7 +392,7 @@ export function CashPaymentEncoder({
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
                   maxLength={2000}
-                  placeholder="e.g. Handed over at the kickoff session. OR issued on the spot."
+                  placeholder="e.g. Handed over at the kickoff session."
                   className="w-full resize-y rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-2 text-sm text-ink-900 outline-none transition focus:border-maroon-700/50 focus:ring-2 focus:ring-maroon-700/15"
                 />
               </label>

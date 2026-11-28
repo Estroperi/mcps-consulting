@@ -129,6 +129,15 @@ export default async function MeetingDetailPage({
                   ) : null}{" "}
                   — it opened {courseTitle ?? "the project's courses"} for them and is their attendance.
                 </p>
+                {meeting.attendanceMarkedBy ? (
+                  <p className="mt-1 text-xs text-ink-400">
+                    Code issued by{" "}
+                    <span className="font-semibold text-ink-900">{meeting.attendanceMarkedBy}</span>
+                    {meeting.attendanceMarkedAt
+                      ? ` · ${formatManila(meeting.attendanceMarkedAt, { month: "short", day: "numeric", year: "numeric" })}`
+                      : ""}
+                  </p>
+                ) : null}
               </div>
               <p className="font-display text-2xl tabular-nums text-ink-900">
                 {attended.length}

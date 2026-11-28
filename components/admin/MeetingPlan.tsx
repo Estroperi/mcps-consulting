@@ -45,7 +45,17 @@ type Props = {
   courses?: { id: string; title: string }[];
   /** How many attendees typed each session's code, by meeting id. */
   checkins?: Record<string, number>;
+  /**
+   * Who typed each session's code, by meeting id, in the order they did
+   * (client, 28 November 2026: the code is how the firm knows who was
+   * present, so the code pop-up lists them).
+   */
+  attendees?: Record<string, CodeAttendee[]>;
+  /** Everyone on the project's roster, to show who hasn't typed it yet. */
+  roster?: { name: string; email: string }[];
 };
+
+export type CodeAttendee = { name: string; email: string; at: string };
 
 /**
  * One name for this table on every screen. It started as the admin's
@@ -92,6 +102,8 @@ export function MeetingPlan({
   docs = [],
   courses = [],
   checkins = {},
+  attendees = {},
+  roster = [],
 }: Props) {
   const router = useRouter();
   const [draft, setDraft] = React.useState<Record<string, MeetingAttendance>>({});
@@ -419,6 +431,8 @@ export function MeetingPlan({
           meeting={codeMeeting}
           courses={courses}
           checkedIn={checkins[codeMeeting.id] ?? 0}
+          attendees={attendees[codeMeeting.id] ?? []}
+          roster={roster}
           onClose={() => setCodeFor(null)}
         />
       ) : null}
@@ -805,12 +819,16 @@ function CodeDialog({
   meeting,
   courses,
   checkedIn,
+  attendees,
+  roster,
   onClose,
 }: {
   leadId: string;
   meeting: Meeting;
   courses: { id: string; title: string }[];
   checkedIn: number;
+  attendees: CodeAttendee[];
+  roster: { name: string; email: string }[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -897,9 +915,18 @@ function CodeDialog({
               )}
             </button>
             <p className="mt-3 text-sm text-ink-400">
-              Attendees open the course in their Learning Hub and type this code.{" "}
-              <span className="font-semibold text-ink-900">{checkedIn}</span> checked in so far.
+              Attendees open the course in their Learning Hub and type this code. Typing it is how
+              they are marked present.
             </p>
+            {meeting.attendanceMarkedBy ? (
+              <p className="mt-2 text-xs text-ink-400">
+                Issued by <span className="font-semibold text-ink-900">{meeting.attendanceMarkedBy}</span>
+                {meeting.attendanceMarkedAt
+                  ? ` · ${formatManila(meeting.attendanceMarkedAt, { month: "short", day: "numeric", year: "numeric" })}`
+                  : ""}
+              </p>
+            ) : null}
+            <CodeAttendance attendees={attendees} roster={roster} checkedIn={checkedIn} />
           </>
         ) : (
           <p className="mt-4 text-sm text-ink-400">
@@ -1092,5 +1119,60 @@ function NoPlanYet({ leadId, leadTitle }: { leadId: string; leadTitle: string })
         pass — for now it&rsquo;s entered by hand.
       </p>
     </article>
+  );
+}
+
+/**
+ * Who entered a session's code, and who on the roster hasn't yet. The
+ * code exists so the firm knows who was present (client, 28 November
+ * 2026), so the list sits under the code itself.
+ */
+function CodeAttendance({
+  attendees,
+  roster,
+  checkedIn,
+}: {
+  attendees: CodeAttendee[];
+  roster: { name: string; email: string }[];
+  checkedIn: number;
+}) {
+  const typed = new Set(attendees.map((a) => a.email.toLowerCase()));
+  const notYet = roster.filter((p) => !typed.has(p.email.toLowerCase()));
+  const total = Math.max(roster.length, checkedIn);
+  return (
+    <div className="mt-4 rounded-2xl border border-cocoa-700/10 bg-white p-4 text-left">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
+          Entered the code · present
+        </p>
+        <p className="text-sm tabular-nums text-ink-900">
+          <span className="font-semibold">{checkedIn}</span>
+          {total > 0 ? <span className="text-ink-400"> / {total}</span> : null}
+        </p>
+      </div>
+      {attendees.length === 0 ? (
+        <p className="mt-2 text-xs text-ink-400">No one has entered the code yet.</p>
+      ) : (
+        <ol className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+          {attendees.map((a, i) => (
+            <li key={a.email} className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+              <span className="min-w-0 truncate text-ink-900">
+                <span className="mr-1.5 text-xs tabular-nums text-ink-400">{i + 1}.</span>
+                {a.name}
+              </span>
+              <span className="text-xs text-ink-400">
+                {formatManila(a.at, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {notYet.length > 0 ? (
+        <p className="mt-3 border-t border-cocoa-700/10 pt-2 text-xs text-ink-400">
+          <span className="font-semibold text-ink-900">Not entered yet:</span>{" "}
+          {notYet.map((p) => p.name).join(", ")}
+        </p>
+      ) : null}
+    </div>
   );
 }

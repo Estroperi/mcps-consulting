@@ -281,11 +281,23 @@ export function InvoiceDocument({
               Payment terms
             </p>
             <p className="mt-2 text-xs leading-relaxed text-ink-400">
-              Payable within {billing.paymentTermsDays} days of the date above.
-              Settle online from My profile via GCash or Maya, or by bank
-              transfer using the details opposite. Cash payments are receipted
-              on the spot.
+              Payable within {billing.paymentTermsDays} days of the date above,
+              in any of these ways:
             </p>
+            <ul className="mt-2 space-y-1 text-xs leading-relaxed text-ink-400">
+              <li>
+                <span className="font-semibold text-ink-900">Online:</span> My
+                profile &rsaquo; Project and Billing &rsaquo; Pay online (Xendit).
+              </li>
+              <li>
+                <span className="font-semibold text-ink-900">Bank deposit:</span>{" "}
+                to the account opposite; send us the deposit slip.
+              </li>
+              <li>
+                <span className="font-semibold text-ink-900">Cash:</span> to our
+                accountant, who issues an official receipt with its OR number.
+              </li>
+            </ul>
           </div>
           <div>
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">

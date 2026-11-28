@@ -45,6 +45,15 @@ export default async function ProjectLeadDetail({
   // How many attendees typed each held session's code.
   const checkinCounts: Record<string, number> = {};
   for (const c of checkins ?? []) checkinCounts[c.meetingId] = (checkinCounts[c.meetingId] ?? 0) + 1;
+  // And who they were, for the code pop-up (client, 28 November 2026).
+  const nameFor = (email: string) =>
+    participants.find((p) => p.email.toLowerCase() === email.toLowerCase())?.name ||
+    registered.find((a) => a.email.toLowerCase() === email.toLowerCase())?.name ||
+    email;
+  const codeAttendees: Record<string, { name: string; email: string; at: string }[]> = {};
+  for (const c of [...(checkins ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    (codeAttendees[c.meetingId] ??= []).push({ name: nameFor(c.email), email: c.email, at: c.createdAt });
+  }
   const connected = links
     .filter((l) => l.lead_id === lead.id)
     .map((l) => catalog.find((c) => c.id === l.course_id))
@@ -146,6 +155,8 @@ export default async function ProjectLeadDetail({
             meetings={lead.meetings}
             courses={connected.filter((c) => c.delivery === "sync").map((c) => ({ id: c.id, title: c.title }))}
             checkins={checkinCounts}
+            attendees={codeAttendees}
+            roster={participants.map((p) => ({ name: p.name, email: p.email }))}
           />
         </div>
 

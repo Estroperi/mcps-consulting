@@ -70,6 +70,12 @@ export async function POST(
         { status: 400 },
       );
     }
+    if (options.filter((o) => o.isCorrect).length !== 1) {
+      return NextResponse.json(
+        { ok: false, error: "no_answer", message: "Mark the correct answer for this question." },
+        { status: 400 },
+      );
+    }
   }
 
   let fileFields: {

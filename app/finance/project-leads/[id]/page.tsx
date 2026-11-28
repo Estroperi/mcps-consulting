@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectLeads, Payments, Invoices, docLabel } from "@/lib/db/store";
 import { Reveal } from "@/components/ui/Reveal";
-import { MeetingPlan } from "@/components/admin/MeetingPlan";
 import { InvoiceEncoder } from "@/components/finance/InvoiceEncoder";
 import { InvoiceList } from "@/components/finance/InvoiceList";
 import { CashPaymentEncoder } from "@/components/finance/CashPaymentEncoder";
@@ -203,25 +202,9 @@ export default async function FinanceLeadDetail({
         </div>
       </Reveal>
 
-      {/* The same plan the admin console shows, read-only.
-          Finance needs it to bill correctly: how many sessions were
-          contracted, how many have actually been delivered, and what is
-          still owed. What it does not need is the ability to resize the
-          plan or record who turned up — those are statements about what
-          the firm agreed and delivered, and the accountant is neither
-          the party who agreed nor the one who delivered. */}
-      <Reveal>
-        <div className="mt-6">
-          <MeetingPlan
-            leadId={lead.id}
-            leadTitle={lead.title}
-            contracted={lead.contractedMeetings}
-            meetings={lead.meetings}
-            docs={lead.docs}
-            readOnly
-          />
-        </div>
-      </Reveal>
+      {/* No Session Tracker here (client, 28 November 2026): sessions are
+          the Consultant's. The accountant's page is the money: contract,
+          invoices, and cash or bank payments. */}
 
       {/* Commercials */}
       <Reveal>
@@ -345,11 +328,25 @@ export default async function FinanceLeadDetail({
               />
             ) : null}
 
-            {invoices.length > 0 ? (
-              <div className="border-t border-cocoa-700/10 pt-4">
+            {/* Cash or bank, on every project (client, 28 November 2026):
+                money paid by hand is recorded here, the online payment
+                comes in through Xendit by itself. */}
+            <div className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.06] p-4">
+              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
+                Cash or bank payment
+              </p>
+              <p className="mb-3 mt-0.5 text-xs text-ink-400">
+                Customer paid by hand? Record it here. The OR number is made by
+                the system and printed on the receipt.
+              </p>
+              {invoices.length > 0 ? (
                 <CashPaymentEncoder invoices={invoices} ledger={ledger} />
-              </div>
-            ) : null}
+              ) : (
+                <p className="text-xs text-ink-700">
+                  Raise an invoice first; the payment is recorded against it.
+                </p>
+              )}
+            </div>
           </div>
 
           {!canInvoice ? (

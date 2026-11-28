@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import type { Invoice, Payment, PaymentChannelView } from "@/lib/db/store";
+import type { Invoice, Payment } from "@/lib/db/store";
 import {
   peso,
   invoiceBalance,
@@ -12,10 +12,6 @@ import {
   formatDateShort,
   methodLabel,
 } from "@/lib/finance";
-import {
-  PaymentModal,
-  type PaymentSubmission,
-} from "@/components/learning/PaymentModal";
 import { OnlinePaySheet } from "@/components/dashboard/OnlinePaySheet";
 import {
   IconCheck,
@@ -29,59 +25,28 @@ import { cn } from "@/lib/utils";
  * One invoice, from the paying end.
  *
  * Shows what was agreed, what's been paid, and what's still owed — then
- * lets the customer settle the next tranche through the same GCash/Maya
- * sheet the Learning Hub uses. Paying here writes straight to the
- * ledger: the balance below updates, and a receipt exists the moment the
- * reference is accepted. Cash is the other half of this story and is
- * encoded by finance instead.
+ * lets the customer pay the next tranche online through Xendit. There is
+ * no "enter a reference number" path any more (client, 28 November
+ * 2026): online money is confirmed by Xendit itself, and cash or a bank
+ * deposit is recorded by the accountant, who issues the OR.
  */
 export function InvoicePayPanel({
   invoice,
   payments,
-  channels,
   online = false,
 }: {
   invoice: Invoice;
   payments: Payment[];
-  channels: PaymentChannelView[];
   /** Xendit checkout is set up (XENDIT_SECRET_KEY): offer "Pay online". */
   online?: boolean;
 }) {
   const router = useRouter();
   const balance = invoiceBalance(invoice, payments);
-  const [payOpen, setPayOpen] = React.useState(false);
   const [onlineOpen, setOnlineOpen] = React.useState(false);
   const [receipt, setReceipt] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
   const paidWhileOpen = React.useRef(false);
 
   const next = balance.next;
-
-  async function pay(submission: PaymentSubmission) {
-    setError(null);
-    const res = await fetch("/api/invoices/pay", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        invoice_id: invoice.id,
-        installment_id: next?.id,
-        channel_id: submission.channel_id,
-        method: submission.method,
-        reference: submission.reference,
-      }),
-    });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.ok) {
-      // Shown inside the pay sheet, which stays open so they can fix it.
-      throw new Error(j?.error ?? "We couldn't record that payment. Please try again.");
-    }
-    // The sheet stays open on its "Payment received" screen; the balance
-    // behind it refreshes once they close it, so the amount they just
-    // paid doesn't change under them.
-    setReceipt(j.receipt_href as string);
-    paidWhileOpen.current = true;
-    return { receipt_href: j.receipt_href as string };
-  }
 
   const onlinePaid = React.useCallback((href: string) => {
     setReceipt(href);
@@ -89,7 +54,6 @@ export function InvoicePayPanel({
   }, []);
 
   function closeSheet() {
-    setPayOpen(false);
     setOnlineOpen(false);
     if (paidWhileOpen.current) {
       paidWhileOpen.current = false;
@@ -237,33 +201,23 @@ export function InvoicePayPanel({
       {/* Action */}
       {!balance.settled && next ? (
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cocoa-700/8 pt-4">
+          <p className="mr-auto max-w-sm text-xs text-ink-400">
+            Paying in cash or by bank deposit? Hand it to our accountant, who
+            records it and gives you the official receipt.
+          </p>
           {online ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setPayOpen(true)}
-                className="btn-ghost text-xs"
-              >
-                Enter reference number
-              </button>
-              <button
-                type="button"
-                onClick={() => setOnlineOpen(true)}
-                className="btn-primary text-xs"
-              >
-                Pay {peso(next.balance)} online
-                <IconArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </>
-          ) : (
             <button
               type="button"
-              onClick={() => setPayOpen(true)}
+              onClick={() => setOnlineOpen(true)}
               className="btn-primary text-xs"
             >
-              Pay {peso(next.balance)} now
+              Pay {peso(next.balance)} online
               <IconArrowRight className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <p className="rounded-full bg-bone-100 px-4 py-2 text-xs font-medium text-cocoa-700">
+              Online payment opens soon
+            </p>
           )}
         </div>
       ) : null}
@@ -291,22 +245,6 @@ export function InvoicePayPanel({
         ) : null}
       </AnimatePresence>
 
-      {error ? (
-        <p role="alert" className="mt-3 text-xs font-medium text-maroon-800">
-          {error}
-        </p>
-      ) : null}
-
-      {next ? (
-        <PaymentModal
-          open={payOpen}
-          amount={next.balance}
-          channels={channels}
-          itemLabel={`${invoice.number} — ${next.label}`}
-          onClose={closeSheet}
-          onSubmit={pay}
-        />
-      ) : null}
       {next && online ? (
         <OnlinePaySheet
           open={onlineOpen}

@@ -25,13 +25,16 @@ const Body = z.object({
   installment_id: z.string().min(1).optional(),
   amount: z.number().positive("Enter the amount received").max(10_000_000),
   method: z.enum(["cash", "bank_transfer"]),
-  /** OR number for cash, bank reference for a transfer. */
+  /**
+   * The bank reference for a transfer. Cash takes none: its OR number is
+   * made here (client, 28 November 2026 — "make the system generate it").
+   */
   reference: z
     .string()
     .trim()
-    .min(3, "Enter the OR or bank reference number")
     .max(40)
-    .regex(/^[A-Za-z0-9-]+$/, "Reference can only contain letters, numbers and dashes"),
+    .regex(/^[A-Za-z0-9-]*$/, "Reference can only contain letters, numbers and dashes")
+    .optional(),
   /** When the money actually changed hands. Defaults to now. */
   received_on: z
     .string()
@@ -57,6 +60,12 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json(
       { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" },
+      { status: 400 },
+    );
+  }
+  if (parsed.data.method === "bank_transfer" && (parsed.data.reference ?? "").length < 3) {
+    return NextResponse.json(
+      { ok: false, error: "Enter the bank reference number." },
       { status: 400 },
     );
   }
@@ -107,12 +116,19 @@ export async function POST(req: Request) {
     ? new Date(`${parsed.data.received_on}T12:00:00`).toISOString()
     : new Date().toISOString();
 
-  const { payment } = await Payments.create({
-    invoice_id: invoice.id,
-    installment_id: tranche?.id ?? null,
-    amount: parsed.data.amount,
-    method: parsed.data.method,
-    reference: parsed.data.reference,
+  // Cash: the next OR number in the year's series, OR-YYYY-NNNN, one
+  // past the highest already issued. Two encodes at the same moment can
+  // pick the same number, so a duplicate is retried with the next one.
+  const cash = parsed.data.method === "cash";
+  let orSeq = cash ? await nextOrSeq(received_at) : 0;
+  const year = Number(received_at.slice(0, 4));
+  const create = (reference: string) =>
+    Payments.create({
+      invoice_id: invoice.id,
+      installment_id: tranche?.id ?? null,
+      amount: parsed.data.amount,
+      method: parsed.data.method,
+      reference,
     description: tranche
       ? `${invoice.number} — ${tranche.label}`
       : `${invoice.number} — payment received`,
@@ -120,10 +136,24 @@ export async function POST(req: Request) {
     payer_email: invoice.customer_email,
     notes: parsed.data.notes,
     recorded_by: staff.name ?? staff.email,
-    received_at,
-    // Logged below with the invoice and resulting balance attached.
-    audit: "caller",
-  });
+      received_at,
+      // Logged below with the invoice and resulting balance attached.
+      audit: "caller",
+    });
+  let created;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      created = await create(cash ? orNumber(year, orSeq) : parsed.data.reference!);
+      break;
+    } catch (err) {
+      if (cash && attempt < 3 && String((err as { code?: unknown }).code) === "23505") {
+        orSeq += 1;
+        continue;
+      }
+      throw err;
+    }
+  }
+  const { payment } = created;
 
   // Recompute from the ledger rather than from what we just added, so
   // the status can never claim more than the payments support.
@@ -150,7 +180,7 @@ export async function POST(req: Request) {
     },
   });
 
-  // The customer sees the same number the accountant just typed.
+  // The customer sees the same OR or bank number that is on the receipt.
   await Notifications.push({
     email: invoice.customer_email,
     kind: "payment_received",
@@ -170,4 +200,22 @@ export async function POST(req: Request) {
     balance: after.balance,
     settled: after.settled,
   });
+}
+
+/** OR-2026-0007: the year and a four-digit running number. */
+function orNumber(year: number, seq: number): string {
+  return `OR-${year}-${String(seq).padStart(4, "0")}`;
+}
+
+/** One past the highest OR number already issued in that year. */
+async function nextOrSeq(at: string): Promise<number> {
+  const year = at.slice(0, 4);
+  const pattern = new RegExp(`^OR-${year}-(\\d+)$`);
+  const all = await Payments.listAll();
+  let max = 0;
+  for (const p of all) {
+    const m = pattern.exec(p.reference ?? "");
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return max + 1;
 }

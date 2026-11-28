@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     // The technical reason goes to the server log, not to the customer.
     console.error("Xendit checkout failed:", e instanceof Error ? e.message : e);
     return NextResponse.json(
-      { ok: false, error: "Online payment isn't available right now. Please try again later, or use Enter reference number." },
+      { ok: false, error: "Online payment isn't available right now. Please try again later, or pay in cash or by bank deposit to our accountant." },
       { status: 502 },
     );
   }

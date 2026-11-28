@@ -756,9 +756,14 @@ function SectionCard({
                       : "border-cocoa-700/30",
                   )}
                 />
-                <span className={o.isCorrect ? "text-ink-900" : "text-ink-400"}>
+                <span className={o.isCorrect ? "font-medium text-ink-900" : "text-ink-400"}>
                   {o.text}
                 </span>
+                {o.isCorrect ? (
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.08em] text-emerald-900">
+                    Correct answer
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -786,7 +791,7 @@ function NewSection({
   const [body, setBody] = React.useState("");
   const [file, setFile] = React.useState<File | null>(null);
   const [options, setOptions] = React.useState([
-    { text: "", isCorrect: true },
+    { text: "", isCorrect: false },
     { text: "", isCorrect: false },
   ]);
   const [busy, setBusy] = React.useState(false);
@@ -807,8 +812,13 @@ function NewSection({
     // The server's own refusals, made here as well: a section held in the
     // new-course form would otherwise only fail once the course is saving.
     const refused =
-      type === "multiplechoice" && section.options.length < 2
+      type === "multiplechoice" && !body.trim()
+        ? "Type the question."
+        : type === "multiplechoice" && section.options.length < 2
         ? "A question needs at least two options."
+        : type === "multiplechoice" &&
+            section.options.filter((o) => o.isCorrect).length !== 1
+          ? "Mark the correct answer: click \"Correct answer\" beside the right option."
         : type === "file" && !file
           ? "Choose a file for this section."
           : type === "file" && file && file.size > MAX_FILE_BYTES
@@ -907,55 +917,68 @@ function NewSection({
               placeholder="The question"
               className="w-full rounded-2xl border-0 border-b border-cocoa-700/40 bg-transparent px-1 py-2 text-sm text-ink-900 outline-none focus:border-maroon-700"
             />
-            {options.map((o, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={o.isCorrect}
-                  aria-label={`Mark option ${i + 1} correct`}
-                  onClick={() =>
-                    setOptions((prev) =>
-                      prev.map((p, j) => ({ ...p, isCorrect: i === j })),
-                    )
-                  }
+            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
+              Options · mark the correct answer
+            </p>
+            <div role="radiogroup" aria-label="Correct answer" className="space-y-2">
+              {options.map((o, i) => (
+                <div
+                  key={i}
                   className={cn(
-                    "grid h-4 w-4 shrink-0 place-items-center rounded-full border-2 transition",
+                    "flex flex-wrap items-center gap-2 rounded-xl border p-1.5 transition",
                     o.isCorrect
-                      ? "border-maroon-800 bg-maroon-800"
-                      : "border-cocoa-700/30 hover:border-maroon-700",
+                      ? "border-emerald-600/40 bg-emerald-50/70"
+                      : "border-transparent",
                   )}
                 >
-                  {o.isCorrect ? (
-                    <span className="h-1 w-1 rounded-full bg-cream-50" />
-                  ) : null}
-                </button>
-                <input
-                  value={o.text}
-                  onChange={(e) =>
-                    setOptions((prev) =>
-                      prev.map((p, j) =>
-                        i === j ? { ...p, text: e.target.value } : p,
-                      ),
-                    )
-                  }
-                  placeholder={`option ${i + 1}`}
-                  className="flex-1 rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-1.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
-                />
-                {options.length > 2 ? (
+                  <input
+                    value={o.text}
+                    onChange={(e) =>
+                      setOptions((prev) =>
+                        prev.map((p, j) =>
+                          i === j ? { ...p, text: e.target.value } : p,
+                        ),
+                      )
+                    }
+                    placeholder={`Option ${i + 1}`}
+                    aria-label={`Option ${i + 1}`}
+                    className="min-w-0 flex-1 rounded-xl border border-cocoa-700/15 bg-cream-50 px-3 py-1.5 text-sm text-ink-900 outline-none focus:border-maroon-700"
+                  />
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={o.isCorrect}
+                    aria-label={`Option ${i + 1} is the correct answer`}
                     onClick={() =>
-                      setOptions((prev) => prev.filter((_, j) => j !== i))
+                      setOptions((prev) =>
+                        prev.map((p, j) => ({ ...p, isCorrect: i === j })),
+                      )
                     }
-                    aria-label={`Remove option ${i + 1}`}
-                    className="text-ink-400 transition hover:text-maroon-800"
+                    className={cn(
+                      "inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition",
+                      o.isCorrect
+                        ? "border-emerald-700 bg-emerald-700 text-white"
+                        : "border-cocoa-700/25 bg-white text-ink-700 hover:border-emerald-700 hover:text-emerald-800",
+                    )}
                   >
-                    <IconClose className="h-3 w-3" />
+                    {o.isCorrect ? <IconCheck className="h-3.5 w-3.5" /> : null}
+                    {o.isCorrect ? "Correct answer" : "Mark as correct"}
                   </button>
-                ) : null}
-              </div>
-            ))}
+                  {options.length > 2 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOptions((prev) => prev.filter((_, j) => j !== i))
+                      }
+                      aria-label={`Remove option ${i + 1}`}
+                      className="grid h-8 w-8 place-items-center rounded-full text-ink-400 transition hover:bg-bone-100 hover:text-maroon-800"
+                    >
+                      <IconClose className="h-3 w-3" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -967,7 +990,8 @@ function NewSection({
               add option
             </button>
             <p className="text-[0.72rem] text-ink-400">
-              The filled circle marks the correct answer.
+              Learners pick an option and press Check answer; the one marked
+              correct is shown as the right answer.
             </p>
           </div>
         ) : null}
