@@ -56,7 +56,9 @@ export function ConditionalMain({ children }: { children: React.ReactNode }) {
     <main
       id="main"
       data-site={admin ? "console" : "public"}
-      className={admin ? "relative isolate" : "relative isolate pt-16 md:pt-20"}
+      // Public pages fill the screen, so a short page (no events yet) has
+      // its footer at the bottom, not floating with a gap under it.
+      className={admin ? "relative isolate" : "relative isolate min-h-[calc(100svh-27.5rem)] pt-16 md:min-h-[calc(100svh-15.75rem)] md:pt-20"}
     >
       {children}
     </main>
