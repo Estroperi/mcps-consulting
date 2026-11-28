@@ -87,7 +87,7 @@ export function AiLayerSwitch({ initial }: { initial: State }) {
 
           <p className="mt-2 max-w-xl text-sm text-ink-400">
             {live
-              ? "Uploaded documents are read by Claude on top of the rule engine. This costs money per upload."
+              ? "Claude reads uploaded documents and writes meeting drafts. Emails, phone numbers and ID numbers are removed before anything is sent. You can edit every draft before it reaches a client."
               : "Uploaded documents are classified by the rule engine alone — no key, no cost, same answer every time."}
           </p>
         </div>
@@ -156,9 +156,11 @@ export function AiLayerSwitch({ initial }: { initial: State }) {
           animate={{ opacity: 1, y: 0 }}
           className="mt-4 rounded-2xl border border-maroon-700/30 bg-maroon-50 p-3.5 text-xs text-ink-900"
         >
-          Every document uploaded from now on will be sent to Anthropic and
-          billed to your account. The rule engine keeps running underneath, so
-          you can switch back at any time without losing anything.
+          From now on, the text of uploaded documents and your meeting notes
+          is sent to Anthropic&apos;s Claude, with emails, phone numbers and ID or
+          account numbers removed first. Anthropic does not train on it. Each
+          use is billed to your account. You can switch back at any time
+          without losing anything.
         </motion.p>
       ) : null}
 

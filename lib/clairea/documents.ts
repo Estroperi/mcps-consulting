@@ -27,6 +27,7 @@ import type { ProjectLeadDocLabel } from "@/lib/db/store";
 // by the dynamic import below and never enters the bundle unless the
 // optional LLM layer actually runs.
 import type Anthropic from "@anthropic-ai/sdk";
+import { redactPersonal } from "@/lib/clairea/redact";
 
 /* ─── Result shape ───────────────────────────────────────────────────── */
 
@@ -1084,40 +1085,26 @@ export async function analyzeWithClaude(input: {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic();
 
-  const isPdf =
-    input.mimeType === "application/pdf" ||
-    input.filename.toLowerCase().endsWith(".pdf");
+  // The file itself never goes to the model, only its text, read here
+  // and with emails, phone numbers and ID/account numbers taken out
+  // (data minimisation, RA 10173). A scan with no readable text keeps
+  // the rule verdict.
+  const extracted = redactPersonal(
+    (await extractText(input.buffer, input.mimeType, input.filename)).text,
+  );
+  if (!extracted.trim()) return input.baseline;
 
-  // Only extracted for the non-PDF branch — a PDF goes to the model as a
-  // document block and is read there, so parsing it here would be work
-  // done twice and thrown away.
-  const extracted = isPdf
-    ? ""
-    : (await extractText(input.buffer, input.mimeType, input.filename)).text;
-
-  const content: Anthropic.MessageParam["content"] = isPdf
-    ? [
-        {
-          type: "document",
-          source: {
-            type: "base64",
-            media_type: "application/pdf",
-            data: input.buffer.toString("base64"),
-          },
-        },
-        { type: "text", text: PROMPT(input.filename, input.declared) },
-      ]
-    : [
-        {
-          type: "text",
-          text:
-            `Filename: ${input.filename}\n\n` +
-            `--- document text ---\n` +
-            extracted.slice(0, 40_000) +
-            `\n--- end ---\n\n` +
-            PROMPT(input.filename, input.declared),
-        },
-      ];
+  const content: Anthropic.MessageParam["content"] = [
+    {
+      type: "text",
+      text:
+        `Filename: ${input.filename}\n\n` +
+        `--- document text ---\n` +
+        extracted.slice(0, 40_000) +
+        `\n--- end ---\n\n` +
+        PROMPT(input.filename, input.declared),
+    },
+  ];
 
   try {
     const response = await client.messages.create({

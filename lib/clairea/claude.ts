@@ -13,6 +13,7 @@
  */
 
 import type Anthropic from "@anthropic-ai/sdk";
+import { redactPersonal } from "@/lib/clairea/redact";
 
 export const WRITING_MODEL = "claude-opus-5-5";
 
@@ -35,7 +36,8 @@ export async function writeWithClaude(input: {
       thinking: { type: "adaptive" },
       output_config: { effort: input.effort ?? "medium" },
       system: input.system,
-      messages: [{ role: "user", content: input.prompt }],
+      // Emails, phone numbers and ID/account numbers never leave our server.
+      messages: [{ role: "user", content: redactPersonal(input.prompt) }],
     });
 
     if (response.stop_reason === "refusal") {

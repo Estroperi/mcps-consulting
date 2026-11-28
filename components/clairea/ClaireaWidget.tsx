@@ -311,6 +311,12 @@ export function ClaireaWidget() {
                 <IconSend className="h-4 w-4" />
               </button>
             </form>
+            <p className="bg-white px-4 pb-3 text-[0.7rem] leading-snug text-ink-700">
+              Chats aren&apos;t saved. Please don&apos;t share passwords or account numbers.{" "}
+              <a href="/privacy" className="text-maroon-800 underline underline-offset-2">
+                Privacy
+              </a>
+            </p>
           </motion.div>
         ) : null}
       </AnimatePresence>
