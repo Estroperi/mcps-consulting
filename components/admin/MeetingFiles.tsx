@@ -138,10 +138,6 @@ export function MeetingFiles({
               ))}
             </div>
 
-            <p className="mt-3 text-xs text-ink-400">
-              Minutes, decks and working documents. Invoices and receipts go
-              out from the Finance console, not from here.
-            </p>
 
             <button
               type="submit"

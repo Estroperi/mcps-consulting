@@ -97,16 +97,9 @@ export default async function AdminOverviewPage() {
       <Reveal>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-              welcome back, Coach
-            </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
               Your <span className="accent-ital gradient-text">performance</span>.
             </h1>
-            <p className="mt-2 text-sm text-ink-400">
-              A real-time read on your engagements, content, and customer
-              feedback — all in one place.
-            </p>
           </div>
           {/* The red "New project lead" button that sat here went: the
               compose row above already has Project Leads, and two ways
@@ -364,6 +357,8 @@ export default async function AdminOverviewPage() {
         </Reveal>
       </div>
 
+      {/* Only when there's a key: without one the switch can't do anything. */}
+      {aiHasKey ? (
       <Reveal>
         <div className="mt-8">
           <AiLayerSwitch
@@ -375,6 +370,7 @@ export default async function AdminOverviewPage() {
           />
         </div>
       </Reveal>
+      ) : null}
     </>
   );
 }

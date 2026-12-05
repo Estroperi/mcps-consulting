@@ -17,7 +17,6 @@ export default async function AdminManageProfilePage() {
   return (
     <div className="max-w-3xl">
       <header className="mb-8">
-        <p className="font-script text-3xl text-maroon-700/80 -rotate-2">your account,</p>
         <h1 className="mt-1 font-display text-display-md text-ink-900">Manage profile.</h1>
         {user ? <p className="mt-2 text-sm text-ink-400">Signed in as {user.email}.</p> : null}
       </header>

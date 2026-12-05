@@ -62,7 +62,7 @@ export function CoachPortrait() {
           <p className="font-display text-3xl leading-tight">
             Coach Tina Sioson
           </p>
-          <p className="font-script text-2xl text-gold-400/90 -rotate-1 mt-1">
+          <p className="font-script text-lg text-gold-400/90 mt-1">
             president, ICF Philippines
           </p>
         </div>
@@ -109,7 +109,7 @@ function PortraitPlaceholder() {
         />
       </svg>
       <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-8 text-center">
-        <p className="font-script text-3xl text-gold-400/80 -rotate-2">
+        <p className="font-script text-lg text-gold-400/80">
           drop a photo at
         </p>
         <code className="mt-2 inline-block rounded-md bg-sand-50/15 px-2 py-1 text-xs text-sand-50/80">

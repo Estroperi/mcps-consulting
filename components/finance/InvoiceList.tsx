@@ -40,7 +40,7 @@ export function InvoiceList({
   if (invoices.length === 0) {
     return (
       <div className="rounded-3xl border-2 border-dashed border-cocoa-700/15 bg-bone-50/60 p-8 text-center">
-        <p className="font-script text-2xl text-cocoa-700/80 -rotate-2">
+        <p className="font-script text-lg text-cocoa-700/80">
           nothing billed yet
         </p>
         <p className="mt-2 text-sm text-ink-400">

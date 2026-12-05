@@ -15,6 +15,7 @@ import type {
 } from "@/lib/clairea/documents";
 import type { FormatCheck } from "@/lib/clairea/contract-format";
 import { ordinal } from "@/lib/meetings";
+import { looksLikePaymentTerms } from "@/lib/leads/payment-terms";
 import { CalendarPopover, DateField, hourLabel } from "@/components/ui/CreamCalendar";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 import {
@@ -134,6 +135,7 @@ export function NewLeadForm({
   // Everything after the upload opens only for a contract in the format.
   const checked = read && format?.ok === true && Boolean(contractPass);
   const investmentOk = Number(investment.replace(/[^\d.]/g, "")) > 0;
+  const termsOk = looksLikePaymentTerms(paymentTerms);
   const canSubmit =
     checked &&
     Boolean(signedDate) &&
@@ -141,7 +143,8 @@ export function NewLeadForm({
     [title, organization, summary, contactPerson, contactPosition, companyAddress, proposalDate, paymentTerms].every(
       (v) => v.trim(),
     ) &&
-    investmentOk;
+    investmentOk &&
+    termsOk;
 
   /** Forget what the last contract filled in — a new file reads afresh. */
   function clearRead() {
@@ -325,6 +328,8 @@ export function NewLeadForm({
               ? "That email isn't a registered customer's — check the registered email."
               : j.error === "contract_format"
                 ? "The contract isn't in MCPS's proposal-letter format. Attach the signed proposal letter."
+              : j.error === "payment_terms"
+                ? "Terms of payment: write when the fee is paid, e.g. 60% upon contract signing, 40% after the last session."
               : j.error === "missing_contract_fields"
                 ? "Fill in every contract detail — the contact person, position, address, proposal date, investment and terms of payment."
                 : "Could not create lead. Please check the fields.",
@@ -420,11 +425,6 @@ export function NewLeadForm({
         <h1 className="mt-6 font-display text-display-md text-ink-900">
           New <span className="accent-ital gradient-text">Project Lead</span>.
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-400">
-          Each project lead is a private workspace shared with one customer.
-          The signed contract opens it — the session plan and everything
-          billed against the engagement are read from there.
-        </p>
       </Reveal>
 
       <Reveal>
@@ -488,12 +488,7 @@ export function NewLeadForm({
                     aria-label="Attach the signed contract"
                     className="mt-1 block w-full cursor-pointer rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-maroon-800 file:px-4 file:py-1.5 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-cream-50 hover:file:bg-maroon-700"
                   />
-                  <p className="mt-2 text-[0.7rem] text-ink-400">
-                    Max 25 MB. PDF or DOCX. It has to be MCPS&rsquo;s signed
-                    proposal letter (the same format as the Twinbee letter):
-                    it&rsquo;s checked on upload, then read to fill in the
-                    project details below.
-                  </p>
+                  <p className="mt-2 text-[0.7rem] text-ink-400">PDF or DOCX, up to 25 MB. MCPS&rsquo;s signed proposal letter only.</p>
 
                   {checking ? (
                     <p className="mt-3 text-xs text-ink-400">
@@ -637,6 +632,11 @@ export function NewLeadForm({
                         rows={2}
                         required
                         placeholder={"60% upon contract signing\n40% after the last session"}
+                        hint={
+                          paymentTerms.trim() && !termsOk
+                            ? "Write when the fee is paid, not an amount, e.g. 60% upon contract signing, 40% after the last session."
+                            : undefined
+                        }
                         readFrom={paymentTerms ? readFrom.paymentTerms : undefined}
                       />
                       <Field
@@ -659,8 +659,8 @@ export function NewLeadForm({
                     </p>
                     <p className="mt-1.5 text-sm text-ink-400">
                       {read && format && !format.ok
-                        ? "Opens once the contract passes the format check above."
-                        : "Attach the contract first — the details are read from it, and you only type in what it can’t tell us."}
+                        ? "Opens once the contract passes the check above."
+                        : "Attach the contract first."}
                     </p>
                   </div>
                 )}
@@ -890,10 +890,7 @@ function MeetingPlanBuilder({
             <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
               First session (optional)
             </p>
-            <p className="mt-1 text-xs text-ink-400">
-              Set it now if a date was agreed. If not, leave it — you can book
-              it from the lead&rsquo;s calendar.
-            </p>
+            <p className="mt-1 text-xs text-ink-400">Leave it blank if no date is agreed yet.</p>
             <div className="mt-2.5">
               <FirstSessionPicker
                 date={firstDate}
@@ -1299,13 +1296,11 @@ function FormatCard({ format }: { format: FormatCheck }) {
           ))}
         </ul>
       ) : null}
-      <p className="mt-3 text-[0.7rem] text-ink-400">
-        {ok
-          ? format.decidedBy === "rules+ai"
-            ? "Close to the Twinbee proposal letter; the AI check confirmed it's the same format."
-            : "Matched against MCPS's proposal letter (the Twinbee format). Wording can differ; the parts have to be there."
-          : "Upload the signed proposal letter: a date, the client's name and position, what MCPS proposes, the investment cost, the terms of payment, and the Agreed and Approved by block."}
-      </p>
+      {!ok || format.decidedBy === "rules+ai" ? (
+        <p className="mt-3 text-[0.7rem] text-ink-400">
+          {ok ? "Confirmed by the AI check." : "Upload MCPS's signed proposal letter."}
+        </p>
+      ) : null}
     </div>
   );
 }

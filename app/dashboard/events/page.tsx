@@ -66,7 +66,7 @@ export default async function DashboardEventsPage() {
         {registered.length === 0 ? (
           <Reveal>
             <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
-              <p className="font-script text-2xl text-maroon-700/80 -rotate-2">
+              <p className="font-script text-lg text-maroon-700/80">
                 Not signed up for any events yet.
               </p>
               <Link href="/events" className="btn-ghost mt-5">

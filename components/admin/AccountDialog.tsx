@@ -238,10 +238,7 @@ export function AccountDialog({
 
             {made ? (
               <div className="mt-4 space-y-4">
-                <p className="text-sm leading-relaxed text-ink-400">
-                  Give them their email and this temporary password. They can change it in their own
-                  Manage profile once they&rsquo;ve signed in. It isn&rsquo;t shown again.
-                </p>
+                <p className="text-sm leading-relaxed text-ink-400">Give them their email and this temporary password. It isn&rsquo;t shown again.</p>
                 <dl className="space-y-2 rounded-2xl border border-cocoa-700/10 bg-white p-4 text-sm">
                   <div className="flex flex-wrap justify-between gap-2">
                     <dt className="text-ink-400">Email</dt>
@@ -394,8 +391,8 @@ export function AccountDialog({
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-4">
                     <p className="text-xs text-ink-400">
                       {blocked
-                        ? "Deactivated — this account can't sign in. Activate it and they sign in with the same email and password."
-                        : "Deactivating stops this account signing in until you activate it again. Nothing in it is changed."}
+                        ? "This account can't sign in."
+                        : "They can't sign in until it's activated again."}
                     </p>
                     <button
                       type="button"

@@ -15,7 +15,7 @@
  * call on top, but the rules below are always the safety net.
  */
 
-import { knowledge, type KnowledgeEntry } from "./knowledge";
+import { knowledge, quickPrompts, type KnowledgeEntry } from "./knowledge";
 import { courses, type Course } from "@/data/courses";
 import { posts } from "@/data/newsletter";
 import { upcomingEvents, formatEventDate, type Event } from "@/data/events";
@@ -280,11 +280,83 @@ function matchKnowledge(input: string): ClaireaReply | null {
   };
 }
 
+/* ─── Small talk ─────────────────────────────────────────────────────── */
+
+/**
+ * Greetings, thanks, goodbyes and "what can you do" (Sya, December 2026:
+ * "hello" went to the hand-it-to-the-team answer). English and Taglish.
+ * A greeting in front of a real question is dropped and the question is
+ * answered: "hi, how do I book a call?" gets the booking answer.
+ */
+const GREETING =
+  /^(?:hi+|hello+|helo|hallo|hey+|hiya|yo|hola|greetings|good\s+(?:morning|afternoon|evening|day)|magandang\s+(?:umaga|tanghali|hapon|gabi|araw)|kumusta|kamusta|musta|uy|oi|hoy)\b(?:\s+(?:there|po|clairea|clairéa|everyone|ma'?am|sir))*[\s,.!?~]*/i;
+
+type Small = { test: RegExp; reply: () => ClaireaReply };
+
+const small = (text: string, followups: string[] = quickPrompts): ClaireaReply => ({
+  text,
+  followups,
+  confidence: "high",
+  source: "knowledge",
+});
+
+const HELP_TEXT =
+  "I can tell you about MCPS Consulting and Coach Tina, our services, upcoming events, the Learning Hub, booking an appointment, and paying an invoice. What would you like to know?";
+
+const SMALL_TALK: Small[] = [
+  {
+    test: /^(?:how\s+are\s+you|how\s+are\s+u|how'?s\s+it\s+going|how\s+do\s+you\s+do|kumusta\s+ka|kamusta\s+ka|musta\s+ka)\b/i,
+    reply: () => small("I'm doing well, thank you for asking. How can I help you today?"),
+  },
+  {
+    test: /^(?:thanks?|thank\s+you|thank\s+u|thx|ty|tysm|salamat|maraming\s+salamat|thanks\s+a\s+lot)\b/i,
+    reply: () => small("You're welcome! Is there anything else I can help with?"),
+  },
+  {
+    test: /^(?:bye+|goodbye|good\s+bye|see\s+you|see\s+ya|take\s+care|paalam|ingat)\b/i,
+    reply: () => small("Thank you for visiting MCPS Consulting. Have a great day!", []),
+  },
+  {
+    test: /^(?:help|help\s+me|what\s+can\s+you\s+(?:help|do)|what\s+do\s+you\s+do\b(?!.*mcps)|how\s+can\s+you\s+help|ano\s+(?:ang\s+)?kaya\s+mo|pa\s*help)/i,
+    reply: () => small(HELP_TEXT),
+  },
+  {
+    test: /^(?:who\s+are\s+you|what\s+are\s+you|are\s+you\s+(?:a\s+)?(?:bot|robot|human|real|ai)|sino\s+ka)\b/i,
+    reply: () => small(knowledge.find((k) => k.id === "about-clairea")!.answer),
+  },
+  {
+    test: /^(?:ok(?:ay)?|k|cool|nice|great|got\s+it|alright|noted|sige|ayos|good|perfect|awesome)[\s.!]*$/i,
+    reply: () => small("Glad to help. Anything else you'd like to know?"),
+  },
+];
+
+function matchSmallTalk(input: string): { reply: ClaireaReply | null; rest: string } {
+  const rest = input.replace(GREETING, "").trim();
+  const greeted = rest.length < input.trim().length;
+  for (const s of SMALL_TALK) {
+    if (s.test.test(input.trim()) || s.test.test(rest)) return { reply: s.reply(), rest };
+  }
+  if (greeted && rest.length === 0) {
+    return {
+      reply: small(
+        "Hello! I'm Clairéa, MCPS Consulting's virtual assistant. Ask me about our services, Coach Tina, events, the Learning Hub or booking an appointment.",
+      ),
+      rest,
+    };
+  }
+  return { reply: null, rest: rest || input };
+}
+
 /* ─── Public API ─────────────────────────────────────────────────────── */
 
 export function composeReply(input: string, ctx: ReplyContext = {}): ClaireaReply {
-  const cleaned = input.trim();
-  if (!cleaned) return fallbackReply();
+  const said = input.trim();
+  if (!said) return fallbackReply();
+
+  // 0) Greetings and small talk; a greeting before a question is dropped.
+  const smallTalk = matchSmallTalk(said);
+  if (smallTalk.reply) return smallTalk.reply;
+  const cleaned = smallTalk.rest;
 
   const tokens = new Set(tokenize(cleaned));
 

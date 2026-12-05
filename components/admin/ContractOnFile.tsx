@@ -1,6 +1,7 @@
 import { cn, formatDate } from "@/lib/utils";
 import type { LeadContractInfo, ProjectLeadDoc } from "@/lib/db/store";
 import { docLabel } from "@/lib/db/store";
+import { looksLikePaymentTerms } from "@/lib/leads/payment-terms";
 import { IconCheck, IconClose, IconArrowRight } from "@/components/icons/Icon";
 
 /**
@@ -108,7 +109,8 @@ function contractRows(c?: LeadContractInfo | null): Array<[string, string]> {
         ? `₱${c.investmentAmount.toLocaleString("en-PH", { minimumFractionDigits: 2 })} (taxes not included)`
         : null,
     ],
-    ["Terms of payment", c.paymentTerms],
+    // A bare amount typed in by hand isn't terms, so it isn't shown.
+    ["Terms of payment", looksLikePaymentTerms(c.paymentTerms) ? c.paymentTerms : null],
   ];
   return rows.filter((r): r is [string, string] => Boolean(r[1]));
 }

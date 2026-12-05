@@ -103,25 +103,25 @@ const config: Config = {
         // Backed by next/font variables set on <html> in app/layout.tsx.
         display: ["var(--font-fraunces)", "ui-serif", "Georgia", "serif"],
         sans: ["var(--font-jakarta)", "ui-sans-serif", "system-ui", "sans-serif"],
-        script: ["var(--font-caveat)", "cursive"],
+        script: ["var(--font-fraunces)", "ui-serif", "Georgia", "serif"],
         mono: ["var(--font-jetbrains)", "ui-monospace", "monospace"],
       },
 
-      // Bumped one notch — everything reads larger at 100% zoom now.
+      // The standard sizes (Sya, December 2026: the bumped scale looked
+      // zoomed in). Display headlines about 15% smaller than before.
       fontSize: {
-        // base body sizes shifted up
-        "xs": ["0.78rem", { lineHeight: "1.5" }],
-        "sm": ["0.92rem", { lineHeight: "1.55" }],
-        "base": ["1.05rem", { lineHeight: "1.65" }],
-        "lg": ["1.18rem", { lineHeight: "1.6" }],
-        "xl": ["1.32rem", { lineHeight: "1.5" }],
-        "2xl": ["1.62rem", { lineHeight: "1.35" }],
-        "3xl": ["2rem", { lineHeight: "1.25" }],
-        "4xl": ["2.5rem", { lineHeight: "1.18" }],
-        // display headlines — bigger
-        "display-xl": ["clamp(3.5rem, 8vw, 7.25rem)", { lineHeight: "1", letterSpacing: "-0.035em" }],
-        "display-lg": ["clamp(2.6rem, 5.6vw, 4.75rem)", { lineHeight: "1.04", letterSpacing: "-0.028em" }],
-        "display-md": ["clamp(2rem, 4vw, 3.25rem)", { lineHeight: "1.08", letterSpacing: "-0.022em" }],
+        "xs": ["0.75rem", { lineHeight: "1.5" }],
+        "sm": ["0.875rem", { lineHeight: "1.55" }],
+        "base": ["1rem", { lineHeight: "1.65" }],
+        "lg": ["1.125rem", { lineHeight: "1.6" }],
+        "xl": ["1.25rem", { lineHeight: "1.5" }],
+        "2xl": ["1.5rem", { lineHeight: "1.35" }],
+        "3xl": ["1.875rem", { lineHeight: "1.25" }],
+        "4xl": ["2.25rem", { lineHeight: "1.18" }],
+        "display-xl": ["clamp(3rem, 6.8vw, 6rem)", { lineHeight: "1", letterSpacing: "-0.035em" }],
+        "display-lg": ["clamp(2.25rem, 4.8vw, 4rem)", { lineHeight: "1.04", letterSpacing: "-0.028em" }],
+        "display-md": ["clamp(1.75rem, 3.2vw, 2.6rem)", { lineHeight: "1.08", letterSpacing: "-0.022em" }],
+        "display-sm": ["clamp(1.5rem, 2.4vw, 2rem)", { lineHeight: "1.12", letterSpacing: "-0.018em" }],
       },
 
       backgroundImage: {

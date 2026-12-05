@@ -274,10 +274,7 @@ export function BookingRow({
             </button>
           </div>
           {timeChosen ? (
-            <p className="mt-1.5 text-[0.72rem] text-ink-400">
-              {to12h(choice as string)} picked — the other times and Reject are
-              greyed out. Click it again to choose differently.
-            </p>
+            <p className="mt-1.5 text-[0.72rem] text-ink-400">{to12h(choice as string)} selected. Click it again to change.</p>
           ) : null}
 
           {/* Approve: link, then send. Disabled while rejecting. */}

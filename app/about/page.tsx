@@ -134,7 +134,7 @@ export default function AboutPage() {
                   Founder · ICF PCC · HSD Practitioner
                 </p>
                 <p className="mt-1 font-display text-3xl">Coach Tina Sioson</p>
-                <p className="font-script text-2xl text-gold-400/90 -rotate-1 mt-1">
+                <p className="font-script text-lg text-gold-400/90 mt-1">
                   ask tina sioson
                 </p>
               </div>

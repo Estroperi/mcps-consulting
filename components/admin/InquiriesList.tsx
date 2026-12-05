@@ -98,7 +98,7 @@ export function InquiriesList({ inquiries }: { inquiries: ContactRequest[] }) {
       <Reveal>
         <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
           <IconChat className="mx-auto h-6 w-6 text-maroon-700/50" />
-          <p className="mt-3 font-script text-2xl text-maroon-700/80 -rotate-2">
+          <p className="mt-3 font-script text-lg text-maroon-700/80">
             inbox zero
           </p>
           <p className="mt-2 text-sm text-ink-400">

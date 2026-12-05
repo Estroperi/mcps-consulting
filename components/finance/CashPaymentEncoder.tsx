@@ -403,11 +403,7 @@ export function CashPaymentEncoder({
                 </p>
               ) : null}
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-3">
-                <p className="text-[0.7rem] text-ink-400">
-                  Posts to the ledger, issues a receipt, and updates the
-                  balance. Written to the activity log under your name.
-                </p>
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-cocoa-700/10 pt-3">
                 <button
                   type="submit"
                   disabled={!valid || busy}

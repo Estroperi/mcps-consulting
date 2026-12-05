@@ -197,7 +197,7 @@ function DesktopNav({ pathname, nav }: { pathname: string; nav: ConsoleLink[] })
             href={item.href}
             onMouseEnter={() => setHovered(item.href)}
             aria-current={active ? "page" : undefined}
-            className="relative isolate whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium 2xl:px-4"
+            className="relative isolate whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium min-[1400px]:px-3 2xl:px-4"
           >
             {lit ? (
               <motion.span

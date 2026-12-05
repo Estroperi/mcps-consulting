@@ -151,7 +151,7 @@ export function BookingsList({ bookings }: { bookings: Booking[] }) {
             {q
               ? "No booking matches that search."
               : tab === "pending"
-                ? "Nothing waiting — every request has an answer."
+                ? "No pending requests."
                 : "Nothing here."}
           </p>
         ) : (

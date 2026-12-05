@@ -27,16 +27,9 @@ export default async function AdminProjectLeadsPage() {
       <Reveal>
         <header className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-              for the work,
-            </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
               Project <span className="accent-ital gradient-text">Documentation</span>.
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-400">
-              One private workspace per engagement. Upload briefs, decks, and
-              recordings — your assigned customer sees only their own lead.
-            </p>
           </div>
           <Link href="/admin/project-leads/new" className="btn-primary">
             <IconSparkle className="h-4 w-4" /> New Project

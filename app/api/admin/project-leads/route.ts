@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ProjectLeads, Audit, Accounts } from "@/lib/db/store";
 import { getCurrentUser, canEditLeads } from "@/lib/auth";
 import { checkContractPass } from "@/lib/leads/contract-pass";
+import { looksLikePaymentTerms } from "@/lib/leads/payment-terms";
 
 export const runtime = "nodejs";
 
@@ -81,6 +82,9 @@ export async function POST(req: Request) {
     !contract.paymentTerms
   ) {
     return NextResponse.json({ ok: false, error: "missing_contract_fields" }, { status: 400 });
+  }
+  if (!looksLikePaymentTerms(contract.paymentTerms)) {
+    return NextResponse.json({ ok: false, error: "payment_terms" }, { status: 400 });
   }
 
   // The customer is picked from the registered users (client, 9 October

@@ -79,9 +79,7 @@ export default async function FinanceProjectLeadsPage({
             deliver, and that is the admin's to make — Finance reads the
             engagement and bills against it. */}
         <FinanceHeader
-          script="the engagements,"
           title="Project Documentation."
-          blurb="Every active engagement and the paperwork behind it, so an invoice always has something to point at. Engagements are opened by the consultant; raise the invoice from here."
         />
       </Reveal>
 

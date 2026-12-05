@@ -165,8 +165,8 @@ export const knowledge: KnowledgeEntry[] = [
       "meeting", "reserve",
     ],
     answer:
-      "Pick any weekday on the schedule page — slots are 30 minutes, free, and there's no pitch. We'll listen first and point you to the right next step. The full calendar lives at /schedule.",
-    cta: { label: "Open the calendar", href: "/schedule" },
+      "Log in, then open Appointment. Pick a date and three times that work for you, add your topic, and send the request. Coach Tina's team confirms one of the times and sends the meeting link to My profile → Bookings.",
+    cta: { label: "Book an appointment", href: "/schedule" },
   },
   {
     id: "newsletter",
@@ -185,7 +185,7 @@ export const knowledge: KnowledgeEntry[] = [
       "training", "panel", "register", "rsvp", "session live",
     ],
     answer:
-      "Our events are live webinars with Coach Tina — all of them free, all online. One-click registration, automated email confirmations, and a 24-hour reminder before the session. A few have limited seats, so register early.",
+      "Our events are live webinars with Coach Tina, all free and online. Log in, open the event and reserve your seat. A few have limited seats, so register early.",
     followups: [
       "When's the next webinar?",
       "Show me upcoming webinars",
@@ -198,7 +198,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Event registration",
     triggers: ["how do i register", "sign up event", "rsvp", "reserve seat", "join webinar"],
     answer:
-      "Log in, open Events, pick the webinar you want and click 'Reserve my seat.' It shows up on My profile under Events, and the join link is sent to your account's email before it starts.",
+      "Log in, open Events, pick the webinar and click 'Reserve my seat'. It then shows on My profile → Events.",
     cta: { label: "Browse events", href: "/events" },
   },
   {
@@ -206,7 +206,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Subscribe",
     triggers: ["how do i subscribe", "sign up newsletter", "subscribe newsletter"],
     answer:
-      "Drop your email at the bottom of the home page (or any newsletter section). One-click unsubscribe whenever you like.",
+      "Log in and press Subscribe on the home page or the Newsletter page. You can unsubscribe any time in My profile → Manage Profile.",
     cta: { label: "Go subscribe", href: "/#newsletter" },
   },
   {
@@ -220,9 +220,9 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "payment",
     topic: "Payment methods",
-    triggers: ["payment", "gcash", "paymaya", "credit card", "bank", "pay"],
+    triggers: ["payment", "gcash", "paymaya", "maya", "credit card", "bank", "pay", "invoice", "cash", "receipt", "bayad"],
     answer:
-      "For consulting and corporate training we issue invoices, payable by GCash, Maya or bank transfer.",
+      "Projects are billed by invoice. Pay online from My profile → Project and Billing, or pay cash or by bank deposit to MCPS's accountant, who records it and issues an official receipt.",
   },
   {
     id: "location",
@@ -265,9 +265,9 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "about-clairea",
     topic: "About me",
-    triggers: ["who are you bot", "your name", "what's your name", "claire", "clairea", "ai", "chatbot"],
+    triggers: ["who are you bot", "your name", "what's your name", "claire", "clairea", "ai", "chatbot", "are you a bot", "are you human", "are you real"],
     answer:
-      "I'm Clairéa — named after 'clarity'. I help visitors find the right page, answer common questions about MCPS, and surface the right course or article. If your question needs a human, I'll point you to Coach Tina or the team.",
+      "I'm Clairéa, MCPS Consulting's virtual assistant. I answer common questions about MCPS, Coach Tina, our services, events and the Learning Hub. Anything I can't answer, I can pass to the team.",
   },
   {
     id: "fallback",

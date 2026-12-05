@@ -74,9 +74,6 @@ export default async function AdminCoursesPage() {
 
       <Reveal>
         <header className="mb-8">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            the catalog,
-          </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
             Learning Hub.
           </h1>

@@ -234,11 +234,7 @@ export function MeetingPlan({
       return (
         <article className="card h-full p-6 md:p-8">
           <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
-          <p className="mt-1.5 max-w-xl text-sm text-ink-400">
-            No session count has been set for {leadTitle} yet. The admin
-            establishes it from the contract; until then there is nothing to
-            bill against a schedule.
-          </p>
+          <p className="mt-1.5 max-w-xl text-sm text-ink-400">No session count set yet.</p>
         </article>
       );
     }
@@ -736,11 +732,7 @@ function MissedDetails({
               ? `${formatManila(manilaInstant(value.date) ?? value.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${hourLabel(value.hour!)}`
               : "Pick the new date and time"}
           </button>
-          <p className="w-full text-[0.72rem] text-ink-400">
-            Suggested a week on, at the same time — click to change it. The new session is made as
-            the replacement for the {meetingLabel(meeting)}. The reasons go in its no-show report —
-            open &ldquo;add details&rdquo; once saved.
-          </p>
+          <p className="w-full text-[0.72rem] text-ink-400">Suggested: a week later, same time.</p>
         </div>
         {open ? (
           <CalendarPopover
@@ -799,10 +791,7 @@ function HeldDetails({
               </option>
             ))}
           </select>
-          <p className="w-full text-[0.72rem] text-ink-400">
-            Saving issues a code. Show it to the attendees — typing it opens the course and records
-            their attendance.
-          </p>
+          <p className="w-full text-[0.72rem] text-ink-400">Saving issues the attendance code.</p>
         </div>
       </td>
     </tr>
@@ -914,10 +903,7 @@ function CodeDialog({
                 "Copy"
               )}
             </button>
-            <p className="mt-3 text-sm text-ink-400">
-              Attendees open the course in their Learning Hub and type this code. Typing it is how
-              they are marked present.
-            </p>
+            <p className="mt-3 text-sm text-ink-400">Attendees enter this code in the Learning Hub to be marked present.</p>
             {meeting.attendanceMarkedBy ? (
               <p className="mt-2 text-xs text-ink-400">
                 Issued by <span className="font-semibold text-ink-900">{meeting.attendanceMarkedBy}</span>
@@ -1087,10 +1073,7 @@ function NoPlanYet({ leadId, leadTitle }: { leadId: string; leadTitle: string })
   return (
     <article className="card p-6 md:p-8">
       <h2 className="font-display text-xl text-ink-900">{TITLE}</h2>
-      <p className="mt-1.5 max-w-xl text-sm text-ink-400">
-        No session count has been set for {leadTitle} yet. Enter how many the
-        contract bought — progress and attendance are both measured against it.
-      </p>
+      <p className="mt-1.5 max-w-xl text-sm text-ink-400">Enter how many sessions the contract covers.</p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <input
@@ -1114,10 +1097,6 @@ function NoPlanYet({ leadId, leadTitle }: { leadId: string; leadTitle: string })
 
       {error ? <p className="mt-3 text-xs text-maroon-800">{error}</p> : null}
 
-      <p className="mt-4 text-xs italic text-ink-400">
-        Reading the count out of the contract automatically comes with the AI
-        pass — for now it&rsquo;s entered by hand.
-      </p>
     </article>
   );
 }

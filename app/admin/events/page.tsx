@@ -41,9 +41,6 @@ export default async function AdminEventsPage() {
       <Reveal>
         <header className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-              free webinars,
-            </p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
               Events.
             </h1>
@@ -81,10 +78,6 @@ export default async function AdminEventsPage() {
         <h2 className="mb-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
           Archived · hidden from customers
         </h2>
-        <p className="mb-4 text-xs text-ink-400">
-          Events move here on their own once they start, or once every seat is
-          taken before they do.
-        </p>
         {archived.length === 0 ? (
           <div className="rounded-3xl border-2 border-dashed border-cocoa-700/15 p-8 text-center text-sm text-ink-400">
             Nothing archived yet.

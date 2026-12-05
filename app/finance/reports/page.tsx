@@ -109,9 +109,7 @@ export default async function ReportsPage({
     <>
       <Reveal>
         <FinanceHeader
-          script="the statement,"
           title="Reports."
-          blurb="Month-by-month revenue for the books — the same numbers the ledger and the CSV export produce."
           actions={
             <>
               {years.length > 1 ? (
@@ -298,10 +296,6 @@ export default async function ReportsPage({
                 </table>
               </div>
 
-              <p className="mt-4 text-xs text-ink-400">
-                Every payment is verified at checkout and the ledger is
-                immutable — no reversals, so collected equals net revenue.
-              </p>
             </Panel>
           </Reveal>
 

@@ -19,33 +19,39 @@
 }
 
 @layer base {
-  /* Bumped html font size — every rem-based value scales up. This is the
-     "bigger UI at 100% zoom" lever the team asked for. */
-  /* Fluid: 17.5px on a desktop (as tuned), easing down to 15.5px on a
-     phone, so the whole UI scales smoothly as a window is resized
-     instead of jumping at breakpoints. */
+  /* The standard 16px on a desktop, easing to 15px on a phone. It was
+     17.5px, and with the bumped type scale on top the UI looked zoomed in
+     (Sya, December 2026: "naka-zoom masyado"). */
   html {
-    font-size: clamp(15.5px, calc(14.4px + 0.22vw), 17.5px);
+    font-size: clamp(15px, calc(13.6px + 0.17vw), 16px);
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* The public site reads one notch smaller than the consoles. The
-     client's revision of 9 November 2026 found every public page "too
-     big"; the consoles were tuned at 17.5px and are left as they are.
-     ConditionalMain marks the public <main>, and :has() lets the root
-     size follow it (browsers without :has() keep 17.5px). */
-  html:has(#main[data-site="public"]) {
-    font-size: clamp(15px, calc(14.2px + 0.14vw), 16px);
-  }
-  /* Headline sizes one step down on the public site only — the consoles
-     use the same utilities and keep their size. */
+  /* Headline sizes one step down on the public site (client, 9 November
+     2026: public pages "too big"). */
   #main[data-site="public"] .text-display-lg {
     font-size: clamp(2.1rem, 4.2vw, 3.4rem);
   }
   #main[data-site="public"] .text-display-md {
     font-size: clamp(1.7rem, 3vw, 2.5rem);
+  }
+
+  /* Paragraphs justified from tablet width up (Sya, December 2026). Zero
+     specificity, so text-center / text-left on a paragraph or a centred
+     parent still wins; one-line text looks the same either way. Phones
+     stay left-aligned: justified narrow columns open gaps between words.
+     Body text only: a name or heading set in the display font, wrapping
+     in a narrow card, would be spread apart word by word. */
+  @media (min-width: 640px) {
+    :where(main) :where(p:not([class*="font-display"], [class*="font-script"], [class*="uppercase"])) {
+      text-align: justify;
+      hyphens: auto;
+    }
+    :where(main) :where([class*="text-center"], [class*="text-right"], [class*="text-end"]) :where(p) {
+      text-align: inherit;
+    }
   }
 
   body {
@@ -132,7 +138,7 @@
      too much for screens full of tables and calendars. Still capped, so
      it fills most of a large monitor without running edge to edge. */
   .container-console {
-    @apply mx-auto w-full max-w-[104rem] px-4 sm:px-6 lg:px-10 xl:px-14;
+    @apply mx-auto w-full max-w-[104rem] px-4 sm:px-6 lg:px-8 2xl:px-14;
   }
 
   /* Buttons — bigger, gradient + shimmer, sharper focus.
@@ -298,12 +304,13 @@
   }
   .underline-grow:hover::after { @apply w-full; }
 
-  /* Handwritten flourish — for signatures and emotional asides only.
-   * Keep usage rare so it stays special, not playful. */
+  /* Was a handwritten font. Fonts are consistent now (Sya, December
+   * 2026): the few asides that keep this class use the heading font. */
   .font-script {
-    font-family: var(--font-caveat), "Caveat", cursive;
-    font-weight: 600;
-    letter-spacing: 0.005em;
+    font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+    font-weight: 500;
+    font-size: 1.25rem;
+    line-height: 1.75rem;
   }
 
   /* Drop cap for long-form articles */
@@ -319,10 +326,15 @@
   }
 
   /* Italic accent inside display headings — combines Fraunces italic + serif tail */
+  /* The accent word in a heading: same font, style and weight as the rest
+   * of the heading, only the colour changes (Sya, December 2026: fonts
+   * consistent). It was a light italic with a gradient. */
   .accent-ital {
-    font-style: italic;
-    font-weight: 300;
-    font-variation-settings: "opsz" 144, "SOFT" 100;
+    font-style: normal;
+  }
+  .accent-ital.gradient-text {
+    background-image: none;
+    color: theme("colors.maroon.800");
   }
 
   /* Decorative section divider — wavy cocoa thread */

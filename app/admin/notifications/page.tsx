@@ -61,18 +61,9 @@ export default async function AdminNotificationsPage() {
     <>
       <Reveal>
         <header className="mb-8">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            recent activity,
-          </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
             Notifications.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Who made an account, subscribed, registered, asked for an
-            appointment, enrolled, sent an inquiry or left feedback — newest
-            first. The bell in the top bar shows the latest of these and marks
-            what you haven&rsquo;t opened.
-          </p>
         </header>
       </Reveal>
 
@@ -80,11 +71,8 @@ export default async function AdminNotificationsPage() {
         <Reveal>
           <div className="rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
             <IconBell className="mx-auto h-6 w-6 text-maroon-700/50" />
-            <p className="mt-3 font-script text-2xl text-maroon-700/80 -rotate-2">all quiet</p>
-            <p className="mt-2 text-sm text-ink-400">
-              Nothing yet. The first account, subscription, registration,
-              booking, enrolment, inquiry or feedback will show here.
-            </p>
+            <p className="mt-3 font-script text-lg text-maroon-700/80">all quiet</p>
+            <p className="mt-2 text-sm text-ink-400">No notifications yet.</p>
           </div>
         </Reveal>
       ) : (

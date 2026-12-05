@@ -29,15 +29,9 @@ export default async function NewNewsletterPage() {
 
         <div className="mt-6 flex items-end justify-between gap-4">
           <div>
-            <p className="font-script text-3xl text-maroon-700/80 -rotate-2">compose a,</p>
             <h1 className="mt-1 font-display text-display-md text-ink-900">
               New <span className="accent-ital gradient-text">newsletter</span>.
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-ink-400">
-              Posting publishes it: it goes to the top of your Newsletter page
-              and onto the customer&rsquo;s newsletter straight away, and
-              readers&rsquo; comments collect under it there.
-            </p>
           </div>
           <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
             <IconSparkle className="h-3 w-3" /> New post

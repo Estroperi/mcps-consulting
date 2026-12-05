@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { summaryAddsToTitle } from "@/lib/leads/summary";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProjectLeads, Payments, Invoices, docLabel } from "@/lib/db/store";
@@ -111,7 +112,9 @@ export default async function FinanceLeadDetail({
           <h1 className="mt-3 font-display text-display-sm text-ink-900">
             {lead.title}
           </h1>
-          <p className="mt-2 max-w-3xl text-sm text-ink-400">{lead.summary}</p>
+          {summaryAddsToTitle(lead.summary, lead.title) ? (
+            <p className="mt-2 max-w-3xl text-sm text-ink-400">{lead.summary}</p>
+          ) : null}
 
           <div className="mt-5 grid gap-4 border-t border-cocoa-700/10 pt-5 sm:grid-cols-3">
             {/* Opens everything this person owes and has paid across
@@ -334,10 +337,6 @@ export default async function FinanceLeadDetail({
             <div className="rounded-2xl border border-gold-500/40 bg-gold-500/[0.06] p-4">
               <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-cocoa-600">
                 Cash or bank payment
-              </p>
-              <p className="mb-3 mt-0.5 text-xs text-ink-400">
-                Customer paid by hand? Record it here. The OR number is made by
-                the system and printed on the receipt.
               </p>
               {invoices.length > 0 ? (
                 <CashPaymentEncoder invoices={invoices} ledger={ledger} />

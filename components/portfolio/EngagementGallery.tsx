@@ -75,7 +75,7 @@ export function EngagementGallery({ engagements }: EngagementGalleryProps) {
             {/* Photo mosaic */}
             {e.photos.length === 0 ? (
               <div className="mt-5 rounded-2xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
-                <p className="font-script text-2xl text-maroon-700/80 -rotate-2">
+                <p className="font-script text-lg text-maroon-700/80">
                   photos coming soon
                 </p>
                 <p className="mt-2 text-sm text-ink-400">

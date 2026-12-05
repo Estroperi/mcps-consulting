@@ -21,11 +21,7 @@ export default async function PaymentMethodsPage() {
   return (
     <div className="max-w-4xl space-y-6">
       <header className="mb-2">
-        <p className="font-script text-3xl text-maroon-700/80 -rotate-2">where clients pay,</p>
         <h1 className="mt-1 font-display text-display-md text-ink-900">Payment methods.</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-400">
-          The GCash and Maya accounts clients pay invoices into, with their QR codes.
-        </p>
       </header>
       <PaymentChannelsEditor initial={channels} />
     </div>

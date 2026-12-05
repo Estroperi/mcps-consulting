@@ -105,17 +105,9 @@ export default function NewEventPage() {
         </Link>
 
         <div className="mt-6">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            compose a,
-          </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
             New <span className="accent-ital gradient-text">webinar</span>.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            Posting puts it on the Events page straight away. Customers can
-            register until it starts or every seat is taken; then it moves to
-            Archived on its own.
-          </p>
         </div>
       </Reveal>
 

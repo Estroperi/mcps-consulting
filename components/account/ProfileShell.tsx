@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Accounts, Enrollments, EventRegistrations, ProjectAccess, ProjectLeads } from "@/lib/db/store";
 import type { CurrentUser } from "@/lib/auth";
 import { initialsOf } from "@/lib/accounts";
@@ -96,11 +97,11 @@ export async function ProfileShell({
               </div>
             </div>
 
-            <dl className="flex gap-6 sm:gap-8">
-              <Stat value={appointments} label="Appointments" tone="maroon" />
-              <Stat value={registered} label="Events registered" tone="ember" />
-              <Stat value={certificates} label="Certificates" tone="gold" />
-            </dl>
+            <ul aria-label="Your activity" className="flex gap-6 sm:gap-8">
+              <Stat value={appointments} label="Appointments" tone="maroon" href="/dashboard/appointments" />
+              <Stat value={registered} label="Events registered" tone="ember" href="/dashboard/events" />
+              <Stat value={certificates} label="Certificates" tone="gold" href="/dashboard/courses" />
+            </ul>
 
             <div className="min-w-[14rem] flex-1">
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
@@ -139,13 +140,30 @@ export async function ProfileShell({
   );
 }
 
-function Stat({ value, label, tone }: { value: number; label: string; tone: "maroon" | "ember" | "gold" }) {
+function Stat({
+  value,
+  label,
+  tone,
+  href,
+}: {
+  value: number;
+  label: string;
+  tone: "maroon" | "ember" | "gold";
+  href: string;
+}) {
   const ink = { maroon: "text-maroon-800", ember: "text-ember-600", gold: "text-gold-600" }[tone];
   return (
-    <div className="text-center">
-      <dd className={`font-display text-3xl font-semibold tabular-nums ${ink}`}>{value}</dd>
-      <dt className="mt-0.5 max-w-[5.5rem] text-xs leading-tight text-ink-400">{label}</dt>
-    </div>
+    <li className="text-center">
+      <Link
+        href={href}
+        className="group -m-2 flex flex-col items-center rounded-2xl p-2 transition hover:bg-cream-50/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700"
+      >
+        <span className={`font-display text-3xl font-semibold tabular-nums ${ink}`}>{value}</span>
+        <span className="mt-0.5 max-w-[5.5rem] text-xs leading-tight text-ink-700 underline-offset-2 group-hover:underline">
+          {label}
+        </span>
+      </Link>
+    </li>
   );
 }
 

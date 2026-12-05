@@ -178,11 +178,6 @@ export default async function FinanceCustomerPage({
       {invoices.length > 0 ? (
         <Reveal>
           <Panel className="mt-6" eyebrow="Money in" title="Record a payment">
-            <p className="mb-4 text-xs text-ink-400">
-              Cash handed over, or a transfer spotted on the statement.
-              Posts to the ledger, issues a receipt, and comes off{" "}
-              {firstName}&rsquo;s balance above.
-            </p>
             <CashPaymentEncoder invoices={invoices} ledger={ledger} />
           </Panel>
         </Reveal>

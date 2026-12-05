@@ -96,9 +96,7 @@ export function GrantCourseAccess({
           {selected.length} {selected.length === 1 ? "company" : "companies"} selected
         </span>
       </div>
-      <p className="mt-1 text-xs text-ink-400">
-        Select client projects. Everyone on their rosters can open this course in the Learning Hub.
-      </p>
+      <p className="mt-1 text-xs text-ink-400">Everyone on the selected projects&rsquo; rosters can open this course.</p>
 
       {/* The chosen companies, and the arrow that opens the list. */}
       <div className="mt-3 flex items-center gap-2 rounded-xl border border-cocoa-700/15 bg-white px-2.5 py-2">

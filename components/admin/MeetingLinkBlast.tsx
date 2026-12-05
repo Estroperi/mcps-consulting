@@ -70,11 +70,7 @@ export function MeetingLinkBlast({ eventTitle, when, registrantEmails }: Props) 
           <h2 className="mt-1 font-display text-xl text-ink-900">
             Email the meeting link to all registrants.
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-400">
-            Paste the Google Meet or Zoom link — clicking the button opens Gmail
-            with the link and the event&rsquo;s date in the body, and every
-            registrant&rsquo;s email in BCC.
-          </p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-400">Paste the Meet or Zoom link. The button opens Gmail with every registrant in BCC.</p>
         </div>
         <span className="rounded-full bg-bone-100 px-3 py-1 text-[0.72rem] font-medium uppercase tracking-[0.1em] text-cocoa-700">
           {registrantEmails.length} recipient

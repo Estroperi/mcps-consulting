@@ -7,22 +7,16 @@ import type { PaymentStatus } from "@/lib/db/store";
 /* ─── Page furniture ─────────────────────────────────────────────────── */
 
 export function FinanceHeader({
-  script,
   title,
-  blurb,
   actions,
 }: {
-  script: string;
   title: string;
-  blurb: string;
   actions?: React.ReactNode;
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <p className="font-script text-3xl text-cocoa-700/80 -rotate-2">{script}</p>
-        <h1 className="mt-1 font-display text-display-md text-ink-900">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-ink-400">{blurb}</p>
+        <h1 className="font-display text-display-md text-ink-900">{title}</h1>
       </div>
       {actions ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
@@ -75,7 +69,7 @@ export function Panel({
 export function EmptyState({ text, sub }: { text: string; sub?: string }) {
   return (
     <div className="rounded-3xl border-2 border-dashed border-cocoa-700/15 bg-bone-50/60 p-10 text-center">
-      <p className="font-script text-2xl text-cocoa-700/80 -rotate-2">{text}</p>
+      <p className="font-script text-lg text-cocoa-700/80">{text}</p>
       {sub ? <p className="mt-2 text-sm text-ink-400">{sub}</p> : null}
     </div>
   );

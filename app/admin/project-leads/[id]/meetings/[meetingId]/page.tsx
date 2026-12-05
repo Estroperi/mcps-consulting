@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { summaryAddsToTitle } from "@/lib/leads/summary";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -80,7 +81,9 @@ export default async function MeetingDetailPage({
           <h1 className="mt-2 font-display text-display-md text-ink-900">
             {lead.title}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">{lead.summary}</p>
+          {summaryAddsToTitle(lead.summary, lead.title) ? (
+            <p className="mt-2 max-w-2xl text-sm text-ink-400">{lead.summary}</p>
+          ) : null}
         </div>
       </Reveal>
 

@@ -66,9 +66,7 @@ export default async function TransactionsPage({
     <>
       <Reveal>
         <FinanceHeader
-          script="every peso,"
           title="Transactions."
-          blurb="The complete ledger. Filter it down, open any transaction for its full audit trail, or export exactly what you're looking at."
         />
       </Reveal>
 

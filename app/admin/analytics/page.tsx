@@ -95,10 +95,6 @@ export default async function AnalyticsPage() {
           <h1 className="mt-2 font-display text-display-md text-ink-900">
             Analytics.
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-400">
-            What&rsquo;s landing — and what to double down on. Pulled live from
-            your store; in the demo, counts mix seed data + real activity.
-          </p>
         </header>
       </Reveal>
 

@@ -316,10 +316,7 @@ function Minutes(props: Props) {
                   Export to docs
                 </button>
               </div>
-              <p className="mt-2 text-xs italic text-ink-400">
-                Written from your notes, with the session&rsquo;s date, time and number filled in.
-                Read it before it goes out — it&rsquo;s your name on the record, not the model&rsquo;s.
-              </p>
+              <p className="mt-2 text-xs italic text-ink-400">Check the draft before sending it.</p>
             </div>
           </motion.div>
         ) : null}
@@ -469,8 +466,8 @@ function NoShowReport(props: Props) {
             </div>
             <p className="mt-1.5 text-right text-[0.7rem] text-ink-400">
               {aiReady
-                ? "Claude writes the formal report from the reasons and your notes."
-                : "The AI layer is off, so the report is drafted from the formal template."}
+                ? "Drafted by Claude from the reasons and your notes."
+                : "Drafted from the formal template."}
             </p>
           </>
         ) : null}

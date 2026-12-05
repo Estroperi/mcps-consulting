@@ -664,10 +664,7 @@ function ProgressList({
 }) {
   if (courses.length === 0) {
     return (
-      <p className="rounded-2xl border-2 border-dashed border-cocoa-700/15 p-8 text-center text-xs text-ink-400">
-        No courses are connected to this project yet, so there&rsquo;s no progress to show. Open a
-        course in Courses and grant this company access.
-      </p>
+      <p className="rounded-2xl border-2 border-dashed border-cocoa-700/15 p-8 text-center text-xs text-ink-400">No courses connected to this project yet.</p>
     );
   }
   return (

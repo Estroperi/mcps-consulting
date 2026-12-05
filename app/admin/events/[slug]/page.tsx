@@ -104,7 +104,7 @@ export default async function AdminEventDetailPage({
         <Reveal>
           <div className="mt-8 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-8 text-center">
             <IconSparkle className="mx-auto h-5 w-5 text-maroon-700/60" />
-            <p className="mt-2 font-script text-2xl text-maroon-700/80 -rotate-2">
+            <p className="mt-2 font-script text-lg text-maroon-700/80">
               no pubmat yet
             </p>
             <p className="mt-2 text-sm text-ink-400">
@@ -172,12 +172,8 @@ export default async function AdminEventDetailPage({
         {totalLive === 0 ? (
           <div className="mt-6 rounded-3xl border-2 border-dashed border-maroon-700/20 bg-bone-50/60 p-10 text-center">
             <IconUsers className="mx-auto h-6 w-6 text-maroon-700/50" />
-            <p className="mt-3 font-script text-2xl text-maroon-700/80 -rotate-2">
+            <p className="mt-3 font-script text-lg text-maroon-700/80">
               no live registrations yet
-            </p>
-            <p className="mt-2 text-sm text-ink-400">
-              Display count {event.registered.toLocaleString()} comes from the seed catalog.
-              Public sign-ups will land here.
             </p>
           </div>
         ) : (

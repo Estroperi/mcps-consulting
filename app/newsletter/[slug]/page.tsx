@@ -111,7 +111,7 @@ export default async function PostPage({ params }: RouteProps) {
             <div className="flex items-center gap-4">
               <CoachAvatar size="sm" />
               <div>
-                <p className="font-script text-3xl text-maroon-800 leading-none -rotate-1">
+                <p className="font-script text-lg text-maroon-800 leading-none">
                   {post.author}
                 </p>
                 <p className="mt-1 text-xs uppercase tracking-[0.1em] text-ink-400">

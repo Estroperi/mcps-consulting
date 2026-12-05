@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import {
   Fraunces,
   Plus_Jakarta_Sans,
-  Caveat,
   JetBrains_Mono,
 } from "next/font/google";
 import "./globals.css";
@@ -31,11 +30,6 @@ const jakarta = Plus_Jakarta_Sans({
   style: ["normal", "italic"],
   display: "swap",
   variable: "--font-jakarta",
-});
-const caveat = Caveat({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-caveat",
 });
 const jetbrains = JetBrains_Mono({
   subsets: ["latin"],
@@ -97,7 +91,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${jakarta.variable} ${caveat.variable} ${jetbrains.variable}`}
+      className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable}`}
     >
       <body className="min-h-screen overflow-x-clip">
         <a

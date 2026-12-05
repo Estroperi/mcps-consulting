@@ -93,14 +93,6 @@ export function EngagementChecklist({ report }: { report: RequirementReport }) {
         ))}
       </ul>
 
-      {/* Says where the list came from. It is a fixed rule set, not a
-          judgement about this particular client, and a reader deciding
-          whether to chase someone for a document deserves to know that. */}
-      <p className="mt-4 text-xs italic text-ink-400">
-        {contracted
-          ? "Derived from the signed contract on file — an active engagement is expected to carry all of the above."
-          : "Nothing is contracted yet, so only the proposal is genuinely due. Attach a signed contract to see the full set."}
-      </p>
     </article>
   );
 }

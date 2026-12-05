@@ -108,10 +108,7 @@ export function CourseAuthoring({ courses }: { courses: ManagedCourse[] }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl text-ink-900">Your courses</h2>
-          <p className="mt-1 max-w-xl text-xs text-ink-400">
-            Drafts are yours to change. Publishing puts a course in the catalog
-            for good — after that it can&rsquo;t be edited or deleted.
-          </p>
+          <p className="mt-1 max-w-xl text-xs text-ink-400">Published courses can&rsquo;t be edited or deleted.</p>
         </div>
         <button
           type="button"
@@ -345,10 +342,7 @@ function CourseRow({
           >
             <div className="border-t border-cocoa-700/10 p-4">
               {course.lessons.length === 0 ? (
-                <p className="text-sm text-ink-400">
-                  No lessons yet. A course needs at least one page with
-                  something on it before it can be published.
-                </p>
+                <p className="text-sm text-ink-400">No pages yet.</p>
               ) : (
                 <div className="space-y-4">
                   {course.lessons.map((lesson) => (
@@ -989,10 +983,6 @@ function NewSection({
               <span className="grid h-4 w-4 place-items-center rounded-full border-2 border-cocoa-700/25" />
               add option
             </button>
-            <p className="text-[0.72rem] text-ink-400">
-              Learners pick an option and press Check answer; the one marked
-              correct is shown as the right answer.
-            </p>
           </div>
         ) : null}
 
@@ -1324,10 +1314,7 @@ function NewCourse({
             Pages · {pages.length}
           </p>
           {pages.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-400">
-              No pages yet. A course needs at least one page with something on
-              it before it can be published.
-            </p>
+            <p className="mt-2 text-sm text-ink-400">No pages yet.</p>
           ) : (
             <div className="mt-2.5 space-y-4">
               {pages.map((page, i) => (
@@ -1371,10 +1358,10 @@ function NewCourse({
           <p className="mr-auto max-w-md text-xs text-ink-400">
             {progress ??
               (!titled
-                ? "Give the course a title to save it."
+                ? "Add a title to save."
                 : publishable
-                  ? "Save it as a draft to finish later, or publish it now."
-                  : "Add a page with at least one section before publishing. A draft can be saved any time.")}
+                  ? "Save as a draft or publish."
+                  : "Add a page with at least one section to publish.")}
           </p>
           <button
             type="button"

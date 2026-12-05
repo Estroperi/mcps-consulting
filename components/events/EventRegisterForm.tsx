@@ -127,7 +127,7 @@ export function EventRegisterForm({ event }: Props) {
             ? `${serverMsg ?? "You're already registered for this event."} The join link goes to ${email || "your email"} before it starts.`
             : `${serverMsg ?? "You're in."} It's on My profile under Events, and the join link goes to ${email || "your email"} before it starts.`}
         </p>
-        <p className="mt-4 font-script text-2xl text-maroon-700/80 -rotate-2">
+        <p className="mt-4 font-script text-lg text-maroon-700/80">
           see you there
         </p>
       </motion.div>
@@ -214,10 +214,7 @@ function LoginToRegister({ slug }: { slug: string }) {
         <IconLock className="h-5 w-5" />
       </div>
       <p className="mt-4 font-display text-xl text-ink-900">Sign in to register.</p>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">
-        Only signed-in members can reserve a seat — the join link is sent to
-        your account&rsquo;s email, and the event shows up on My profile.
-      </p>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">Log in to reserve your seat.</p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Link href={`/login?next=${next}`} className="btn-primary">
           Log in

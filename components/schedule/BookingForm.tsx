@@ -282,12 +282,7 @@ export function BookingForm({
       <TopicPicker value={topics} onChange={setTopics} />
 
       <Field
-        label={isOther ? "Tell us what you'd like to discuss" : "Anything else we should know? (optional)"}
-        placeholder={
-          isOther
-            ? "Tell us what you'd like to talk about."
-            : "Type anything you'd like Coach Tina to know before the meeting."
-        }
+        label={isOther ? "What would you like to discuss?" : "Notes (optional)"}
         multiline
         required={isOther}
         value={notes}
@@ -565,11 +560,6 @@ function LoginToBook({ date, times }: { date: Date | null; times: string[] }) {
       </div>
       <p className="mt-4 font-display text-xl text-ink-900">
         Please log in to book an appointment.
-      </p>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-ink-400">
-        You can browse the calendar freely — faded days and times are already
-        taken. To request a slot, sign in so we can confirm it to you and you
-        can track it on My profile.
       </p>
       {date && times.length > 0 ? (
         <p className="mt-3 text-xs text-maroon-800">

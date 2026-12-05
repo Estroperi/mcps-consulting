@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser, canAccessAdmin, homeForRole } from "@/lib/auth";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import { AdminTopNav } from "@/components/admin/AdminTopNav";
 import { StoreModeBanner } from "@/components/finance/StoreModeBanner";
 import { LiveRefresh } from "@/components/ui/LiveRefresh";
 
@@ -33,7 +32,6 @@ export default async function AdminLayout({
               approves a booking and the other's screen keeps showing it
               as pending until they think to reload. */}
           <LiveRefresh />
-          <AdminTopNav />
           <StoreModeBanner />
           {children}
         </main>

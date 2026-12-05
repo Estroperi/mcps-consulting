@@ -23,18 +23,9 @@ export default async function AdminBookingsPage() {
     <>
       <Reveal>
         <header className="mb-6">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">
-            the calendar,
-          </p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">
             Bookings.
           </h1>
-          <p className="mt-2 text-sm text-ink-400">
-            Click a date to see everything on it at the side. Approve a
-            request by picking a time and sending its meeting link, or reject
-            it with a reason. Block time you&rsquo;re not available from the
-            calendar. Each action notifies the customer automatically.
-          </p>
         </header>
       </Reveal>
 

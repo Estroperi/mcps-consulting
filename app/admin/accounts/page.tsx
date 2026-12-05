@@ -79,7 +79,6 @@ export default async function AdminAccountsPage({
     <>
       <Reveal>
         <header className="mb-8">
-          <p className="font-script text-3xl text-maroon-700/80 -rotate-2">who can sign in,</p>
           <h1 className="mt-1 font-display text-display-md text-ink-900">Manage user accounts.</h1>
         </header>
       </Reveal>
