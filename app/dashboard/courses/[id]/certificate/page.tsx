@@ -51,36 +51,36 @@ export default async function CertificatePage({ params }: { params: { id: string
         }
       />
 
-      <article className="relative mx-auto aspect-[1.414] w-full max-w-3xl overflow-hidden rounded-2xl border-[8px] border-double border-maroon-800/80 bg-cream-50 px-[6%] py-[5%] text-center shadow-soft">
+      <article className="relative mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-[8px] border-double border-maroon-800/80 bg-cream-50 px-5 py-8 text-center shadow-soft sm:aspect-[1.414] sm:px-[6%] sm:py-[5%]">
         <div aria-hidden className="pointer-events-none absolute inset-2.5 rounded-xl border border-gold-500/60" />
-        <p className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-maroon-800">MCPS Consulting</p>
-        <h1 className="mt-3 font-display text-3xl text-ink-900 md:text-4xl">Certificate of Completion</h1>
-        <p className="mt-4 text-xs text-ink-400 md:text-sm">This certifies that</p>
-        <p className="mt-1.5 font-display text-2xl font-semibold text-maroon-800 md:text-3xl">{cert.name}</p>
-        <p className="mt-3 text-xs text-ink-400 md:text-sm">has completed every lesson of the course</p>
-        <p className="mt-1.5 font-display text-xl text-ink-900 md:text-2xl">{cert.courseTitle}</p>
-        <p className="mt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
+        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-maroon-800">MCPS Consulting</p>
+        <h1 className="mt-3 font-display text-2xl text-ink-900 sm:text-3xl md:text-4xl">Certificate of Completion</h1>
+        <p className="mt-4 text-sm text-ink-400">This certifies that</p>
+        <p className="mt-1.5 break-words font-display text-2xl font-semibold text-maroon-800 md:text-3xl">{cert.name}</p>
+        <p className="mt-3 text-sm text-ink-400">has completed the course</p>
+        <p className="mt-1.5 break-words font-display text-xl text-ink-900 md:text-2xl">{cert.courseTitle}</p>
+        <p className="mt-1 text-xs uppercase tracking-[0.1em] text-ink-400">
           {cert.category} · {cert.level}
         </p>
 
-        <div className="mt-[6%] grid grid-cols-2 gap-8 text-center">
+        <div className="mt-8 grid gap-6 text-center sm:mt-auto sm:grid-cols-2 sm:gap-8 sm:pt-6">
           <div>
             <p className="font-display text-base text-ink-900">{cert.issued}</p>
-            <p className="mt-1 border-t border-ink-900/30 pt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
+            <p className="mt-1 border-t border-ink-900/30 pt-1 text-xs uppercase tracking-[0.1em] text-ink-400">
               Date issued
             </p>
           </div>
           <div>
             <p className="font-display text-base text-ink-900">{CERT_SIGNER}</p>
-            <p className="mt-1 border-t border-ink-900/30 pt-1 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
+            <p className="mt-1 border-t border-ink-900/30 pt-1 text-xs uppercase tracking-[0.1em] text-ink-400">
               {CERT_SIGNER_TITLE}
             </p>
           </div>
         </div>
-        <p className="absolute inset-x-0 bottom-[6%] text-[0.7rem] italic text-ink-400">
-          &ldquo;Made for Courageous and Purposeful Solutions&rdquo;
-        </p>
-        <p className="absolute inset-x-0 bottom-[3%] text-[0.7rem] text-ink-400">Certificate no. {cert.number}</p>
+        <div className="mt-8 sm:mt-6">
+          <p className="text-xs italic text-ink-400">&ldquo;Made for Courageous and Purposeful Solutions&rdquo;</p>
+          <p className="mt-1 text-xs text-ink-400">Certificate no. {cert.number}</p>
+        </div>
       </article>
     </ProfileShell>
   );

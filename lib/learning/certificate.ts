@@ -7,6 +7,8 @@
  * what the other refuses.
  */
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { Accounts, Enrollments } from "@/lib/db/store";
 import type { CurrentUser } from "@/lib/auth";
 import { findCourse } from "@/lib/catalog";
@@ -69,10 +71,17 @@ export function certificateFilename(c: Certificate): string {
  * The certificate as a one-page A4 landscape PDF, drawn to match the
  * page: cream, a maroon double border with a gold rule inside, the
  * firm's name, the person, the course, the date and the signer.
+ *
+ * It uses the site's own fonts (Fraunces and Plus Jakarta Sans, both SIL
+ * Open Font License), kept in lib/learning/cert-fonts so the PDF looks
+ * like the page (Sya, 6 December 2026: one font family). If the files
+ * can't be read, it falls back to the PDF's built-in Times and Helvetica
+ * rather than failing the download.
  */
 export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
+  const files = await certFonts();
   doc.setTitle(`Certificate of Completion — ${c.courseTitle}`);
   doc.setAuthor("MCPS Consulting");
   doc.setSubject(`${c.name} completed ${c.courseTitle}`);
@@ -80,11 +89,17 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
 
   const page = doc.addPage([841.89, 595.28]);
   const { width: W, height: H } = page.getSize();
-  const serif = await doc.embedFont(StandardFonts.TimesRoman);
-  const serifBold = await doc.embedFont(StandardFonts.TimesRomanBold);
-  const serifItalic = await doc.embedFont(StandardFonts.TimesRomanItalic);
-  const sans = await doc.embedFont(StandardFonts.Helvetica);
-  const sansBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  if (files) {
+    const fontkit = (await import("@pdf-lib/fontkit")).default;
+    doc.registerFontkit(fontkit);
+  }
+  const embed = (file: Uint8Array | undefined, fallback: (typeof StandardFonts)[keyof typeof StandardFonts]) =>
+    file ? doc.embedFont(file, { subset: true }) : doc.embedFont(fallback);
+  const serif = await embed(files?.serif, StandardFonts.TimesRoman);
+  const serifBold = await embed(files?.serifBold, StandardFonts.TimesRomanBold);
+  const serifItalic = await embed(files?.serifItalic, StandardFonts.TimesRomanItalic);
+  const sans = await embed(files?.sans, StandardFonts.Helvetica);
+  const sansBold = await embed(files?.sansBold, StandardFonts.HelveticaBold);
 
   const cream = rgb(0.984, 0.965, 0.925);
   const maroon = rgb(0.42, 0.09, 0.13);
@@ -121,13 +136,13 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
     return s;
   };
 
-  centered("MCPS CONSULTING", H - 100, sansBold, 11, maroon, 4);
-  centered("Certificate of Completion", H - 160, serifBold, 40, ink);
-  centered("This certifies that", H - 210, serif, 15, muted);
+  centered("MCPS CONSULTING", H - 100, sansBold, 10, maroon, 2);
+  centered("Certificate of Completion", H - 160, serif, 42, ink);
+  centered("This certifies that", H - 210, sans, 13, muted);
   centered(c.name, H - 258, serifBold, fit(c.name, serifBold, 34, W - 200), maroon);
-  centered("has completed every lesson of the course", H - 298, serif, 15, muted);
-  centered(c.courseTitle, H - 338, serifItalic, fit(c.courseTitle, serifItalic, 26, W - 200), ink);
-  centered(`${c.category} · ${c.level}`.toUpperCase(), H - 362, sans, 9, muted, 1.5);
+  centered("has completed the course", H - 298, sans, 13, muted);
+  centered(c.courseTitle, H - 338, serif, fit(c.courseTitle, serif, 26, W - 200), ink);
+  centered(`${c.category} · ${c.level}`.toUpperCase(), H - 362, sans, 8.5, muted, 1.2);
 
   // The date on the left, the signer on the right, each over a rule.
   const colW = 250;
@@ -150,6 +165,31 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
   centered(`Certificate no. ${c.number}`, 62, sans, 7.5, muted);
 
   return doc.save();
+}
+
+type CertFontFiles = Record<"serif" | "serifBold" | "serifItalic" | "sans" | "sansBold", Uint8Array>;
+let fontCache: Promise<CertFontFiles | null> | null = null;
+
+/** The five font files, read once per server; null when any is missing. */
+function certFonts(): Promise<CertFontFiles | null> {
+  fontCache ??= (async () => {
+    const dir = path.join(process.cwd(), "lib", "learning", "cert-fonts");
+    const read = (name: string) => readFile(path.join(dir, name));
+    try {
+      const [serif, serifBold, serifItalic, sans, sansBold] = await Promise.all([
+        read("Fraunces-Regular.ttf"),
+        read("Fraunces-SemiBold.ttf"),
+        read("Fraunces-Italic.ttf"),
+        read("PlusJakartaSans-Regular.ttf"),
+        read("PlusJakartaSans-SemiBold.ttf"),
+      ]);
+      return { serif, serifBold, serifItalic, sans, sansBold };
+    } catch (err) {
+      console.error("[certificate] fonts not found, using the built-in ones", err);
+      return null;
+    }
+  })();
+  return fontCache;
 }
 
 /** A short, stable reference from a string (FNV-1a, base 36). */

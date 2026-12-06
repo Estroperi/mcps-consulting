@@ -25,6 +25,10 @@ const nextConfig = {
      * instead of a rewritten copy.
      */
     serverComponentsExternalPackages: ["unpdf", "mammoth"],
+    /** The e-certificate PDF reads its font files at runtime; ship them with that route. */
+    outputFileTracingIncludes: {
+      "/api/learning/certificate/[id]": ["./lib/learning/cert-fonts/**"],
+    },
   },
 };
 
