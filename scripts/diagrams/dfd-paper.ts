@@ -16,7 +16,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { layoutSheet, type Flow, type Sheet, type Entity, type Store, type Proc } from "./dfd-paper-engine";
+import { layoutSheet, layoutContext, type Flow, type Sheet, type Entity, type Store, type Proc } from "./dfd-paper-engine";
 
 export const ENTITIES: Entity[] = [
   { id: "customer", name: "Customer", side: "L" },
@@ -223,7 +223,7 @@ export function context(): Sheet {
     const k = `${f.other}|${f.dir}|${f.label}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    flows.push({ proc: "0.0", other: f.other, dir: f.dir, label: f.label });
+    flows.push({ proc: "0.0", other: f.other, dir: f.dir, label: f.label, group: f.proc });
   }
   return {
     entities: ENTITIES,
@@ -661,7 +661,7 @@ if (process.argv[1] && /dfd-paper.ts$/.test(process.argv[1]) && !process.argv.in
     ...LEVEL2.map((l) => [`level2-${l.parent.replace(".0", "")}`, level2Sheet(l)] as [string, Sheet]),
   ];
   for (const [name, sheet] of sheets) {
-    const l = layoutSheet(sheet);
+    const l = name === "context" ? layoutContext(sheet) : layoutSheet(sheet);
     fs.writeFileSync(path.join(outDir, `dfd-${name}.svg`), l.svg);
     console.log(`${name}: ${l.width} x ${l.height}, ${sheet.flows.length} flows, ${l.hops} hops, ${l.problems.length} problems`);
     for (const p of l.problems.slice(0, 40)) console.log("   x " + p);

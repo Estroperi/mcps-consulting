@@ -42,6 +42,8 @@ export type Flow = {
   label: string;
   /** Send an entity flow round the top or bottom of the sheet. */
   via?: "top" | "bottom";
+  /** Context diagram: flows of one level-1 process sit together, a small gap between groups. */
+  group?: string;
 };
 export type Sheet = {
   entities: Entity[];
@@ -51,12 +53,16 @@ export type Sheet = {
 };
 
 const FONT = "Arial, Helvetica, sans-serif";
-const LABEL_PX = 10;
+/** Flow names are small and bold, as on the team's context diagram. */
+const LABEL_PX = 9.5;
+/** Entities are short, wide boxes; each flow leaves from the bottom (top) edge in its own line. */
+const ENT_H = 34;
+const ENT_MIN_W = 140;
+const COMB = 8;
 const PORT = 16;
 const PAD = 12;
 const PROC_W = 196;
 const PROC_HEAD = 18;
-const ENT_W = 132;
 const STORE_W = 176;
 const STORE_ID_W = 36;
 const LANE = 10;
@@ -65,7 +71,7 @@ const GAP_V = 34;
 const MARGIN = 28;
 const HOP = 4;
 
-export function textWidth(s: string, px = LABEL_PX, bold = false): number {
+export function textWidth(s: string, px = LABEL_PX, bold = true): number {
   const narrow = "fijlrtI.,:;'|!() /-";
   const wide = "mwMW@";
   let w = 0;
@@ -147,16 +153,43 @@ export function layoutSheet(input: Sheet): Layout {
   const topFlows = sheet.flows.filter((f) => kindOf(f) === "top");
   const botFlows = sheet.flows.filter((f) => kindOf(f) === "bottom");
 
+  // Entities sit in the corners: the first on a side at the top, a second at
+  // the bottom. Each of its own-side flows leaves its bottom (top) edge as a
+  // separate line, nested so they do not cross, like the team's context diagram.
+  const place = new Map<string, "top" | "bottom">();
+  const combOf = new Map<string, Flow[]>();
+  const entW: Record<Side, number> = { L: 0, R: 0 };
+  for (const side of ["L", "R"] as const) {
+    const list = sheet.entities.filter((e) => e.side === side);
+    if (list.length > 2) problems.push(`side ${side} has more than two entities`);
+    list.forEach((e, i) => place.set(e.id, i === 0 ? "top" : "bottom"));
+    let n = 0;
+    for (const e of list) {
+      const own = sheet.flows.filter((f) => f.other === e.id && kindOf(f) === "own");
+      combOf.set(e.id, own);
+      n += own.length;
+    }
+    const nameW = Math.max(0, ...list.map((e) => textWidth(e.name.toUpperCase(), 12, true) + 36));
+    entW[side] = list.length ? Math.ceil(Math.max(ENT_MIN_W, nameW, n * COMB + 32 + (list.length > 1 ? COMB / 2 : 0))) : 0;
+  }
+  /** A channel flow enters the top (bottom) edge of an entity at the top (bottom); otherwise its outer side. */
+  const entersEdge = (f: Flow): boolean => place.get(f.other) === (kindOf(f) === "top" ? "top" : "bottom");
+  const sideIn = (id: string) => [...topFlows, ...botFlows].filter((f) => f.other === id && !entersEdge(f)).length;
+  const entHeight = (id: string) => Math.max(ENT_H, sideIn(id) * PORT + 20);
+
   // ── Phase 1: vertical ────────────────────────────────────────────
   const top0 = MARGIN + (topFlows.length ? topFlows.length * CH + 26 : 0);
+  const topEnts = sheet.entities.filter((e) => place.get(e.id) === "top");
+  const topRowH = topEnts.length ? Math.max(...topEnts.map((e) => entHeight(e.id))) : 0;
+  const procTop0 = top0 + (topRowH ? topRowH + 36 : 0);
   const boxY = new Map<string, { y: number; h: number }>();
   const portY = new Map<Flow, number>();
   const procLines = new Map<string, string[]>();
   const sideLists = new Map<string, Record<"L" | "R" | "T" | "B", Flow[]>>();
   const stack = (col: Proc[]) => {
-    let y = top0;
+    let y = procTop0;
     for (const p of col) {
-      const lines = wrap(p.name.toUpperCase(), 11, PROC_W - 22);
+      const lines = wrap(p.name, 11, PROC_W - 22);
       procLines.set(p.num, lines);
       const sides: Record<"L" | "R" | "T" | "B", Flow[]> = { L: [], R: [], T: [], B: [] };
       for (const f of sheet.flows.filter((g) => g.proc === p.num)) sides[sideOf(f)].push(f);
@@ -190,7 +223,7 @@ export function layoutSheet(input: Sheet): Layout {
     }
     return y - GAP_V;
   };
-  let bottom = Math.max(stack(colA), colB.length ? stack(colB) : top0);
+  let bottom = Math.max(stack(colA), colB.length ? stack(colB) : procTop0);
 
   // Stores near the ports that use them, in the order given.
   const storeY = new Map<string, { y: number; h: number }>();
@@ -202,14 +235,14 @@ export function layoutSheet(input: Sheet): Layout {
       const nL = fl.filter((f) => prc.get(f.proc)!.col !== "B").length;
       const nR = fl.length - nL;
       const h = Math.max(36, (Math.max(nL, nR, 1) - 1) * PORT + PAD * 2);
-      const c = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : top0;
+      const c = ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : procTop0;
       return { id: s.id, h, y: c - h / 2 };
     });
     for (let i = 0; i < want.length; i++)
-      want[i].y = Math.max(want[i].y, i ? want[i - 1].y + want[i - 1].h + 24 : top0);
+      want[i].y = Math.max(want[i].y, i ? want[i - 1].y + want[i - 1].h + 24 : procTop0);
     for (let i = want.length - 1; i >= 0; i--) {
       const maxY = i === want.length - 1 ? Math.max(bottom - want[i].h, want[i].y) : want[i + 1].y - 24 - want[i].h;
-      if (want[i].y > maxY) want[i].y = Math.max(top0, maxY);
+      if (want[i].y > maxY) want[i].y = Math.max(procTop0, maxY);
     }
     for (const w of want) storeY.set(w.id, { y: Math.round(w.y), h: w.h });
     bottom = Math.max(bottom, ...want.map((w) => w.y + w.h));
@@ -225,97 +258,27 @@ export function layoutSheet(input: Sheet): Layout {
     }
   }
 
-  // Entities: each stretched to cover the flows that reach it from its own side.
+  // Entities: top ones on the first row, bottom ones under everything else.
   const entY = new Map<string, { y: number; h: number }>();
-  const entPortY = new Map<Flow, number>();
-  for (const side of ["L", "R"] as const) {
-    const list = sheet.entities.filter((e) => e.side === side);
-    const ranges = list.map((e) => {
-      const ys = sheet.flows.filter((f) => f.other === e.id && kindOf(f) === "own").map((f) => portY.get(f)!);
-      const minH = wrap(e.name.toUpperCase(), 12, ENT_W - 16).length * 15 + 28;
-      let a = ys.length ? Math.min(...ys) - PAD : top0;
-      let b = ys.length ? Math.max(...ys) + PAD : top0 + minH;
-      if (b - a < minH) {
-        const c = (a + b) / 2;
-        a = c - minH / 2;
-        b = c + minH / 2;
-      }
-      return { e, a, b, minH, free: ys.length === 0 };
-    });
-    // An entity reached only through the channels stacks under the one above it.
-    ranges.forEach((r, i) => {
-      if (!r.free) return;
-      r.a = i ? ranges[i - 1].b + 40 : top0;
-      r.b = r.a + Math.max(r.minH, 70);
-    });
-    for (let i = 1; i < ranges.length; i++) {
-      const p = ranges[i - 1];
-      const q = ranges[i];
-      if (q.a < p.b + 8) {
-        const split = Math.max(p.a + p.minH + 8, Math.min((p.b + q.a) / 2, q.b - q.minH - 8));
-        p.b = split - 8;
-        q.a = split + 8;
-      }
-    }
-    for (const r of ranges) {
-      entY.set(r.e.id, { y: Math.round(Math.max(r.a, top0 - 8)), h: Math.round(r.b - Math.max(r.a, top0 - 8)) });
-      // Ports: level with the flow where the box allows it, else stacked at the near end.
-      const box = entY.get(r.e.id)!;
-      const fl = sheet.flows.filter((f) => f.other === r.e.id && kindOf(f) === "own").sort((a, b) => portY.get(a)! - portY.get(b)!);
-      const used: number[] = [];
-      const free = (y: number) => used.every((u) => Math.abs(u - y) >= PORT - 2);
-      const lo = box.y + 8;
-      const hi = box.y + box.h - 8;
-      for (const f of fl) {
-        const y = portY.get(f)!;
-        if (y >= lo && y <= hi && free(y)) {
-          entPortY.set(f, y);
-          used.push(y);
-        }
-      }
-      for (const f of fl) {
-        if (entPortY.has(f)) continue;
-        const y = portY.get(f)!;
-        let c = Math.round((Math.min(Math.max(y, lo), hi) - PORT / 2) / PORT) * PORT + PORT / 2;
-        const step = y < lo ? PORT : -PORT;
-        for (let k = 0; k < 60 && !free(c); k++) c += step;
-        entPortY.set(f, Math.round(c));
-        used.push(c);
-      }
-    }
-  }
+  for (const e of topEnts) entY.set(e.id, { y: top0, h: entHeight(e.id) });
+  const botEnts = sheet.entities.filter((e) => place.get(e.id) === "bottom");
+  const botRowY = bottom + 36;
+  for (const e of botEnts) entY.set(e.id, { y: botRowY, h: entHeight(e.id) });
   bottom = Math.max(bottom, ...[...entY.values()].map((b) => b.y + b.h));
   const bot0 = bottom + 26;
   const height = bot0 + (botFlows.length ? botFlows.length * CH + 10 : 0) + MARGIN;
 
   // ── Phase 2: horizontal ──────────────────────────────────────────
-  const straight = (f: Flow) => kindOf(f) === "own" && entPortY.get(f) === portY.get(f);
-  const gapFlows = (gap: "G1" | "G2" | "G3" | "G4") =>
-    sheet.flows.filter((f) => {
-      const k = kindOf(f);
-      const p = prc.get(f.proc)!;
-      if (gap === "G1") return k === "own" && sideOf(f) === "L";
-      if (gap === "G4") return k === "own" && sideOf(f) === "R";
-      if (gap === "G2") return k === "store" && p.col !== "B";
-      return k === "store" && p.col === "B";
-    });
-  const lanes = (gap: "G1" | "G2" | "G3" | "G4") =>
-    gapFlows(gap).filter((f) => !(kindOf(f) === "own" && straight(f))).length;
+  const gapFlows = (gap: "G2" | "G3") =>
+    sheet.flows.filter((f) => kindOf(f) === "store" && (gap === "G2") === (prc.get(f.proc)!.col !== "B"));
+  const lanes = (gap: "G2" | "G3") => gapFlows(gap).length;
   const farOuter = (side: Side) =>
     [...topFlows, ...botFlows].filter((f) => ent.get(f.other)!.side === side && !entersEdge(f)).length;
-  // A channel flow enters its entity's top (bottom) edge when the entity is the
-  // topmost (bottommost) on its side; otherwise it comes down an outer lane.
-  function entersEdge(f: Flow): boolean {
-    const e = ent.get(f.other)!;
-    const mine = entY.get(e.id)!;
-    const others = sheet.entities.filter((x) => x.side === e.side && x.id !== e.id).map((x) => entY.get(x.id)!);
-    return kindOf(f) === "top" ? others.every((o) => o.y > mine.y) : others.every((o) => o.y < mine.y);
-  }
   const hasLeft = sheet.entities.some((e) => e.side === "L");
   const hasRight = sheet.entities.some((e) => e.side === "R");
   let x = MARGIN + farOuter("L") * LANE + (farOuter("L") ? 14 : 0);
   const xEL = x;
-  if (hasLeft) x += ENT_W + 16 + lanes("G1") * LANE + LZ;
+  if (hasLeft) x += entW.L + 16 + LZ;
   const xA = x;
   x += PROC_W;
   let xS = 0;
@@ -326,8 +289,8 @@ export function layoutSheet(input: Sheet): Layout {
   } else if (colB.length) x += LZ * 2;
   const xB = x;
   if (colB.length) x += PROC_W;
-  const xER = hasRight ? x + LZ + lanes("G4") * LANE + 16 : x;
-  x = hasRight ? xER + ENT_W : x;
+  const xER = hasRight ? x + LZ + 16 : x;
+  x = hasRight ? xER + entW.R : x;
   const width = x + farOuter("R") * LANE + (farOuter("R") ? 14 : 0) + MARGIN;
 
   const procBox = (num: string): Box => {
@@ -338,7 +301,7 @@ export function layoutSheet(input: Sheet): Layout {
   const entBox = (id: string): Box => {
     const e = ent.get(id)!;
     const v = entY.get(id)!;
-    return { x: e.side === "L" ? xEL : xER, y: v.y, w: ENT_W, h: v.h };
+    return { x: e.side === "L" ? xEL : xER, y: v.y, w: entW[e.side], h: v.h };
   };
   const storeBox = (id: string): Box => {
     const v = storeY.get(id)!;
@@ -374,25 +337,21 @@ export function layoutSheet(input: Sheet): Layout {
     return order;
   };
 
-  const gapRoute = (gap: "G1" | "G2" | "G3" | "G4") => {
+  const gapRoute = (gap: "G2" | "G3") => {
     const list = gapFlows(gap);
     if (!list.length) return;
-    // From the process side toward the far side.
+    // From the process side toward the store.
     const src = (f: Flow): Pt => {
       const b = procBox(f.proc);
       const s = sideOf(f);
       return { x: s === "L" ? b.x : b.x + b.w, y: portY.get(f)! };
     };
     const dst = (f: Flow): Pt => {
-      if (sto.has(f.other)) {
-        const b = storeBox(f.other);
-        return { x: gap === "G2" ? b.x : b.x + b.w, y: storePortY.get(f)! };
-      }
-      const b = entBox(f.other);
-      return { x: gap === "G1" ? b.x + b.w : b.x, y: entPortY.get(f)! };
+      const b = storeBox(f.other);
+      return { x: gap === "G2" ? b.x : b.x + b.w, y: storePortY.get(f)! };
     };
-    const d = gap === "G1" || gap === "G3" ? -1 : 1; // direction from process toward far side
-    const fixed = list.filter((f) => kindOf(f) === "own" && straight(f)).map((f) => ({ f, pts: [src(f), dst(f)] }));
+    const d = gap === "G3" ? -1 : 1; // direction from process toward the store
+    const fixed = list.filter((f) => src(f).y === dst(f).y).map((f) => ({ f, pts: [src(f), dst(f)] }));
     const bent = list.filter((f) => !fixed.some((r) => r.f === f));
     const laneX = (f: Flow, i: number) => dst(f).x - d * (16 + i * LANE);
     const build = (o: Flow[]) =>
@@ -412,10 +371,33 @@ export function layoutSheet(input: Sheet): Layout {
       routes.push({ flow: r.f, pts: r.pts, label: { x: a.x + (d * LZ) / 2, y: a.y, w: textWidth(r.f.label) + 6 } });
     }
   };
-  gapRoute("G1");
   gapRoute("G2");
   gapRoute("G3");
-  gapRoute("G4");
+
+  // Entity flows: out of the process, across the label zone, then one line up
+  // (or down) into the entity's edge. Nested: the deeper the port, the further
+  // from the process its line runs, so lines into one entity never cross.
+  for (const side of ["L", "R"] as const) {
+    let k = 0;
+    for (const e of sheet.entities.filter((x) => x.side === side)) {
+      const b = entBox(e.id);
+      const top = place.get(e.id) === "top";
+      const fl = [...(combOf.get(e.id) ?? [])].sort((p, q) => (top ? 1 : -1) * (portY.get(p)! - portY.get(q)!));
+      if (!top && k) k += 0.5; // the second entity's lines sit between the first one's
+      for (const f of fl) {
+        const pb = procBox(f.proc);
+        const a = { x: sideOf(f) === "L" ? pb.x : pb.x + pb.w, y: portY.get(f)! };
+        const lx = side === "L" ? b.x + b.w - 16 - k * COMB : b.x + 16 + k * COMB;
+        k++;
+        const d = side === "L" ? -1 : 1;
+        routes.push({
+          flow: f,
+          pts: [a, { x: lx, y: a.y }, { x: lx, y: top ? b.y + b.h : b.y }],
+          label: { x: a.x + (d * LZ) / 2, y: a.y, w: textWidth(f.label) + 6 },
+        });
+      }
+    }
+  }
 
   // Channels above and below.
   for (const where of ["top", "bottom"] as const) {
@@ -451,7 +433,7 @@ export function layoutSheet(input: Sheet): Layout {
           // Bottom-channel lanes sit inside the top-channel ones.
           const tops = topFlows.filter((g) => ent.get(g.other)!.side === e.side && !entersEdge(g)).length;
           const total = where === "top" ? farOuter(e.side) : farOuter(e.side) - tops;
-          const ox = e.side === "R" ? xER + ENT_W + 14 + (total - 1 - n) * LANE : xEL - 14 - (total - 1 - n) * LANE;
+          const ox = e.side === "R" ? xER + entW.R + 14 + (total - 1 - n) * LANE : xEL - 14 - (total - 1 - n) * LANE;
           const ey = where === "top" ? b.y + 10 + n * PORT : b.y + b.h - 10 - n * PORT;
           tgt.set(f, [{ x: ox, y: ey }, { x: e.side === "R" ? b.x + b.w : b.x, y: ey }]);
         }
@@ -583,12 +565,12 @@ export function layoutSheet(input: Sheet): Layout {
     const { x: lx, y: ly, w } = r.label;
     out.push(
       `<rect x="${(lx - w / 2).toFixed(1)}" y="${ly - 6.5}" width="${w.toFixed(1)}" height="13" fill="#fff"/>`,
-      `<text x="${lx.toFixed(1)}" y="${ly + 3.5}" font-size="${LABEL_PX}" text-anchor="middle">${esc(r.flow.label)}</text>`,
+      `<text x="${lx.toFixed(1)}" y="${ly + 3.5}" font-size="${LABEL_PX}" font-weight="bold" text-anchor="middle">${esc(r.flow.label)}</text>`,
     );
   }
   for (const e of sheet.entities) {
     const b = entBox(e.id);
-    const lines = wrap(e.name.toUpperCase(), 12, ENT_W - 16);
+    const lines = wrap(e.name.toUpperCase(), 12, b.w - 16);
     out.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#fff" stroke="#000" stroke-width="1.4"/>`);
     lines.forEach((t, i) =>
       out.push(`<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 - ((lines.length - 1) * 15) / 2 + 4 + i * 15}" font-size="12" font-weight="bold" text-anchor="middle">${esc(t)}</text>`),
@@ -619,6 +601,153 @@ export function layoutSheet(input: Sheet): Layout {
       out.push(`<text x="${b.x + STORE_ID_W + (b.w - STORE_ID_W) / 2}" y="${b.y + b.h / 2 - ((lines.length - 1) * 13) / 2 + 4 + i * 13}" font-size="11" text-anchor="middle">${esc(t)}</text>`),
     );
   }
+  out.push(`</svg>`);
+  return { width: Math.round(width), height: Math.round(height), svg: out.join("\n"), problems, hops, routes };
+}
+
+// ── Context diagram ──────────────────────────────────────────────────
+/**
+ * The context diagram laid out like the team's own (paper p. 64): the
+ * first left entity at the top left, its flows dropping out of its bottom
+ * edge, across, and down into the top of process 0.0; the first right
+ * entity at the top right, its flows down and across into the right side;
+ * the second right entity at the bottom right, its flows up, across and
+ * up into the bottom. Every set is nested, so no line crosses another, and
+ * each name sits in the clear stretch between the boxes.
+ */
+export function layoutContext(sheet: Sheet): Layout {
+  const problems: string[] = [];
+  const P = sheet.procs[0];
+  const CPX = 9; // spacing of lines along an edge
+  const ROW = 16; // spacing of the horizontal runs
+  const GG = 6; // extra space between the flows of two level-1 processes
+  const left = sheet.entities.filter((e) => e.side === "L");
+  const right = sheet.entities.filter((e) => e.side === "R");
+  if (left.length !== 1 || right.length !== 2) problems.push("context layout expects one left and two right entities");
+  const [eC, eA, eS] = [left[0], right[0], right[1]];
+  const fl = (e: Entity) => sheet.flows.filter((f) => f.other === e.id);
+  const fC = fl(eC), fA = fl(eA), fS = fl(eS);
+  const rows = (list: Flow[], y0: number) => {
+    const ys: number[] = [];
+    let y = y0;
+    list.forEach((f, i) => {
+      if (i && f.group !== list[i - 1].group) y += GG;
+      ys.push(y);
+      y += ROW;
+    });
+    return ys;
+  };
+  const maxLabel = (list: Flow[]) => Math.max(60, ...list.map((f) => textWidth(f.label)));
+  const nameW = (e: Entity) => textWidth(e.name.toUpperCase(), 12, true) + 40;
+
+  // Horizontal
+  const wC = Math.ceil(Math.max(ENT_MIN_W, nameW(eC), fC.length * CPX + 32));
+  const wP = Math.ceil(Math.max(220, fC.length * CPX + 30, fS.length * CPX + 30));
+  const wR = Math.ceil(Math.max(ENT_MIN_W, nameW(eA), nameW(eS), fA.length * CPX + 32, fS.length * CPX + 32 + CPX / 2));
+  const xC = MARGIN;
+  const xP = xC + wC + maxLabel(fC) + 48;
+  const xR = xP + wP + Math.max(maxLabel(fA), maxLabel(fS)) + 48;
+  const width = xR + wR + MARGIN;
+
+  // Vertical
+  const yTop = MARGIN;
+  const yC = rows(fC, yTop + ENT_H + 22);
+  const lines = wrap(P.name, 10.5, wP - 28);
+  const yP = (yC.length ? yC[yC.length - 1] : yTop + ENT_H) + 24;
+  const yA = rows(fA, yP + PROC_HEAD + 16);
+  const hP = Math.ceil(Math.max(PROC_HEAD + lines.length * 14 + 30, (yA.length ? yA[yA.length - 1] - yP : 0) + 18));
+  const yS = rows(fS, yP + hP + 24);
+  const ySbox = (yS.length ? yS[yS.length - 1] : yP + hP) + 24;
+  const height = ySbox + ENT_H + MARGIN;
+
+  const boxC: Box = { x: xC, y: yTop, w: wC, h: ENT_H };
+  const boxA: Box = { x: xR, y: yTop, w: wR, h: ENT_H };
+  const boxS: Box = { x: xR, y: ySbox, w: wR, h: ENT_H };
+  const boxP: Box = { x: xP, y: yP, w: wP, h: hP };
+  if (yA.length && yA[yA.length - 1] > yP + hP - 8) problems.push("process 0.0 too short for its right-side flows");
+
+  // Routes run from the process outward, like layoutSheet's.
+  const routes: Routed[] = [];
+  const lx1 = (xC + wC + xP) / 2;
+  const lx2 = (xP + wP + xR) / 2;
+  fC.forEach((f, i) => {
+    const xc = xC + wC - 16 - i * CPX;
+    const xp = xP + wP - 15 - i * CPX;
+    routes.push({ flow: f, pts: [{ x: xp, y: yP }, { x: xp, y: yC[i] }, { x: xc, y: yC[i] }, { x: xc, y: yTop + ENT_H }], label: { x: lx1, y: yC[i], w: textWidth(f.label) + 6 } });
+  });
+  fA.forEach((f, i) => {
+    const xa = xR + 16 + i * CPX;
+    routes.push({ flow: f, pts: [{ x: xP + wP, y: yA[i] }, { x: xa, y: yA[i] }, { x: xa, y: yTop + ENT_H }], label: { x: lx2, y: yA[i], w: textWidth(f.label) + 6 } });
+  });
+  fS.forEach((f, i) => {
+    const xp = xP + wP - 15 - i * CPX;
+    const xs = xR + wR - 16 - CPX / 2 - i * CPX;
+    routes.push({ flow: f, pts: [{ x: xp, y: yP + hP }, { x: xp, y: yS[i] }, { x: xs, y: yS[i] }, { x: xs, y: ySbox }], label: { x: lx2, y: yS[i], w: textWidth(f.label) + 6 } });
+  });
+
+  // Checks, as for the other sheets.
+  const named: Array<[string, Box]> = [[`process ${P.num}`, boxP], [`entity ${eC.name}`, boxC], [`entity ${eA.name}`, boxA], [`entity ${eS.name}`, boxS]];
+  for (let i = 0; i < named.length; i++)
+    for (let j = i + 1; j < named.length; j++) if (boxOverlap(named[i][1], named[j][1], 4)) problems.push(`${named[i][0]} overlaps ${named[j][0]}`);
+  for (const r of routes)
+    for (let i = 0; i < r.pts.length - 1; i++)
+      for (const [n, b] of named) if (through(r.pts[i], r.pts[i + 1], b)) problems.push(`"${r.flow.label}" runs through ${n}`);
+  let hops = 0;
+  for (let i = 0; i < routes.length; i++)
+    for (let j = i + 1; j < routes.length; j++) {
+      hops += crossings(routes[i].pts, routes[j].pts);
+      if (overlaps(routes[i].pts, routes[j].pts)) problems.push(`"${routes[i].flow.label}" and "${routes[j].flow.label}" share a line`);
+      if (tooClose(routes[i].pts, routes[j].pts)) problems.push(`"${routes[i].flow.label}" and "${routes[j].flow.label}" run too close`);
+    }
+  const lab = (r: Routed): Box => ({ x: r.label.x - r.label.w / 2, y: r.label.y - 7, w: r.label.w, h: 14 });
+  for (let i = 0; i < routes.length; i++) {
+    const a = lab(routes[i]);
+    for (const [n, b] of named) if (boxOverlap(a, b, 0)) problems.push(`label "${routes[i].flow.label}" sits on ${n}`);
+    for (let j = 0; j < routes.length; j++) {
+      if (i === j) continue;
+      if (j > i && boxOverlap(a, lab(routes[j]), 0)) problems.push(`labels "${routes[i].flow.label}" and "${routes[j].flow.label}" overlap`);
+      const p = routes[j].pts;
+      for (let k = 0; k < p.length - 1; k++)
+        if (touches(p[k], p[k + 1], a)) {
+          problems.push(`label "${routes[i].flow.label}" sits on the line of "${routes[j].flow.label}"`);
+          break;
+        }
+    }
+  }
+  if (hops) problems.push(`${hops} lines cross`);
+
+  // SVG
+  const out: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" font-family="${FONT}">`,
+    `<rect width="100%" height="100%" fill="#fff"/>`,
+    `<defs><marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#000"/></marker></defs>`,
+  ];
+  for (const r of routes) {
+    const d = r.pts.map((p, i) => `${i ? "L" : "M"}${p.x},${p.y}`).join(" ");
+    const marker = r.flow.dir === "out" ? `marker-end="url(#ah)"` : `marker-start="url(#ah)"`;
+    out.push(`<path d="${d}" fill="none" stroke="#000" stroke-width="1" ${marker}/>`);
+  }
+  for (const r of routes) {
+    const { x: lx, y: ly, w } = r.label;
+    out.push(
+      `<rect x="${(lx - w / 2).toFixed(1)}" y="${ly - 6.5}" width="${w.toFixed(1)}" height="13" fill="#fff"/>`,
+      `<text x="${lx.toFixed(1)}" y="${ly + 3.5}" font-size="${LABEL_PX}" font-weight="bold" text-anchor="middle">${esc(r.flow.label)}</text>`,
+    );
+  }
+  for (const [e, b] of [[eC, boxC], [eA, boxA], [eS, boxS]] as Array<[Entity, Box]>)
+    out.push(
+      `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#fff" stroke="#000" stroke-width="1.4"/>`,
+      `<text x="${b.x + b.w / 2}" y="${b.y + b.h / 2 + 4}" font-size="12" font-weight="bold" text-anchor="middle">${esc(e.name.toUpperCase())}</text>`,
+    );
+  out.push(
+    `<rect x="${boxP.x}" y="${boxP.y}" width="${boxP.w}" height="${boxP.h}" rx="10" fill="#fff" stroke="#000" stroke-width="1.4"/>`,
+    `<line x1="${boxP.x}" y1="${boxP.y + PROC_HEAD}" x2="${boxP.x + boxP.w}" y2="${boxP.y + PROC_HEAD}" stroke="#000"/>`,
+    `<text x="${boxP.x + boxP.w / 2}" y="${boxP.y + 13}" font-size="11" font-weight="bold" text-anchor="middle">${esc(P.num)}</text>`,
+  );
+  const cy = boxP.y + PROC_HEAD + (boxP.h - PROC_HEAD) / 2;
+  lines.forEach((t, i) =>
+    out.push(`<text x="${boxP.x + boxP.w / 2}" y="${cy - ((lines.length - 1) * 14) / 2 + 4 + i * 14}" font-size="10.5" font-weight="bold" text-anchor="middle">${esc(t)}</text>`),
+  );
   out.push(`</svg>`);
   return { width: Math.round(width), height: Math.round(height), svg: out.join("\n"), problems, hops, routes };
 }
