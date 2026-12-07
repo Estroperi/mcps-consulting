@@ -47,6 +47,9 @@ export const TEAM_LANES: SysLane[] = [
   { id: "customer", name: "CUSTOMER", cols: 9 },
   { id: "admin", name: "CONSULTANT", cols: 14 },
   { id: "accountant", name: "ACCOUNTANT", cols: 5 },
+  /* Added 7 December 2026 (Sya): the system's own steps, in a partition
+     at the end so the team's three stay as drawn. */
+  { id: "system", name: "SYSTEM", cols: 1 },
 ];
 
 const N: SysNode[] = [];
@@ -71,6 +74,7 @@ node("c-start", "customer", 4, 0, "start");
 act("c-open", "customer", 4, 1, "Open the Web System");
 node("c-acct", "customer", 4, 2, "decision");
 act("c-reg", "customer", 5, 3, "Register Account");
+act("c-conf", "customer", 5, 3.67, "Confirm Email Address", true);
 act("c-login", "customer", 4, 4, "Log In");
 node("c-fork", "customer", 4, 5, "fork");
 
@@ -141,7 +145,9 @@ e("c-start", "c-open");
 e("c-open", "c-acct");
 e("c-acct", "c-reg", "no account yet");
 e("c-acct", "c-login", "has an account");
-e("c-reg", "c-login", undefined, { added: true });
+e("c-reg", "s-conf", undefined, { added: true });
+e("s-conf", "c-conf", undefined, { added: true });
+e("c-conf", "c-login", undefined, { added: true });
 e("c-login", "c-fork");
 for (const t of ["c-browse", "c-ai", "c-vpd"]) e("c-fork", t);
 e("c-browse", "c-bfork");
@@ -178,7 +184,8 @@ e("c-enter", "c-rsa");
 e("c-rsa", "c-em");
 e("c-em", "c-startc");
 e("c-startc", "c-take");
-e("c-take", "c-cert");
+e("c-take", "s-cert", "all lessons done", { added: true });
+e("s-cert", "c-cert", undefined, { added: true });
 e("c-cert", "c-dl", undefined, { added: true });
 e("c-dl", "c-dlf", undefined, { added: true });
 
@@ -395,6 +402,13 @@ e("x-esr", "x-sm");
 e("x-nr", "x-sm");
 e("x-sm", "x-smf");
 
+/* ── System (added 7 December 2026) ─────────────────────────────────── */
+
+/* A new account is confirmed by email before it can log in (Supabase
+   sends the link; MP-01), and a finished course gets its e-certificate. */
+act("s-conf", "system", 0, 3.33, "Send Account Confirmation", true);
+act("s-cert", "system", 0, 24.5, "Generate E-Certificate", true);
+
 /* ── Handoffs between partitions ────────────────────────────────────── */
 
 e("c-event", "a-vreg");
@@ -431,6 +445,9 @@ export const TEAM_WORDING = [
   "Compile Sales",
   "Export Sales Report",
   "Log In to the Web System",
+  // System partition (7 December 2026): the e-certificate is made when the
+  // last lesson is done (sequence MP-06 generateCertificatePdf).
+  "Generate E-Certificate",
 ];
 
 const lc = (s: string) => s.toLowerCase();
