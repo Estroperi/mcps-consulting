@@ -19,7 +19,7 @@
  * full size inside a frame, so a tall one had to be scrolled, and it was
  * read — and screenshotted into the paper — in pieces. Here the page never
  * scrolls. Each diagram is scaled to the window by CSS alone (container
- * units), and clicking one zooms it for close reading; that is the only
+ * units). The zoom bar, the mouse wheel, a pinch or + and - zoom it for close reading (dragging or the scrollbars move it); that is the only
  * time anything scrolls, and only because it was asked for.
  *
  * The diagrams are spliced in from public/diagrams, so a viewer cannot
@@ -76,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
-  swimlane: { n: 5, date: "7 December 2026", what: "System partition added at the end: account confirmation by email before the first log-in, and the e-certificate when the last lesson is done. Customer, Consultant and Accountant are as before (see What we added)" },
+  swimlane: { n: 6, date: "8 December 2026", what: "Tidied: lines no longer run along box edges or the partition lines, crossings cut from 38 to 11, handoffs enter on the side they come from; zoom with the slider, the mouse wheel or + and -, drag to move. System partition (account confirmation, e-certificate) as in version 5" },
 };
 
 type Slide = {
@@ -109,7 +109,7 @@ function page(o: {
       if (s.body.kind === "svg") {
         const d = sheet(s.body.file);
         return `<section class="slide" role="tabpanel" id="${s.id}" data-kind="svg" aria-label="${esc(s.name)}"${i ? " hidden" : ""}>
-  <div class="plate" style="--w:${d.w};--h:${d.h}" title="Click to zoom in">${d.svg}</div>
+  <div class="plate" style="--w:${d.w};--h:${d.h}">${d.svg}</div>
 </section>`;
       }
       return `<section class="slide" role="tabpanel" id="${s.id}" data-kind="html" aria-label="${esc(s.name)}"${i ? " hidden" : ""}>
@@ -208,11 +208,32 @@ function page(o: {
     aspect-ratio:var(--w) / var(--h);
     background:#fff; border:1px solid #cfc7c5; border-radius:3px;
     box-shadow:0 1px 2px var(--shadow), 0 8px 28px -12px var(--shadow);
-    cursor:zoom-in; flex:0 0 auto;
+    cursor:grab; flex:0 0 auto; margin:auto;
   }
   .plate svg { display:block; width:100%; height:100%; }
-  body.zoomed .slide { display:block; overflow:auto; padding:16px; }
-  body.zoomed .plate { width:calc(var(--w) * var(--z, 1.25) * 1px); cursor:zoom-out; margin:0 auto; }
+  /* A diagram can be zoomed (8 December 2026): the slide scrolls both
+     ways, and the plate keeps its place in the middle until it is bigger
+     than the screen (margin:auto, not centring, so no part is cut off). */
+  .slide[data-kind="svg"] { overflow:auto; align-items:flex-start; justify-content:flex-start; overscroll-behavior:contain; }
+  .slide.drag, .slide.drag .plate { cursor:grabbing; user-select:none; }
+  .zoombar { display:flex; gap:4px; align-items:center; }
+  .zoombar button {
+    font:600 .9rem/1 var(--sans); color:var(--ink); background:transparent; min-width:34px; min-height:32px;
+    border:1px solid var(--line); border-radius:6px; padding:6px 9px; cursor:pointer;
+  }
+  .zoombar button:hover { border-color:var(--accent); }
+  .zoombar button:focus-visible, .zoombar input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .zoombar button:disabled, .zoombar input:disabled { opacity:.4; cursor:default; }
+  .zoombar input[type=range] { width:clamp(90px, 12vw, 180px); accent-color:var(--accent); cursor:pointer; }
+  .zoombar output { font:600 .82rem/1 var(--sans); min-width:4.2em; text-align:right; font-variant-numeric:tabular-nums; }
+  .zoomhint { font-size:.72rem; color:var(--muted); white-space:nowrap; }
+  @media (max-width: 1100px) { .zoomhint { display:none; } }
+  /* Scrollbars big enough to see and grab, not the thin overlay ones. */
+  .slide[data-kind="svg"]::-webkit-scrollbar { width:14px; height:14px; }
+  .slide[data-kind="svg"]::-webkit-scrollbar-track { background:var(--stage); }
+  .slide[data-kind="svg"]::-webkit-scrollbar-thumb { background:#9b8d8e; border-radius:8px; border:3px solid var(--stage); }
+  .slide[data-kind="svg"]::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+  .slide[data-kind="svg"]::-webkit-scrollbar-corner { background:var(--stage); }
 
   /* ── Full screen: the bar steps aside, the diagram takes the screen ── */
   body.full { grid-template-rows:minmax(0,1fr); }
@@ -265,10 +286,18 @@ ${o.css ?? ""}
   <div class="now" aria-live="polite"><b id="cap"></b><span id="det"></span></div>
   ${o.key ? `<div class="key">${o.key}</div>` : ""}
   ${o.bar ?? ""}
+  <div class="zoombar" role="group" aria-label="Zoom">
+    <button type="button" id="zout" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+    <input type="range" id="zrange" min="0" max="1000" step="1" value="0" aria-label="Zoom level">
+    <button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button>
+    <output id="zpct" aria-live="polite">100%</output>
+    <button type="button" id="zfit" title="Whole diagram on screen (0)">Fit</button>
+    <button type="button" id="z100" title="Actual size (1)">100%</button>
+    <span class="zoomhint">Scroll to zoom &middot; drag to move</span>
+  </div>
   <div class="nav">
     <button type="button" id="prev" aria-label="Previous">&larr;</button>
     <button type="button" id="next" aria-label="Next">&rarr;</button>
-    <button type="button" id="zoom" aria-pressed="false">Zoom</button>
     <button type="button" id="full" aria-pressed="false" title="Full screen (F)">Full screen</button>
   </div>
 </header>
@@ -279,6 +308,9 @@ ${slides}
   <span id="minicap"></span>
   <button type="button" id="mprev" aria-label="Previous">&larr;</button>
   <button type="button" id="mnext" aria-label="Next">&rarr;</button>
+  <button type="button" id="mout" aria-label="Zoom out">&minus;</button>
+  <button type="button" id="min" aria-label="Zoom in">+</button>
+  <button type="button" id="mfit">Fit</button>
   <button type="button" id="mexit">Exit full screen</button>
 </div>
 
@@ -288,7 +320,13 @@ ${slides}
   const tabs = [...document.querySelectorAll(".tab")];
   const cap = document.getElementById("cap");
   const det = document.getElementById("det");
-  const zoomBtn = document.getElementById("zoom");
+  const zrange = document.getElementById("zrange");
+  const zpct = document.getElementById("zpct");
+  const zctl = [...document.querySelectorAll(".zoombar button, .zoombar input, #mout, #min, #mfit")];
+  const ZMAX = 4;
+  /* z is the drawn size over the diagram's own size; fitted means "follow
+     the screen" until the reader zooms. */
+  let z = 1, fitZ = 1, fitted = true;
   const store = "mcps-viewer-${o.set}";
   let cur = 0;
 
@@ -301,7 +339,7 @@ ${slides}
      container units. */
   function fit() {
     const s = slides[cur];
-    if (!s || document.body.classList.contains("zoomed")) return;
+    if (!s) return;
     const plate = s.querySelector(".plate");
     const cs = getComputedStyle(s);
     const W = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -310,7 +348,9 @@ ${slides}
       const w = parseFloat(plate.style.getPropertyValue("--w"));
       const h = parseFloat(plate.style.getPropertyValue("--h"));
       if (!(W > 0 && H > 0 && w > 0 && h > 0)) return;
-      plate.style.setProperty("--fit", Math.floor(Math.min(W, (H * w) / h, w * 3)) + "px");
+      fitZ = Math.min(W / w, H / h, 3);
+      if (fitted) setZ(fitZ);
+      else setZ(z);
       return;
     }
     // A text slide: the type shrinks until the whole card fits.
@@ -324,21 +364,37 @@ ${slides}
     }
   }
 
-  function setZoom(on) {
-    const plate = slides[cur].querySelector(".plate");
-    if (!plate) on = false;
-    if (on) {
-      // Bigger than it fits, and never smaller than it is drawn.
-      const w = parseFloat(plate.style.getPropertyValue("--w"));
-      const fitNow = plate.getBoundingClientRect().width / w;
-      plate.style.setProperty("--z", String(Math.max(1.25, fitNow * 1.8)));
-    }
-    document.body.classList.toggle("zoomed", on);
-    zoomBtn.setAttribute("aria-pressed", String(on));
-    zoomBtn.textContent = on ? "Fit" : "Zoom";
-    zoomBtn.disabled = !plate;
-    if (!on) requestAnimationFrame(fit);
+  const zmin = () => Math.min(fitZ, 1);
+  /* The slider runs on a log scale, so each step looks the same size
+     whether the diagram is small or large. */
+  const toRange = (v) => Math.round((1000 * Math.log(v / zmin())) / Math.log(ZMAX / zmin()));
+  const fromRange = (r) => zmin() * Math.pow(ZMAX / zmin(), r / 1000);
+
+  /* Draw the diagram at nz, keeping the point (ax, ay) of the slide —
+     the pointer, or the middle — over the same spot of the diagram. */
+  function setZ(nz, ax, ay) {
+    const s = slides[cur];
+    const plate = s && s.querySelector(".plate");
+    if (!plate) return;
+    nz = Math.max(zmin(), Math.min(ZMAX, nz));
+    const sr = s.getBoundingClientRect();
+    if (ax == null) { ax = s.clientWidth / 2; ay = s.clientHeight / 2; }
+    const r = plate.getBoundingClientRect();
+    const fx = r.width ? (sr.left + ax - r.left) / r.width : 0.5;
+    const fy = r.height ? (sr.top + ay - r.top) / r.height : 0.5;
+    z = nz;
+    plate.style.setProperty("--fit", (parseFloat(plate.style.getPropertyValue("--w")) * z).toFixed(1) + "px");
+    const r2 = plate.getBoundingClientRect();
+    s.scrollLeft += r2.left + fx * r2.width - (sr.left + ax);
+    s.scrollTop += r2.top + fy * r2.height - (sr.top + ay);
+    zpct.textContent = Math.round(z * 100) + "%";
+    zrange.value = String(toRange(z));
+    zrange.setAttribute("aria-valuetext", Math.round(z * 100) + " percent");
   }
+  function zoomBy(k, ax, ay) { fitted = false; setZ(z * k, ax, ay); }
+  function zoomFit() { fitted = true; fit(); slides[cur].scrollTo(0, 0); }
+  function zoomActual() { fitted = false; setZ(1); }
+  function setZoomable(on) { zctl.forEach((c) => { c.disabled = !on; }); }
 
   /* Full screen: the bar steps aside and the diagram takes the whole
      screen; the browser's own full screen too, where the page is allowed
@@ -365,7 +421,9 @@ ${slides}
     cap.textContent = tabs[cur].dataset.caption;
     det.textContent = tabs[cur].dataset.detail;
     minicap.textContent = tabs[cur].dataset.caption;
-    setZoom(false);
+    fitted = true;
+    setZoomable(!!slides[cur].querySelector(".plate"));
+    requestAnimationFrame(fit);
     tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
     if (focus) tabs[cur].focus();
     try { history.replaceState(null, "", "#" + slides[cur].id); } catch (e) {}
@@ -375,7 +433,14 @@ ${slides}
   tabs.forEach((t, k) => t.addEventListener("click", () => show(k)));
   document.getElementById("prev").addEventListener("click", () => show(cur - 1));
   document.getElementById("next").addEventListener("click", () => show(cur + 1));
-  zoomBtn.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
+  document.getElementById("zin").addEventListener("click", () => zoomBy(1.25));
+  document.getElementById("zout").addEventListener("click", () => zoomBy(1 / 1.25));
+  document.getElementById("min").addEventListener("click", () => zoomBy(1.25));
+  document.getElementById("mout").addEventListener("click", () => zoomBy(1 / 1.25));
+  document.getElementById("zfit").addEventListener("click", zoomFit);
+  document.getElementById("mfit").addEventListener("click", zoomFit);
+  document.getElementById("z100").addEventListener("click", zoomActual);
+  zrange.addEventListener("input", () => { fitted = false; setZ(fromRange(+zrange.value)); });
   fullBtn.addEventListener("click", () => setFull(!document.body.classList.contains("full")));
   document.getElementById("mprev").addEventListener("click", () => show(cur - 1));
   document.getElementById("mnext").addEventListener("click", () => show(cur + 1));
@@ -383,22 +448,74 @@ ${slides}
   window.addEventListener("resize", () => requestAnimationFrame(fit));
   // The bar's height moves once its fonts load or it wraps: refit then too.
   try { new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.querySelector("main")); } catch (e) {}
-  document.querySelectorAll(".plate").forEach((p) => {
-    p.tabIndex = 0;
-    p.addEventListener("click", () => setZoom(!document.body.classList.contains("zoomed")));
-    p.addEventListener("keydown", (e) => { if (e.key === "Enter") setZoom(!document.body.classList.contains("zoomed")); });
+  /* The mouse: the wheel zooms where the pointer is, dragging moves the
+     diagram, a double click zooms in there. Two fingers pinch. The
+     scrollbars move it too. */
+  slides.forEach((s) => {
+    const plate = s.querySelector(".plate");
+    if (!plate) return;
+    plate.tabIndex = 0;
+    plate.setAttribute("aria-label", "Diagram: scroll or pinch to zoom, drag to move");
+    s.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = s.getBoundingClientRect();
+      const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      zoomBy(Math.exp(-d * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+    s.addEventListener("dblclick", (e) => {
+      const r = s.getBoundingClientRect();
+      zoomBy(e.shiftKey ? 1 / 1.6 : 1.6, e.clientX - r.left, e.clientY - r.top);
+    });
+    const pts = new Map();
+    let last = null, pinch = 0;
+    s.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || !plate.contains(e.target)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { s.setPointerCapture(e.pointerId); } catch (err) {}
+      last = { x: e.clientX, y: e.clientY };
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+      s.classList.add("drag");
+    });
+    s.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        const r = s.getBoundingClientRect();
+        if (pinch) zoomBy(d / pinch, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        pinch = d;
+      } else if (last) {
+        s.scrollLeft -= e.clientX - last.x;
+        s.scrollTop -= e.clientY - last.y;
+        last = { x: e.clientX, y: e.clientY };
+      }
+    });
+    const up = (e) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = 0;
+      if (!pts.size) { last = null; s.classList.remove("drag"); }
+      else last = [...pts.values()][0];
+    };
+    s.addEventListener("pointerup", up);
+    s.addEventListener("pointercancel", up);
   });
   document.addEventListener("keydown", (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // Zoomed in, the arrows pan the diagram; otherwise they turn the page.
-    const zoomed = document.body.classList.contains("zoomed");
+    const zoomed = !fitted && z > fitZ * 1.01;
     if (zoomed && e.key.startsWith("Arrow")) return;
+    const zoomable = !!slides[cur].querySelector(".plate");
+    if (zoomable && (e.key === "+" || e.key === "=")) { e.preventDefault(); zoomBy(1.25); return; }
+    if (zoomable && (e.key === "-" || e.key === "_")) { e.preventDefault(); zoomBy(1 / 1.25); return; }
+    if (zoomable && e.key === "0") { zoomFit(); return; }
+    if (zoomable && e.key === "1") { zoomActual(); return; }
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
-    else if (e.key === "z" || e.key === "Z") setZoom(!document.body.classList.contains("zoomed"));
+    else if (e.key === "z" || e.key === "Z") { if (fitted) zoomBy(2); else zoomFit(); }
     else if (e.key === "f" || e.key === "F") setFull(!document.body.classList.contains("full"));
     else if (e.key === "Escape") {
-      if (document.body.classList.contains("zoomed")) setZoom(false);
+      if (!fitted) zoomFit();
       else setFull(false);
     }
   });
@@ -988,6 +1105,7 @@ const swim = page({
         }).join("")}
 <dt>Changed</dt><dd>Enroll Course branches on [asynchronous] and [synchronous] (it read [course open] and [course locked]): a synchronous course opens with the session's code, which arrives as : Session Code [issued] from Issue Course Code. Register Account now goes to the System, which sends the account confirmation by email; the customer confirms the email address and then logs in (MP-01). Take Lesson goes [all lessons done] to the System, which generates the e-certificate the customer then views and downloads. Each branch that stopped without an end now ends on a flow final.</dd>
 <dt>Kept as the team wrote it</dt><dd>Request Booking, Send Inquiry, View Invoice, Publish Content, Edit or Delete Content, Reject or Approve Appointment, Record Session Minutes/No-Show Report, Add, Edit and Deactivate User Account, Compile Sales and Export Sales Report are the team's names; the activity diagrams name some of these steps differently.</dd>
+<dt>Tidied, not changed</dt><dd>Some branches moved to another column so fewer lines cross (38 crossings down to 11): View Project Document is now the first branch of the Customer's fork, Manage Inquiry the first of the Consultant's, and the session code steps sit right of Enroll Course. Shared Project Document now comes after Manage User Account is drawn. No step, name, guard or handoff was changed by this.</dd>
 <dt>For the team to decide</dt><dd>On an approved appointment the swimlane says Send Meeting Link by Email. The system shows the meeting link in the customer's My Profile and does not email it; MP-15 calls the step Schedule Virtual Meeting.</dd>
 </dl>`,
       },

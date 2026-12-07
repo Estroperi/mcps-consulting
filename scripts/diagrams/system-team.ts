@@ -49,7 +49,7 @@ export const TEAM_LANES: SysLane[] = [
   { id: "accountant", name: "ACCOUNTANT", cols: 5 },
   /* Added 7 December 2026 (Sya): the system's own steps, in a partition
      at the end so the team's three stay as drawn. */
-  { id: "system", name: "SYSTEM", cols: 1 },
+  { id: "system", name: "SYSTEM", cols: 2 },
 ];
 
 const N: SysNode[] = [];
@@ -70,76 +70,76 @@ const e = (from: string, to: string, guard?: string, o: { atRow?: number; added?
 
 /* ── Customer ───────────────────────────────────────────────────────── */
 
-node("c-start", "customer", 4, 0, "start");
-act("c-open", "customer", 4, 1, "Open the Web System");
-node("c-acct", "customer", 4, 2, "decision");
-act("c-reg", "customer", 5, 3, "Register Account");
-act("c-conf", "customer", 5, 3.67, "Confirm Email Address", true);
-act("c-login", "customer", 4, 4, "Log In");
-node("c-fork", "customer", 4, 5, "fork");
+node("c-start", "customer", 5, 0, "start");
+act("c-open", "customer", 5, 1, "Open the Web System");
+node("c-acct", "customer", 5, 2, "decision");
+act("c-reg", "customer", 6, 3, "Register Account");
+act("c-conf", "customer", 6, 3.67, "Confirm Email Address", true);
+act("c-login", "customer", 5, 4, "Log In");
+node("c-fork", "customer", 5, 5, "fork");
 
-act("c-browse", "customer", 2, 6, "Browse Services Content");
-act("c-ai", "customer", 6, 6, "Utilize AI Assistance and Send Inquiry");
-act("c-vpd", "customer", 8, 6, "View Project Document");
+act("c-browse", "customer", 3, 6, "Browse Services Content");
+act("c-ai", "customer", 7, 6, "Utilize AI Assistance and Send Inquiry");
+act("c-vpd", "customer", 0, 6, "View Project Document");
 
 /* What a customer can do once browsing: the team's nested fork. */
-node("c-bfork", "customer", 2, 7, "fork", undefined, { spanFrom: 0, span: 6 });
-act("c-fb", "customer", 0, 8, "Submit Feedback");
-fin("c-fbf", "customer", 0, 9);
-act("c-enroll", "customer", 1, 8, "Enroll Course");
-act("c-book", "customer", 2, 8, "Book an Appointment");
-act("c-prof", "customer", 3, 8, "Manage Profile");
-act("c-event", "customer", 5, 8, "Register Event");
+node("c-bfork", "customer", 3, 7, "fork", undefined, { spanFrom: 1, span: 6 });
+act("c-fb", "customer", 1, 8, "Submit Feedback");
+fin("c-fbf", "customer", 1, 9);
+act("c-enroll", "customer", 2, 8, "Enroll Course");
+act("c-book", "customer", 3, 8, "Book an Appointment");
+act("c-prof", "customer", 4, 8, "Manage Profile");
+act("c-event", "customer", 6, 8, "Register Event");
 
 /* Utilize AI Assistance and Send Inquiry. */
-node("c-aid", "customer", 6, 7, "decision");
-obj("c-rec", "customer", 6, 8, "Chatbot Recommendation", "issued");
-fin("c-recf", "customer", 6, 9);
-act("c-sinq", "customer", 7, 8, "Send Inquiry");
-obj("c-iresp", "customer", 7, 12, "Inquiry Response", "issued");
-fin("c-irespf", "customer", 7, 13);
+node("c-aid", "customer", 7, 7, "decision");
+obj("c-rec", "customer", 7, 8, "Chatbot Recommendation", "issued");
+fin("c-recf", "customer", 7, 9);
+act("c-sinq", "customer", 8, 8, "Send Inquiry");
+obj("c-iresp", "customer", 8, 11.5, "Inquiry Response", "issued");
+fin("c-irespf", "customer", 8, 11.75);
 
 /* Book an Appointment. */
-act("c-sel", "customer", 2, 9, "Select Date and Three Times");
-act("c-topic", "customer", 2, 10, "Select Discussion Topics", true);
-act("c-req", "customer", 2, 11, "Request Booking");
-obj("c-bdec", "customer", 2, 14, "Booking Decision", "issued");
-obj("c-blink", "customer", 2, 17, "Meeting Link", "issued");
-act("c-status", "customer", 2, 18, "View Appointment Status");
-fin("c-statusf", "customer", 2, 19);
+act("c-sel", "customer", 3, 9, "Select Date and Three Times");
+act("c-topic", "customer", 3, 10, "Select Discussion Topics", true);
+act("c-req", "customer", 3, 11, "Request Booking");
+obj("c-bdec", "customer", 3, 14, "Booking Decision", "issued");
+obj("c-blink", "customer", 3, 17, "Meeting Link", "issued");
+act("c-status", "customer", 3, 18, "View Appointment Status");
+fin("c-statusf", "customer", 3, 19);
 
 /* Manage Profile: the profile and its progress (bookings, events,
    courses, the project) first — the team's list of 15 October. */
-act("c-myp", "customer", 3, 9, "View My Profile and Progress", true);
-node("c-pd", "customer", 3, 10, "decision");
-act("c-pw", "customer", 3, 11, "Update Password");
-fin("c-pwf", "customer", 3, 12);
-act("c-del", "customer", 4, 11, "Delete Account");
-fin("c-delf", "customer", 4, 12);
+act("c-myp", "customer", 4, 9, "View My Profile and Progress", true);
+node("c-pd", "customer", 4, 10, "decision");
+act("c-pw", "customer", 4, 11, "Update Password");
+fin("c-pwf", "customer", 4, 11.5);
+act("c-del", "customer", 5, 11, "Delete Account");
+fin("c-delf", "customer", 5, 11.5);
 
 /* Register Event. */
-obj("c-elink", "customer", 5, 15, "Meeting Link", "issued");
-fin("c-elinkf", "customer", 5, 16);
+obj("c-elink", "customer", 6, 15, "Meeting Link", "issued");
+fin("c-elinkf", "customer", 6, 16);
 
 /* Enroll Course: asynchronous opens at once; synchronous waits for the
    session's code. */
-node("c-ed", "customer", 1, 19, "decision");
-obj("c-code", "customer", 0, 19, "Session Code", "issued", true);
-act("c-enter", "customer", 0, 20, "Enter Session Code");
-act("c-rsa", "customer", 0, 21, "Record Session Attendance");
-node("c-em", "customer", 1, 22, "decision");
-act("c-startc", "customer", 1, 23, "Start Course");
-act("c-take", "customer", 1, 24, "Take Lesson");
-act("c-cert", "customer", 1, 25, "View E-Certificate");
-act("c-dl", "customer", 1, 26, "Download E-Certificate", true);
-fin("c-dlf", "customer", 1, 27);
+node("c-ed", "customer", 2, 19, "decision");
+obj("c-code", "customer", 4, 19, "Session Code", "issued", true);
+act("c-enter", "customer", 4, 20, "Enter Session Code");
+act("c-rsa", "customer", 4, 21, "Record Session Attendance");
+node("c-em", "customer", 2, 22, "decision");
+act("c-startc", "customer", 2, 23, "Start Course");
+act("c-take", "customer", 2, 24, "Take Lesson");
+act("c-cert", "customer", 2, 25, "View E-Certificate");
+act("c-dl", "customer", 2, 26, "Download E-Certificate", true);
+fin("c-dlf", "customer", 2, 27);
 
 /* View Project Document: progress, the issued invoice, and paying it. */
-obj("c-prog", "customer", 8, 22, "Project Progress", "issued");
-obj("c-inv", "customer", 8, 23, "Issued Invoice", "issued");
-act("c-vinv", "customer", 8, 24, "View Invoice");
-act("c-pay", "customer", 8, 25, "Send Invoice Payment", true);
-fin("c-payf", "customer", 8, 26);
+obj("c-prog", "customer", 0, 22, "Project Progress", "issued");
+obj("c-inv", "customer", 0, 23, "Issued Invoice", "issued");
+act("c-vinv", "customer", 0, 24, "View Invoice");
+act("c-pay", "customer", 0, 25, "Send Invoice Payment", true);
+fin("c-payf", "customer", 0, 26);
 
 e("c-start", "c-open");
 e("c-open", "c-acct");
@@ -197,30 +197,30 @@ e("c-pay", "c-payf", undefined, { added: true });
 
 /* ── Consultant ─────────────────────────────────────────────────────── */
 
-node("a-start", "admin", 8, 3, "start");
+node("a-start", "admin", 8, 3.67, "start");
 act("a-login", "admin", 8, 4, "Log In to the Web System");
 node("a-fork", "admin", 8, 5, "fork");
 
 /* Manage Services Content: a new course is set asynchronous or
    synchronous before it is published (the team's list of 15 October). */
-act("a-msc", "admin", 0, 6, "Manage Services Content");
-node("a-md1", "admin", 0, 7, "decision");
-act("a-edit", "admin", 2, 8, "Edit or Delete Content");
-node("a-md2", "admin", 0, 8, "decision", undefined, { added: true });
-act("a-deliv", "admin", 1, 9, "Set Course as Asynchronous or Synchronous", true);
-node("a-mm2", "admin", 0, 10, "decision", undefined, { added: true });
-act("a-pub", "admin", 0, 11, "Publish Content");
-node("a-mm1", "admin", 0, 12, "decision");
-act("a-vreg", "admin", 0, 13, "View Event Registrant");
-act("a-link", "admin", 0, 14, "Send Meeting Link by Email");
-fin("a-linkf", "admin", 0, 15);
+act("a-msc", "admin", 1, 6, "Manage Services Content");
+node("a-md1", "admin", 1, 7, "decision");
+act("a-edit", "admin", 3, 8, "Edit or Delete Content");
+node("a-md2", "admin", 1, 8, "decision", undefined, { added: true });
+act("a-deliv", "admin", 2, 9, "Set Course as Asynchronous or Synchronous", true);
+node("a-mm2", "admin", 1, 10, "decision", undefined, { added: true });
+act("a-pub", "admin", 1, 11, "Publish Content");
+node("a-mm1", "admin", 1, 12, "decision");
+act("a-vreg", "admin", 1, 13, "View Event Registrant");
+act("a-link", "admin", 1, 14, "Send Meeting Link by Email");
+fin("a-linkf", "admin", 1, 15);
 
 /* Manage Inquiry: an opened inquiry is marked read (16 October). */
-act("a-inq", "admin", 3, 6, "Manage Inquiry");
-act("a-vinq", "admin", 3, 9, "View Inquiry");
-act("a-read", "admin", 3, 10, "Mark Inquiry as Read", true);
-act("a-email", "admin", 3, 11, "Send Email Response");
-fin("a-emailf", "admin", 3, 12);
+act("a-inq", "admin", 0, 6, "Manage Inquiry");
+act("a-vinq", "admin", 0, 9, "View Inquiry");
+act("a-read", "admin", 0, 10, "Mark Inquiry as Read", true);
+act("a-email", "admin", 0, 11, "Send Email Response");
+fin("a-emailf", "admin", 0, 11.5);
 
 /* Manage Appointment: everything is done from a date on the bookings
    calendar; an approval takes one of the customer's three times, a
@@ -282,7 +282,7 @@ fin("a-savef", "admin", 12, 13);
 
 e("a-start", "a-login");
 e("a-login", "a-fork");
-for (const t of ["a-msc", "a-inq", "a-appt", "a-mpp", "a-ua"]) e("a-fork", t);
+for (const t of ["a-inq", "a-msc", "a-appt", "a-mpp", "a-ua"]) e("a-fork", t);
 
 e("a-msc", "a-md1");
 e("a-md1", "a-edit", "edit or delete");
@@ -352,17 +352,17 @@ e("a-save", "a-savef");
 
 /* ── Accountant ─────────────────────────────────────────────────────── */
 
-node("x-start", "accountant", 1, 3, "start");
+node("x-start", "accountant", 1, 3.67, "start");
 act("x-login", "accountant", 1, 4, "Log In to the Web System");
 node("x-fork", "accountant", 1, 5, "fork");
 
-obj("x-doc", "accountant", 0, 9, "Shared Project Document", "issued");
-act("x-mip", "accountant", 1, 10, "Manage Invoice and Payment");
-act("x-enc", "accountant", 1, 11, "Encode Invoice");
-node("x-ed", "accountant", 1, 12, "decision");
-act("x-plan", "accountant", 2, 13, "Set Payment Plan");
-node("x-em", "accountant", 1, 14, "decision");
-act("x-issue", "accountant", 1, 15, "Issue Invoice");
+obj("x-doc", "accountant", 0, 14, "Shared Project Document", "issued");
+act("x-mip", "accountant", 1, 15, "Manage Invoice and Payment");
+act("x-enc", "accountant", 1, 16, "Encode Invoice");
+node("x-ed", "accountant", 1, 17, "decision");
+act("x-plan", "accountant", 2, 18, "Set Payment Plan");
+node("x-em", "accountant", 1, 19, "decision");
+act("x-issue", "accountant", 1, 20, "Issue Invoice");
 obj("x-pay", "accountant", 0, 26, "Customer Payment", "recorded");
 act("x-vpl", "accountant", 1, 27, "View Payment List");
 act("x-rcpt", "accountant", 1, 28, "Generate Receipt");
@@ -406,8 +406,8 @@ e("x-sm", "x-smf");
 
 /* A new account is confirmed by email before it can log in (Supabase
    sends the link; MP-01), and a finished course gets its e-certificate. */
-act("s-conf", "system", 0, 3.33, "Send Account Confirmation", true);
-act("s-cert", "system", 0, 24.5, "Generate E-Certificate", true);
+act("s-conf", "system", 0.5, 3.33, "Send Account Confirmation", true);
+act("s-cert", "system", 0.5, 24.5, "Generate E-Certificate", true);
 
 /* ── Handoffs between partitions ────────────────────────────────────── */
 

@@ -386,7 +386,16 @@ function drawActivity(
       const dir = t.x > f.x ? 1 : -1;
       const j = outSlot.get(`${ed.from}|${ed.to}`) ?? 0;
       const from: Pt = [f.x + dir * (f.w / 2), f.y - j * 8];
-      const margin = f.x + dir * (A.colW / 2 - 8 + j * 7);
+      /* In the gap between this column and the next, not on the edge of
+         the boxes below, where it read as their border. */
+      const margin = f.x + dir * (A.colW / 2 - 2 + j * 4);
+      /* At the edge of its lane that gap is the partition line itself, so
+         the line leaves from the bottom of the box instead, off to the
+         side it is going, clear of the box's own line down the middle. */
+      const fl = laneOfNode.get(ed.from)!;
+      const l0 = laneX.get(fl)!;
+      const l1 = l0 + laneOf(fl).cols * A.colW;
+      const atEdge = margin < l0 + 6 || margin > l1 - 6;
       /* Stacked upwards from just above the target, so an extra handoff
          never pushes a line down into the box it is aiming at. The band
          is one rowGap tall, and the last 8px of it belong to the row
@@ -397,9 +406,14 @@ function drawActivity(
         problems.push(`activity: too many handoffs land on row ${rowOf.get(ed.to)} to fit above it`);
       }
       const band = t.y - t.h / 2 - 12 - k * step;
-      const enter = t.x - 30;
-      pts = [from, [margin, from[1]], [margin, band], [enter, band], [enter, t.y - t.h / 2]];
-      guardAt = [(margin + enter) / 2, band - 5];
+      /* Into the target on the side it comes from, so it never cuts
+         across the target's own line coming down into its middle. */
+      const enter = t.x - dir * 30;
+      const bx = f.x + dir * (30 + j * 8);
+      pts = atEdge
+        ? [[bx, f.y + f.h / 2], [bx, band], [enter, band], [enter, t.y - t.h / 2]]
+        : [from, [margin, from[1]], [margin, band], [enter, band], [enter, t.y - t.h / 2]];
+      guardAt = [((atEdge ? bx : margin) + enter) / 2, band - 5];
       anchor = "middle";
     } else {
       const down = t.y >= f.y;
