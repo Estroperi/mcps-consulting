@@ -760,7 +760,11 @@ for (const p of vocab) console.log(`  x ${p}`);
    added — system-team.ts. It is the sheet the paper uses. */
 const teamVocab = checkTeamVocabulary();
 for (const p of teamVocab) console.log(`  x ${p}`);
-const team = drawActivity(TEAM_ACTIVITY, { rowGap: 52 });
+/* Bigger type and tighter rows than BASE (8 December 2026, "make the
+   scale so it is readable"): the sheet is height-bound on a screen, so
+   type over sheet height is what the reader gets — 17/3400 against the
+   old 14/3500. size is also the viewer's `readable` in viewer-page.ts. */
+const team = drawActivity(TEAM_ACTIVITY, { rowGap: 42, size: 17, actionW: 160, objectW: 160, colW: 172, actionH: 58, objectH: 52, stateSize: 13, headSize: 24, decision: 19, node: 17, bar: 9 });
 for (const p of team.problems) console.log(`  x ${p}`);
 fs.writeFileSync(path.join(outDir, "activity-system.svg"), team.svg);
 console.log(`activity  team      ${TEAM_ACTIVITY.nodes.length} nodes  ${Math.round(team.width)} x ${Math.round(team.height)}`);

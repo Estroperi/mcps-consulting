@@ -76,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
-  swimlane: { n: 7, date: "8 December 2026", what: "Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
+  swimlane: { n: 8, date: "8 December 2026", what: "Readable: bigger text, opens at reading size (Readable button or R; Fit shows the whole sheet). Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 
 type Slide = {
@@ -103,6 +103,11 @@ function page(o: {
   /** Extra rules and script, for a page that does more than turn sheets. */
   css?: string;
   script?: string;
+  /** The diagram's body type size, in its own units. Set for a sheet too
+   *  big to read whole: the page then opens at the zoom where that type is
+   *  READ_PX on screen, at the top left, and a Readable button comes back
+   *  to it. Fit still shows the whole sheet. */
+  readable?: number;
 }): string {
   const slides = o.slides
     .map((s, i) => {
@@ -295,6 +300,7 @@ ${o.css ?? ""}
     <button type="button" id="zin" aria-label="Zoom in" title="Zoom in (+)">+</button>
     <output id="zpct" aria-live="polite">100%</output>
     <button type="button" id="zfit" title="Whole diagram on screen (0)">Fit</button>
+    ${o.readable ? '<button type="button" id="zread" title="Text at reading size (R)">Readable</button>' : ""}
     <button type="button" id="z100" title="Actual size (1)">100%</button>
     <span class="zoomhint">Scroll to zoom &middot; drag to move</span>
   </div>
@@ -327,6 +333,10 @@ ${slides}
   const zpct = document.getElementById("zpct");
   const zctl = [...document.querySelectorAll(".zoombar button, .zoombar input, #mout, #min, #mfit")];
   const ZMAX = 4;
+  /* A sheet too big to read whole opens with its type at reading size
+     (Wesly, 8 December 2026: "make the scale so it is readable"). */
+  const READ_PX = 13;
+  const zRead = ${o.readable ? "READ_PX / " + o.readable : "0"};
   /* z is the drawn size over the diagram's own size; fitted means "follow
      the screen" until the reader zooms. */
   let z = 1, fitZ = 1, fitted = true;
@@ -397,6 +407,11 @@ ${slides}
   function zoomBy(k, ax, ay) { fitted = false; setZ(z * k, ax, ay); }
   function zoomFit() { fitted = true; fit(); slides[cur].scrollTo(0, 0); }
   function zoomActual() { fitted = false; setZ(1); }
+  function zoomRead() {
+    if (!zRead) return zoomFit();
+    fitted = true; fit();
+    if (zRead > fitZ * 1.05) { fitted = false; setZ(zRead); slides[cur].scrollTo(0, 0); }
+  }
   function setZoomable(on) { zctl.forEach((c) => { c.disabled = !on; }); }
 
   /* Full screen: the bar steps aside and the diagram takes the whole
@@ -426,7 +441,7 @@ ${slides}
     minicap.textContent = tabs[cur].dataset.caption;
     fitted = true;
     setZoomable(!!slides[cur].querySelector(".plate"));
-    requestAnimationFrame(fit);
+    requestAnimationFrame(slides[cur].querySelector(".plate") && zRead ? zoomRead : fit);
     tabs[cur].scrollIntoView({ block: "nearest", inline: "nearest" });
     if (focus) tabs[cur].focus();
     try { history.replaceState(null, "", "#" + slides[cur].id); } catch (e) {}
@@ -443,6 +458,7 @@ ${slides}
   document.getElementById("zfit").addEventListener("click", zoomFit);
   document.getElementById("mfit").addEventListener("click", zoomFit);
   document.getElementById("z100").addEventListener("click", zoomActual);
+  document.getElementById("zread")?.addEventListener("click", zoomRead);
   zrange.addEventListener("input", () => { fitted = false; setZ(fromRange(+zrange.value)); });
   fullBtn.addEventListener("click", () => setFull(!document.body.classList.contains("full")));
   document.getElementById("mprev").addEventListener("click", () => show(cur - 1));
@@ -513,6 +529,7 @@ ${slides}
     if (zoomable && (e.key === "-" || e.key === "_")) { e.preventDefault(); zoomBy(1 / 1.25); return; }
     if (zoomable && e.key === "0") { zoomFit(); return; }
     if (zoomable && e.key === "1") { zoomActual(); return; }
+    if (zoomable && zRead && (e.key === "r" || e.key === "R")) { zoomRead(); return; }
     if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); show(cur + 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cur - 1, document.activeElement?.classList.contains("tab")); }
     else if (e.key === "z" || e.key === "Z") { if (fitted) zoomBy(2); else zoomFit(); }
@@ -1077,6 +1094,10 @@ const swimActions = SYSTEM_ACTIVITY.nodes.filter((n) => n.kind === "action");
 const swimObjects = SYSTEM_ACTIVITY.nodes.filter((n) => n.kind === "object");
 const swim = page({
   set: "swimlane",
+  /* 70 activities: whole on a laptop the type is 3px, so it opens at
+     reading size and Fit shows the whole sheet. Keep in step with the
+     team sheet's size in system-render.ts. */
+  readable: 17,
   title: "MCPS Swimlane Diagram",
   kicker: "MCPS Consulting · Chapter 4",
   heading: "Swimlane Diagram",
