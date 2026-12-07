@@ -76,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
   "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
-  swimlane: { n: 6, date: "8 December 2026", what: "Tidied: lines no longer run along box edges or the partition lines, crossings cut from 38 to 11, handoffs enter on the side they come from; zoom with the slider, the mouse wheel or + and -, drag to move. System partition (account confirmation, e-certificate) as in version 5" },
+  swimlane: { n: 7, date: "8 December 2026", what: "Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 
 type Slide = {
@@ -253,10 +253,13 @@ function page(o: {
   body.full .mini { display:flex; }
 
   /* ── Text slides, written the way the lecture writes them ── */
-  .slide[data-kind="html"] { overflow:hidden; }
+  /* A card longer than the screen scrolls from its top (8 December 2026:
+     the swimlane's walkthrough is longer than one screen); a short one
+     still sits in the middle, which is what margin:auto does in a flex box. */
+  .slide[data-kind="html"] { overflow:auto; align-items:flex-start; overscroll-behavior:contain; }
   .card {
     background:var(--bar); border:1px solid var(--line); border-radius:6px;
-    width:min(100%, 1040px); max-height:100%; overflow:hidden;
+    width:min(100%, 1040px); margin:auto;
     padding:clamp(18px, 3.2cqh, 40px) clamp(18px, 4cqw, 52px);
     font-size:clamp(14px, 2.3cqh, 19px); box-shadow:0 8px 28px -14px var(--shadow);
   }
@@ -1088,25 +1091,81 @@ const swim = page({
       body: { kind: "svg", file: "activity-system.svg" },
     },
     {
-      id: "added",
-      tab: "What We Added",
-      name: "What was added to the team's swimlane",
-      caption: "What was added",
-      detail: "Everything else is the team's drawing as drawn",
+      id: "read",
+      tab: "How to Read",
+      name: "How to read the swimlane",
+      caption: "How to read it",
+      detail: "Each partition in plain words",
       body: {
         kind: "html",
-        html: `<h2>What was added</h2>
-<p class="sub">The team's swimlane of 15 October 2026 is kept as they drew it: the same three partitions, branches, names and handoffs. Only what changed since was put in, and on 7 December 2026 a System partition was added at the end for the steps the system does by itself.</p>
-<dl>${LANES.map((l) => {
-          const items = SYSTEM_ACTIVITY.nodes
-            .filter((n) => n.lane === l.id && n.added && (n.kind === "action" || n.kind === "object"))
-            .map((n) => (n.kind === "object" ? `: ${n.text} [${n.state}]` : n.text ?? ""));
-          return items.length ? `<dt>${esc(l.name)}</dt><dd>${items.map(esc).join(" · ")}</dd>` : "";
-        }).join("")}
-<dt>Changed</dt><dd>Enroll Course branches on [asynchronous] and [synchronous] (it read [course open] and [course locked]): a synchronous course opens with the session's code, which arrives as : Session Code [issued] from Issue Course Code. Register Account now goes to the System, which sends the account confirmation by email; the customer confirms the email address and then logs in (MP-01). Take Lesson goes [all lessons done] to the System, which generates the e-certificate the customer then views and downloads. Each branch that stopped without an end now ends on a flow final.</dd>
-<dt>Kept as the team wrote it</dt><dd>Request Booking, Send Inquiry, View Invoice, Publish Content, Edit or Delete Content, Reject or Approve Appointment, Record Session Minutes/No-Show Report, Add, Edit and Deactivate User Account, Compile Sales and Export Sales Report are the team's names; the activity diagrams name some of these steps differently.</dd>
-<dt>Tidied, not changed</dt><dd>Some branches moved to another column so fewer lines cross (38 crossings down to 11): View Project Document is now the first branch of the Customer's fork, Manage Inquiry the first of the Consultant's, and the session code steps sit right of Enroll Course. Shared Project Document now comes after Manage User Account is drawn. No step, name, guard or handoff was changed by this.</dd>
-<dt>For the team to decide</dt><dd>On an approved appointment the swimlane says Send Meeting Link by Email. The system shows the meeting link in the customer's My Profile and does not email it; MP-15 calls the step Schedule Virtual Meeting.</dd>
+        html: `<h2>How to read it</h2>
+<p class="sub">Each partition is one role. Read a partition from its black dot down. A line that crosses into another partition is a handoff: the next step is done by someone else. The System partition holds only what the web system does by itself, with nobody clicking.</p>
+<dl>
+<dt>Customer</dt><dd>Opens the web system. A new customer registers, the System sends the account confirmation, and the customer confirms the email address before logging in. After Log In there are three branches at once.
+<br><b>Browse Services Content</b> opens five more:
+<br>· <b>Submit Feedback</b>.
+<br>· <b>Enroll Course</b>. An asynchronous course opens at once. A synchronous one opens with the session code the Consultant issued, and the System records the attendance. When all lessons are done, the System generates the e-certificate.
+<br>· <b>Book an Appointment</b>. The Consultant's decision comes back, with the meeting link if approved, and the customer reads it on View Appointment Status.
+<br>· <b>Manage Profile</b>. Update the password or delete the account.
+<br>· <b>Register Event</b>. The Consultant emails the meeting link.
+<br><b>Utilize AI Assistance and Send Inquiry</b>: Clairéa answers from the published content. If it cannot, the customer sends an inquiry and the Consultant replies by email.
+<br><b>View Project Document</b>: the project's progress and the invoice arrive here. The customer pays, and the System records the payment and generates the receipt.</dd>
+<dt>Consultant</dt><dd>Logs in, then has five branches.
+<br><b>Manage Inquiry</b>: view and reply by email.
+<br><b>Manage Services Content</b>: publish, or edit and delete. For an event, view the registrants and email them the meeting link.
+<br><b>Manage Appointment</b>: block a date, or review a request and reject or approve it.
+<br><b>Manage Project Progress</b>: add the project, attach the contract (it goes to the Accountant), add the client's employees to the roster, connect the courses, and set the meeting plan and schedule. Each session then has three parallel parts. Attendance: a held session gets a course code for the customer, a missed one is rescheduled. Minutes or no-show report. Shared documents. Then Update Project Progress, which the customer sees.
+<br><b>Manage User Account</b>: block or unblock a customer, or add, edit or deactivate a staff account.</dd>
+<dt>Accountant</dt><dd>Logs in, then has two branches.
+<br><b>Generate Sales Report</b>: select the period, the System compiles the sales, export the report.
+<br><b>Manage Invoice and Payment</b>: once the project document is shared, encode the invoice, set a payment plan if it is paid by installments, and issue the invoice to the customer. When the System records the customer's payment, view it in the payment list.</dd>
+<dt>System</dt><dd>Send Account Confirmation, Compile Sales, Record Session Attendance, Generate E-Certificate, Record Customer Payment, Generate Receipt.</dd>
+<dt>Symbols</dt><dd>Black dot = start. Rounded box = activity. Diamond = decision or merge, with [the condition] on each branch. Thick bar = the branches after it run at the same time (fork) or all finish (join). Square box = something handed across, such as : Meeting Link [issued]. Circle with an X = that branch ends.</dd>
+</dl>`,
+      },
+    },
+    {
+      id: "added",
+      tab: "What Changed",
+      name: "What changed from the team's swimlane",
+      caption: "What changed",
+      detail: "Generalized 8 December 2026",
+      body: {
+        kind: "html",
+        html: `<h2>What changed</h2>
+<p class="sub">The team's swimlane of 15 October 2026, generalized on 8 December 2026: fewer boxes, the system's own steps in a System partition at the end, and the lines put in order. The partitions, the flows between people, and the team's names and terms are kept. Every name is still a DFD process, an activity diagram step or the team's own wording, and every level-1 process still has a box (see Processes).</p>
+<dl>
+<dt>Moved to System</dt><dd>Each of these is done by the web system, not by the person whose partition it was in. The activity diagrams already show them as System steps.
+<br>· <b>Record Session Attendance</b> (was Customer). Typing the right code records the attendance (MP-06).
+<br>· <b>Compile Sales</b> (was Accountant). The system adds up the sales for the period (MP-13 calls it Compile Data).
+<br>· <b>Generate Receipt</b> (was Accountant). The system makes the receipt (MP-07, MP-12).
+<br>· <b>Record Customer Payment</b> replaces : Customer Payment [recorded]. The system records the payment, from Xendit or from the reference number (MP-07).
+<br>· <b>Send Account Confirmation</b> and <b>Generate E-Certificate</b>, as in version 5.</dd>
+<dt>Taken out</dt><dd>Details that sit inside a step that stays, and branches the system does not have:
+<br>· Select Discussion Topics: part of Request Booking.
+<br>· Start Course: part of Take Lesson.
+<br>· Download E-Certificate: done from View E-Certificate.
+<br>· Mark Inquiry as Read: opening an inquiry marks it read.
+<br>· View Bookings for Selected Date, Pick Preferred Time and Select Rejection Reason: all part of Reject or Approve Appointment.
+<br>· Send Meeting Link by Email on an appointment, with its : Meeting Link: the system does not email it. The link goes with the approval, and the customer sees it on View Appointment Status. Send Meeting Link by Email stays for events, where the Consultant does email it.
+<br>· Read Contract Details: the system reads the contract when it is attached.
+<br>· Set Synchronous Course for Session: part of Issue Course Code.
+<br>· Summarize Minutes with Recommendations: needs the live AI, which is switched off.
+<br>· Set Course as Asynchronous or Synchronous: chosen while making the course, inside Manage Services Content.
+<br>· Save to User Records: the system saves it.
+<br>· Show No Records for Period: the period list only offers years that have sales.</dd>
+<dt>Changed</dt><dd>Issue Invoice now ends the Accountant's invoice branch. View Payment List follows Record Customer Payment in the System, which is where the payment arrives from. Manage Services Content branches straight to Publish Content or Edit or Delete Content again, as the team drew it.</dd>
+<dt>Lines</dt><dd>Steps were moved to other rows so each handoff runs when the partitions it passes are quiet. 6 lines cross, down from 11. The ones left are the project's progress and the issued invoice, which reach View Project Document while a course is still running, and Register Event passing the inquiry column.</dd>
+${(() => {
+          const items = LANES.map((l) => {
+            const xs = SYSTEM_ACTIVITY.nodes
+              .filter((n) => n.lane === l.id && n.added && (n.kind === "action" || n.kind === "object"))
+              .map((n) => (n.kind === "object" ? `: ${n.text} [${n.state}]` : n.text ?? ""));
+            return xs.length ? `${esc(l.name)}: ${xs.map(esc).join(" · ")}` : "";
+          }).filter(Boolean);
+          return `<dt>Added since 15 October</dt><dd>${items.join("<br>")}</dd>`;
+        })()}
+<dt>Kept as the team wrote it</dt><dd>Request Booking, Send Inquiry, View Invoice, Publish Content, Edit or Delete Content, Reject or Approve Appointment, Record Session Minutes/No-Show Report, Add, Edit and Deactivate User Account, Compile Sales and Export Sales Report are the team's names. The activity diagrams name some of these steps differently.</dd>
 </dl>`,
       },
     },
