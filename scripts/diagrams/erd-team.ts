@@ -36,6 +36,9 @@ const arg = (name: string) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const schemaFile = arg("--schema") ?? path.join(process.cwd(), "scripts", "diagrams", "team-erd-schema.json");
+/** --style supabase: Supabase's type names (int4, varchar, enum) and its rounded
+    tables with ruled rows, in the same clean layout, for the paper. */
+const SUPABASE = arg("--style") === "supabase";
 const outFile = path.join(process.cwd(), "public", "diagrams", arg("--out") ?? "erd-team.svg");
 
 const FONT = "Arial, Helvetica, sans-serif";
@@ -107,7 +110,7 @@ for (const t of data.tables) for (const c of t.columns) if (c.fk) rels.push({ fr
 /* ─── Table size ─────────────────────────────────────────────────────── */
 
 const keyW = Math.ceil(textW("PK FK", M.keySize, true)) + 14;
-const typeOf = (c: Col) => c.paper ?? c.type;
+const typeOf = (c: Col) => (SUPABASE ? c.type.trim() : c.paper ?? c.type);
 const boxW = Math.ceil(
   Math.max(
     ...data.tables.flatMap((t) => [
@@ -337,10 +340,15 @@ for (const r of routes) {
 }
 
 for (const b of box.values()) {
-  parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="#fff" stroke="#000" stroke-width="1.6"/>`);
+  parts.push(`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}"${SUPABASE ? ' rx="10"' : ""} fill="#fff" stroke="#000" stroke-width="1.6"/>`);
   parts.push(`<line x1="${b.x}" y1="${b.y + M.headH}" x2="${b.x + b.w}" y2="${b.y + M.headH}" stroke="#000" stroke-width="1.6"/>`);
-  parts.push(text(b.x + b.w / 2, b.y + M.headH / 2 + M.headSize * 0.36, b.t.name, { size: M.headSize, anchor: "middle", weight: "bold" }));
+  if (SUPABASE) parts.push(text(b.x + 14, b.y + M.headH / 2 + M.headSize * 0.36, b.t.name, { size: M.headSize, weight: "bold" }));
+  else parts.push(text(b.x + b.w / 2, b.y + M.headH / 2 + M.headSize * 0.36, b.t.name, { size: M.headSize, anchor: "middle", weight: "bold" }));
   b.t.columns.forEach((c, i) => {
+    if (SUPABASE && i > 0) {
+      const ry = b.y + M.headH + i * M.rowH;
+      parts.push(`<line x1="${b.x}" y1="${ry}" x2="${b.x + b.w}" y2="${ry}" stroke="#bbb" stroke-width="1"/>`);
+    }
     const y = b.y + M.headH + i * M.rowH + M.rowH / 2 + M.size * 0.36;
     const key = c.pk && c.fk ? "PK FK" : c.pk ? "PK" : c.fk ? "FK" : "";
     if (key) parts.push(text(b.x + 8, y, key, { size: M.keySize, weight: "bold" }));

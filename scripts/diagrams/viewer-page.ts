@@ -76,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 14, date: "9 December 2026", what: "Larger and readable whole: names, types and tables 1.7 times the size (24 px), lines in narrower lanes and the legend in the title row, so the text reads about 1.4 times larger with the whole sheet in view, on both tabs. New tab, Matches DFD & Sequence: each data store's tables and each process's DFD flows against its sequence diagram's database messages. Before that, version 13: the ERD before the update (28 tables) and the updated ERD (30 tables) on separate tabs, with what changed explained. Before that, version 12 brought it up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
+  "team-erd": { n: 15, date: "9 December 2026", what: "New tab, Supabase, for the paper: the ERD with Supabase's type names (int4, varchar, enum, timestamp) and rounded tables, its text 28 px in the team's five clean columns, so it reads whole on a page without zooming in (about twice the text of As in Supabase, which stays as Supabase arranges it). Before that, version 14: Larger and readable whole: names, types and tables 1.7 times the size (24 px), lines in narrower lanes and the legend in the title row, so the text reads about 1.4 times larger with the whole sheet in view, on both tabs. New tab, Matches DFD & Sequence: each data store's tables and each process's DFD flows against its sequence diagram's database messages. Before that, version 13: the ERD before the update (28 tables) and the updated ERD (30 tables) on separate tabs, with what changed explained. Before that, version 12 brought it up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
   swimlane: { n: 8, date: "8 December 2026", what: "Readable: bigger text, opens at reading size (Readable button or R; Fit shows the whole sheet). Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 
@@ -1082,6 +1082,14 @@ const teamErd = page({
       body: { kind: "svg", file: "erd-team-supabase.svg" },
     },
     {
+      id: "supabase-paper",
+      tab: "Supabase, for the paper",
+      name: "The ERD with Supabase's type names, drawn for the paper",
+      caption: "Supabase's type names and rounded tables, large and in five clean columns",
+      detail: "int4, varchar, enum, timestamp · 28 px text · no line crosses a table or another line's path",
+      body: { kind: "svg", file: "erd-team-supabase-paper.svg" },
+    },
+    {
       id: "match",
       tab: "Matches DFD & Sequence",
       name: "How the ERD matches the DFD and the sequence diagrams",
@@ -1103,7 +1111,7 @@ const teamErd = page({
 <dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
 <dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
 <dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and every ENUM simply as enum. Database → Enumerated Types lists each one with its values; its comment names the column it belongs to.</dd>
-<dt>For the paper</dt><dd>The updated ERD is Downloads\\MCPS_ERD_Team_HD.png and the ERD before is Downloads\\MCPS_ERD_Team_HD_before.png, each about 8,000 pixels wide, so they stay sharp on a landscape page; or screenshot this page.</dd>
+<dt>For the paper</dt><dd>The updated ERD is Downloads\\MCPS_ERD_Team_HD.png the ERD before is Downloads\\MCPS_ERD_Team_HD_before.png and the Supabase version for the paper is Downloads\\MCPS_ERD_Supabase_Paper_HD.png, each about 8,000 pixels wide, so they stay sharp on a landscape page; or screenshot this page.</dd>
 <dt>Text size</dt><dd>Since 9 December 2026 the names and types are 24 px on a sheet about 3,200 px wide, 1.7 times the old size, with the lines in narrower lanes and the legend in the title row. With the whole sheet in view the text reads about 1.4 times larger than before; on a landscape page it is about 4.8 pt.</dd>
 </dl>`,
       },
