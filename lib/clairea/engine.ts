@@ -55,7 +55,7 @@ export type ClaireaReply = {
     badge?: string;
   }>;
   confidence: "high" | "medium" | "low";
-  source: "dynamic" | "knowledge" | "fallback";
+  source: "dynamic" | "knowledge" | "fallback" | "ai";
   /**
    * Set when Clairéa has run out of answer and the question should go to
    * a person. The widget turns this into the offer to file an inquiry,

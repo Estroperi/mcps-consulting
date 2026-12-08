@@ -28,6 +28,7 @@ import type { ProjectLeadDocLabel } from "@/lib/db/store";
 // optional LLM layer actually runs.
 import type Anthropic from "@anthropic-ai/sdk";
 import { redactPersonal } from "@/lib/clairea/redact";
+import { WRITING_MODEL } from "@/lib/clairea/claude";
 
 /* ─── Result shape ───────────────────────────────────────────────────── */
 
@@ -1108,13 +1109,14 @@ export async function analyzeWithClaude(input: {
 
   try {
     const response = await client.messages.create({
-      model: "claude-opus-5",
-      max_tokens: 1024,
+      model: WRITING_MODEL,
+      max_tokens: 4000,
       system:
         "You classify documents attached to an HR consulting engagement. " +
         "Answer only with the requested JSON. Be conservative: if the " +
         "document is ambiguous, say so rather than guessing confidently.",
       output_config: {
+        effort: "low",
         format: {
           type: "json_schema",
           schema: {

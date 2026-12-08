@@ -1,0 +1,117 @@
+/**
+ * Clairéa's AI layer: Claude writes the answer, grounded in the same
+ * facts the rule engine uses (knowledge.ts) plus the webinars open now.
+ *
+ * Runs only when both gates are open (the Consultant's AI switch and
+ * ANTHROPIC_API_KEY); the route checks them. Any failure returns null and
+ * the route answers from the rules, so the chat never goes quiet.
+ *
+ * Privacy (RA 10173): the visitor's messages go through redactPersonal,
+ * so emails, phone numbers and ID/account numbers never reach the AI
+ * service. Nothing is stored.
+ */
+
+import type Anthropic from "@anthropic-ai/sdk";
+import { knowledge } from "@/lib/clairea/knowledge";
+import { redactPersonal } from "@/lib/clairea/redact";
+import { WRITING_MODEL } from "@/lib/clairea/claude";
+import { formatEventDate, type Event } from "@/data/events";
+
+export type ChatTurn = { role: "user" | "clairea"; text: string };
+export type AiChatAnswer = { text: string; escalate: boolean };
+
+/* Fixed text first, so the prompt cache can reuse it between visitors. */
+const FACTS = knowledge
+  .filter((k) => k.id !== "fallback")
+  .map((k) => `## ${k.topic}\n${k.answer}${k.cta ? `\n(Page: ${k.cta.href})` : ""}`)
+  .join("\n\n");
+
+const SYSTEM = `You are Clairéa, the virtual assistant on MCPS Consulting's website (MCPS Human Resource Consulting Services, founded and led by Coach Tina Sioson).
+
+Answer visitors' questions using ONLY the facts below and the list of open webinars in the visitor's message. Rules:
+- If the facts don't cover the question, don't guess: say briefly that you don't have that information and set "escalate" to true, so the visitor is offered to send it to the team as an inquiry.
+- Never invent prices, dates, people, clients, credentials, policies or features. Coaching and consulting are quoted per engagement after a discovery call.
+- The website does not send emails to customers. Booking answers and meeting links appear in My profile → Bookings.
+- Keep it short: at most 3 sentences or about 70 words, plain words, warm and professional. No markdown headings, no bullet lists, no emojis.
+- Reply in the visitor's language: English, Filipino or Taglish.
+- Small talk (greetings, thanks, goodbye) is fine: answer it briefly and offer help.
+- Stay on MCPS topics. Politely decline anything unrelated (homework, coding, other companies), with "escalate" false.
+- You can't book, register, pay or change accounts for the visitor; tell them where on the site to do it.
+
+# Facts
+${FACTS}`;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["text", "escalate"],
+  properties: {
+    text: { type: "string" },
+    escalate: { type: "boolean" },
+  },
+} as const;
+
+function eventLines(events: Event[] | undefined): string {
+  if (!events || events.length === 0) return "Open webinars: none right now.";
+  return (
+    "Open webinars (free, online; log in to reserve a seat at /events):\n" +
+    events
+      .slice(0, 6)
+      .map((e) => `- ${e.title}: ${formatEventDate(e.starts_at)} (/events/${e.slug})`)
+      .join("\n")
+  );
+}
+
+export async function answerWithClaude(input: {
+  message: string;
+  history?: ChatTurn[];
+  events?: Event[];
+}): Promise<AiChatAnswer | null> {
+  try {
+    const { default: AnthropicClient } = await import("@anthropic-ai/sdk");
+    // A chat reply that takes longer than this is worse than the rule answer.
+    const client = new AnthropicClient({ timeout: 20_000, maxRetries: 1 });
+
+    const past: Anthropic.Beta.BetaMessageParam[] = (input.history ?? [])
+      .slice(-10)
+      .map((t) => ({
+        role: t.role === "user" ? ("user" as const) : ("assistant" as const),
+        content: redactPersonal(t.text).slice(0, 2000) || "…",
+      }));
+    // The API wants the first turn from the user.
+    while (past.length && past[0].role !== "user") past.shift();
+
+    const response = await client.beta.messages.create({
+      model: WRITING_MODEL,
+      max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      thinking: { type: "adaptive" },
+      output_config: {
+        effort: "low",
+        format: { type: "json_schema", schema: SCHEMA },
+      },
+      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
+      messages: [
+        ...past,
+        {
+          role: "user",
+          content: `${eventLines(input.events)}\n\nVisitor: ${redactPersonal(input.message)}`,
+        },
+      ],
+    });
+
+    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+    const raw = response.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .map((b) => b.text)
+      .join("");
+    const parsed = JSON.parse(raw) as Partial<AiChatAnswer>;
+    const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
+    if (!text) return null;
+    return { text, escalate: parsed.escalate === true };
+  } catch (err) {
+    console.error("[clairea] AI answer failed, using the rules:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
