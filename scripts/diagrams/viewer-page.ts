@@ -75,7 +75,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 12, date: "9 December 2026", what: "Brought up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
+  "team-erd": { n: 13, date: "9 December 2026", what: "The ERD before the update (28 tables) and the updated ERD (30 tables) on separate tabs, with what changed explained. Before that, version 12 brought it up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
   swimlane: { n: 8, date: "8 December 2026", what: "Readable: bigger text, opens at reading size (Readable button or R; Fit shows the whole sheet). Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 
@@ -1004,10 +1004,18 @@ const teamErd = page({
   heading: "ERD (mcps_consulting)",
   slides: [
     {
+      id: "erd-before",
+      tab: "ERD before (28 tables)",
+      name: "The ERD before the update of 9 December 2026",
+      caption: "The team's ERD as it was on 15 October 2026",
+      detail: "28 tables · 41 relationships · no line crosses a table or another line's path",
+      body: { kind: "svg", file: "erd-team-v11.svg" },
+    },
+    {
       id: "erd",
-      tab: "ERD",
-      name: "ERD of the mcps_consulting schema",
-      caption: "The team's ERD, as built in Supabase",
+      tab: "Updated ERD (30 tables)",
+      name: "The updated ERD of the mcps_consulting schema",
+      caption: "The team's ERD brought up to the system, 9 December 2026",
       detail: `${team.tables.length} tables · ${teamFks} relationships · no line crosses a table or another line's path`,
       body: { kind: "svg", file: "erd-team.svg" },
     },
@@ -1033,7 +1041,7 @@ const teamErd = page({
 <dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
 <dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
 <dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and every ENUM simply as enum. Database → Enumerated Types lists each one with its values; its comment names the column it belongs to.</dd>
-<dt>For the paper</dt><dd>Use Downloads\\MCPS_ERD_Team_HD.png, the same drawing at three times the size, or screenshot this page.</dd>
+<dt>For the paper</dt><dd>The updated ERD is Downloads\\MCPS_ERD_Team_HD.png and the ERD before is Downloads\\MCPS_ERD_Team_HD_before.png, each three times the size; or screenshot this page.</dd>
 </dl>`,
       },
     },
@@ -1056,12 +1064,23 @@ const teamErd = page({
     {
       id: "changes",
       tab: "What Changed",
-      name: "What changed on 7 October 2026",
+      name: "What changed",
       caption: "What changed",
-      detail: "Against the 24-table design",
+      detail: "9 December 2026 first, then the October changes",
       body: {
         kind: "html",
-        html: `<h2>What changed</h2>
+        html: `<h2>What changed on 9 December 2026</h2>
+<p class="sub">From the ERD before (28 tables, 41 relationships) to the updated ERD (30 tables, 44 relationships). Each change is something the system already stores; the ERD was behind it. Nothing was removed, so every table and line from before is still there.</p>
+<dl>
+<dt>tbl_courserating (new table)</dt><dd>A learner's rating of a course they finished: rate_score (1 to 5 stars), rate_recommend (yes, maybe or no), rate_comment and rate_createdat. It links to tbl_user (who rated) and tbl_course (which course), two new relationships. One learner rates a course once; rating again replaces the old rating, so user_id and course_id together are unique. The Consultant reads these on the course page.</dd>
+<dt>tbl_paymentchannel (new table)</dt><dd>The GCash and Maya accounts customers can pay to, which the Accountant manages on the Payment methods page: chan_kind (GCash or Maya), chan_label, chan_accountname, chan_accountnumber, chan_qrimage and chan_isenabled (shown to customers or not). It links to tbl_user, the Accountant who set it up, one new relationship.</dd>
+<dt>tbl_enrollment.enroll_completedat (new column)</dt><dd>When the learner finished the course: set when the last lesson is marked done, cleared if a lesson is unmarked. The e-certificate prints it as the completion date and time.</dd>
+<dt>tbl_event.event_pubmat (new column)</dt><dd>The pubmat image the Consultant uploads when posting an event, shown on the event's page.</dd>
+<dt>tbl_payment.pay_referencenumber (longer)</dt><dd>VARCHAR(16) to VARCHAR(40). The same column holds a GCash or Maya reference, a Xendit payment ID (24 characters) for online payments, or the official receipt number the system gives a cash or bank payment (OR-2026-0001).</dd>
+<dt>Where the new tables sit</dt><dd>tbl_courserating is at the foot of the course column, under tbl_sectionoption, near tbl_course. tbl_paymentchannel is at the foot of the billing column, under tbl_payment. The other 28 tables stay where they were, so the drawing reads the same as before.</dd>
+<dt>In Supabase</dt><dd>Run Downloads\\MCPS_ERD_UPDATE_2026-12-09.sql in the SQL editor, then Downloads\\MCPS_ERD_LAYOUT.sql for the arrangement. It only rebuilds the separate mcps_consulting schema; the website's own tables are not touched.</dd>
+</dl>
+<h2>What changed in October 2026</h2>
 <p class="sub">Against the 24-table design, for the client's reviews of 3, 4 and 7 October 2026. Migration 028 rebuilds the schema in Supabase to match.</p>
 <dl>
 <dt>tbl_user</dt><dd>user_country and user_company, which registration asks for; user_status can be deleted as well as deactivated, with user_deactivatedat and user_deletedat, and since 13 October blocked (a customer the consultant blocked). user_role reads consultant where it read admin.</dd>
