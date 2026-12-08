@@ -572,8 +572,8 @@ function drawSequence(
     fragments.filter((f) => f.to === n).sort((p, q) => depth(q) - depth(p));
 
   const headTop = S.pad + S.titleH;
-  /* An actor's name may run over several lines ("CUSTOMER /",
-     "CONSULTANT /", "ACCOUNTANT" for whoever signs in): the heads grow
+  /* An actor's name may run over several lines ("USER" over
+     "(CUSTOMER, CONSULTANT, ACCOUNTANT)" for whoever signs in): the heads grow
      to the tallest, so no lifeline or first arrow runs into it. */
   const nameLines = (l: SLifeline) => l.name.split("\n");
   const actorLines = Math.max(1, ...lifelines.filter((l) => l.actor).map((l) => nameLines(l).length));
@@ -664,8 +664,12 @@ function drawSequence(
       parts.push(line(lx - 8, cy + 11, lx + 8, cy + 11));
       parts.push(line(lx, cy + 19, lx - 7, cy + 29));
       parts.push(line(lx, cy + 19, lx + 7, cy + 29));
+      // The name, then any lines under it a size smaller: "USER" over
+      // "(CUSTOMER, CONSULTANT, ACCOUNTANT)", as the team's sample has it.
       nameLines(l).forEach((ln, i) =>
-        parts.push(text(lx, headTop + S.actorH + 9 + i * 13, ln, { size: 11, anchor: "middle", weight: "bold" })),
+        parts.push(
+          text(lx, headTop + S.actorH + 9 + i * 13, ln, { size: i === 0 ? 11 : 9, anchor: "middle", weight: "bold" }),
+        ),
       );
     } else {
       const w = Math.min(colW - 26, Math.max(100, textW(l.name, 9.5) + 22));

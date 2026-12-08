@@ -127,10 +127,10 @@ export type Major = {
 const CUST: SLifeline = { id: "cust", name: "CUSTOMER", actor: true };
 /**
  * Whoever is signing in — a customer, the consultant or the accountant.
- * Every role is written out on the sheet, not "USER" (the panel, 8
- * December 2026).
+ * Every role is written out under USER on the sheet (the panel, 8
+ * December 2026; laid out as the team's sample, 9 December).
  */
-const USER: SLifeline = { id: "user", name: "CUSTOMER /\nCONSULTANT /\nACCOUNTANT", actor: true };
+const USER: SLifeline = { id: "user", name: "USER\n(CUSTOMER, CONSULTANT, ACCOUNTANT)", actor: true };
 const ADMIN: SLifeline = { id: "admin", name: "CONSULTANT", actor: true };
 const ACCT: SLifeline = { id: "acct", name: "ACCOUNTANT", actor: true };
 const WEB: SLifeline = { id: "web", name: ": Web System", actor: false };
@@ -343,42 +343,53 @@ export const MAJORS: Major[] = [
     sequence: {
       lifelines: [USER, WEB, DB, MAIL],
       messages: [
-        { from: "user", to: "web", kind: "call", text: "openWebSystem()" },
         { from: "user", to: "web", kind: "call", text: "enterLoginCredentials(email, password)" },
         { from: "web", to: "db", kind: "call", text: "validateCredentials(email, password)" },
-        { from: "db", to: "web", kind: "return", text: "Stored User Record" },
+        { from: "db", to: "web", kind: "return", text: "Validation Result" },
         { from: "web", to: "web", kind: "self", text: "authenticateUserRoles()" },
         { from: "web", to: "user", kind: "return", text: "Terms and Conditions" },
         { from: "user", to: "web", kind: "call", text: "acceptTermsAndConditions()" },
-        { from: "web", to: "user", kind: "return", text: "My Profile" },
-        { from: "web", to: "user", kind: "return", text: "Consultant Console" },
-        { from: "web", to: "user", kind: "return", text: "Finance Console" },
-        { from: "web", to: "user", kind: "return", text: "Login Error" },
-        { from: "user", to: "web", kind: "call", text: "requestPasswordReset(email)" },
+        { from: "web", to: "user", kind: "return", text: "Redirect to My Profile" },
+        { from: "web", to: "user", kind: "return", text: "Redirect to Consultant Console" },
+        { from: "web", to: "user", kind: "return", text: "Redirect to Finance Console" },
+        { from: "web", to: "user", kind: "return", text: "Display Login Failed" },
+        { from: "user", to: "web", kind: "call", text: "enterLoginCredentials(email, password)" },
+        { from: "user", to: "web", kind: "call", text: "requestPasswordReset()" },
+        { from: "web", to: "user", kind: "return", text: "Password Reset Form" },
+        { from: "user", to: "web", kind: "call", text: "enterEmail(email)" },
+        { from: "web", to: "db", kind: "call", text: "checkEmail(email)" },
+        { from: "db", to: "web", kind: "return", text: "Email Check Result" },
         { from: "web", to: "mail", kind: "call", text: "sendPasswordResetLink(email)" },
         { from: "mail", to: "user", kind: "call", text: "Password Reset Link" },
         { from: "user", to: "web", kind: "call", text: "openPasswordResetLink(token)" },
         { from: "web", to: "web", kind: "self", text: "validateResetLink()" },
-        { from: "web", to: "user", kind: "return", text: "Expired Link" },
-        { from: "user", to: "web", kind: "call", text: "setNewPassword(newPassword)" },
-        { from: "web", to: "db", kind: "call", text: "updatePassword()" },
+        { from: "web", to: "user", kind: "return", text: "New Password Form" },
+        { from: "user", to: "web", kind: "call", text: "submitNewPassword(newPassword)" },
+        { from: "web", to: "db", kind: "call", text: "updateUserRecord()" },
+        { from: "db", to: "web", kind: "return", text: "Password Updated" },
+        { from: "web", to: "user", kind: "return", text: "Password Reset Confirmation" },
+        { from: "user", to: "web", kind: "call", text: "enterLoginCredentials(email, password)" },
+        { from: "web", to: "user", kind: "return", text: "Display Expired Link" },
       ],
       fragments: [
-        // Indices +2 from msg 6 on: the customer's terms (6, 7) come before My Profile.
-        { kind: "loop", guard: "until the credentials match", from: 2, to: 19 },
-        { kind: "alt", guard: "credentials match", from: 5, to: 19, elses: [{ from: 11, guard: "wrong, blocked or deactivated" }] },
+        // Laid out as the team's sample (9 December 2026): the result of the
+        // check, then retry or reset, then the reset itself with its own
+        // valid / expired branches. The emailed link stands where the
+        // sample has an OTP, because that is how the system resets.
+        { kind: "alt", guard: "login successful", from: 4, to: 12, elses: [{ from: 10, guard: "login failed: wrong, blocked or deactivated" }] },
         {
           kind: "alt",
           guard: "customer",
-          from: 6,
-          to: 10,
+          from: 5,
+          to: 9,
           elses: [
-            { from: 9, guard: "consultant" },
-            { from: 10, guard: "accountant" },
+            { from: 8, guard: "consultant" },
+            { from: 9, guard: "accountant" },
           ],
         },
-        { kind: "opt", guard: "forgot the password", from: 12, to: 19 },
-        { kind: "loop", guard: "while the link has expired", from: 13, to: 17 },
+        { kind: "alt", guard: "retry", from: 11, to: 12, elses: [{ from: 12, guard: "reset password" }] },
+        { kind: "opt", guard: "reset password", from: 13, to: 27 },
+        { kind: "alt", guard: "link valid", from: 21, to: 27, elses: [{ from: 27, guard: "link expired" }] },
       ],
     },
   },
