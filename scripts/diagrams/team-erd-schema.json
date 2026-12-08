@@ -320,6 +320,66 @@
       ]
     },
     {
+      "name": "tbl_courserating",
+      "columns": [
+        {
+          "name": "rate_id",
+          "type": "int4",
+          "paper": "INT(15)",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "paper": "INT(15)",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "course_id",
+          "type": "int4",
+          "paper": "INT(15)",
+          "pk": false,
+          "fk": {
+            "table": "tbl_course",
+            "column": "course_id"
+          }
+        },
+        {
+          "name": "rate_score",
+          "type": "int4",
+          "paper": "INT(1)",
+          "pk": false
+        },
+        {
+          "name": "rate_recommend",
+          "type": "enum",
+          "paper": "ENUM",
+          "values": [
+            "yes",
+            "maybe",
+            "no"
+          ],
+          "pk": false
+        },
+        {
+          "name": "rate_comment",
+          "type": "varchar",
+          "paper": "VARCHAR(1000)",
+          "pk": false
+        },
+        {
+          "name": "rate_createdat",
+          "type": "timestamp",
+          "paper": "DATETIME",
+          "pk": false
+        }
+      ]
+    },
+    {
       "name": "tbl_courselesson",
       "columns": [
         {
@@ -476,6 +536,12 @@
           "type": "int4",
           "paper": "INT(3)",
           "pk": false
+        },
+        {
+          "name": "enroll_completedat",
+          "type": "timestamp",
+          "paper": "DATETIME",
+          "pk": false
         }
       ]
     },
@@ -538,6 +604,12 @@
           "name": "event_createdat",
           "type": "timestamp",
           "paper": "DATETIME",
+          "pk": false
+        },
+        {
+          "name": "event_pubmat",
+          "type": "varchar",
+          "paper": "VARCHAR(255)",
           "pk": false
         }
       ]
@@ -1130,7 +1202,7 @@
         {
           "name": "pay_referencenumber",
           "type": "varchar",
-          "paper": "VARCHAR(16)",
+          "paper": "VARCHAR(40)",
           "pk": false
         },
         {
@@ -1165,6 +1237,73 @@
             "pending",
             "verified"
           ],
+          "pk": false
+        }
+      ]
+    },
+    {
+      "name": "tbl_paymentchannel",
+      "columns": [
+        {
+          "name": "chan_id",
+          "type": "int4",
+          "paper": "INT(15)",
+          "pk": true
+        },
+        {
+          "name": "user_id",
+          "type": "int4",
+          "paper": "INT(15)",
+          "pk": false,
+          "fk": {
+            "table": "tbl_user",
+            "column": "user_id"
+          }
+        },
+        {
+          "name": "chan_kind",
+          "type": "enum",
+          "paper": "ENUM",
+          "values": [
+            "GCash",
+            "Maya"
+          ],
+          "pk": false
+        },
+        {
+          "name": "chan_label",
+          "type": "varchar",
+          "paper": "VARCHAR(60)",
+          "pk": false
+        },
+        {
+          "name": "chan_accountname",
+          "type": "varchar",
+          "paper": "VARCHAR(60)",
+          "pk": false
+        },
+        {
+          "name": "chan_accountnumber",
+          "type": "varchar",
+          "paper": "VARCHAR(30)",
+          "pk": false
+        },
+        {
+          "name": "chan_qrimage",
+          "type": "varchar",
+          "paper": "VARCHAR(255)",
+          "pk": false
+        },
+        {
+          "name": "chan_isenabled",
+          "type": "bool",
+          "paper": "TINYINT(1)",
+          "pk": false
+        },
+        {
+          "name": "chan_updatedat",
+          "type": "timestamp",
+          "paper": "DATETIME",
           "pk": false
         }
       ]

@@ -118,6 +118,22 @@ CREATE TABLE `tbl_course` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_courserating`
+--
+
+CREATE TABLE `tbl_courserating` (
+  `rate_id` int(15) NOT NULL,
+  `user_id` int(15) DEFAULT NULL,
+  `course_id` int(15) DEFAULT NULL,
+  `rate_score` int(1) DEFAULT NULL,
+  `rate_recommend` enum('yes','maybe','no') DEFAULT NULL,
+  `rate_comment` varchar(1000) DEFAULT NULL,
+  `rate_createdat` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_courselesson`
 --
 
@@ -159,7 +175,8 @@ CREATE TABLE `tbl_enrollment` (
   `course_id` int(15) DEFAULT NULL,
   `enroll_date` datetime DEFAULT NULL,
   `enroll_status` enum('active','completed') DEFAULT NULL,
-  `enroll_progress` int(3) DEFAULT NULL
+  `enroll_progress` int(3) DEFAULT NULL,
+  `enroll_completedat` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -177,7 +194,8 @@ CREATE TABLE `tbl_event` (
   `event_time` time DEFAULT NULL,
   `event_capacity` int(15) DEFAULT NULL,
   `event_link` varchar(255) DEFAULT NULL,
-  `event_createdat` datetime DEFAULT NULL
+  `event_createdat` datetime DEFAULT NULL,
+  `event_pubmat` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -342,11 +360,29 @@ CREATE TABLE `tbl_payment` (
   `inv_id` int(15) DEFAULT NULL,
   `inst_id` int(15) DEFAULT NULL,
   `pay_amount` decimal(10,2) DEFAULT NULL,
-  `pay_referencenumber` varchar(16) DEFAULT NULL,
+  `pay_referencenumber` varchar(40) DEFAULT NULL,
   `pay_proofFilename` varchar(60) DEFAULT NULL,
   `pay_date` date DEFAULT NULL,
   `pay_paymentmethod` enum('GCash','Maya','Bank Transfer','Cash') DEFAULT NULL,
   `pay_status` enum('pending','verified') DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_paymentchannel`
+--
+
+CREATE TABLE `tbl_paymentchannel` (
+  `chan_id` int(15) NOT NULL,
+  `user_id` int(15) DEFAULT NULL,
+  `chan_kind` enum('GCash','Maya') DEFAULT NULL,
+  `chan_label` varchar(60) DEFAULT NULL,
+  `chan_accountname` varchar(60) DEFAULT NULL,
+  `chan_accountnumber` varchar(30) DEFAULT NULL,
+  `chan_qrimage` varchar(255) DEFAULT NULL,
+  `chan_isenabled` tinyint(1) DEFAULT NULL,
+  `chan_updatedat` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -530,6 +566,14 @@ ALTER TABLE `tbl_course`
   ADD KEY `idx_tbl_course_cat_id` (`cat_id`);
 
 --
+-- Indexes for table `tbl_courserating`
+--
+ALTER TABLE `tbl_courserating`
+  ADD PRIMARY KEY (`rate_id`),
+  ADD UNIQUE KEY `uq_tbl_courserating_user_id_course_id` (`user_id`,`course_id`),
+  ADD KEY `idx_tbl_courserating_course_id` (`course_id`);
+
+--
 -- Indexes for table `tbl_courselesson`
 --
 ALTER TABLE `tbl_courselesson`
@@ -637,6 +681,13 @@ ALTER TABLE `tbl_payment`
   ADD KEY `idx_tbl_payment_inst_id` (`inst_id`);
 
 --
+-- Indexes for table `tbl_paymentchannel`
+--
+ALTER TABLE `tbl_paymentchannel`
+  ADD PRIMARY KEY (`chan_id`),
+  ADD KEY `idx_tbl_paymentchannel_user_id` (`user_id`);
+
+--
 -- Indexes for table `tbl_project`
 --
 ALTER TABLE `tbl_project`
@@ -733,6 +784,13 @@ ALTER TABLE `tbl_course`
   ADD CONSTRAINT `fk_01_tbl_course_cat_id` FOREIGN KEY (`cat_id`) REFERENCES `tbl_category` (`cat_id`);
 
 --
+-- Constraints for table `tbl_courserating`
+--
+ALTER TABLE `tbl_courserating`
+  ADD CONSTRAINT `fk_45_tbl_courserating_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`),
+  ADD CONSTRAINT `fk_46_tbl_courserating_course_id` FOREIGN KEY (`course_id`) REFERENCES `tbl_course` (`course_id`);
+
+--
 -- Constraints for table `tbl_courselesson`
 --
 ALTER TABLE `tbl_courselesson`
@@ -818,6 +876,12 @@ ALTER TABLE `tbl_payment`
   ADD CONSTRAINT `fk_32_tbl_payment_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`),
   ADD CONSTRAINT `fk_34_tbl_payment_inv_id` FOREIGN KEY (`inv_id`) REFERENCES `tbl_invoice` (`inv_id`),
   ADD CONSTRAINT `fk_35_tbl_payment_inst_id` FOREIGN KEY (`inst_id`) REFERENCES `tbl_installment` (`inst_id`);
+
+--
+-- Constraints for table `tbl_paymentchannel`
+--
+ALTER TABLE `tbl_paymentchannel`
+  ADD CONSTRAINT `fk_47_tbl_paymentchannel_user_id` FOREIGN KEY (`user_id`) REFERENCES `tbl_user` (`user_id`);
 
 --
 -- Constraints for table `tbl_project`

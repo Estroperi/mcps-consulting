@@ -75,7 +75,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 11, date: "15 October 2026", what: "New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
+  "team-erd": { n: 12, date: "9 December 2026", what: "Brought up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
   swimlane: { n: 8, date: "8 December 2026", what: "Readable: bigger text, opens at reading size (Readable button or R; Fit shows the whole sheet). Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 

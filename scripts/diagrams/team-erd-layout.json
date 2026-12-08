@@ -1,114 +1,122 @@
 {
   "tbl_appointment": {
-    "x": 0,
-    "y": 407
+    "x": 190,
+    "y": 1122
   },
   "tbl_blockedschedule": {
     "x": 0,
-    "y": 0
+    "y": 1034
   },
   "tbl_category": {
-    "x": 1470,
-    "y": 594
+    "x": 1740,
+    "y": 44
   },
   "tbl_content": {
-    "x": 1260,
-    "y": 0
+    "x": 1520,
+    "y": 891
   },
   "tbl_contenttag": {
-    "x": 1010,
-    "y": 0
+    "x": 1230,
+    "y": 1034
   },
   "tbl_course": {
-    "x": 1240,
-    "y": 286
+    "x": 1740,
+    "y": 198
+  },
+  "tbl_courserating": {
+    "x": 1510,
+    "y": 319
   },
   "tbl_courselesson": {
-    "x": 740,
-    "y": 264
-  },
-  "tbl_coursesection": {
-    "x": 1000,
-    "y": 737
-  },
-  "tbl_enrollment": {
-    "x": 970,
-    "y": 121
-  },
-  "tbl_event": {
-    "x": 1480,
-    "y": 1045
-  },
-  "tbl_eventregistration": {
-    "x": 1260,
-    "y": 759
-  },
-  "tbl_feedback": {
-    "x": 1480,
-    "y": 132
-  },
-  "tbl_inquiry": {
-    "x": 1720,
-    "y": 242
-  },
-  "tbl_installment": {
-    "x": 70,
+    "x": 1730,
     "y": 1144
   },
-  "tbl_invoice": {
-    "x": 280,
-    "y": 506
+  "tbl_coursesection": {
+    "x": 1490,
+    "y": 1199
   },
-  "tbl_invoiceitem": {
-    "x": 360,
-    "y": 132
-  },
-  "tbl_lessonprogress": {
-    "x": 750,
-    "y": 99
-  },
-  "tbl_meeting": {
-    "x": 540,
-    "y": 847
-  },
-  "tbl_newsletter": {
-    "x": 1710,
+  "tbl_enrollment": {
+    "x": 1510,
     "y": 11
   },
-  "tbl_payment": {
-    "x": 30,
+  "tbl_event": {
+    "x": 1290,
+    "y": 286
+  },
+  "tbl_eventregistration": {
+    "x": 980,
+    "y": 264
+  },
+  "tbl_feedback": {
+    "x": 810,
+    "y": 891
+  },
+  "tbl_inquiry": {
+    "x": 20,
     "y": 770
   },
+  "tbl_installment": {
+    "x": 280,
+    "y": 891
+  },
+  "tbl_invoice": {
+    "x": 310,
+    "y": 110
+  },
+  "tbl_invoiceitem": {
+    "x": 20,
+    "y": 220
+  },
+  "tbl_lessonprogress": {
+    "x": 1090,
+    "y": 66
+  },
+  "tbl_meeting": {
+    "x": 530,
+    "y": 198
+  },
+  "tbl_newsletter": {
+    "x": 1740,
+    "y": 913
+  },
+  "tbl_payment": {
+    "x": 40,
+    "y": 473
+  },
+  "tbl_paymentchannel": {
+    "x": 400,
+    "y": 1210
+  },
   "tbl_project": {
-    "x": 1270,
-    "y": 957
+    "x": 780,
+    "y": 132
   },
   "tbl_projectcourse": {
-    "x": 1040,
-    "y": 1012
+    "x": 1060,
+    "y": 759
   },
   "tbl_projectdocument": {
-    "x": 350,
-    "y": 1177
+    "x": 530,
+    "y": 0
   },
   "tbl_projectparticipant": {
-    "x": 1460,
-    "y": 330
+    "x": 560,
+    "y": 660
   },
   "tbl_sectionoption": {
-    "x": 1010,
-    "y": 385
+    "x": 1210,
+    "y": 1232
   },
   "tbl_sessioncheckin": {
-    "x": 480,
-    "y": 627
+    "x": 560,
+    "y": 902
   },
   "tbl_subscriber": {
-    "x": 1710,
-    "y": 517
+    "x": 600,
+    "y": 1320
   },
   "tbl_user": {
-    "x": 1720,
-    "y": 671
+    "x": 790,
+    "y": 1067
   }
 }

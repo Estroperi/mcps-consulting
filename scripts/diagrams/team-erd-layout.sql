@@ -16,34 +16,36 @@
 
 with layout (table_name, x, y) as (
   values
-    ('tbl_appointment', 0, 407),
-    ('tbl_blockedschedule', 0, 0),
-    ('tbl_category', 1470, 594),
-    ('tbl_content', 1260, 0),
-    ('tbl_contenttag', 1010, 0),
-    ('tbl_course', 1240, 286),
-    ('tbl_courselesson', 740, 264),
-    ('tbl_coursesection', 1000, 737),
-    ('tbl_enrollment', 970, 121),
-    ('tbl_event', 1480, 1045),
-    ('tbl_eventregistration', 1260, 759),
-    ('tbl_feedback', 1480, 132),
-    ('tbl_inquiry', 1720, 242),
-    ('tbl_installment', 70, 1144),
-    ('tbl_invoice', 280, 506),
-    ('tbl_invoiceitem', 360, 132),
-    ('tbl_lessonprogress', 750, 99),
-    ('tbl_meeting', 540, 847),
-    ('tbl_newsletter', 1710, 11),
-    ('tbl_payment', 30, 770),
-    ('tbl_project', 1270, 957),
-    ('tbl_projectcourse', 1040, 1012),
-    ('tbl_projectdocument', 350, 1177),
-    ('tbl_projectparticipant', 1460, 330),
-    ('tbl_sectionoption', 1010, 385),
-    ('tbl_sessioncheckin', 480, 627),
-    ('tbl_subscriber', 1710, 517),
-    ('tbl_user', 1720, 671)
+    ('tbl_appointment', 190, 1122),
+    ('tbl_blockedschedule', 0, 1034),
+    ('tbl_category', 1740, 44),
+    ('tbl_content', 1520, 891),
+    ('tbl_contenttag', 1230, 1034),
+    ('tbl_course', 1740, 198),
+    ('tbl_courserating', 1510, 319),
+    ('tbl_courselesson', 1730, 1144),
+    ('tbl_coursesection', 1490, 1199),
+    ('tbl_enrollment', 1510, 11),
+    ('tbl_event', 1290, 286),
+    ('tbl_eventregistration', 980, 264),
+    ('tbl_feedback', 810, 891),
+    ('tbl_inquiry', 20, 770),
+    ('tbl_installment', 280, 891),
+    ('tbl_invoice', 310, 110),
+    ('tbl_invoiceitem', 20, 220),
+    ('tbl_lessonprogress', 1090, 66),
+    ('tbl_meeting', 530, 198),
+    ('tbl_newsletter', 1740, 913),
+    ('tbl_payment', 40, 473),
+    ('tbl_paymentchannel', 400, 1210),
+    ('tbl_project', 780, 132),
+    ('tbl_projectcourse', 1060, 759),
+    ('tbl_projectdocument', 530, 0),
+    ('tbl_projectparticipant', 560, 660),
+    ('tbl_sectionoption', 1210, 1232),
+    ('tbl_sessioncheckin', 560, 902),
+    ('tbl_subscriber', 600, 1320),
+    ('tbl_user', 790, 1067)
 )
 select format(
   'localStorage.setItem(%L, %L); location.reload();',
@@ -54,4 +56,4 @@ from layout l
 join pg_namespace s on s.nspname = 'mcps_consulting'
 join pg_class c on c.relnamespace = s.oid and c.relname = l.table_name and c.relkind = 'r'
 group by s.oid
-having count(*) = 28;
+having count(*) = 30;
