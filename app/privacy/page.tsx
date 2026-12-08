@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <>
       <PageHero
         eyebrow="Privacy"
-        title={<>How we handle <span className="italic font-light gradient-text">your data</span>.</>}
+        title={<>How we handle <span className="text-maroon-800">your data</span>.</>}
         description="What we collect, who handles it, how AI is used, and your rights under the Data Privacy Act of 2012."
       />
 

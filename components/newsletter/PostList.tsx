@@ -103,7 +103,7 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                 <h3 className="mt-5 font-display text-display-md text-balance">
                   {featured.title}
                 </h3>
-                <p className="mt-4 max-w-2xl text-justify hyphens-auto text-lg text-cream-100/85">
+                <p className="mt-4 max-w-2xl text-justify text-lg text-cream-100/85">
                   {featured.excerpt}
                 </p>
                 <div className="mt-7 flex items-center gap-4 text-sm text-cream-100/70">
@@ -158,19 +158,19 @@ export function PostList({ list = posts }: { list?: Post[] }) {
                     </p>
                     {fresh ? <FreshBadge /> : null}
                   </div>
-                  {/* Every card the same shape (client, 25 November 2026:
-                      "be consistent on the aligning"): two lines kept for
-                      the title, three for the excerpt, date row at the
-                      bottom. */}
+                  {/* Same spacing in every card (Sya, 8 December 2026): the
+                      excerpt follows the title at the same gap whether the
+                      title takes one line or two; spare room collects above
+                      the date row, which stays at the bottom. */}
                   <h3
                     className={cn(
-                      "mt-3 line-clamp-2 min-h-[2lh] font-display text-2xl leading-snug",
+                      "mt-3 line-clamp-2 font-display text-2xl leading-snug",
                       fresh ? "text-cocoa-900" : "text-ink-900",
                     )}
                   >
                     {p.title}
                   </h3>
-                  <p className="mb-6 mt-3 line-clamp-3 min-h-[3lh] text-justify hyphens-auto text-ink-400">
+                  <p className="mb-6 mt-2 line-clamp-3 text-justify text-ink-400">
                     {p.excerpt}
                   </p>
                   <div className="mt-auto flex items-center justify-between border-t border-ink-900/5 pt-4 text-xs text-ink-400">

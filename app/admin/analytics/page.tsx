@@ -5,17 +5,14 @@ import {
   Bookings,
   EventRegistrations,
 } from "@/lib/db/store";
-import { courses } from "@/data/courses";
 import { posts } from "@/data/newsletter";
 import { allEvents } from "@/lib/events-live";
 import { Reveal } from "@/components/ui/Reveal";
 import {
-  IconBookOpen,
   IconCalendar,
   IconChat,
   IconMail,
   IconSparkle,
-  IconStar,
   IconUsers,
   IconArrowRight,
 } from "@/components/icons/Icon";
@@ -29,12 +26,6 @@ export default async function AnalyticsPage() {
     Subscribers.list(),
     Bookings.listAll(),
   ]);
-
-  // ─── Most enrolled courses ───────────────────────────────────────────
-  const topCourses = [...courses]
-    .sort((a, b) => b.enrolled - a.enrolled)
-    .slice(0, 5);
-  const maxEnrolled = topCourses[0]?.enrolled ?? 0;
 
   // ─── Most viewed newsletters (using read minutes × tag count as a stand-in
   //     until pageview tracking lands) ─────────────────────────────────
@@ -100,7 +91,7 @@ export default async function AnalyticsPage() {
 
       {/* Top KPIs */}
       <Reveal>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Kpi
             Icon={IconMail}
             label="Total subscribers"
@@ -112,12 +103,6 @@ export default async function AnalyticsPage() {
             label="Confirmed bookings"
             value={confirmedBookings.toString()}
             sub={`${completedBookings} completed all-time`}
-          />
-          <Kpi
-            Icon={IconBookOpen}
-            label="Total enrollments"
-            value={courses.reduce((a, c) => a + c.enrolled, 0).toLocaleString()}
-            sub={`${courses.length} courses live`}
           />
           <Kpi
             Icon={IconUsers}
@@ -162,44 +147,6 @@ export default async function AnalyticsPage() {
       </Reveal>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {/* Most enrolled courses */}
-        <Reveal>
-          <Panel
-            title="Most enrolled courses"
-            href="/admin/courses"
-            eyebrow="Learning Hub"
-          >
-            <ul className="space-y-3">
-              {topCourses.map((c) => (
-                <li key={c.id}>
-                  <div className="flex items-baseline justify-between text-sm">
-                    <span className="font-medium text-ink-900">{c.title}</span>
-                    <span className="text-ink-400">
-                      {c.enrolled.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bone-100">
-                    <div
-                      className="h-full bg-maroon-700"
-                      style={{
-                        width: `${(c.enrolled / Math.max(1, maxEnrolled)) * 100}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="mt-1 inline-flex items-center gap-2 text-[0.7rem] uppercase tracking-[0.1em] text-ink-400">
-                    <span>{c.category}</span>
-                    <span>·</span>
-                    <IconStar className="h-3 w-3 text-gold-500" />
-                    <span>
-                      {c.rating} ({c.ratingsCount})
-                    </span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </Reveal>
-
         {/* Most viewed newsletters */}
         <Reveal>
           <Panel

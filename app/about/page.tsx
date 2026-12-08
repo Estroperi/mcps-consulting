@@ -150,7 +150,7 @@ export default function AboutPage() {
             </h2>
             {/* Justified (client, 25 November 2026); hyphenated so the lines
                 don't open wide gaps, and left-aligned on narrow phones. */}
-            <div className="mt-6 space-y-5 text-pretty text-ink-400 sm:text-justify sm:hyphens-auto">
+            <div className="mt-6 space-y-5 text-pretty text-ink-400 sm:text-justify">
               <p>
                 Coach Tina is a respected Leadership Coach, Speaker, and Human
                 Capital Strategist known for her ability to ignite courageous

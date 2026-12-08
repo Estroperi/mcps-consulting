@@ -5,7 +5,7 @@ import { allPosts } from "@/lib/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { CommentBubble, ago, initials } from "@/components/admin/NewsletterBits";
 import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
-import { IconArrowRight, IconChat, IconClock, IconMail, IconSparkle } from "@/components/icons/Icon";
+import { IconChat, IconClock, IconMail, IconSparkle } from "@/components/icons/Icon";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Consultant · Newsletter" };
@@ -92,11 +92,6 @@ export default async function AdminNewsletterPage() {
                       <h2 className="mt-4 font-display text-2xl text-ink-900 group-hover:text-maroon-800">
                         {p.title}
                       </h2>
-                      <p className="mt-2 text-justify hyphens-auto text-sm text-ink-700">{p.excerpt}</p>
-                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-maroon-800">
-                        Read the whole post
-                        <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                      </span>
                     </Link>
 
                     <Link

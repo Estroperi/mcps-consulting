@@ -1,5 +1,5 @@
 import "server-only";
-import { Courses, ProjectAccess, ProjectLeads, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
+import { Courses, Enrollments, ProjectAccess, ProjectLeads, SessionCheckins, type ProjectSummary } from "@/lib/db/store";
 import { meetingLabel } from "@/lib/meetings";
 
 /**
@@ -56,12 +56,13 @@ export async function courseAccessFor(email: string | null | undefined): Promise
   const e = (email ?? "").trim().toLowerCase();
   if (!e) return empty();
 
-  const [projects, onRoster, links, checkins, delivery] = await Promise.all([
+  const [projects, onRoster, links, checkins, delivery, opened] = await Promise.all([
     ProjectAccess.projects(),
     ProjectAccess.leadsForEmail(e),
     ProjectAccess.links(),
     SessionCheckins.forEmail(e).catch(() => null),
     Courses.deliveries().catch(() => new Map<string, "async" | "sync">()),
+    Enrollments.courseIdsOpenedByEmail(e).catch(() => new Set<string>()),
   ]);
 
   const mine = projects.filter(
@@ -99,6 +100,10 @@ export async function courseAccessFor(email: string | null | undefined): Promise
     const opens = c.courseId ? [c.courseId] : (coursesOf.get(c.leadId) ?? []).filter((id) => access.syncIds.has(id));
     for (const id of opens) if (access.courseIds.has(id)) access.unlocked.add(id);
   }
+  // Once opened, a course stays open: no code asked a second time (Sya,
+  // 8 December 2026: "once the sync course is already accessed, it
+  // shouldn't ask code again since the access is already granted").
+  for (const id of opened) if (access.courseIds.has(id)) access.unlocked.add(id);
   return access;
 }
 
@@ -127,10 +132,11 @@ export type PendingSessionCode = {
 export async function pendingSessionCodes(email: string | null | undefined): Promise<PendingSessionCode[]> {
   const e = (email ?? "").trim().toLowerCase();
   if (!e) return [];
-  const [projects, onRoster, checkins] = await Promise.all([
+  const [projects, onRoster, checkins, access] = await Promise.all([
     ProjectAccess.projects(),
     ProjectAccess.leadsForEmail(e),
     SessionCheckins.forEmail(e).catch(() => null),
+    courseAccessFor(e),
   ]);
   if (checkins === null) return [];
   const done = new Set(checkins.map((c) => c.meetingId));
@@ -145,6 +151,8 @@ export async function pendingSessionCodes(email: string | null | undefined): Pro
     const lead = await ProjectLeads.byId(p.id).catch(() => null);
     for (const m of lead?.meetings ?? []) {
       if (m.attendance !== "present" || !m.accessCode || done.has(m.id)) continue;
+      // The course this code opens is already open to them: don't ask.
+      if (m.courseId && access.unlocked.has(m.courseId)) continue;
       const at = new Date(m.scheduledAt ?? m.attendanceMarkedAt ?? 0).getTime();
       if (at < since) continue;
       out.push({ meetingId: m.id, projectTitle: p.title, label: meetingLabel(m), heldAt: m.scheduledAt ?? m.attendanceMarkedAt ?? "" });

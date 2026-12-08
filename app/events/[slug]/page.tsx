@@ -150,7 +150,7 @@ export default async function EventPage({ params }: RouteProps) {
                 <h2 className="font-display text-2xl text-balance text-ink-900">
                   About this {event.kind}.
                 </h2>
-                <div className="mt-3 space-y-3 text-justify text-sm leading-relaxed text-ink-900 hyphens-auto">
+                <div className="mt-3 space-y-3 text-justify text-sm leading-relaxed text-ink-900">
                   {event.description.map((p, i) => (
                     <p key={i} className="text-sm">{p}</p>
                   ))}

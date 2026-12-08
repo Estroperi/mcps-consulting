@@ -3,15 +3,15 @@ import Link from "next/link";
 import { allPosts } from "@/lib/newsletter";
 import { Reveal } from "@/components/ui/Reveal";
 import { NewsletterComposer } from "@/components/admin/NewsletterComposer";
-import { IconChevronLeft, IconSparkle } from "@/components/icons/Icon";
+import { IconChevronLeft } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Consultant · New newsletter" };
 export const dynamic = "force-dynamic";
 
 /**
  * The composer on a page of its own — where "Write newsletter" in the
- * compose bar lands. The same form opens in place from the "What's
- * today's newsletter, Coach?" box on the Newsletter page.
+ * compose bar lands. The same form opens in place from the "Write a
+ * post" box on the Newsletter page.
  */
 export default async function NewNewsletterPage() {
   const knownTags = [...new Set((await allPosts()).flatMap((p) => p.tags))];
@@ -33,9 +33,6 @@ export default async function NewNewsletterPage() {
               New <span className="accent-ital gradient-text">newsletter</span>.
             </h1>
           </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
-            <IconSparkle className="h-3 w-3" /> New post
-          </span>
         </div>
       </Reveal>
 

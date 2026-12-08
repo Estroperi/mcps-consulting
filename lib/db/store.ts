@@ -2669,6 +2669,27 @@ export const Enrollments = {
   },
 
   /**
+   * The courses an account (found by its email) has already opened: opening
+   * a course starts its enrolment. Used so a synchronous course, once
+   * opened, never asks for a session code again (Sya, 8 December 2026).
+   */
+  async courseIdsOpenedByEmail(email: string): Promise<Set<string>> {
+    const e = email.trim().toLowerCase();
+    if (!e) return new Set();
+    const sb = getSupabaseAdmin();
+    let userId: string | null = null;
+    if (sb) {
+      const pattern = e.replace(/[\\%_]/g, (m) => `\\${m}`);
+      const { data } = await sb.from("profiles").select("id").ilike("email", pattern).limit(1);
+      userId = (data?.[0]?.id as string | undefined) ?? null;
+    } else {
+      userId = (await Users.findByEmail(e))?.id ?? null;
+    }
+    if (!userId) return new Set();
+    return new Set((await this.listForUser(userId)).map((row) => row.course_id));
+  },
+
+  /**
    * Mark one lesson done or not done, and set progress to the lessons done
    * as a percentage of `all` — the course's lessons. Starts the course
    * first if the learner hadn't. Until migration 026 adds the column this

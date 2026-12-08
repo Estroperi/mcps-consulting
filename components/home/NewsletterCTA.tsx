@@ -145,7 +145,7 @@ export function NewsletterCTA() {
                 <IconSparkle className="h-3 w-3" /> Field Notes
               </span>
               <h2 className="mt-4 text-display-md text-balance text-ink-900">
-                Quiet ideas on leading <span className="italic font-light gradient-text">people</span>, well.
+                Quiet ideas on leading <span className="text-maroon-800">people</span>, well.
               </h2>
               <p className="mt-4 text-pretty text-ink-400">
                 Short notes from Coach Tina on what we're seeing in engagements,

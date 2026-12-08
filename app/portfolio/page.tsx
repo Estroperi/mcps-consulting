@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/layout/PageHero";
-import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
+import { Reveal } from "@/components/ui/Reveal";
 import { trustedLogos } from "@/data/portfolio";
 import { engagements } from "@/data/engagements";
 import { Marquee } from "@/components/ui/Marquee";
@@ -13,40 +13,13 @@ export const metadata: Metadata = {
     "A selection of MCPS Consulting engagements across banking, telecom, real estate, pharmaceuticals, and education in the Philippines.",
 };
 
-const stats = [
-  { value: "200+", label: "Leaders coached" },
-  { value: "48", label: "Organizations served" },
-  { value: "12", label: "Industries" },
-  { value: "94%", label: "Repeat client rate" },
-];
-
 export default function PortfolioPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Portfolio"
-        title={
-          <>
-            The work we're <span className="italic font-light gradient-text">proudest</span> of.
-          </>
-        }
-        description="A small slice of the engagements that have shaped our practice. Confidentiality matters — outcomes shared here are with each client's permission."
-      />
-
-      {/* Stats */}
-      <section className="container-x">
-        <RevealStagger className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-ink-900/5 md:grid-cols-4">
-          {stats.map((s) => (
-            <RevealItem key={s.label} className="bg-cream-50 p-8 text-center">
-              <p className="font-display text-4xl text-maroon-800">{s.value}</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.1em] text-ink-400">{s.label}</p>
-            </RevealItem>
-          ))}
-        </RevealStagger>
-      </section>
+      <PageHero title="Portfolio." />
 
       {/* Past engagements — documentary photo galleries */}
-      <section className="container-x mt-20">
+      <section className="container-x mt-10">
         <Reveal>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -57,10 +30,6 @@ export default function PortfolioPage() {
               <h2 className="mt-2 font-display text-display-md text-balance text-ink-900">
                 In the room with our partners.
               </h2>
-              <p className="mt-2 max-w-2xl text-sm text-ink-400">
-                A documentary look at recent speakerships and training sessions —
-                shared with each client's permission.
-              </p>
             </div>
             <span className="rounded-full bg-maroon-50 px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
               {engagements.length} engagements · 2026

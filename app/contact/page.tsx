@@ -119,7 +119,7 @@ export default function ContactPage() {
       <PageHero
         title={
           <>
-            Tell us what you're <span className="italic font-light gradient-text">working on</span>.
+            Tell us what you're <span className="text-maroon-800">working on</span>.
           </>
         }
       />

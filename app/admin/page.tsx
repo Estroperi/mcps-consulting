@@ -2,18 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Bookings,
-  Subscribers,
   ContactRequests,
   EventRegistrations,
   ProjectLeads,
-  Payments,
   Settings,
   hasAiKey,
 } from "@/lib/db/store";
 import { AiLayerSwitch } from "@/components/admin/AiLayerSwitch";
 import { allEvents } from "@/lib/events-live";
 import { courses } from "@/data/courses";
-import { posts } from "@/data/newsletter";
 import { adminActivity } from "@/lib/admin/activity";
 import { Reveal, RevealStagger, RevealItem } from "@/components/ui/Reveal";
 import {
@@ -21,38 +18,30 @@ import {
   IconUsers,
   IconMail,
   IconChat,
-  IconBookOpen,
   IconArrowRight,
   IconStar,
   IconBriefcase,
-  IconTarget,
 } from "@/components/icons/Icon";
 import { formatEventDate } from "@/data/events";
-import { cn, formatDate } from "@/lib/utils";
-import { formatManila } from "@/lib/time/manila";
+import { cn } from "@/lib/utils";
+import { formatManila, manilaYmd } from "@/lib/time/manila";
+import { meetingLabel } from "@/lib/meetings";
+import { OverviewCalendar, type CalendarItem } from "@/components/admin/OverviewCalendar";
 import { hasLapsed } from "@/lib/schedule/preferred";
 
 export const metadata: Metadata = { title: "Consultant · Your performance" };
 
 export default async function AdminOverviewPage() {
-  const [allBookings, subs, contacts, notifs, projectLeads, payments, aiSettings] =
+  const [allBookings, contacts, notifs, projectLeads, aiSettings] =
     await Promise.all([
       Bookings.listAll(),
-      Subscribers.list(),
       ContactRequests.list(),
       adminActivity(5),
       ProjectLeads.list(),
-      Payments.listAll(),
       Settings.get(),
     ]);
 
   const aiHasKey = hasAiKey();
-
-  // Read-only headline figure. Payment *management* lives entirely in
-  // the Finance console now; admin only ever sees the summary.
-  const netRevenue = payments
-    .filter((p) => p.status === "verified")
-    .reduce((sum, p) => sum + p.amount, 0);
 
   // Seeded and posted events alike.
   const catalog = await allEvents();
@@ -89,8 +78,46 @@ export default async function AdminOverviewPage() {
     Math.max(totalCourseRatings, 1);
   const openInquiries = contacts.length;
 
-  // Top-rated courses for the analytics widget
-  const topCourses = [...courses].sort((a, b) => b.rating - a.rating).slice(0, 3);
+  // One calendar for everything booked (Sya, 8 December 2026): project
+  // sessions, approved consultations and webinars.
+  const timeOf = (iso: string) => formatManila(iso, { hour: "numeric", minute: "2-digit" });
+  const calendarItems: CalendarItem[] = [
+    ...projectLeads.flatMap((l) =>
+      l.meetings
+        .filter((m) => m.scheduledAt)
+        .map((m) => ({
+          day: manilaYmd(m.scheduledAt!),
+          time: timeOf(m.scheduledAt!),
+          at: m.scheduledAt!,
+          kind: "project" as const,
+          title: `${meetingLabel(m)}${m.title ? ` · ${m.title}` : ""}`,
+          sub: l.organization || l.customerName || l.title,
+          href: `/admin/project-leads/${l.id}`,
+        })),
+    ),
+    ...allBookings
+      .filter((b) => b.status === "confirmed" || b.status === "completed")
+      .map((b) => ({
+        day: manilaYmd(b.scheduled_at),
+        time: timeOf(b.scheduled_at),
+        at: b.scheduled_at,
+        kind: "consultation" as const,
+        title: b.name,
+        sub: b.organization || b.type,
+        href: "/admin/bookings",
+      })),
+    ...catalog
+      .filter((e) => e.status !== "cancelled")
+      .map((e) => ({
+        day: manilaYmd(e.starts_at),
+        time: timeOf(e.starts_at),
+        at: e.starts_at,
+        kind: "webinar" as const,
+        title: e.title,
+        sub: e.location ?? "Webinar",
+        href: `/admin/events/${e.slug}`,
+      })),
+  ];
 
   return (
     <>
@@ -144,69 +171,10 @@ export default async function AdminOverviewPage() {
         />
       </RevealStagger>
 
-      {/* Analytics & feedback module */}
       <Reveal>
         <article className="card mt-10 p-6 md:p-8">
-          <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="inline-flex items-center gap-2 text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
-                <IconTarget className="h-3.5 w-3.5" /> Analytics & feedback
-              </p>
-              <h2 className="mt-1 font-display text-2xl text-ink-900">
-                What learners are saying.
-              </h2>
-            </div>
-            <Link
-              href="/admin/courses"
-              className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.1em] text-maroon-800"
-            >
-              Open catalog
-              <IconArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </header>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            {topCourses.map((c) => (
-              <div key={c.id} className="rounded-2xl bg-bone-100 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[0.7rem] font-bold uppercase tracking-[0.1em] text-maroon-800">
-                    {c.category}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs text-cocoa-900">
-                    <IconStar className="h-3.5 w-3.5 text-gold-500" />
-                    {c.rating}
-                  </span>
-                </div>
-                <p className="mt-2 line-clamp-2 font-display text-base text-ink-900">
-                  {c.title}
-                </p>
-                <p className="mt-1 text-xs text-ink-400">
-                  {c.ratingsCount} ratings · {c.enrolled} enrolled
-                </p>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white">
-                  <div
-                    style={{ width: `${(c.rating / 5) * 100}%` }}
-                    className="h-full bg-gradient-to-r from-gold-500 to-maroon-700"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 grid gap-4 rounded-2xl border border-dashed border-maroon-700/25 bg-bone-50/60 p-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Tiny
-              label="Net revenue"
-              value={`₱${netRevenue.toLocaleString()}`}
-            />
-            <Tiny label="Newsletter subscribers" value={subs.length.toLocaleString()} />
-            <Tiny
-              label="Event seats filled"
-              value={eventStats
-                .reduce((acc, s) => acc + s.event.registered + s.live, 0)
-                .toLocaleString()}
-            />
-            <Tiny label="Newsletter posts" value={posts.length.toString()} />
-          </div>
+          <h2 className="mb-5 font-display text-2xl text-ink-900">Schedule</h2>
+          <OverviewCalendar items={calendarItems} today={manilaYmd()} />
         </article>
       </Reveal>
 
@@ -302,26 +270,7 @@ export default async function AdminOverviewPage() {
         </Reveal>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Reveal>
-          <Panel title="Catalog snapshot">
-            <div className="grid grid-cols-2 gap-4">
-              <MiniStat
-                Icon={IconBookOpen}
-                label="Courses live"
-                value={courses.length}
-                sub="Shared through client projects"
-              />
-              <MiniStat
-                Icon={IconStar}
-                label="Field notes"
-                value={posts.length}
-                sub={`Latest ${formatDate(posts[0]!.publishedAt)}`}
-              />
-            </div>
-          </Panel>
-        </Reveal>
-
+      <div className="mt-6">
         <Reveal>
           <Panel
             title="Recent activity"
@@ -414,38 +363,6 @@ function StatCard({
         </article>
       </Link>
     </RevealItem>
-  );
-}
-
-function MiniStat({
-  Icon,
-  label,
-  value,
-  sub,
-}: {
-  Icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  label: string;
-  value: number;
-  sub?: string;
-}) {
-  return (
-    <div className="rounded-2xl bg-bone-100 p-4">
-      <Icon className="h-5 w-5 text-maroon-800" />
-      <p className="mt-3 font-display text-2xl text-ink-900">{value}</p>
-      <p className="text-xs text-ink-400">{label}</p>
-      {sub ? <p className="mt-1 text-[0.72rem] text-ink-400">{sub}</p> : null}
-    </div>
-  );
-}
-
-function Tiny({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
-        {label}
-      </p>
-      <p className="mt-1 font-display text-xl text-ink-900">{value}</p>
-    </div>
   );
 }
 

@@ -4,9 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { IconArrowRight, IconCheck, IconClose, IconMail, IconPlus } from "@/components/icons/Icon";
+import { IconArrowRight, IconCheck, IconClose } from "@/components/icons/Icon";
 import { suggestTags } from "@/lib/newsletter-tags";
-import { cn } from "@/lib/utils";
 
 const categories = [
   "Field Notes",
@@ -118,7 +117,7 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
             TS
           </span>
           <span className="flex-1 cursor-text rounded-full bg-bone-100 px-5 py-3 text-sm text-ink-400">
-            What&rsquo;s today&rsquo;s newsletter, Coach?
+            Write a post
           </span>
         </div>
         {posted ? <PostedNote posted={posted} /> : null}
@@ -143,10 +142,6 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
               <IconCheck className="h-7 w-7" />
             </div>
             <h2 className="mt-5 font-display text-2xl text-ink-900">Posted.</h2>
-            <p className="mt-2 text-ink-400">
-              It&rsquo;s at the top of your Newsletter page and live on the
-              customer&rsquo;s newsletter. Comments will show under it as they come in.
-            </p>
             <Link href="/admin/newsletter" className="btn-primary mt-6">
               See it on the Newsletter page
               <IconArrowRight />
@@ -166,9 +161,7 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
           >
             {mode === "prompt" ? (
               <div className="flex items-center justify-between gap-3">
-                <p className="font-display text-xl text-ink-900">
-                  What&rsquo;s today&rsquo;s newsletter, Coach?
-                </p>
+                <p className="font-display text-xl text-ink-900">New post</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -184,58 +177,37 @@ export function NewsletterComposer({ knownTags, mode = "page" }: Props) {
               </div>
             ) : null}
 
-            <Field label="Headline" value={title} onChange={setTitle} required placeholder="A working title…" inputRef={headline} />
+            <Field label="Title" value={title} onChange={setTitle} required inputRef={headline} />
             <Field
-              label="Excerpt"
+              label="Summary"
               value={excerpt}
               onChange={setExcerpt}
               multiline
               rows={2}
               required
-              placeholder="One sentence subscribers will see in their inbox."
             />
 
-            <div>
-              <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
-                Category
-              </span>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {categories.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCategory(c)}
-                    className={cn(
-                      "rounded-full border px-4 py-1.5 text-sm transition",
-                      category === c
-                        ? "border-maroon-800 bg-maroon-800 text-cream-50"
-                        : "border-ink-900/10 hover:border-maroon-700/40",
-                    )}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <Field
-              label="Body"
+              label="Content"
               value={body}
               onChange={setBody}
               multiline
               rows={10}
               required
-              placeholder="Write your post. Leave a blank line between paragraphs — the first one opens with the large letter."
             />
 
-            <TopicTags tags={tags} setTags={setTags} suggested={suggested} />
+            <div className="grid gap-6 sm:grid-cols-2">
+              <SelectField
+                label="Category"
+                value={category}
+                onChange={(v) => setCategory(v as (typeof categories)[number])}
+                options={[...categories]}
+              />
+              <TopicTags tags={tags} setTags={setTags} options={[...new Set([...suggested, ...knownTags])]} />
+            </div>
 
             {error ? <p className="text-xs text-maroon-800">{error}</p> : null}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-5">
-              <p className="inline-flex items-center gap-2 text-xs text-ink-400">
-                <IconMail className="h-4 w-4" />
-                Goes on your Newsletter page and the customer&rsquo;s newsletter, text justified.
-              </p>
+            <div className="flex justify-end border-t border-cocoa-700/10 pt-5">
               <button type="submit" disabled={state === "saving"} className="btn-primary">
                 {state === "saving" ? "Posting…" : "Post"}
                 <IconArrowRight />
@@ -266,21 +238,54 @@ function PostedNote({ posted }: { posted: { slug: string; title: string } }) {
   );
 }
 
+const NEW_TAG = "__new__";
+const selectCls =
+  "mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10";
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) {
+  const id = React.useId();
+  return (
+    <label htmlFor={id} className="block">
+      <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)} className={selectCls}>
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /**
- * Topic Tags: typed, or picked from what the post suggests. Enter or a
- * comma adds what's been typed; a tag's × takes it off.
+ * Topic Tags from a dropdown (Sya, 8 December 2026): the tags already in
+ * use and the ones the post suggests, plus "New tag…" for one not listed.
+ * A picked tag's × takes it off.
  */
 function TopicTags({
   tags,
   setTags,
-  suggested,
+  options,
 }: {
   tags: string[];
   setTags: (t: string[]) => void;
-  suggested: string[];
+  options: string[];
 }) {
+  const [typing, setTyping] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const id = React.useId();
+  const left = options.filter((o) => !tags.includes(o)).sort();
 
   function add(raw: string) {
     const tag = raw.replace(/^#+/, "").replace(/\s+/g, " ").trim().toLowerCase().slice(0, 40);
@@ -293,70 +298,69 @@ function TopicTags({
       <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
         Topic Tags
       </label>
-      <div className="mt-1.5 flex min-h-[3rem] flex-wrap items-center gap-2 rounded-2xl border border-ink-900/10 bg-white px-3 py-2 transition focus-within:border-maroon-700 focus-within:ring-4 focus-within:ring-maroon-700/10">
-        {tags.map((t) => (
-          <span key={t} className="inline-flex items-center gap-1 rounded-full bg-cream-100 py-1 pl-3 pr-1.5 text-xs text-ink-700">
-            #{t}
-            <button
-              type="button"
-              onClick={() => setTags(tags.filter((x) => x !== t))}
-              aria-label={`Remove #${t}`}
-              className="grid h-4 w-4 place-items-center rounded-full text-ink-400 transition hover:bg-bone-100 hover:text-ink-900"
-            >
-              <IconClose className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
+      {typing ? (
         <input
           id={id}
+          autoFocus
           value={draft}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v.endsWith(",")) {
-              add(v.slice(0, -1));
-              setDraft("");
-            } else setDraft(v);
-          }}
+          onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
               add(draft);
               setDraft("");
-            } else if (e.key === "Backspace" && !draft && tags.length) {
-              setTags(tags.slice(0, -1));
+              setTyping(false);
+            } else if (e.key === "Escape") {
+              setDraft("");
+              setTyping(false);
             }
           }}
           onBlur={() => {
-            if (draft.trim()) {
-              add(draft);
-              setDraft("");
-            }
+            add(draft);
+            setDraft("");
+            setTyping(false);
           }}
-          placeholder={tags.length ? "" : "Type a tag and press Enter — e.g. engagement"}
-          className="min-w-[10rem] flex-1 bg-transparent py-1 text-sm text-ink-900 outline-none placeholder:text-ink-400"
+          className={selectCls}
         />
-      </div>
-      {suggested.length > 0 ? (
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[0.72rem] uppercase tracking-[0.08em] text-ink-400">
-            Suggested from your post
-          </span>
-          {suggested.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => add(t)}
-              className="inline-flex items-center gap-1 rounded-full border border-cocoa-700/20 px-2.5 py-1 text-xs text-ink-700 transition hover:border-maroon-700 hover:text-maroon-800"
-            >
-              <IconPlus className="h-3 w-3" />#{t}
-            </button>
+      ) : (
+        <select
+          id={id}
+          value=""
+          disabled={tags.length >= 10}
+          onChange={(e) => {
+            if (e.target.value === NEW_TAG) setTyping(true);
+            else add(e.target.value);
+          }}
+          className={selectCls}
+        >
+          <option value="" disabled>
+            Add a tag
+          </option>
+          {left.map((t) => (
+            <option key={t} value={t}>
+              #{t}
+            </option>
+          ))}
+          <option value={NEW_TAG}>New tag…</option>
+        </select>
+      )}
+      {tags.length > 0 ? (
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {tags.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-full bg-cream-100 py-1 pl-3 pr-1.5 text-xs text-ink-700">
+              #{t}
+              <button
+                type="button"
+                onClick={() => setTags(tags.filter((x) => x !== t))}
+                aria-label={`Remove #${t}`}
+                className="grid h-4 w-4 place-items-center rounded-full text-ink-400 transition hover:bg-bone-100 hover:text-ink-900"
+              >
+                <IconClose className="h-3 w-3" />
+              </button>
+            </span>
           ))}
         </div>
-      ) : (
-        <p className="mt-2 text-xs text-ink-400">
-          Suggestions appear here as you write the headline and body.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -385,7 +389,7 @@ function Field({
     "mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10";
   return (
     <label htmlFor={id} className="block">
-      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
+      <span className="block text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</span>
       {multiline ? (
         <textarea
           id={id}

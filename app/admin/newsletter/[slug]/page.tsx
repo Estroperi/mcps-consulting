@@ -62,15 +62,15 @@ export default async function AdminNewsletterPostPage({
                 key={i}
                 className={
                   i === 0
-                    ? "drop-cap text-justify hyphens-auto font-display text-2xl leading-relaxed text-cocoa-700"
-                    : "text-justify hyphens-auto text-lg leading-relaxed text-ink-900"
+                    ? "drop-cap text-justify font-display text-2xl leading-relaxed text-cocoa-700"
+                    : "text-justify text-lg leading-relaxed text-ink-900"
                 }
               >
                 {para}
               </p>
             ))
           ) : (
-            <p className="text-justify hyphens-auto text-lg leading-relaxed text-ink-900">{post.excerpt}</p>
+            <p className="text-justify text-lg leading-relaxed text-ink-900">{post.excerpt}</p>
           )}
         </div>
 
