@@ -143,6 +143,8 @@ export type Enrollment = {
   enrolled_at: string;
   /** Titles of the lessons marked done (migration 026); progress counts these. */
   completed_lessons?: string[];
+  /** When the last lesson was ticked done (migration 033); null while unfinished. */
+  completed_at?: string | null;
 };
 
 export type PaymentMethod =
@@ -2715,6 +2717,24 @@ export const Enrollments = {
         if (isMissingColumn(upErr, "completed_lessons")) return { ok: false, reason: "not_set_up" };
         throw upErr;
       }
+      // The finishing time for the e-certificate (migration 033): set once
+      // when the course reaches 100%, cleared if a lesson is unticked.
+      // Until 033 runs the column is missing and this is skipped.
+      const stamp =
+        next.progress >= 100
+          ? sb
+              .from("enrollments")
+              .update({ completed_at: new Date().toISOString() })
+              .eq("user_id", input.user_id)
+              .eq("course_id", input.course_id)
+              .is("completed_at", null)
+          : sb
+              .from("enrollments")
+              .update({ completed_at: null })
+              .eq("user_id", input.user_id)
+              .eq("course_id", input.course_id);
+      const { error: stampErr } = await stamp;
+      if (stampErr && !isMissingColumn(stampErr, "completed_at")) throw stampErr;
       return { ok: true, ...next };
     }
 
@@ -2727,6 +2747,7 @@ export const Enrollments = {
     const next = apply(row.completed_lessons ?? []);
     row.completed_lessons = next.completed;
     row.progress = next.progress;
+    row.completed_at = next.progress >= 100 ? (row.completed_at ?? new Date().toISOString()) : null;
     await writeFileStore(file);
     return { ok: true, ...next };
   },

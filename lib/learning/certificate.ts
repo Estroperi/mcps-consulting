@@ -23,7 +23,7 @@ export type Certificate = {
   courseTitle: string;
   category: string;
   level: string;
-  /** "October 11, 2026". */
+  /** When the course was finished: "December 8, 2026 at 8:44 AM PHT". */
   issued: string;
 };
 
@@ -45,12 +45,9 @@ export async function certificateFor(user: CurrentUser, courseId: string): Promi
     courseTitle: course.title,
     category: course.category,
     level: course.level,
-    issued: new Date().toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "Asia/Manila",
-    }),
+    // The time the last lesson was ticked (Sya, 8 December 2026: date and
+    // time). Before migration 033 there is none, so it falls back to now.
+    issued: completedOn(enrolment.completed_at ? new Date(enrolment.completed_at) : new Date()),
   };
 }
 
@@ -76,7 +73,7 @@ export function certificateFilename(c: Certificate): string {
  * rather than failing the download.
  */
 export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
-  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { PDFDocument, StandardFonts, rgb, degrees } = await import("pdf-lib");
   const doc = await PDFDocument.create();
   const files = await certFonts();
   doc.setTitle(`Certificate of Completion — ${c.courseTitle}`);
@@ -141,13 +138,14 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
   centered(c.courseTitle, H - 338, serif, fit(c.courseTitle, serif, 26, W - 200), ink);
   centered(`${c.category} · ${c.level}`.toUpperCase(), H - 362, sans, 8.5, muted, 1.2);
 
-  // The date on the left, the signer on the right, each over a rule.
-  const colW = 250;
-  const leftX = W / 2 - colW - 30;
-  const rightX = W / 2 + 30;
+  // The date on the left, the signer on the right, each over a rule;
+  // shifted left to leave the bottom-right corner to the seal.
+  const colW = 230;
+  const leftX = W / 2 - colW - 70;
+  const rightX = W / 2 - 10;
   const ruleY = 150;
   for (const [x, top, label] of [
-    [leftX, c.issued, "DATE ISSUED"],
+    [leftX, c.issued, "COMPLETED ON"],
     [rightX, CERT_SIGNER, CERT_SIGNER_TITLE.toUpperCase()],
   ] as const) {
     const t = safe(serif, top);
@@ -163,11 +161,55 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
   // The logo at the upper left (Sya, 8 December 2026); no certificate
   // number at the foot any more.
   const logo = await certLogo();
-  if (logo) {
-    const img = await doc.embedPng(logo);
+  const img = logo ? await doc.embedPng(logo) : null;
+  if (img) {
     const h = 78;
     const w = (img.width / img.height) * h;
     page.drawImage(img, { x: 58, y: H - 58 - h, width: w, height: h });
+  }
+
+  // A "Course completion" seal at the bottom right (Sya, 8 December
+  // 2026): a scalloped maroon badge, the words around the ring, the logo
+  // in the middle.
+  const cx = W - 128;
+  const cy = 128;
+  const points = 60;
+  let d = "";
+  for (let i = 0; i < points; i++) {
+    const a = (i / points) * Math.PI * 2;
+    const r = i % 2 ? 54 : 59;
+    d += `${i ? "L" : "M"}${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)} `;
+  }
+  page.drawSvgPath(d + "Z", { x: cx, y: cy, color: maroon });
+  page.drawCircle({ x: cx, y: cy, size: 50, borderColor: gold, borderWidth: 0.8 });
+  page.drawCircle({ x: cx, y: cy, size: 33, color: cream, borderColor: gold, borderWidth: 1 });
+  const ringText = (text: string, top: boolean) => {
+    const size = 7.5;
+    const t = safe(sansBold, text);
+    const r = top ? 39 : 39 + size * 0.72;
+    const gap = 1.6;
+    const widths = [...t].map((ch) => sansBold.widthOfTextAtSize(ch, size) + gap);
+    const span = widths.reduce((a, b) => a + b, 0) - gap;
+    // Top words read left to right going clockwise; bottom ones the other way.
+    let along = -span / 2;
+    for (let i = 0; i < t.length; i++) {
+      const mid = along + (widths[i] - gap) / 2;
+      const theta = top ? Math.PI / 2 - mid / r : (3 * Math.PI) / 2 + mid / r;
+      const rot = top ? theta - Math.PI / 2 : theta + Math.PI / 2;
+      // Start the glyph half its width back along the tangent.
+      const half = (widths[i] - gap) / 2;
+      const x = cx + r * Math.cos(theta) - half * Math.cos(rot);
+      const y = cy + r * Math.sin(theta) - half * Math.sin(rot);
+      page.drawText(t[i], { x, y, size, font: sansBold, color: cream, rotate: degrees((rot * 180) / Math.PI) });
+      along += widths[i];
+    }
+  };
+  ringText("COURSE", true);
+  ringText("COMPLETION", false);
+  if (img) {
+    const h = 50;
+    const w = (img.width / img.height) * h;
+    page.drawImage(img, { x: cx - w / 2 + 2, y: cy - h / 2, width: w, height: h });
   }
 
   return doc.save();
@@ -196,6 +238,13 @@ function certFonts(): Promise<CertFontFiles | null> {
     }
   })();
   return fontCache;
+}
+
+/** "December 8, 2026 at 8:44 AM PHT", in Manila time. */
+function completedOn(at: Date): string {
+  const date = at.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "Asia/Manila" });
+  const time = at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+  return `${date} at ${time} PHT`;
 }
 
 let logoCache: Promise<Uint8Array | null> | null = null;

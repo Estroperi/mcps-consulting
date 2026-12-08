@@ -72,11 +72,11 @@ export default async function CertificatePage({ params }: { params: { id: string
           {cert.category} · {cert.level}
         </p>
 
-        <div className="mt-8 grid gap-6 text-center sm:mt-auto sm:grid-cols-2 sm:gap-8 sm:pt-6">
+        <div className="mt-8 grid items-end gap-6 text-center sm:mt-auto sm:grid-cols-[1fr_1fr_auto] sm:gap-8 sm:pt-6">
           <div>
             <p className="font-display text-base text-ink-900">{cert.issued}</p>
             <p className="mt-1 border-t border-ink-900/30 pt-1 text-xs uppercase tracking-[0.1em] text-ink-400">
-              Date issued
+              Completed on
             </p>
           </div>
           <div>
@@ -85,11 +85,48 @@ export default async function CertificatePage({ params }: { params: { id: string
               {CERT_SIGNER_TITLE}
             </p>
           </div>
+          <CompletionSeal />
         </div>
         <div className="mt-8 sm:mt-6">
           <p className="text-xs italic text-ink-400">&ldquo;Made for Courageous and Purposeful Solutions&rdquo;</p>
         </div>
       </article>
     </ProfileShell>
+  );
+}
+
+/* The "Course completion" seal at the bottom right, the same as the PDF's
+   (Sya, 8 December 2026): scalloped maroon badge, words round the ring,
+   the logo in the middle. */
+const SCALLOP =
+  Array.from({ length: 60 }, (_, i) => {
+    const a = (i / 60) * Math.PI * 2;
+    const r = i % 2 ? 54 : 59;
+    return `${i ? "L" : "M"}${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+  }).join(" ") + " Z";
+
+function CompletionSeal() {
+  return (
+    <svg
+      viewBox="-60 -60 120 120"
+      role="img"
+      aria-label="Course completion seal"
+      className="mx-auto h-24 w-24 sm:h-28 sm:w-28"
+    >
+      <defs>
+        <path id="seal-top" d="M -39 0 A 39 39 0 0 1 39 0" />
+        <path id="seal-bottom" d="M -44.5 0 A 44.5 44.5 0 0 0 44.5 0" />
+      </defs>
+      <path d={SCALLOP} fill="#6b1721" />
+      <circle r="50" fill="none" stroke="#cca34d" strokeWidth="0.8" />
+      <circle r="33" fill="#fbf6ec" stroke="#cca34d" strokeWidth="1" />
+      <text fill="#fbf6ec" fontSize="7.5" fontWeight="700" letterSpacing="1.6">
+        <textPath href="#seal-top" startOffset="50%" textAnchor="middle">COURSE</textPath>
+      </text>
+      <text fill="#fbf6ec" fontSize="7.5" fontWeight="700" letterSpacing="1.6">
+        <textPath href="#seal-bottom" startOffset="50%" textAnchor="middle">COMPLETION</textPath>
+      </text>
+      <image href="/mcps-logo.png" x="-27" y="-25" width="58" height="50" />
+    </svg>
   );
 }
