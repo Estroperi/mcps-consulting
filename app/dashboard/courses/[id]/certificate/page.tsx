@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -53,6 +54,14 @@ export default async function CertificatePage({ params }: { params: { id: string
 
       <article className="relative mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-[8px] border-double border-maroon-800/80 bg-cream-50 px-5 py-8 text-center shadow-soft sm:aspect-[1.414] sm:px-[6%] sm:py-[5%]">
         <div aria-hidden className="pointer-events-none absolute inset-2.5 rounded-xl border border-gold-500/60" />
+        {/* The logo at the upper left (Sya, 8 December 2026). */}
+        <Image
+          src="/mcps-logo.png"
+          alt="MCPS Consulting"
+          width={120}
+          height={103}
+          className="absolute left-5 top-5 h-10 w-auto sm:left-[5%] sm:top-[6%] sm:h-16"
+        />
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-maroon-800">MCPS Consulting</p>
         <h1 className="mt-3 font-display text-2xl text-ink-900 sm:text-3xl md:text-4xl">Certificate of Completion</h1>
         <p className="mt-4 text-sm text-ink-400">This certifies that</p>
@@ -79,7 +88,6 @@ export default async function CertificatePage({ params }: { params: { id: string
         </div>
         <div className="mt-8 sm:mt-6">
           <p className="text-xs italic text-ink-400">&ldquo;Made for Courageous and Purposeful Solutions&rdquo;</p>
-          <p className="mt-1 text-xs text-ink-400">Certificate no. {cert.number}</p>
         </div>
       </article>
     </ProfileShell>

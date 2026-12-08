@@ -25,8 +25,6 @@ export type Certificate = {
   level: string;
   /** "October 11, 2026". */
   issued: string;
-  /** A short reference printed at the foot — the same every time it's downloaded. */
-  number: string;
 };
 
 /** The customer's certificate for a course, or null when they haven't earned it. */
@@ -53,7 +51,6 @@ export async function certificateFor(user: CurrentUser, courseId: string): Promi
       year: "numeric",
       timeZone: "Asia/Manila",
     }),
-    number: `MCPS-${hash(`${enrolment.id}:${course.id}`).toUpperCase()}`,
   };
 }
 
@@ -161,8 +158,17 @@ export async function certificatePdf(c: Certificate): Promise<Uint8Array> {
     page.drawText(label, { x: x + (colW - sans.widthOfTextAtSize(label, ls)) / 2, y: ruleY - 14, size: ls, font: sans, color: muted });
   }
 
-  centered("“Made for Courageous and Purposeful Solutions”", 82, serifItalic, 11, muted);
-  centered(`Certificate no. ${c.number}`, 62, sans, 7.5, muted);
+  centered("“Made for Courageous and Purposeful Solutions”", 70, serifItalic, 11, muted);
+
+  // The logo at the upper left (Sya, 8 December 2026); no certificate
+  // number at the foot any more.
+  const logo = await certLogo();
+  if (logo) {
+    const img = await doc.embedPng(logo);
+    const h = 78;
+    const w = (img.width / img.height) * h;
+    page.drawImage(img, { x: 58, y: H - 58 - h, width: w, height: h });
+  }
 
   return doc.save();
 }
@@ -192,12 +198,13 @@ function certFonts(): Promise<CertFontFiles | null> {
   return fontCache;
 }
 
-/** A short, stable reference from a string (FNV-1a, base 36). */
-function hash(s: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h.toString(36).padStart(7, "0").slice(0, 8);
+let logoCache: Promise<Uint8Array | null> | null = null;
+
+/** The site's logo (public/mcps-logo.png), read once per server; null if missing. */
+function certLogo(): Promise<Uint8Array | null> {
+  logoCache ??= readFile(path.join(process.cwd(), "public", "mcps-logo.png")).catch((err) => {
+    console.error("[certificate] logo not found, leaving it off", err);
+    return null;
+  });
+  return logoCache;
 }
