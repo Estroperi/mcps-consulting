@@ -8,7 +8,7 @@ import { computeProgress } from "@/lib/meetings";
 import { CompanyField } from "@/components/account/CompanyField";
 import { ProfileNav, type ProfileSection } from "@/components/account/ProfileNav";
 import { SessionCodePrompt } from "@/components/learning/SessionCodePrompt";
-import { pendingSessionCodes } from "@/lib/learning/access";
+import { courseAccessFor, pendingSessionCodes } from "@/lib/learning/access";
 import { IconLocation, IconMail } from "@/components/icons/Icon";
 
 /**
@@ -30,7 +30,7 @@ export async function ProfileShell({
   active: ProfileSection;
   children: React.ReactNode;
 }) {
-  const [account, ctx, enrollments, owned, onRoster, events, codes] = await Promise.all([
+  const [account, ctx, enrollments, owned, onRoster, events, codes, access] = await Promise.all([
     Accounts.get(user.id).catch(() => null),
     getCustomerContext(user),
     Enrollments.listForUser(user.id).catch(() => []),
@@ -40,12 +40,18 @@ export async function ProfileShell({
     // Held sessions still waiting for this person's code — they get a
     // pop-up asking for it (client, 11 October 2026).
     pendingSessionCodes(user.email).catch(() => []),
+    courseAccessFor(user.email).catch(() => null),
   ]);
 
   const name = account?.name || user.name || user.email.split("@")[0];
   const appointments = ctx.bookings.filter((b) => b.status !== "cancelled").length;
-  // A completed course earns its certificate (see the Learning Hub).
-  const certificates = enrollments.filter((e) => (e.progress ?? 0) >= 100).length;
+  // Counted by the certificate page's own rule (lib/learning/certificate.ts):
+  // a finished course that is shared with them and open. A sample course
+  // finished but not shared used to be counted with no e-cert to show.
+  // (8 December 2026)
+  const certificates = enrollments.filter(
+    (e) => (e.progress ?? 0) >= 100 && Boolean(access?.unlocked.has(e.course_id)),
+  ).length;
   const registered = (
     await Promise.all(
       events.map((e) =>
