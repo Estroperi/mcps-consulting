@@ -94,9 +94,15 @@ export async function liveEvents(now: Date = new Date()): Promise<LiveEvent[]> {
   );
 }
 
-/** What a customer may see and register for, soonest first. */
+/**
+ * What a customer may see and register for, soonest first. Each event's
+ * `registered` is the public count here: seeded plus real registrations,
+ * so the Events cards show sign-ups (8 December 2026).
+ */
 export async function openEvents(now: Date = new Date()): Promise<Event[]> {
-  return (await liveEvents(now)).filter((r) => r.state === "open").map((r) => r.event);
+  return (await liveEvents(now))
+    .filter((r) => r.state === "open")
+    .map((r) => ({ ...r.event, registered: r.taken }));
 }
 
 export async function liveEvent(slug: string, now: Date = new Date()): Promise<LiveEvent | null> {

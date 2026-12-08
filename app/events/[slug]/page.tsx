@@ -47,7 +47,10 @@ export default async function EventPage({ params }: RouteProps) {
   // Only what a customer could still register for.
   const others = (await openEvents()).filter((e) => e.slug !== event.slug).slice(0, 3);
 
-  const filling = event.capacity != null && event.registered / event.capacity > 0.7;
+  // Seeded count plus real registrations; event.registered alone left
+  // every posted event at 0 however many signed up (8 December 2026).
+  const taken = row.taken;
+  const filling = event.capacity != null && taken / event.capacity > 0.7;
 
   return (
     <>
@@ -107,8 +110,8 @@ export default async function EventPage({ params }: RouteProps) {
             <span className="inline-flex items-center gap-2">
               <IconUsers className="h-4 w-4 text-gold-400" />
               {event.capacity != null
-                ? `${event.registered} of ${event.capacity} registered`
-                : `${event.registered.toLocaleString()} registered`}
+                ? `${taken} of ${event.capacity} registered`
+                : `${taken.toLocaleString()} registered`}
             </span>
           </div>
         </div>

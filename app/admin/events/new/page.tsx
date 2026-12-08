@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reveal } from "@/components/ui/Reveal";
 import { ImagePicker } from "@/components/ui/ImagePicker";
+import { DateField } from "@/components/ui/CreamCalendar";
 import { manilaHHMM, manilaYmd } from "@/lib/time/manila";
 import {
   IconChevronLeft,
@@ -28,7 +29,11 @@ export default function NewEventPage() {
   const [title, setTitle] = React.useState("");
   const [tagline, setTagline] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [startsAt, setStartsAt] = React.useState("");
+  // The cream calendar for the day (client, 11 October 2026: never the
+  // browser's own date box) and a time in half hours, 6 AM to 10 PM.
+  const [day, setDay] = React.useState("");
+  const [time, setTime] = React.useState("19:00");
+  const startsAt = day ? `${day}T${time}` : "";
   const [duration, setDuration] = React.useState(75);
   const [location, setLocation] = React.useState("Online · Zoom");
   const [capacity, setCapacity] = React.useState("");
@@ -38,13 +43,26 @@ export default function NewEventPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [posted, setPosted] = React.useState<string | null>(null);
 
-  // The earliest start the form offers: now, in Manila. Set after the page
-  // loads, so the server's render and the browser's agree.
-  const [earliest, setEarliest] = React.useState<string | undefined>(undefined);
-  React.useEffect(() => setEarliest(`${manilaYmd()}T${manilaHHMM(Date.now())}`), []);
+  // The earliest day and time the form offers: now, in Manila. Set after
+  // the page loads, so the server's render and the browser's agree.
+  const [today, setToday] = React.useState<string | undefined>(undefined);
+  const [nowHHMM, setNowHHMM] = React.useState("00:00");
+  React.useEffect(() => {
+    setToday(manilaYmd());
+    setNowHHMM(manilaHHMM(Date.now()));
+  }, []);
+  const times = TIMES.filter((t) => day !== today || t.value > nowHHMM);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!day) {
+      setError("Pick the day the webinar starts.");
+      return;
+    }
+    if (day === today && time <= nowHHMM) {
+      setError("That time has already passed today. Pick a later time.");
+      return;
+    }
     setState("saving");
     setError(null);
     try {
@@ -83,7 +101,8 @@ export default function NewEventPage() {
     setTitle("");
     setTagline("");
     setDescription("");
-    setStartsAt("");
+    setDay("");
+    setTime("19:00");
     setDuration(75);
     setLocation("Online · Zoom");
     setCapacity("");
@@ -165,14 +184,38 @@ export default function NewEventPage() {
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Starts at (Manila time)"
-                    value={startsAt}
-                    onChange={setStartsAt}
-                    type="datetime-local"
-                    min={earliest}
-                    required
-                  />
+                  <div className="grid grid-cols-[1fr_auto] gap-3">
+                    <div>
+                      <span id="ev-day-label" className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
+                        Date
+                      </span>
+                      <DateField
+                        id="ev-day"
+                        value={day}
+                        onChange={setDay}
+                        minDay={today}
+                        eyebrow="Webinar date"
+                        className="mt-1.5 w-full"
+                      />
+                    </div>
+                    <label htmlFor="ev-time" className="block">
+                      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
+                        Time (Manila)
+                      </span>
+                      <select
+                        id="ev-time"
+                        value={time}
+                        onChange={(e) => setTime(e.target.value)}
+                        className="mt-1.5 w-full rounded-2xl border border-ink-900/10 bg-cream-50 px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"
+                      >
+                        {(times.length ? times : TIMES).map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                   <Field
                     label="Duration (minutes)"
                     value={String(duration)}
@@ -212,11 +255,7 @@ export default function NewEventPage() {
                   placeholder="Leave a blank line between paragraphs."
                 />
 
-                <ImagePicker
-                  label="Pubmat / cover image"
-                  hint="The poster registrants will see. PNG or JPG. Optional — without one the event gets the maroon cover."
-                  onChange={setPubmat}
-                />
+                <ImagePicker label="Pubmat (optional)" hint="PNG or JPG" onChange={setPubmat} />
 
                 <Field
                   label="Host"
@@ -234,8 +273,12 @@ export default function NewEventPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cocoa-700/10 pt-5">
                   <p className="inline-flex items-center gap-2 text-xs text-ink-400">
-                    <IconCalendar className="h-4 w-4" />
-                    {pubmat ? `Pubmat · ${pubmat.name}` : "Goes live on the Events page when you post."}
+                    {pubmat ? (
+                      <>
+                        <IconCalendar className="h-4 w-4" />
+                        {`Pubmat · ${pubmat.name}`}
+                      </>
+                    ) : null}
                   </p>
                   <button
                     type="submit"
@@ -254,6 +297,16 @@ export default function NewEventPage() {
     </>
   );
 }
+
+/** 6:00 AM to 10:00 PM in half hours, as "HH:MM" with a readable label. */
+const TIMES = Array.from({ length: 33 }, (_, i) => {
+  const mins = 6 * 60 + i * 30;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  const label = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  return { value, label };
+});
 
 /**
  * A picked image, at most 1600 px on its long side, re-encoded as JPEG.
