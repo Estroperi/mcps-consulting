@@ -19,6 +19,30 @@ const Body = z.object({
 });
 
 /**
+ * A cap on AI answers per visitor, so a script hammering the chat can't
+ * spend the API credit (8 December 2026). Past it the visitor still gets
+ * answers, from the rules, which cost nothing. Counted per server
+ * instance, which is enough to stop one source looping.
+ */
+const AI_PER_WINDOW = 20;
+const WINDOW_MS = 10 * 60 * 1000;
+const aiUse = new Map<string, number[]>();
+
+function aiAllowed(req: Request): boolean {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]!.trim() || "unknown";
+  const now = Date.now();
+  const recent = (aiUse.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= AI_PER_WINDOW) {
+    aiUse.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  aiUse.set(ip, recent);
+  if (aiUse.size > 5000) aiUse.clear(); // keep memory bounded
+  return true;
+}
+
+/**
  * Clairéa server endpoint.
  *
  * The rule engine (lib/clairea/engine.ts) always answers first: it picks
@@ -43,7 +67,7 @@ export async function POST(req: Request) {
   const rule = composeReply(parsed.data.message, { events });
 
   let reply: ClaireaReply = rule;
-  if (await isAiEnabled().catch(() => false)) {
+  if (aiAllowed(req) && (await isAiEnabled().catch(() => false))) {
     const ai = await answerWithClaude({
       message: parsed.data.message,
       history: parsed.data.history,
