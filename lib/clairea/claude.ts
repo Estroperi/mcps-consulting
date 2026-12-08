@@ -1,12 +1,13 @@
 /**
- * One call to Claude for a piece of writing — the meeting write-up and the
- * no-show report both go through here.
+ * One call to Claude for a piece of writing — the meeting write-up, the
+ * no-show report, the project description and the contract check all go
+ * through here.
  *
- * Claude Opus 5.5 with adaptive thinking; effort is set explicitly (its
- * default is medium). A policy decline comes back as stop_reason
- * "refusal": the server-side fallback is on, so the same request is
- * re-run on the model the API picks for that category, and a refusal
- * that survives it is reported rather than shown as empty text.
+ * Claude Haiku 5.5, the cheapest model ($0.10 / $0.50 per million tokens),
+ * with thinking off and the caller's effort (8 December 2026: "make them
+ * cheap, I don't want to drain my tokens"). A write-up costs well under a
+ * peso. A policy decline comes back as stop_reason "refusal" and is
+ * reported rather than shown as empty text.
  *
  * Callers keep the two gates every AI feature has here — the admin's
  * switch and an API key — and check them before calling.
@@ -15,7 +16,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { redactPersonal } from "@/lib/clairea/redact";
 
-export const WRITING_MODEL = "claude-opus-5-5";
+export const WRITING_MODEL = "claude-haiku-5-5";
 
 export type WritingResult = { ok: true; text: string } | { ok: false; message: string };
 
@@ -28,13 +29,11 @@ export async function writeWithClaude(input: {
     const { default: AnthropicClient } = await import("@anthropic-ai/sdk");
     const client = new AnthropicClient();
 
-    const response = await client.beta.messages.create({
+    const response = await client.messages.create({
       model: WRITING_MODEL,
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      thinking: { type: "adaptive" },
-      output_config: { effort: input.effort ?? "medium" },
+      max_tokens: 4000,
+      thinking: { type: "disabled" },
+      output_config: { effort: input.effort ?? "low" },
       system: input.system,
       // Emails, phone numbers and ID/account numbers never leave our server.
       messages: [{ role: "user", content: redactPersonal(input.prompt) }],
@@ -45,7 +44,7 @@ export async function writeWithClaude(input: {
     }
 
     const text = response.content
-      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+      .filter((b): b is Anthropic.TextBlock => b.type === "text")
       .map((b) => b.text)
       .join("\n")
       .trim();

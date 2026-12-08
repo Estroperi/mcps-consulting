@@ -1110,7 +1110,8 @@ export async function analyzeWithClaude(input: {
   try {
     const response = await client.messages.create({
       model: WRITING_MODEL,
-      max_tokens: 4000,
+      max_tokens: 1000,
+      thinking: { type: "disabled" },
       system:
         "You classify documents attached to an HR consulting engagement. " +
         "Answer only with the requested JSON. Be conservative: if the " +
