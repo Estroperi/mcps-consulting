@@ -125,8 +125,12 @@ export type Major = {
 };
 
 const CUST: SLifeline = { id: "cust", name: "CUSTOMER", actor: true };
-/** Whoever is signing in — a customer, the consultant or the accountant. */
-const USER: SLifeline = { id: "user", name: "USER", actor: true };
+/**
+ * Whoever is signing in — a customer, the consultant or the accountant.
+ * Every role is written out on the sheet, not "USER" (the panel, 8
+ * December 2026).
+ */
+const USER: SLifeline = { id: "user", name: "CUSTOMER /\nCONSULTANT /\nACCOUNTANT", actor: true };
 const ADMIN: SLifeline = { id: "admin", name: "CONSULTANT", actor: true };
 const ACCT: SLifeline = { id: "acct", name: "ACCOUNTANT", actor: true };
 const WEB: SLifeline = { id: "web", name: ": Web System", actor: false };

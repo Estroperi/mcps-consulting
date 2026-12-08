@@ -25,7 +25,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { MAJORS, SEQUENCE_SHEETS, type Major, type ANode, type SMessage, type SFragment } from "./major";
+import { MAJORS, SEQUENCE_SHEETS, type Major, type ANode, type SMessage, type SFragment, type SLifeline } from "./major";
 import { drawDeployment } from "./deployment-render";
 import { roundedPath, arrowHead, type Pt } from "./route";
 
@@ -572,7 +572,12 @@ function drawSequence(
     fragments.filter((f) => f.to === n).sort((p, q) => depth(q) - depth(p));
 
   const headTop = S.pad + S.titleH;
-  const headBottom = headTop + S.actorH;
+  /* An actor's name may run over several lines ("CUSTOMER /",
+     "CONSULTANT /", "ACCOUNTANT" for whoever signs in): the heads grow
+     to the tallest, so no lifeline or first arrow runs into it. */
+  const nameLines = (l: SLifeline) => l.name.split("\n");
+  const actorLines = Math.max(1, ...lifelines.filter((l) => l.actor).map((l) => nameLines(l).length));
+  const headBottom = headTop + S.actorH + (actorLines - 1) * 13;
 
   const rowY: number[] = [];
   let prev = headBottom + S.top - S.rowH;
@@ -659,7 +664,9 @@ function drawSequence(
       parts.push(line(lx - 8, cy + 11, lx + 8, cy + 11));
       parts.push(line(lx, cy + 19, lx - 7, cy + 29));
       parts.push(line(lx, cy + 19, lx + 7, cy + 29));
-      parts.push(text(lx, headBottom + 9, l.name, { size: 11, anchor: "middle", weight: "bold" }));
+      nameLines(l).forEach((ln, i) =>
+        parts.push(text(lx, headTop + S.actorH + 9 + i * 13, ln, { size: 11, anchor: "middle", weight: "bold" })),
+      );
     } else {
       const w = Math.min(colW - 26, Math.max(100, textW(l.name, 9.5) + 22));
       parts.push(box(lx - w / 2, headTop, w, S.headH));
