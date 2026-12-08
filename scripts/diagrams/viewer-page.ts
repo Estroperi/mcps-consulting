@@ -35,6 +35,7 @@ import { DEPLOYMENT } from "./deployment";
 import { LEVEL2, figureId, figureFile } from "./level2";
 import { PROCESSES } from "./model";
 import { TABLES, RELATIONSHIPS } from "./erd";
+import { trace, EXPLAIN, UNUSED_EXPLAIN } from "./erd-trace";
 import { TEAM_ACTIVITY as SYSTEM_ACTIVITY, TEAM_LANES as LANES, teamCoverage as coverageTable } from "./system-team";
 
 const dir = path.join(process.cwd(), "public", "diagrams");
@@ -75,7 +76,7 @@ const VERSIONS: Record<string, { n: number; date: string; what: string }> = {
   level2: { n: 3, date: "28 September 2026", what: "1.0 as two figures, Register and Log In" },
   erd: { n: 4, date: "28 September 2026", what: "tbl_setting removed; 23 tables" },
   "supabase-erd": { n: 1, date: "28 September 2026", what: "Drawn from the live database" },
-  "team-erd": { n: 13, date: "9 December 2026", what: "The ERD before the update (28 tables) and the updated ERD (30 tables) on separate tabs, with what changed explained. Before that, version 12 brought it up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
+  "team-erd": { n: 14, date: "9 December 2026", what: "Larger and readable whole: names, types and tables 1.7 times the size (24 px), lines in narrower lanes and the legend in the title row, so the text reads about 1.4 times larger with the whole sheet in view, on both tabs. New tab, Matches DFD & Sequence: each data store's tables and each process's DFD flows against its sequence diagram's database messages. Before that, version 13: the ERD before the update (28 tables) and the updated ERD (30 tables) on separate tabs, with what changed explained. Before that, version 12 brought it up to the system: tbl_courserating (a learner's stars, recommendation and comment) and tbl_paymentchannel (the GCash and Maya accounts the accountant manages) are new; tbl_enrollment has enroll_completedat for the e-certificate, tbl_event has event_pubmat, and pay_referencenumber holds up to 40 characters (GCash or Maya reference, Xendit ID or OR number). 30 tables, 44 relationships. Before that, 15 October: New tab, As in Supabase: the tables where the Schema Visualizer puts them, with every name and type large and the same size. Before that: larger drawing, no TEXT columns, statuses read enum" },
   swimlane: { n: 8, date: "8 December 2026", what: "Readable: bigger text, opens at reading size (Readable button or R; Fit shows the whole sheet). Generalized: 70 activities instead of 83, what the system does by itself moved into the System partition at the end, details and branches the system does not have taken out, line crossings down from 11 to 6; the team's partitions, flows, names and handoffs kept. New How to Read and What Changed tabs" },
 };
 
@@ -997,8 +998,61 @@ const team: {
   fs.readFileSync(path.join(process.cwd(), "scripts", "diagrams", "team-erd-schema.json"), "utf8"),
 );
 const teamFks = team.tables.reduce((n, t) => n + t.columns.filter((c) => c.fk).length, 0);
+
+/* The ERD against the paper's DFD and the sequence diagrams (erd-trace.ts). */
+const tr = trace();
+if (tr.problems.length) throw new Error("erd-trace: " + tr.problems.join("; "));
+const matching = tr.procs.filter((p) => !p.seqOnly.length && !p.dfdOnly.length).length;
+const tname = (t: string) => `<code>${esc(t)}</code>`;
+const matchHtml = `<h2>The ERD against the DFD and the sequence diagrams</h2>
+<p class="sub">Checked on 9 December 2026 from the three drawings' own sources: the ERD's ${tr.tableCount} tables, the paper's level-1 DFD (its 8 data stores, numbered as drawn) and every message the sequence diagrams send to : Database. ${matching} of ${tr.procs.length} processes match exactly; the rest are listed at the end with what to say and what to add.</p>
+
+<h3>How they connect</h3>
+<dl>
+<dt>DFD → ERD</dt><dd>Each data store in the DFD is a group of ERD tables. Every one of the ${tr.tableCount} tables is in exactly one store.</dd>
+<dt>Sequence → ERD</dt><dd>Each message to : Database reads or writes some of those tables. A read is a flow from the store to the process; a write is a flow from the process to the store.</dd>
+<dt>Example</dt><dd>Register: the DFD's 1.0 reads “Registered Emails” from User Records and writes “New Account”; MP-01 sends readStoredUserRecords(email) and createCustomerAccount(). All three are ${tname("tbl_user")}.</dd>
+</dl>
+
+<h3>1. The data stores and their tables</h3>
+<table class="trace">
+<thead><tr><th>Data store (DFD)</th><th>Tables (ERD)</th></tr></thead>
+<tbody>${tr.stores.map((st) => `<tr><td><b>${esc(st.shown)}</b> ${esc(st.name)}</td><td>${st.tables.map(tname).join(", ")}</td></tr>`).join("")}</tbody>
+</table>
+
+<h3>2. Each process, three ways</h3>
+<table class="trace">
+<thead><tr><th>Process</th><th>DFD flows to data stores</th><th>Sequence messages to : Database → tables</th><th>Result</th></tr></thead>
+<tbody>${tr.procs
+  .map((p) => {
+    const ok = !p.seqOnly.length && !p.dfdOnly.length;
+    return `<tr><td><b>${esc(p.num)}</b> ${esc(p.name)}<br><span class="mono">${esc(p.mp)}</span></td>
+<td>${p.dfd.map((f) => `${f.dir === "in" ? "reads" : "writes"} “${esc(f.label)}” (${esc(f.store)})`).join("<br>")}</td>
+<td>${p.messages.map((m) => `${esc(m.text)} → ${[...new Set([...m.r, ...m.w])].map(tname).join(", ")}`).join("<br>")}</td>
+<td class="${ok ? "ok" : "diff"}">${ok ? "✓ Matches" : [...p.seqOnly.map((x) => `Sequence only: ${esc(x)}`), ...p.dfdOnly.map((x) => `DFD only: ${esc(x)}`)].join("<br>")}</td></tr>`;
+  })
+  .join("")}</tbody>
+</table>
+
+<h3>3. What differs, what to say, what to add</h3>
+<dl>${tr.procs
+  .filter((p) => p.seqOnly.length || p.dfdOnly.length)
+  .map((p) => `<dt>${esc(p.num)} ${esc(p.name)}</dt><dd>${esc(EXPLAIN[p.num].why)}<br><b>Add:</b> ${esc(EXPLAIN[p.num].add)}</dd>`)
+  .join("")}${tr.unused.map((t) => `<dt>${esc(t)}</dt><dd>${esc(UNUSED_EXPLAIN[t].why)}<br><b>Add:</b> ${esc(UNUSED_EXPLAIN[t].add)}</dd>`).join("")}</dl>
+<p class="sub" style="margin-top:1.2em">None of these is a missing table: every difference is a flow or a message one drawing shows and the other leaves out. The ERD itself already has everything the DFD and the sequence diagrams use.</p>`;
+
 const teamErd = page({
   set: "team-erd",
+  css: `
+  #match .card { width:min(100%, 1480px); }
+  .card h3 { margin:1.4em 0 .5em; font-size:1.08em; }
+  .card code { font-family:var(--mono); font-size:.86em; }
+  table.trace { width:100%; border-collapse:collapse; font-size:.86em; line-height:1.4; }
+  table.trace th, table.trace td { text-align:left; vertical-align:top; padding:.45em .6em; border:1px solid var(--line); }
+  table.trace th { background:var(--stage); font-weight:600; }
+  table.trace td.ok { color:#15803d; font-weight:600; white-space:nowrap; }
+  table.trace td.diff { color:#c2410c; }
+  @media (max-width: 900px) { table.trace { font-size:.78em; } }`,
   title: "MCPS Team ERD",
   kicker: "MCPS Consulting · Chapter 4",
   heading: "ERD (mcps_consulting)",
@@ -1028,6 +1082,14 @@ const teamErd = page({
       body: { kind: "svg", file: "erd-team-supabase.svg" },
     },
     {
+      id: "match",
+      tab: "Matches DFD & Sequence",
+      name: "How the ERD matches the DFD and the sequence diagrams",
+      caption: "The ERD against the DFD and the sequence diagrams",
+      detail: `${matching} of ${tr.procs.length} processes match exactly; each difference with what to say and what to add`,
+      body: { kind: "html", html: matchHtml },
+    },
+    {
       id: "about",
       tab: "About",
       name: "About this drawing",
@@ -1041,7 +1103,8 @@ const teamErd = page({
 <dt>Why not a screenshot of Supabase?</dt><dd>Supabase draws every line itself: it bends each one halfway between its two tables, joins all the lines to one key into a single line, and draws tbl_meeting's link to itself behind the table. So its view always has lines on lines. This drawing gives every line its own lane, and it is only published when none crosses a table or another line's path.</dd>
 <dt>Reading it</dt><dd>PK is a primary key and FK a foreign key. The crow's foot is on the table that holds the foreign key (many); the bar is on the table it points at (one).</dd>
 <dt>Data types</dt><dd>Written as the team's design declares them — INT(15), VARCHAR(60), DECIMAL(10,2) for money, DATETIME, TINYINT(1), ENUM — with each ENUM's values on the ENUM Values tab. Supabase's own Schema Visualizer names the same types its PostgreSQL way: int4 for INT, varchar without its length, numeric for DECIMAL, and every ENUM simply as enum. Database → Enumerated Types lists each one with its values; its comment names the column it belongs to.</dd>
-<dt>For the paper</dt><dd>The updated ERD is Downloads\\MCPS_ERD_Team_HD.png and the ERD before is Downloads\\MCPS_ERD_Team_HD_before.png, each three times the size; or screenshot this page.</dd>
+<dt>For the paper</dt><dd>The updated ERD is Downloads\\MCPS_ERD_Team_HD.png and the ERD before is Downloads\\MCPS_ERD_Team_HD_before.png, each about 8,000 pixels wide, so they stay sharp on a landscape page; or screenshot this page.</dd>
+<dt>Text size</dt><dd>Since 9 December 2026 the names and types are 24 px on a sheet about 3,200 px wide, 1.7 times the old size, with the lines in narrower lanes and the legend in the title row. With the whole sheet in view the text reads about 1.4 times larger than before; on a landscape page it is about 4.8 pt.</dd>
 </dl>`,
       },
     },
