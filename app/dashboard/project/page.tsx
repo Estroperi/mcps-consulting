@@ -15,7 +15,7 @@ import {
   paymentsByInvoice,
   invoiceBalance,
   formatDateShort,
-  methodLabel,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import {
   IconArrowRight,
@@ -192,7 +192,7 @@ export default async function ProjectAndBillingPage() {
                         {p.description ?? "Payment"}
                       </p>
                       <p className="font-mono text-[0.72rem] text-ink-400">
-                        {ctx.receiptNos.get(p.id)} · {methodLabel(p.method)} ·{" "}
+                        {ctx.receiptNos.get(p.id)} · {paymentMethodLabel(p)} ·{" "}
                         {formatDateShort(p.created_at)}
                       </p>
                     </div>

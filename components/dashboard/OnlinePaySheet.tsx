@@ -23,7 +23,7 @@ type Phase =
   | { kind: "error"; error: string };
 
 /**
- * Pay an invoice online through Xendit (GCash or Maya). Opens a checkout,
+ * Pay an invoice online through Xendit (GCash, Maya, online banking or card). Opens a checkout,
  * shows its link and a QR of the link (to pay on a phone), and checks
  * every few seconds until Xendit says it's paid.
  */
@@ -192,7 +192,7 @@ export function OnlinePaySheet({
                   <h2 ref={headingRef} tabIndex={-1} data-heading className="pr-10 font-display text-2xl text-ink-900 outline-none">
                     Pay {peso(phase.checkout.amount)}
                   </h2>
-                  <p className="mt-1 text-sm text-ink-700">{label} · GCash or Maya</p>
+                  <p className="mt-1 text-sm text-ink-700">{label} · GCash, Maya, online banking or card</p>
                   {phase.checkout.test ? (
                     <p className="mt-3 rounded-2xl bg-gold-500/20 px-4 py-2 text-xs font-medium text-cocoa-900">
                       Test mode: no real money is charged.

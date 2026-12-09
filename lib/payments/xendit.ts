@@ -10,11 +10,14 @@ import type { PaymentMethod } from "@/lib/db/store";
  * only. A key starting "xnd_development_" is Xendit's test mode: the
  * checkout simulates payments and no money moves.
  *
- * Only GCash and Maya are offered, as the paper's payment section names.
+ * The checkout offers every method switched on in MCPS's Xendit
+ * dashboard (Settings, Payment methods): GCash and Maya, and also bank
+ * options such as online banking (BPI, UnionBank and others), QR Ph and
+ * cards once Xendit has approved them for the account. No list is sent,
+ * so turning a method on or off in the dashboard needs no code change.
  */
 
 const API = "https://api.xendit.co";
-const METHODS = ["GCASH", "PAYMAYA"] as const;
 
 export type XenditInvoice = {
   id: string;
@@ -91,7 +94,6 @@ export async function createCheckout(input: {
       invoice_duration: 60 * 60 * 24,
       success_redirect_url: input.return_url,
       failure_redirect_url: `${input.return_url}?status=failed`,
-      payment_methods: METHODS,
     }),
   });
 }
@@ -104,10 +106,40 @@ export function isPaid(x: XenditInvoice): boolean {
   return x.status === "PAID" || x.status === "SETTLED";
 }
 
+/** Bank and other channel codes Xendit reports, as people read them. */
+const CHANNEL_NAMES: Record<string, string> = {
+  BPI: "BPI",
+  UBP: "UnionBank",
+  RCBC: "RCBC",
+  CHINABANK: "Chinabank",
+  BDO: "BDO",
+  METROBANK: "Metrobank",
+  LANDBANK: "Landbank",
+  PNB: "PNB",
+  SECURITYBANK: "Security Bank",
+  GRABPAY: "GrabPay",
+  SHOPEEPAY: "ShopeePay",
+  QRPH: "QR Ph",
+  "7ELEVEN": "7-Eleven",
+  CEBUANA: "Cebuana Lhuillier",
+  MLHUILLIER: "M Lhuillier",
+  CREDIT_CARD: "Card",
+};
+
 export function methodFor(x: XenditInvoice): { method: PaymentMethod; label: string } {
-  const ch = (x.payment_channel ?? x.payment_method ?? "").toUpperCase();
-  if (ch.includes("PAYMAYA") || ch.includes("MAYA")) return { method: "maya", label: "Maya" };
-  return { method: "gcash", label: "GCash" };
+  const ch = (x.payment_channel ?? "").toUpperCase();
+  const kind = (x.payment_method ?? "").toUpperCase();
+  const all = ch + " " + kind;
+  if (all.includes("PAYMAYA") || all.includes("MAYA")) return { method: "maya", label: "Maya" };
+  if (all.includes("GCASH")) return { method: "gcash", label: "GCash" };
+  const code = ch.replace(/^(DD|DP|ID|PH)_/, "");
+  const name =
+    CHANNEL_NAMES[code] ??
+    (code ? code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, " ") : "");
+  if (kind === "CREDIT_CARD" || code === "CREDIT_CARD") return { method: "other", label: "Card" };
+  if (kind === "DIRECT_DEBIT") return { method: "other", label: `${name || "Bank"} online banking` };
+  if (kind === "BANK_TRANSFER") return { method: "other", label: `${name || "Bank"} transfer` };
+  return { method: "other", label: name || "Online payment" };
 }
 
 /**

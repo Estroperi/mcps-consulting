@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             <li><span className="font-medium text-ink-900">Vercel</span>: hosts the website. Every page uses an encrypted (HTTPS) connection.</li>
             <li>
               <span className="font-medium text-ink-900">Xendit</span>: online invoice payments. It receives your email and
-              the amount. You log in to GCash or Maya on their side; we never see your wallet details.
+              the amount. You log in to GCash, Maya or your bank on their side; we never see your wallet, bank or card details.
             </li>
             <li>
               <span className="font-medium text-ink-900">Anthropic (Claude)</span>: only for the AI features below, and only

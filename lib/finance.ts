@@ -140,6 +140,21 @@ export function methodLabel(m: string): string {
   return methodMeta[m]?.label ?? m;
 }
 
+/**
+ * A payment's method as people read it. Online bank and card payments
+ * through Xendit are stored as "other" (no database change), with the
+ * bank's name kept in the notes: "Paid online with BPI online banking
+ * through Xendit". This reads it back so receipts say "BPI online
+ * banking", not "Other".
+ */
+export function paymentMethodLabel(p: { method: string; notes?: string | null }): string {
+  if (p.method === "other") {
+    const m = /^Paid online with (.+?) through Xendit/.exec(p.notes ?? "");
+    if (m) return m[1];
+  }
+  return methodLabel(p.method);
+}
+
 /* ─── Formatting ─────────────────────────────────────────────────────── */
 
 /** ₱1,234 — no decimals, because the store holds whole pesos. */

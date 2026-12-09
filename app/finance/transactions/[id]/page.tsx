@@ -31,12 +31,12 @@ import {
   statusMeta,
   sourceMeta,
   txSource,
-  methodLabel,
   receiptNumbers,
   isReceiptable,
   auditMeta,
   invoiceBalance,
   installmentSequence,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import {
@@ -280,7 +280,7 @@ export default async function TransactionDetailPage({
                     : "Guest checkout — no linked account"
                 }
               />
-              <Row label="Paid via" value={methodLabel(payment.method)} />
+              <Row label="Paid via" value={paymentMethodLabel(payment)} />
             </dl>
           </Panel>
         </Reveal>
@@ -523,7 +523,7 @@ export default async function TransactionDetailPage({
                 tone="neutral"
                 title="Payment submitted by the customer"
                 when={formatDateTime(payment.created_at)}
-                detail={`${payment.payer_name ?? "Guest"} entered ${methodLabel(payment.method)} reference ${payment.reference} for ${peso(payment.amount)}.`}
+                detail={`${payment.payer_name ?? "Guest"} entered ${paymentMethodLabel(payment)} reference ${payment.reference} for ${peso(payment.amount)}.`}
               />
             ) : (
               trail.map((e) => (

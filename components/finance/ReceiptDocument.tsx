@@ -4,10 +4,10 @@ import {
   peso,
   formatDateTime,
   formatDateShort,
-  methodLabel,
   sourceMeta,
   txSource,
   isEncodedMethod,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import { site } from "@/lib/site";
@@ -95,7 +95,7 @@ export function ReceiptDocument({
 
         <Block label="Payment details">
           <Line k="Date and time" v={formatDateTime(payment.created_at)} />
-          <Line k="Method" v={methodLabel(payment.method)} />
+          <Line k="Method" v={paymentMethodLabel(payment)} />
           <Line
             k={payment.method === "cash" ? "OR number" : "Reference"}
             v={payment.reference}
@@ -166,10 +166,10 @@ export function ReceiptDocument({
             </p>
             <p className="mt-2 text-[0.72rem] leading-relaxed text-ink-400">
               {encoded
-                ? `Received as ${methodLabel(payment.method).toLowerCase()} and encoded by ${payment.reviewed_by ?? "MCPS Finance"}`
+                ? `Received as ${paymentMethodLabel(payment).toLowerCase()} and encoded by ${payment.reviewed_by ?? "MCPS Finance"}`
                 : payment.reviewed_by === "Xendit"
-                  ? `Paid online with ${methodLabel(payment.method)} and confirmed by Xendit`
-                  : `Recorded automatically on submission of the ${methodLabel(payment.method)} reference above. Verified by ${payment.reviewed_by ?? "the system"}`}
+                  ? `Paid online with ${paymentMethodLabel(payment)} and confirmed by Xendit`
+                  : `Recorded automatically on submission of the ${paymentMethodLabel(payment)} reference above. Verified by ${payment.reviewed_by ?? "the system"}`}
               {payment.reviewed_at
                 ? ` on ${formatDateTime(payment.reviewed_at)}`
                 : ""}

@@ -20,7 +20,7 @@ import {
   formatDateTime,
   sourceMeta,
   txSource,
-  methodLabel,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 import { IconArrowRight } from "@/components/icons/Icon";
@@ -170,7 +170,7 @@ export default async function TransactionsPage({
                             ) : (
                               <>
                                 <span className="block font-medium text-ink-400">
-                                  {methodLabel(p.method)} payment
+                                  {paymentMethodLabel(p)} payment
                                 </span>
                                 <span className="text-[0.7rem] uppercase tracking-[0.08em] text-ink-400">
                                   No line item · open to manage invoice
@@ -250,7 +250,7 @@ export default async function TransactionsPage({
                       >
                         {p.course_id
                           ? (p.description ?? "Payment")
-                          : `${methodLabel(p.method)} payment · manage invoice`}
+                          : `${paymentMethodLabel(p)} payment · manage invoice`}
                       </p>
                       <p className="text-xs text-ink-400">
                         {p.payer_name ?? "Guest"}

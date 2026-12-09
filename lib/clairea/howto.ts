@@ -327,7 +327,7 @@ const INTENTS: Intent[] = [
     test: has(/((how|where|can|ways?).{0,15}pay)|(pay(ment)? (method|option|channel)s?)|gcash|paymaya|\bmaya\b|credit card|debit card|bank (transfer|deposit)|pay online|\bcash\b/),
     reply: (ctx) => {
       const online = ctx.onlinePay
-        ? " You can also pay online: open the invoice and press Pay online (GCash, Maya or card)."
+        ? " You can also pay online: open the invoice and press Pay online (GCash, Maya, online banking such as BPI or UnionBank, or card)."
         : " Online payment isn't switched on yet.";
       return who(ctx) === "guest"
         ? reply(`Projects are billed by invoice, which customers see after logging in. Payment is in cash or by bank deposit to MCPS's accountant, who records it and issues an official receipt.${online}`, ["How do I sign up?", "How much does it cost?"], LOGIN)

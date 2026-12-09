@@ -46,7 +46,7 @@ export async function confirmCheckout(
     method,
     reference: x.id,
     via: `${label} via Xendit`,
-    notes: `Paid online through Xendit${xenditTestMode() ? " (test mode, no real money)" : ""}`,
+    notes: `Paid online with ${label} through Xendit${xenditTestMode() ? " (test mode, no real money)" : ""}`,
     payment_id: paymentIdFor(x.id),
     recorded_by: "Xendit",
   });

@@ -10,7 +10,7 @@ import {
   invoiceBalance,
   installmentSequence,
   formatDateShort,
-  methodLabel,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import { OnlinePaySheet } from "@/components/dashboard/OnlinePaySheet";
 import {
@@ -178,7 +178,7 @@ export function InvoicePayPanel({
               className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
             >
               <span className="text-ink-400">
-                {methodLabel(p.method)} · {formatDateShort(p.created_at)} ·{" "}
+                {paymentMethodLabel(p)} · {formatDateShort(p.created_at)} ·{" "}
                 <span className="font-mono">{p.reference}</span>
               </span>
               <span className="inline-flex items-center gap-3">

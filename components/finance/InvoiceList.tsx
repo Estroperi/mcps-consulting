@@ -10,11 +10,11 @@ import {
   peso,
   formatDateShort,
   formatDateTime,
-  methodLabel,
   invoiceStatusMeta,
   invoiceBalance,
   installmentSequence,
   isOverdue,
+  paymentMethodLabel,
 } from "@/lib/finance";
 import { IconChevronDown, IconClock, IconCheck } from "@/components/icons/Icon";
 
@@ -349,7 +349,7 @@ function InvoiceRow({
                       >
                         <span className="min-w-0">
                           <span className="block text-ink-900">
-                            {methodLabel(p.method)} · {p.reference}
+                            {paymentMethodLabel(p)} · {p.reference}
                           </span>
                           <span className="block text-ink-400">
                             {formatDateTime(p.created_at)} · recorded by{" "}
