@@ -6,9 +6,12 @@ import { cookies } from "next/headers";
 import { TERMS_COOKIE } from "@/lib/terms";
 
 export async function POST(req: Request) {
-  // Clear the Supabase session if configured
+  // Clear the Supabase session if configured. "local" ends only this
+  // browser's session: the default ("global") signed the account out on
+  // every device, so one teammate logging out of a shared account threw
+  // everyone else on it out too.
   const sb = getServerSupabase();
-  if (sb) await sb.auth.signOut();
+  if (sb) await sb.auth.signOut({ scope: "local" }).catch(() => {});
 
   // Always clear the demo session cookie too — harmless if it isn't set
   clearSessionCookie();

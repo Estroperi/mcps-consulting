@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 /**
  * Staff see their console and nothing else.
@@ -36,20 +37,56 @@ const ALWAYS_OPEN = ["/login", "/register", "/forgot-password", "/reset-password
 
 const under = (pathname: string, p: string) => pathname === p || pathname.startsWith(`${p}/`);
 
-export function middleware(req: NextRequest) {
+/**
+ * Keep the Supabase sign-in fresh.
+ *
+ * The access token lasts an hour. Pages (Server Components) may not write
+ * cookies, so without this a page would refresh the token but could not
+ * save the new one; the browser kept sending the old refresh token,
+ * Supabase saw it used twice, treated that as theft and ended the session.
+ * People were logged out at random, on any account. Refreshing here,
+ * where cookies can be written, is the pattern Supabase documents.
+ */
+async function refreshSession(req: NextRequest): Promise<NextResponse> {
+  let res = NextResponse.next({ request: req });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Demo mode, or nobody signed in: nothing to refresh.
+  if (!url || !anon || !req.cookies.getAll().some((c) => c.name.startsWith("sb-"))) return res;
+
+  const sb = createServerClient(url, anon, {
+    cookies: {
+      getAll: () => req.cookies.getAll(),
+      setAll: (list: { name: string; value: string; options: CookieOptions }[]) => {
+        list.forEach(({ name, value }) => req.cookies.set(name, value));
+        res = NextResponse.next({ request: req });
+        list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
+      },
+    },
+  });
+  await sb.auth.getUser().catch(() => {});
+  return res;
+}
+
+export async function middleware(req: NextRequest) {
+  const res = await refreshSession(req);
+
   const role = req.cookies.get("mcps_role")?.value;
   const home = role ? HOME[role] : undefined;
-  if (!role || !home) return NextResponse.next();
+  if (!role || !home) return res;
 
   const { pathname } = req.nextUrl;
   if ([...OPEN_TO[role], ...ALWAYS_OPEN].some((p) => under(pathname, p))) {
-    return NextResponse.next();
+    return res;
   }
 
   const to = req.nextUrl.clone();
   to.pathname = home;
   to.search = "";
-  return NextResponse.redirect(to);
+  const out = NextResponse.redirect(to);
+  // Carry any refreshed sign-in cookies over to the redirect.
+  res.cookies.getAll().forEach((c) => out.cookies.set(c));
+  return out;
 }
 
 export const config = {
