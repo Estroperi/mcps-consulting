@@ -36,11 +36,11 @@ const SY = 1.6;
 /* The tables stay where Supabase puts them (the same SX, SY spacing);
    only the boxes and their text grow by K, into the room between tables
    (Wesly, 9 December 2026: "largen the font" on this tab). */
-const K = Number(process.env.ERD_SB_K ?? 1.14);
+const K = Number(process.env.ERD_SB_K ?? 1.48);
 const W = Math.round(NODE_W * SX * K);
-const RH = Math.round(ROW * SY * K);
+const RH = Math.round(Number(process.env.ERD_SB_SIZE ?? 29) * 1.6);
 const FONT = "Arial, Helvetica, sans-serif";
-const SIZE = Number(process.env.ERD_SB_SIZE ?? 22);
+const SIZE = Number(process.env.ERD_SB_SIZE ?? 29);
 const HEAD = SIZE + 2;
 const PAD = 40;
 /* The title sits top left, above the framed diagram, not inside it
@@ -56,11 +56,49 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 const problems: string[] = [];
 const tables = schema.tables;
-const X = (x: number) => PAD + FRAME + x * SX;
-const Y = (y: number) => PAD + TITLE_H + FRAME + y * SY;
+const X = (x: number) => PAD + FRAME + x;
+const Y = (y: number) => PAD + TITLE_H + FRAME + y;
 const heightOf = (t: Table) => RH * (t.columns.length + 1) + 2;
 
 for (const t of tables) if (!pos[t.name]) problems.push(`${t.name} has no position in the layout`);
+
+/* Each table starts where Supabase puts it. Where the larger boxes would
+   touch, space is opened between them (Wesly, 9 December 2026: "make it
+   70% bigger"): a table that needs room on its left moves right together
+   with everything to its right, and one that needs room above moves down
+   with the tables below it in the same column. Tables Supabase set a few
+   pixels apart share a column. The arrangement follows Supabase; the gaps widen. */
+const GAP = Number(process.env.ERD_SB_GAP ?? 30);
+const P: Record<string, { x: number; y: number }> = {};
+/* Tables Supabase set a few pixels apart (x 0, 20, 40) share one column. */
+const SNAP = Number(process.env.ERD_SB_SNAP ?? 140);
+const xs = [...new Set(tables.map((t) => pos[t.name].x))].sort((p, q) => p - q);
+const colX = new Map<number, number>();
+for (const x of xs) { const prev = [...colX.values()].filter((v) => x - v < SNAP).pop(); colX.set(x, prev ?? x); }
+for (const t of tables) P[t.name] = { x: colX.get(pos[t.name].x)! * SX, y: pos[t.name].y * SY };
+const hOf = new Map(tables.map((t) => [t.name, heightOf(t)]));
+for (let pass = 0; pass < 5000; pass++) {
+  let moved = false;
+  outer: for (let i = 0; i < tables.length; i++)
+    for (let j = 0; j < tables.length; j++) {
+      if (i === j) continue;
+      const a = P[tables[i].name], b = P[tables[j].name];
+      const ha = hOf.get(tables[i].name)!, hb = hOf.get(tables[j].name)!;
+      if (!(a.x <= b.x && b.x < a.x + W + GAP && a.y < b.y + hb + GAP && b.y < a.y + ha + GAP)) continue;
+      const needX = a.x + W + GAP - b.x;
+      const needY = a.y <= b.y ? a.y + ha + GAP - b.y : Infinity;
+      if (needY <= needX * Number(process.env.ERD_SB_BIAS ?? 1) && needY !== Infinity) {
+        const bx0 = b.x, by0 = b.y;
+        for (const t of tables) { const p = P[t.name]; if (p.y >= by0 && p.x < bx0 + W && bx0 < p.x + W) p.y += needY; }
+      } else {
+        const bx0 = b.x;
+        const by0 = b.y, hb0 = hb; for (const t of tables) { const p = P[t.name]; const hp = hOf.get(t.name)!; if (p.x >= bx0 && t.name !== tables[i].name && (process.env.ERD_SB_LOCAL !== "0" ? p.y < by0 + hb0 + GAP && by0 < p.y + hp + GAP : true)) p.x += needX; }
+      }
+      moved = true;
+      break outer;
+    }
+  if (!moved) break;
+}
 
 /* Every row has to hold its name and its type, apart. */
 for (const t of tables) {
@@ -75,10 +113,10 @@ for (let i = 0; i < tables.length; i++)
   for (let j = i + 1; j < tables.length; j++) {
     const a = tables[i];
     const b = tables[j];
-    const ax = X(pos[a.name].x);
-    const ay = Y(pos[a.name].y);
-    const bx = X(pos[b.name].x);
-    const by = Y(pos[b.name].y);
+    const ax = X(P[a.name].x);
+    const ay = Y(P[a.name].y);
+    const bx = X(P[b.name].x);
+    const by = Y(P[b.name].y);
     if (ax < bx + W + 16 && bx < ax + W + 16 && ay < by + heightOf(b) + 16 && by < ay + heightOf(a) + 16) {
       problems.push(`${a.name} and ${b.name} are too close`);
     }
@@ -91,13 +129,13 @@ const parts: string[] = [];
    side of the key's row, stepping clear of each box. */
 const byName = new Map(tables.map((t) => [t.name, t]));
 const rowY = (t: string, c: string) =>
-  Y(pos[t].y) + 1 + RH * (byName.get(t)!.columns.findIndex((x) => x.name === c) + 1) + RH / 2;
+  Y(P[t].y) + 1 + RH * (byName.get(t)!.columns.findIndex((x) => x.name === c) + 1) + RH / 2;
 const OFF = 20 * SX;
 for (const t of tables) for (const c of t.columns) {
   if (!c.fk) continue;
-  const sx = X(pos[t.name].x) + W;
+  const sx = X(P[t.name].x) + W;
   const sy = rowY(t.name, c.name);
-  const tx = X(pos[c.fk.table].x);
+  const tx = X(P[c.fk.table].x);
   const ty = rowY(c.fk.table, c.fk.column);
   const sgx = sx + OFF;
   const tgx = tx - OFF;
@@ -111,8 +149,8 @@ for (const t of tables) for (const c of t.columns) {
 }
 
 for (const t of tables) {
-  const x = X(pos[t.name].x);
-  const y = Y(pos[t.name].y);
+  const x = X(P[t.name].x);
+  const y = Y(P[t.name].y);
   const h = heightOf(t);
   parts.push(`<rect x="${x}" y="${y}" width="${W}" height="${h}" rx="6" fill="#fff" stroke="#000" stroke-width="1.4"/>`);
   parts.push(
@@ -131,8 +169,8 @@ for (const t of tables) {
   });
 }
 
-const width = Math.max(...tables.map((t) => X(pos[t.name].x) + W)) + FRAME + PAD;
-const height = Math.max(...tables.map((t) => Y(pos[t.name].y) + heightOf(t))) + FRAME + PAD;
+const width = Math.max(...tables.map((t) => X(P[t.name].x) + W)) + FRAME + PAD;
+const height = Math.max(...tables.map((t) => Y(P[t.name].y) + heightOf(t))) + FRAME + PAD;
 const title =
   `<text x="${PAD}" y="${PAD + 32}" font-family="${FONT}" font-size="36" font-weight="bold" fill="#000">ENTITY RELATIONSHIP DIAGRAM: MCPS_CONSULTING (SUPABASE)</text>` +
   `<rect x="${PAD}" y="${PAD + TITLE_H}" width="${width - 2 * PAD}" height="${height - 2 * PAD - TITLE_H}" fill="none" stroke="#000" stroke-width="2"/>`;
