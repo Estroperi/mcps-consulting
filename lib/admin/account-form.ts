@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PASSWORD_MIN } from "@/lib/accounts";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/accounts";
 import { isCountry } from "@/lib/countries";
 
 /**
@@ -29,7 +29,7 @@ export const NewAccountBody = z.object({
     .min(1, "Choose a country or region.")
     .max(80)
     .refine((c) => isCountry(c), "Choose a country or region from the list."),
-  password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the temporary password.`).max(200),
+  password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the temporary password.`).max(200).refine((p) => !passwordProblem(p), "Use an uppercase letter, a lowercase letter, a number and a symbol in the password."),
 });
 
 export const EditAccountBody = z.object(names);

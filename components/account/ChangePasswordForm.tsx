@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { PASSWORD_MIN } from "@/lib/accounts";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/accounts";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { IconCheck } from "@/components/icons/Icon";
 
 /**
@@ -20,6 +21,11 @@ export function ChangePasswordForm() {
     e.preventDefault();
     setError(null);
     setDone(false);
+    const problem = passwordProblem(next);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     if (next !== confirm) {
       setError("The two new passwords don't match.");
       return;
@@ -57,6 +63,7 @@ export function ChangePasswordForm() {
           onChange={setNext}
           autoComplete="new-password"
           minLength={PASSWORD_MIN}
+          describedBy="pw-rules-change"
         />
         <PasswordInput
           label="Confirm new password"
@@ -66,7 +73,7 @@ export function ChangePasswordForm() {
           minLength={PASSWORD_MIN}
         />
       </div>
-      <p className="text-xs text-ink-400">At least {PASSWORD_MIN} characters.</p>
+      <PasswordChecklist id="pw-rules-change" password={next} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">
           {busy ? "Saving…" : "Update password"}
@@ -92,12 +99,14 @@ function PasswordInput({
   onChange,
   autoComplete,
   minLength,
+  describedBy,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
   minLength?: number;
+  describedBy?: string;
 }) {
   const id = React.useId();
   return (
@@ -109,6 +118,7 @@ function PasswordInput({
         value={value}
         required
         minLength={minLength}
+        aria-describedby={describedBy}
         autoComplete={autoComplete}
         onChange={(e) => onChange(e.target.value)}
         className="mt-1.5 w-full rounded-2xl border border-cocoa-700/15 bg-white px-4 py-3 text-sm text-ink-900 outline-none transition focus:border-maroon-700 focus:ring-4 focus:ring-maroon-700/10"

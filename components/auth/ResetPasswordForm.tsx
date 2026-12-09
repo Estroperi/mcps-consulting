@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
+import { passwordProblem } from "@/lib/accounts";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 
 type Role = "admin" | "employee" | "client" | "accountant";
 
@@ -43,9 +45,10 @@ export function ResetPasswordForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    if (password.length < 8) {
+    const problem = passwordProblem(password);
+    if (problem) {
       setState("err");
-      setError("Use at least 8 characters.");
+      setError(problem);
       return;
     }
     if (password !== confirm) {
@@ -112,8 +115,8 @@ export function ResetPasswordForm() {
   return (
     <form onSubmit={submit} className="space-y-4">
       {[
-        { label: "New password", value: password, set: setPassword },
-        { label: "Confirm new password", value: confirm, set: setConfirm },
+        { label: "New password", value: password, set: setPassword, rules: true },
+        { label: "Confirm new password", value: confirm, set: setConfirm, rules: false },
       ].map((f) => (
         <label key={f.label} className="block">
           <span className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
@@ -125,6 +128,7 @@ export function ResetPasswordForm() {
             required
             minLength={8}
             autoComplete="new-password"
+            aria-describedby={f.rules ? "pw-rules-reset" : undefined}
             value={f.value}
             onChange={(e) => {
               f.set(e.target.value);
@@ -134,6 +138,7 @@ export function ResetPasswordForm() {
           />
         </label>
       ))}
+      <PasswordChecklist id="pw-rules-reset" password={password} />
       <button type="submit" disabled={state === "saving"} className="btn-primary w-full justify-center">
         {state === "saving" ? "Saving…" : "Save new password"}
         <IconArrowRight />

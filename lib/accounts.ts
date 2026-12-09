@@ -6,6 +6,27 @@
 /** Shortest password any account may set, at registration or later. */
 export const PASSWORD_MIN = 8;
 
+/**
+ * What a new password needs. The same list drives the checklist under
+ * every password field and the check on the server, so the two can
+ * never disagree. Only new passwords are checked: an existing password
+ * keeps working at sign-in.
+ */
+export const PASSWORD_RULES: { id: string; label: string; ok: (p: string) => boolean }[] = [
+  { id: "len", label: `At least ${PASSWORD_MIN} characters`, ok: (p) => p.length >= PASSWORD_MIN },
+  { id: "upper", label: "One uppercase letter (A-Z)", ok: (p) => /[A-Z]/.test(p) },
+  { id: "lower", label: "One lowercase letter (a-z)", ok: (p) => /[a-z]/.test(p) },
+  { id: "number", label: "One number (0-9)", ok: (p) => /[0-9]/.test(p) },
+  { id: "symbol", label: "One symbol, like ! @ # $ % or *", ok: (p) => /[^A-Za-z0-9\s]/.test(p) },
+];
+
+/** The first rule a password misses, as a sentence; null when it passes. */
+export function passwordProblem(p: string): string | null {
+  const miss = PASSWORD_RULES.filter((r) => !r.ok(p));
+  if (!miss.length) return null;
+  return "The password needs: " + miss.map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1)).join(", ") + ".";
+}
+
 /** What a staff member the admin has deactivated sees when signing in. */
 export const DEACTIVATED_MESSAGE =
   "This account has been deactivated. Ask the consultant to activate it.";

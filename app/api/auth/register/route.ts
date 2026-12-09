@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Users } from "@/lib/db/store";
 import { setSessionCookie } from "@/lib/auth/session";
-import { PASSWORD_MIN } from "@/lib/accounts";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/accounts";
 import { isCountry } from "@/lib/countries";
 
 /**
@@ -18,7 +18,7 @@ const Body = z
     email: z.string().email("Enter a valid email address."),
     country: z.string().refine(isCountry, "Choose your country or region."),
     organization: z.string().trim().max(160).optional(),
-    password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the password.`).max(200),
+    password: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the password.`).max(200).refine((p) => !passwordProblem(p), "Use an uppercase letter, a lowercase letter, a number and a symbol in the password."),
     confirm_password: z.string(),
   })
   .refine((b) => b.password === b.confirm_password, {

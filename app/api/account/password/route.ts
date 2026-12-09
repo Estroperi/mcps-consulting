@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { Accounts } from "@/lib/db/store";
-import { PASSWORD_MIN } from "@/lib/accounts";
+import { PASSWORD_MIN, passwordProblem } from "@/lib/accounts";
 
 const Body = z
   .object({
     current: z.string().min(1, "Enter your current password.").max(200),
-    next: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the new password.`).max(200),
+    next: z.string().min(PASSWORD_MIN, `Use at least ${PASSWORD_MIN} characters for the new password.`).max(200).refine((p) => !passwordProblem(p), "Use an uppercase letter, a lowercase letter, a number and a symbol in the password."),
     confirm: z.string(),
   })
   .refine((b) => b.next === b.confirm, { message: "The two new passwords don't match.", path: ["confirm"] })

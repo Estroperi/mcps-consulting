@@ -7,7 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { getBrowserSupabase, isSupabaseAvailable } from "@/lib/supabase/browser";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
-import { PASSWORD_MIN, friendlyAuthError } from "@/lib/accounts";
+import { PASSWORD_MIN, friendlyAuthError, passwordProblem } from "@/lib/accounts";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { forgetTermsAcceptance, markTermsDue } from "@/lib/terms";
 
 type Mode = "signin" | "signup";
@@ -140,6 +141,11 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && passwordProblem(password)) {
+      setStatus("err");
+      setError(passwordProblem(password));
+      return;
+    }
     if (mode === "signup" && password !== confirm) {
       setStatus("err");
       setError("The two passwords don't match.");
@@ -213,6 +219,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
             required
             minLength={PASSWORD_MIN}
             autoComplete="new-password"
+            describedBy="pw-rules"
           />
           <Field
             label="Confirm password"
@@ -223,6 +230,9 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
             minLength={PASSWORD_MIN}
             autoComplete="new-password"
           />
+          <div className="sm:col-span-2">
+            <PasswordChecklist id="pw-rules" password={password} />
+          </div>
         </div>
       ) : (
         <Field label="Password" type="password" value={password} onChange={setPassword} required />
@@ -332,6 +342,7 @@ function Field({
   hint,
   placeholder,
   autoComplete,
+  describedBy,
 }: {
   label: string;
   value: string;
@@ -342,6 +353,7 @@ function Field({
   hint?: string;
   placeholder?: string;
   autoComplete?: string;
+  describedBy?: string;
 }) {
   const id = React.useId();
   return (
@@ -353,6 +365,7 @@ function Field({
         value={value}
         required={required}
         minLength={minLength}
+        aria-describedby={describedBy}
         placeholder={placeholder}
         autoComplete={
           autoComplete ??

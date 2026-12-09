@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { COUNTRIES } from "@/lib/countries";
 import { PASSWORD_MIN } from "@/lib/accounts";
+import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
 import { IconCheck, IconClose } from "@/components/icons/Icon";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +31,19 @@ const ROLE_LABEL: Record<RoleId, string> = {
 
 /** Twelve characters from a set with no look-alikes (no 0/O, 1/l/I). */
 function makePassword(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const bytes = new Uint32Array(12);
+  // One of each kind the password rules ask for, then the rest from
+  // all of them, then shuffled, so a generated password always passes.
+  const sets = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnpqrstuvwxyz", "23456789", "!@#$%*?"];
+  const all = sets.join("");
+  const bytes = new Uint32Array(24);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+  const out = sets.map((s, i) => s[bytes[i] % s.length]);
+  for (let i = 4; i < 12; i++) out.push(all[bytes[i] % all.length]);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = bytes[12 + (i % 12)] % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out.join("");
 }
 
 /**
@@ -330,6 +340,7 @@ export function AccountDialog({
                           onChange={(e) => setPassword(e.target.value)}
                           className={cn(fieldBase, "font-mono", password && "pr-20")}
                           autoComplete="new-password"
+                          aria-describedby="pw-rules-temp"
                         />
                         {password ? (
                           <button
@@ -356,9 +367,12 @@ export function AccountDialog({
                       </button>
                     </span>
                     <span className="mt-1 block text-xs text-ink-400">
-                      At least {PASSWORD_MIN} characters. They change it in their own Manage profile.
+                      They change it in their own Manage profile. Generate makes one that meets every rule.
                     </span>
                   </label>
+                ) : null}
+                {mode === "add" ? (
+                  <PasswordChecklist id="pw-rules-temp" password={password} />
                 ) : null}
 
                 {error ? (

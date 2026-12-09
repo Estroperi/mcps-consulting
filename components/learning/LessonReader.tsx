@@ -36,6 +36,9 @@ export type ReaderLesson = { id: string; title: string; sections: ReaderSection[
  *            last one done shows the e-certificate.
  *   preview  The Consultant's console: the same pages, nothing recorded.
  */
+/** How long a lesson must be open before it can be marked done. */
+const READ_SECONDS = 30;
+
 export function LessonReader({
   courseId,
   lessons,
@@ -75,6 +78,43 @@ export function LessonReader({
   const questions = lesson ? lesson.sections.filter((s) => s.type === "multiplechoice" && s.answerable) : [];
   const answeredRight = questions.filter((q) => solved[q.id]).length;
   const allAnswered = answeredRight === questions.length;
+
+  // A lesson also has to be read: open for READ_SECONDS (counted only
+  // while the tab is in view) and scrolled to its end before it can be
+  // marked done (client, 9 December 2026). Previous and Next still move
+  // freely; only progress waits.
+  const [readSec, setReadSec] = React.useState(0);
+  const [reachedEnd, setReachedEnd] = React.useState(false);
+  const endRef = React.useRef<HTMLDivElement>(null);
+  const gated = learner && !isDone;
+  React.useEffect(() => {
+    setReadSec(0);
+    setReachedEnd(false);
+  }, [index]);
+  React.useEffect(() => {
+    if (!gated) return;
+    const t = window.setInterval(() => {
+      if (document.visibilityState === "visible") setReadSec((n) => Math.min(READ_SECONDS, n + 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [gated, index]);
+  React.useEffect(() => {
+    if (!gated || !endRef.current) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setReachedEnd(true);
+    });
+    io.observe(endRef.current);
+    return () => io.disconnect();
+  }, [gated, index]);
+  const readEnough = readSec >= READ_SECONDS;
+  const canFinish = allAnswered && readEnough && reachedEnd;
+  const waiting: string[] = [];
+  if (!reachedEnd) waiting.push("scroll to the end of the lesson");
+  if (!readEnough) waiting.push(`spend ${READ_SECONDS - readSec} more second${READ_SECONDS - readSec === 1 ? "" : "s"} on it`);
+  if (!allAnswered)
+    waiting.push(
+      `answer ${questions.length === 1 ? "the question" : `all ${questions.length} questions`} correctly (${answeredRight} of ${questions.length} done)`,
+    );
 
   function go(i: number) {
     setIndex(Math.max(0, Math.min(total - 1, i)));
@@ -192,19 +232,26 @@ export function LessonReader({
               ))
             )}
           </div>
+          {/* Seen once the learner has scrolled to the end of the lesson. */}
+          <div ref={endRef} aria-hidden className="h-px" />
 
-          {learner && !isDone && questions.length > 0 ? (
-            <p
-              aria-live="polite"
-              className={cn(
-                "mt-5 rounded-xl px-3 py-2 text-sm",
-                allAnswered ? "bg-emerald-50 text-emerald-900" : "bg-gold-500/10 text-cocoa-900",
-              )}
-            >
-              {allAnswered
-                ? "All questions answered correctly. You can finish this lesson."
-                : `Answer ${questions.length === 1 ? "the question" : `all ${questions.length} questions`} correctly to finish this lesson (${answeredRight} of ${questions.length} done).`}
-            </p>
+          {gated ? (
+            <>
+              <p
+                className={cn(
+                  "mt-5 rounded-xl px-3 py-2 text-sm",
+                  canFinish ? "bg-emerald-50 text-emerald-900" : "bg-gold-500/10 text-cocoa-900",
+                )}
+              >
+                {canFinish
+                  ? "You can finish this lesson."
+                  : `To finish this lesson, ${waiting.length > 1 ? `${waiting.slice(0, -1).join(", ")} and ${waiting[waiting.length - 1]}` : waiting[0]}.`}
+              </p>
+              {/* Said once when it unlocks, not every second of the count. */}
+              <p aria-live="polite" className="sr-only">
+                {canFinish ? "You can finish this lesson now." : ""}
+              </p>
+            </>
           ) : null}
 
           {error ? (
@@ -238,8 +285,8 @@ export function LessonReader({
                   <button
                     type="button"
                     onClick={() => mark(true)}
-                    disabled={busy || !allAnswered}
-                    title={allAnswered ? undefined : "Answer every question correctly first"}
+                    disabled={busy || !canFinish}
+                    title={canFinish ? undefined : "Read the whole lesson and answer every question first"}
                     className="btn-primary px-5 py-2 text-sm disabled:pointer-events-none disabled:opacity-50"
                   >
                     <IconCheck className="h-4 w-4" />
