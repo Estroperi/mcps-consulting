@@ -141,6 +141,22 @@ export function acceptTerms(): void {
   document.cookie = `${TERMS_COOKIE}=1; path=/; samesite=lax${secure}`;
 }
 
+/**
+ * Set by the log-in form once it knows a customer has just logged in, so
+ * the terms open on the first frame of the next page instead of after
+ * that page has asked the server who is signed in (the delay people saw).
+ */
+export function markTermsDue(): void {
+  if (typeof document === "undefined") return;
+  const secure = window.location.protocol === "https:" ? "; secure" : "";
+  document.cookie = `${TERMS_COOKIE}=0; path=/; samesite=lax${secure}`;
+}
+
+export function termsDue(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").some((c) => c === `${TERMS_COOKIE}=0`);
+}
+
 export function forgetTermsAcceptance(): void {
   if (typeof document === "undefined") return;
   document.cookie = `${TERMS_COOKIE}=; path=/; max-age=0`;

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { useSiteUser } from "@/components/layout/AuthMenu";
 import { isAuthPath, site } from "@/lib/site";
-import { TERMS_SUBTITLE, acceptTerms, hasAcceptedTerms } from "@/lib/terms";
+import { TERMS_SUBTITLE, acceptTerms, hasAcceptedTerms, termsDue } from "@/lib/terms";
 import { TermsText } from "@/components/account/TermsText";
 import { IconCheck, IconLogomark } from "@/components/icons/Icon";
 
@@ -23,20 +23,22 @@ import { IconCheck, IconLogomark } from "@/components/icons/Icon";
 export function TermsGate() {
   const pathname = usePathname();
   const { user, loaded } = useSiteUser();
-  const [accepted, setAccepted] = React.useState(true);
+  // Cookies exist only in the browser, so read them once mounted; after
+  // that they are read on every render (each navigation re-renders this),
+  // so a customer who has just logged in sees the terms in the same frame
+  // as the page behind, not a moment after it.
+  const [mounted, setMounted] = React.useState(false);
+  const [justAccepted, setJustAccepted] = React.useState(false);
   const [scrolledToEnd, setScrolledToEnd] = React.useState(false);
   const bodyRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => setMounted(true), []);
+  const accepted = !mounted || justAccepted || hasAcceptedTerms();
+  const due = mounted && termsDue();
 
-  // Read on the client only, after each identity check.
-  React.useEffect(() => {
-    if (loaded) setAccepted(hasAcceptedTerms());
-  }, [loaded, user, pathname]);
-
-  const open =
-    loaded &&
-    user?.role === "client" &&
-    !accepted &&
-    !isAuthPath(pathname);
+  // Until the identity check answers, trust the log-in form's "due" mark;
+  // after it, only a signed-in customer is asked.
+  const isCustomer = loaded ? user?.role === "client" : due;
+  const open = isCustomer && !accepted && !isAuthPath(pathname);
 
   // The page behind doesn't scroll while the terms are up.
   React.useEffect(() => {
@@ -65,7 +67,7 @@ export function TermsGate() {
 
   function accept() {
     acceptTerms();
-    setAccepted(true);
+    setJustAccepted(true);
   }
 
   return createPortal(

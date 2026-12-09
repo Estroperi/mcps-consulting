@@ -8,7 +8,7 @@ import { getBrowserSupabase, isSupabaseAvailable } from "@/lib/supabase/browser"
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
 import { PASSWORD_MIN, friendlyAuthError } from "@/lib/accounts";
-import { forgetTermsAcceptance } from "@/lib/terms";
+import { forgetTermsAcceptance, markTermsDue } from "@/lib/terms";
 
 type Mode = "signin" | "signup";
 
@@ -83,10 +83,28 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
       password,
     });
     if (err) throw new Error(friendlyAuthError(err.message));
-    // A fresh log-in asks for the terms again (client, 9 November 2026).
-    forgetTermsAcceptance();
+    // Ask the server who this is now (it also sets the role hint the
+    // middleware routes on), so the next page is the right one at once.
+    const me = await fetch("/api/auth/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => null);
+    afterSignIn(me?.user?.role);
+  }
+
+  /**
+   * A fresh log-in asks for the terms again (client, 9 November 2026).
+   * A customer's are marked due here so they open straight away; staff
+   * go straight to their console and are never asked.
+   */
+  function afterSignIn(role: string | undefined): void {
+    if (role === "client") markTermsDue();
+    else forgetTermsAcceptance();
+    const under = (p: string) => redirectTo === p || redirectTo.startsWith(`${p}/`);
+    let dest = redirectTo;
+    if ((role === "admin" || role === "employee") && !under("/admin") && !under("/finance")) dest = "/admin";
+    if (role === "accountant" && !under("/finance")) dest = "/finance";
     setStatus("ok");
-    router.replace(redirectTo);
+    router.replace(dest);
     router.refresh();
   }
 
@@ -117,10 +135,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
       throw new Error(j?.error ?? (mode === "signup" ? "Registration failed." : "Log in failed."));
     }
 
-    forgetTermsAcceptance();
-    setStatus("ok");
-    router.replace(redirectTo);
-    router.refresh();
+    afterSignIn(j?.user?.role);
   }
 
   async function handleSubmit(e: React.FormEvent) {

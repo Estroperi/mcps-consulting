@@ -64,7 +64,9 @@ async function refreshSession(req: NextRequest): Promise<NextResponse> {
       },
     },
   });
-  await sb.auth.getUser().catch(() => {});
+  // getSession reads the cookie and only calls Supabase when the token has
+  // expired, so most requests pay nothing. Pages still verify with getUser.
+  await sb.auth.getSession().catch(() => {});
   return res;
 }
 

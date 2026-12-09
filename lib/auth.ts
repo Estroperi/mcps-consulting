@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { isSupabaseConfigured, Users } from "@/lib/db/store";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -22,7 +23,14 @@ export type CurrentUser = {
  *      with three seeded test accounts.
  *   3. null when neither resolves.
  */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * Asked once per request: a page, its layout and its components all call
+ * this, and each call was two round trips to Supabase. React cache()
+ * shares the answer within one server render.
+ */
+export const getCurrentUser = cache(resolveCurrentUser);
+
+async function resolveCurrentUser(): Promise<CurrentUser | null> {
   // Supabase path
   const sb = getServerSupabase();
   if (sb) {
