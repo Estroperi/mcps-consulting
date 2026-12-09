@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Payments } from "@/lib/db/store";
+import { Invoices, Payments } from "@/lib/db/store";
+import { forecastRevenue } from "@/lib/forecast";
 import { Reveal } from "@/components/ui/Reveal";
 import { RevenueChart } from "@/components/finance/RevenueChart";
 import {
@@ -27,6 +28,7 @@ import {
   IconCheck,
   IconClock,
   IconArrowRight,
+  IconSparkle,
 } from "@/components/icons/Icon";
 
 export const metadata: Metadata = { title: "Finance · Reports" };
@@ -101,6 +103,10 @@ export default async function ReportsPage({
       ? ((yearStats.netRevenue - priorStats.netRevenue) / priorStats.netRevenue) *
         100
       : null;
+
+  // Only the current year looks ahead.
+  const forecast =
+    year === currentYear ? forecastRevenue(all, await Invoices.listAll()) : null;
 
   const exportYear = `/api/finance/export?from=${year}-01-01&to=${year}-12-31`;
   const salesReport = `/api/finance/report?year=${year}`;
@@ -207,6 +213,63 @@ export default async function ReportsPage({
               <RevenueChart buckets={buckets} tickEvery={1} />
             </Panel>
           </Reveal>
+
+          {forecast ? (
+            <Reveal>
+              <Panel className="mt-6" eyebrow="Prediction · next 3 months" title="Revenue forecast">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-3 py-1 font-semibold text-cream-50">
+                    <IconSparkle className="h-3.5 w-3.5" /> Predicted from your data
+                  </span>
+                  <span className="rounded-full border border-cocoa-700/15 px-3 py-1 text-ink-700">
+                    Confidence: <span className="font-semibold text-ink-900">{forecast.confidence}</span>
+                  </span>
+                  <span className="rounded-full border border-cocoa-700/15 px-3 py-1 text-ink-700">
+                    Next 3 months: <span className="font-semibold tabular-nums text-ink-900">{peso(forecast.total)}</span>
+                  </span>
+                </div>
+
+                <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+                  {forecast.months.map((m) => (
+                    <li key={m.key} className="rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4">
+                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">{m.label}</p>
+                      <p className="mt-1 font-display text-2xl tabular-nums text-ink-900">{peso(m.forecast)}</p>
+                      <dl className="mt-2 space-y-0.5 text-xs text-ink-700">
+                        <div className="flex justify-between gap-2">
+                          <dt>Instalments due</dt>
+                          <dd className="tabular-nums">
+                            {peso(m.scheduled)}
+                            {m.dueCount ? <span className="text-ink-400"> · {m.dueCount}</span> : null}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt>Usual pace</dt>
+                          <dd className="tabular-nums">{peso(m.trend)}</dd>
+                        </div>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 rounded-2xl border border-maroon-700/15 bg-maroon-50/40 p-4">
+                  <p className="inline-flex items-center gap-1.5 text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">
+                    <IconSparkle className="h-3.5 w-3.5" /> What the data says
+                  </p>
+                  <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-900">
+                    {forecast.insights.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <p className="mt-3 text-xs leading-relaxed text-ink-400">
+                  How it is predicted: each month takes the larger of the unpaid instalments falling due
+                  (overdue ones count in the first month) and the usual pace of the last six months of
+                  collections. It updates every time a payment is recorded.
+                </p>
+              </Panel>
+            </Reveal>
+          ) : null}
 
           {/* ─── The statement table ─────────────────────────────────── */}
           <Reveal>
