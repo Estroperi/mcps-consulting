@@ -68,7 +68,7 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "credentials",
     topic: "Credentials",
-    triggers: ["credentials", "certifications", "qualifications", "training", "certified"],
+    triggers: ["credentials", "certifications", "qualifications", "certified"],
     answer:
       "Coach Tina is an ICF Credentialed Coach and HSD Practitioner. Certifications include Leadership in International Management (PH), The Leadership Circle (APAC), Clifton StrengthsFinder (SG), Human Systems Dynamics (USA), Prosci ADKAR Change Management (SG), OD Graduate School Courses at Ateneo, and a Masters in Human Resource Management from UST.",
     cta: { label: "Full credentials", href: "/about" },
@@ -97,7 +97,7 @@ export const knowledge: KnowledgeEntry[] = [
   {
     id: "leadership-development",
     topic: "Leadership Development",
-    triggers: ["leadership development", "succession", "successor", "next generation"],
+    triggers: ["leadership development", "leadership training", "leadership program", "training", "succession", "successor", "next generation"],
     answer:
       "Leadership Development & Succession Management designs and delivers interventions that build the next generation of purposeful leaders. We work across the pipeline — from first-line manager programs to CEO successor development.",
     cta: { label: "Talk to us", href: "/schedule" },
@@ -222,7 +222,7 @@ export const knowledge: KnowledgeEntry[] = [
     topic: "Payment methods",
     triggers: ["payment", "gcash", "paymaya", "maya", "credit card", "bank", "pay", "invoice", "cash", "receipt", "bayad"],
     answer:
-      "Projects are billed by invoice. Pay online from My profile → Project and Billing, or pay cash or by bank deposit to MCPS's accountant, who records it and issues an official receipt.",
+      "Projects are billed by invoice, shown in My profile → Project and Billing. Pay in cash or by bank deposit to MCPS's accountant, who records it and issues an official receipt.",
   },
   {
     id: "location",

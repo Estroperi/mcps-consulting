@@ -4,6 +4,8 @@ import { composeReply, type ClaireaReply } from "@/lib/clairea/engine";
 import { answerWithClaude } from "@/lib/clairea/chat-ai";
 import { openEvents } from "@/lib/events-live";
 import { isAiEnabled } from "@/lib/db/store";
+import { getCurrentUser } from "@/lib/auth";
+import { xenditEnabled } from "@/lib/payments/xendit";
 
 const Body = z.object({
   message: z.string().min(1).max(2000),
@@ -64,7 +66,16 @@ export async function POST(req: Request) {
   // The events open right now — posted from the console included — so a
   // question about webinars is answered from what customers can register for.
   const events = await openEvents().catch(() => undefined);
-  const rule = composeReply(parsed.data.message, { events });
+  // Who is asking: a guest is told how to get an account, a customer is
+  // sent straight to the page, by name.
+  const me = await getCurrentUser().catch(() => null);
+  const last = [...(parsed.data.history ?? [])].reverse().find((m) => m.role === "clairea");
+  const rule = composeReply(parsed.data.message, {
+    events,
+    user: me ? { role: me.role, name: me.name } : null,
+    onlinePay: xenditEnabled(),
+    prevEscalated: !!last && /pass (it|your question|this) (on|to the team)|submit an inquiry|hand it to the team/i.test(last.text),
+  });
 
   let reply: ClaireaReply = rule;
   if (aiAllowed(req) && (await isAiEnabled().catch(() => false))) {

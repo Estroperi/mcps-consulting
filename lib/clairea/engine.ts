@@ -19,6 +19,7 @@ import { knowledge, quickPrompts, type KnowledgeEntry } from "./knowledge";
 import { courses, type Course } from "@/data/courses";
 import { posts } from "@/data/newsletter";
 import { upcomingEvents, formatEventDate, type Event } from "@/data/events";
+import { matchCasual, matchHowTo, promptsFor } from "@/lib/clairea/howto";
 
 /* ─── Tokenization ───────────────────────────────────────────────────── */
 
@@ -76,7 +77,15 @@ export type ClaireaReply = {
  * from the console included — and anything left out falls back to the
  * seeded data.
  */
-export type ReplyContext = { events?: Event[] };
+export type ReplyContext = {
+  events?: Event[];
+  /** Who is asking: null for a visitor who isn't logged in. */
+  user?: { role: string; name?: string } | null;
+  /** Whether online payment (Xendit) is switched on. */
+  onlinePay?: boolean;
+  /** Clairéa's last answer offered to pass the question to the team. */
+  prevEscalated?: boolean;
+};
 
 type Matcher = (input: string, tokens: Set<string>, ctx: ReplyContext) => ClaireaReply | null;
 
@@ -123,7 +132,7 @@ const matchNextEvent: Matcher = (input, _tokens, ctx) => {
 };
 
 const matchAllEvents: Matcher = (input, _tokens, ctx) => {
-  if (!/(events|webinar|workshop|training|panel|register|rsvp)/i.test(input)) {
+  if (!/(events|webinar|workshop|panel|rsvp)/i.test(input)) {
     return null;
   }
   // Avoid clobbering more specific matchers — return only if no course/post hint.
@@ -133,7 +142,7 @@ const matchAllEvents: Matcher = (input, _tokens, ctx) => {
   if (!list.length) return null;
 
   return {
-    text: `We've got ${list.length} upcoming session${list.length === 1 ? "" : "s"}. One-click registration, automated email confirmations, and a 24h reminder before each.`,
+    text: `There ${list.length === 1 ? "is 1 upcoming webinar" : `are ${list.length} upcoming webinars`}, and every one is free. Log in, open the one you want and press "Reserve my seat"; it then shows in My profile → Events.`,
     followups: [
       "Who is the Learning Hub for?",
       "When's the next one?",
@@ -330,7 +339,7 @@ const SMALL_TALK: Small[] = [
   },
 ];
 
-function matchSmallTalk(input: string): { reply: ClaireaReply | null; rest: string } {
+function matchSmallTalk(input: string, ctx: ReplyContext = {}): { reply: ClaireaReply | null; rest: string } {
   const rest = input.replace(GREETING, "").trim();
   const greeted = rest.length < input.trim().length;
   for (const s of SMALL_TALK) {
@@ -338,9 +347,15 @@ function matchSmallTalk(input: string): { reply: ClaireaReply | null; rest: stri
   }
   if (greeted && rest.length === 0) {
     return {
-      reply: small(
-        "Hello! I'm Clairéa, MCPS Consulting's virtual assistant. Ask me about our services, Coach Tina, events, the Learning Hub or booking an appointment.",
-      ),
+      reply: ctx.user
+        ? small(
+            `Hello${ctx.user.name ? `, ${ctx.user.name.trim().split(/\s+/)[0]}` : ""}! Welcome back. I can help with booking a call, your courses and certificates, your invoices and receipts, or anything about MCPS.`,
+            promptsFor(ctx),
+          )
+        : small(
+            "Hello! I'm Clairéa, MCPS Consulting's virtual assistant. Ask me about our services, Coach Tina, events, signing up or booking an appointment.",
+            promptsFor(ctx),
+          ),
       rest,
     };
   }
@@ -354,9 +369,15 @@ export function composeReply(input: string, ctx: ReplyContext = {}): ClaireaRepl
   if (!said) return fallbackReply();
 
   // 0) Greetings and small talk; a greeting before a question is dropped.
-  const smallTalk = matchSmallTalk(said);
+  const smallTalk = matchSmallTalk(said, ctx);
   if (smallTalk.reply) return smallTalk.reply;
   const cleaned = smallTalk.rest;
+
+  // 0b) Casual chat, then "how do I…" tasks, answered for who is asking.
+  const casual = matchCasual(cleaned, ctx);
+  if (casual) return casual;
+  const howTo = matchHowTo(cleaned, ctx);
+  if (howTo) return howTo;
 
   const tokens = new Set(tokenize(cleaned));
 
@@ -371,15 +392,16 @@ export function composeReply(input: string, ctx: ReplyContext = {}): ClaireaRepl
   if (k) return k;
 
   // 3) Fallback.
-  return fallbackReply();
+  return fallbackReply(ctx);
 }
 
-function fallbackReply(): ClaireaReply {
+function fallbackReply(ctx: ReplyContext = {}): ClaireaReply {
   const fb =
     knowledge.find((k) => k.id === "fallback") ?? knowledge[knowledge.length - 1];
   return {
     text: fb.answer,
-    followups: fb.followups ?? [],
+    // Suggestions for this person, so a miss still leads somewhere.
+    followups: promptsFor(ctx),
     cta: fb.cta,
     confidence: "low",
     source: "fallback",
