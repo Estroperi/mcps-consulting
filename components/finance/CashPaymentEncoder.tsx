@@ -357,17 +357,7 @@ export function CashPaymentEncoder({
                   </div>
                 </div>
 
-                {method === "cash" ? (
-                  <div>
-                    <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
-                      OR number
-                    </span>
-                    <p className="rounded-xl border border-dashed border-cocoa-700/20 bg-bone-50 px-3 py-2 text-xs text-ink-700">
-                      Made by the system when you record it, and printed on the
-                      receipt.
-                    </p>
-                  </div>
-                ) : (
+                {method === "cash" ? null : (
                   <label className="block">
                     <span className="mb-1 block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-400">
                       Bank reference
