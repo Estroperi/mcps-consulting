@@ -147,3 +147,16 @@ export const footerNav: NavItem[] = [
   { label: "Contact", href: "/contact" },
   { label: "Privacy", href: "/privacy" },
 ];
+
+/**
+ * Where links in Supabase's emails (confirm account, reset password)
+ * send people. On a laptop it is that laptop; anywhere else it is the
+ * one public address, so a link asked for from a preview or other
+ * Vercel address still lands on a page Supabase allows and people can
+ * reach. Supabase must list it under Authentication, URL Configuration.
+ */
+export function authLinkOrigin(): string {
+  if (typeof window === "undefined") return site.url;
+  const h = window.location.hostname;
+  return h === "localhost" || h === "127.0.0.1" ? window.location.origin : site.url;
+}

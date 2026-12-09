@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
+import { authLinkOrigin } from "@/lib/site";
 import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 
 /**
@@ -38,7 +39,7 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
     setState("sending");
     setError(null);
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent("/reset-password")}`,
+      redirectTo: `${authLinkOrigin()}/api/auth/callback?next=${encodeURIComponent("/reset-password")}`,
     });
     // A rate limit is worth saying; anything about whether the account
     // exists is not.

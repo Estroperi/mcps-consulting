@@ -9,6 +9,7 @@ import { IconArrowRight, IconCheck } from "@/components/icons/Icon";
 import { COUNTRIES, DEFAULT_COUNTRY } from "@/lib/countries";
 import { PASSWORD_MIN, friendlyAuthError, passwordProblem } from "@/lib/accounts";
 import { PasswordChecklist } from "@/components/auth/PasswordChecklist";
+import { authLinkOrigin } from "@/lib/site";
 import { forgetTermsAcceptance, markTermsDue } from "@/lib/terms";
 
 type Mode = "signin" | "signup";
@@ -71,7 +72,7 @@ export function AuthForm({ mode, redirectTo = "/dashboard", prefill }: AuthFormP
             country,
             organization: company.trim(),
           },
-          emailRedirectTo: `${window.location.origin}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
+          emailRedirectTo: `${authLinkOrigin()}/api/auth/callback?next=${encodeURIComponent(redirectTo)}`,
         },
       });
       if (err) throw new Error(friendlyAuthError(err.message));
