@@ -149,7 +149,7 @@ for (const c of countCases) {
 
 console.log("\n── real PDF extraction ──\n");
 
-const realPdf = "DEFENCE_SCRIPT.pdf";
+const realPdf = "docs/DEFENCE_SCRIPT.pdf";
 if (!fs.existsSync(realPdf)) {
   console.log(`SKIP  ${realPdf} not in the repo`);
 } else {

@@ -16,3 +16,6 @@ next-env.d.ts
 
 .vercel
 tsconfig.tsbuildinfo
+
+# Claude Code local settings
+.claude/
