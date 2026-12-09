@@ -46,6 +46,11 @@ export function friendlyAuthError(message: string): string {
     return "This account has been blocked or deactivated. Contact MCPS Consulting to have it switched back on.";
   }
   if (/invalid login credentials/i.test(message)) return "Invalid email or password.";
+  // Supabase's email service sends only a few emails an hour for the
+  // whole site; past that, sign-up and reset emails wait.
+  if (/rate limit|too many requests|security purposes/i.test(message)) {
+    return "Too many emails have been sent from the site in the last hour. Please wait a while and try again, or contact MCPS Consulting.";
+  }
   if (/already registered|already been registered/i.test(message)) {
     return "An account with that email already exists.";
   }
