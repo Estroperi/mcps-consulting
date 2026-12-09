@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Enrollments } from "@/lib/db/store";
+import { Courses, Enrollments } from "@/lib/db/store";
+import { lessonQuestions } from "@/lib/learning/reader";
 import { getCurrentUser } from "@/lib/auth";
 import { findCourse } from "@/lib/catalog";
 import { canOpenCourse } from "@/lib/learning/access";
@@ -10,6 +11,8 @@ const Body = z.object({
   course_id: z.string().min(1),
   lesson: z.string().min(1).max(300),
   done: z.boolean(),
+  /** The learner's answer to each question in the lesson: section id → option id. */
+  answers: z.record(z.string().max(100), z.string().max(100)).optional(),
 });
 
 /**
@@ -46,6 +49,25 @@ export async function POST(req: Request) {
   const all = lessonTitlesFor(course);
   if (!all.includes(parsed.data.lesson)) {
     return NextResponse.json({ ok: false, error: "That lesson isn't part of this course." }, { status: 400 });
+  }
+
+  // A lesson with questions counts as done only once every one of them has
+  // been answered correctly; the answers come with the request and are
+  // checked here, so the button can't be skipped by calling this directly.
+  if (parsed.data.done && course.managed) {
+    const managed = await Courses.byId(course.id).catch(() => null);
+    const questions = managed ? lessonQuestions(managed, parsed.data.lesson) : [];
+    const given = parsed.data.answers ?? {};
+    const wrong = questions.filter((q) => !q.correct.has(given[q.sectionId] ?? ""));
+    if (wrong.length) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Answer ${questions.length === 1 ? "the question" : `all ${questions.length} questions`} in this lesson correctly first.`,
+        },
+        { status: 400 },
+      );
+    }
   }
 
   const result = await Enrollments.markLesson({

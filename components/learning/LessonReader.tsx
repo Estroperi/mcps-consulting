@@ -16,6 +16,9 @@ export type ReaderSection = {
   fileType: string | null;
   fileSize: number | null;
   options: { id: string; text: string; isCorrect: boolean }[];
+  /** A multiple choice with a right option set. The learner's copy hides
+   *  which one (isCorrect is false throughout); the server checks. */
+  answerable?: boolean;
 };
 
 export type ReaderLesson = { id: string; title: string; sections: ReaderSection[] };
@@ -56,6 +59,8 @@ export function LessonReader({
   });
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Questions answered correctly: section id → the option picked.
+  const [solved, setSolved] = React.useState<Record<string, string>>({});
   const topRef = React.useRef<HTMLDivElement>(null);
 
   const total = lessons.length;
@@ -64,6 +69,12 @@ export function LessonReader({
   const lesson = lessons[index];
   const isDone = lesson ? done.includes(lesson.title) : false;
   const learner = mode === "learner";
+  // A lesson's questions must all be answered correctly before it can be
+  // marked done (client, 9 December 2026: learners were finishing courses
+  // without answering anything).
+  const questions = lesson ? lesson.sections.filter((s) => s.type === "multiplechoice" && s.answerable) : [];
+  const answeredRight = questions.filter((q) => solved[q.id]).length;
+  const allAnswered = answeredRight === questions.length;
 
   function go(i: number) {
     setIndex(Math.max(0, Math.min(total - 1, i)));
@@ -80,7 +91,12 @@ export function LessonReader({
       const res = await fetch("/api/learning/progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ course_id: courseId, lesson: lesson.title, done: next }),
+        body: JSON.stringify({
+          course_id: courseId,
+          lesson: lesson.title,
+          done: next,
+          answers: Object.fromEntries(questions.filter((q) => solved[q.id]).map((q) => [q.id, solved[q.id]])),
+        }),
       });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; completed?: string[] };
       if (!res.ok || !j.ok) {
@@ -163,9 +179,33 @@ export function LessonReader({
             {lesson.sections.length === 0 ? (
               <p className="text-sm text-ink-400">Nothing in this lesson yet.</p>
             ) : (
-              lesson.sections.map((s) => <Section key={s.id} section={s} fileBase={fileBase} />)
+              lesson.sections.map((s) => (
+                <Section
+                  key={s.id}
+                  section={s}
+                  fileBase={fileBase}
+                  courseId={courseId}
+                  learner={learner}
+                  solvedWith={solved[s.id] ?? null}
+                  onSolved={(optionId) => setSolved((m) => ({ ...m, [s.id]: optionId }))}
+                />
+              ))
             )}
           </div>
+
+          {learner && !isDone && questions.length > 0 ? (
+            <p
+              aria-live="polite"
+              className={cn(
+                "mt-5 rounded-xl px-3 py-2 text-sm",
+                allAnswered ? "bg-emerald-50 text-emerald-900" : "bg-gold-500/10 text-cocoa-900",
+              )}
+            >
+              {allAnswered
+                ? "All questions answered correctly. You can finish this lesson."
+                : `Answer ${questions.length === 1 ? "the question" : `all ${questions.length} questions`} correctly to finish this lesson (${answeredRight} of ${questions.length} done).`}
+            </p>
+          ) : null}
 
           {error ? (
             <p role="alert" className="mt-4 text-sm font-medium text-maroon-800">
@@ -195,7 +235,13 @@ export function LessonReader({
                     Mark as not done
                   </button>
                 ) : (
-                  <button type="button" onClick={() => mark(true)} disabled={busy} className="btn-primary px-5 py-2 text-sm disabled:opacity-50">
+                  <button
+                    type="button"
+                    onClick={() => mark(true)}
+                    disabled={busy || !allAnswered}
+                    title={allAnswered ? undefined : "Answer every question correctly first"}
+                    className="btn-primary px-5 py-2 text-sm disabled:pointer-events-none disabled:opacity-50"
+                  >
                     <IconCheck className="h-4 w-4" />
                     {busy ? "Saving…" : index < total - 1 ? "Mark lesson done" : "Finish the course"}
                   </button>
@@ -234,8 +280,15 @@ export function LessonReader({
 
 /* ─── One block of a lesson ─────────────────────────────────────────── */
 
-function Section({ section: s, fileBase }: { section: ReaderSection; fileBase: string }) {
-  if (s.type === "multiplechoice") return <Question section={s} />;
+type QuestionProps = {
+  courseId: string;
+  learner: boolean;
+  solvedWith: string | null;
+  onSolved: (optionId: string) => void;
+};
+
+function Section({ section: s, fileBase, ...q }: { section: ReaderSection; fileBase: string } & QuestionProps) {
+  if (s.type === "multiplechoice") return <Question section={s} {...q} />;
   if (s.type === "file") return <FileBlock section={s} fileBase={fileBase} />;
   // Paragraphs split on blank lines; single line breaks kept (lists such
   // as "Situation: … / Behavior: …" are written one per line).
@@ -289,12 +342,46 @@ function FileBlock({ section: s, fileBase }: { section: ReaderSection; fileBase:
   );
 }
 
-function Question({ section: s }: { section: ReaderSection }) {
-  const [picked, setPicked] = React.useState<string | null>(null);
-  const [checked, setChecked] = React.useState(false);
-  const right = s.options.find((o) => o.isCorrect);
-  const correct = checked && picked !== null && s.options.find((o) => o.id === picked)?.isCorrect;
+function Question({ section: s, courseId, learner, solvedWith, onSolved }: { section: ReaderSection } & QuestionProps) {
+  const [picked, setPicked] = React.useState<string | null>(solvedWith);
+  // null: not checked yet; true/false: the answer to the last check.
+  const [result, setResult] = React.useState<boolean | null>(solvedWith ? true : null);
+  const [checking, setChecking] = React.useState(false);
+  const [problem, setProblem] = React.useState<string | null>(null);
+  const checked = result !== null;
+  const correct = result === true;
   const name = `q-${s.id}`;
+
+  // Wrong answers never reveal the right one, so each question has to be
+  // worked out. A learner's answer is checked on the server, which is the
+  // only place that knows it; the Consultant's preview checks locally.
+  async function check() {
+    if (picked === null) return;
+    setProblem(null);
+    if (!learner) {
+      setResult(!!s.options.find((o) => o.id === picked)?.isCorrect);
+      return;
+    }
+    setChecking(true);
+    try {
+      const res = await fetch("/api/learning/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ course_id: courseId, section_id: s.id, option_id: picked }),
+      });
+      const j = (await res.json().catch(() => ({}))) as { ok?: boolean; correct?: boolean; error?: string };
+      if (!res.ok || !j.ok) {
+        setProblem(j.error ?? "Couldn't check that. Try again.");
+        return;
+      }
+      setResult(!!j.correct);
+      if (j.correct) onSolved(picked);
+    } catch {
+      setProblem("Network error. Check your connection and try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
   return (
     <section className="rounded-2xl border border-cocoa-700/10 bg-bone-50 p-4 sm:p-5">
       <p className="text-[0.72rem] font-semibold uppercase tracking-[0.1em] text-maroon-800">{s.title || "Question"}</p>
@@ -303,15 +390,15 @@ function Question({ section: s }: { section: ReaderSection }) {
         <legend className="sr-only">{s.body}</legend>
         {s.options.map((o) => {
           const isPicked = picked === o.id;
-          const show = checked && (o.isCorrect || isPicked);
+          const show = checked && isPicked;
           return (
             <label
               key={o.id}
               className={cn(
                 "flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm transition",
-                show && o.isCorrect
+                show && correct
                   ? "border-emerald-600/50 bg-emerald-50 text-ink-900"
-                  : show && isPicked
+                  : show
                   ? "border-maroon-700/50 bg-maroon-50 text-ink-900"
                   : isPicked
                   ? "border-maroon-700/40 bg-cream-50 text-ink-900"
@@ -323,9 +410,10 @@ function Question({ section: s }: { section: ReaderSection }) {
                 name={name}
                 value={o.id}
                 checked={isPicked}
+                disabled={correct}
                 onChange={() => {
                   setPicked(o.id);
-                  setChecked(false);
+                  setResult(null);
                 }}
                 className="mt-0.5 accent-maroon-800"
               />
@@ -337,15 +425,20 @@ function Question({ section: s }: { section: ReaderSection }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           type="button"
-          onClick={() => setChecked(true)}
-          disabled={picked === null}
+          onClick={check}
+          disabled={picked === null || checking || correct}
           className="rounded-full bg-maroon-800 px-4 py-2 text-xs font-semibold text-cream-50 transition hover:bg-maroon-700 disabled:opacity-40"
         >
-          Check answer
+          {checking ? "Checking…" : correct ? "Answered" : "Check answer"}
         </button>
         {checked ? (
           <p role="status" className={cn("text-sm font-medium", correct ? "text-emerald-700" : "text-maroon-800")}>
-            {correct ? "Correct." : right ? `Not quite. The answer is: ${right.text}` : "Not quite."}
+            {correct ? "Correct." : "Not quite. Read the lesson again and try another answer."}
+          </p>
+        ) : null}
+        {problem ? (
+          <p role="alert" className="text-sm font-medium text-maroon-800">
+            {problem}
           </p>
         ) : null}
       </div>

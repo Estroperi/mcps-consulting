@@ -70,7 +70,8 @@ export default async function CourseDetailPage({ params }: RouteProps) {
   // A course built in the console has real lessons to read; the eight
   // built-in sample courses only ever had a list of lesson titles.
   const managed = course.managed ? await Courses.byId(course.id).catch(() => null) : null;
-  const lessons = managed ? readerLessons(managed) : null;
+  // The learner's copy leaves out which option is right (checked on the server).
+  const lessons = managed ? readerLessons(managed, { answers: false }) : null;
   const curriculum = lessons ? undefined : curriculumFor(course);
   const totalLessons = lessons?.length ?? curriculum?.modules.reduce((acc, m) => acc + m.lessons.length, 0) ?? course.lessons;
   const isNew = isNewlyPublished(course.publishedAt);
