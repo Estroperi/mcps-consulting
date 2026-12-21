@@ -40,7 +40,13 @@ export function focusBooking(id: string, tab?: Tab) {
   window.dispatchEvent(new CustomEvent(FOCUS_BOOKING_EVENT, { detail: { id, tab } }));
 }
 
-export function BookingsList({ bookings }: { bookings: Booking[] }) {
+export function BookingsList({
+  bookings,
+  gcalReady = false,
+}: {
+  bookings: Booking[];
+  gcalReady?: boolean;
+}) {
   const [tab, setTab] = React.useState<Tab>("pending");
   const [focused, setFocused] = React.useState<string | null>(null);
   const [query, setQuery] = React.useState("");
@@ -159,6 +165,7 @@ export function BookingsList({ bookings }: { bookings: Booking[] }) {
             <BookingRow
               key={b.id}
               booking={b}
+              gcalReady={gcalReady}
               highlight={b.id === focused}
               faded={tab === "all" && closed(b)}
             />

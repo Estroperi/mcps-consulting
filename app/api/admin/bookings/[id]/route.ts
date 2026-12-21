@@ -10,6 +10,8 @@ import {
   slotInstant,
 } from "@/lib/schedule/preferred";
 import { formatManila } from "@/lib/time/manila";
+import { makeMeetForBooking, syncBookingEvent } from "@/lib/gcal/schedule";
+import { splitTopic } from "@/lib/schedule/topics";
 
 const Body = z.object({
   status: z
@@ -23,11 +25,15 @@ const Body = z.object({
    *  customer's preferred times. Applied before any status change, so
    *  "confirm at this time" is one request. */
   time: z.string().regex(/^\d{1,2}:\d{2}$/).optional(),
+  /** Approve with a Google Meet link made on a consultant's Google
+   *  Calendar (migration 034) instead of a pasted one. */
+  auto_meet: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  let approver;
   try {
-    await requireAdmin();
+    approver = await requireAdmin();
   } catch {
     return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
@@ -49,7 +55,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
   }
 
-  const { time, ...patch } = parsed.data;
+  const { time, auto_meet, ...patch } = parsed.data;
 
   // A request is answered once. Approving means sending the link — the
   // console has no separate Confirm button any more — and a rejection,
@@ -96,7 +102,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       { status: 409 },
     );
   }
-  if (patch.status === "confirmed" && booking.status === "pending" && !patch.meeting_link) {
+  if (patch.status === "confirmed" && booking.status === "pending" && !patch.meeting_link && !auto_meet) {
     return NextResponse.json(
       { ok: false, error: "Add the meeting link — sending it is what approves the request." },
       { status: 400 },
@@ -113,6 +119,32 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   // be one they actually offered — the console only shows those, but the
   // endpoint shouldn't take anyone's word for it — and it has to still be
   // free, since the fallbacks were never held.
+  // Google Meet: made before the time moves, on the final time, so a
+  // failure leaves the request exactly as it was.
+  let madeMeetFor: string | null = null;
+  if (auto_meet && patch.status === "confirmed" && booking.status === "pending" && !patch.meeting_link) {
+    const start = slotInstant(booking, approvingAt);
+    if (!start) {
+      return NextResponse.json({ ok: false, error: "Invalid time" }, { status: 400 });
+    }
+    const { topic } = splitTopic(booking.notes);
+    const made = await makeMeetForBooking({
+      bookingId: params.id,
+      approverId: approver.id,
+      start,
+      minutes: booking.duration_minutes || 60,
+      customerName: booking.name,
+      customerEmail: booking.email,
+      topic: topic || "Session",
+    });
+    if ("error" in made) {
+      return NextResponse.json({ ok: false, error: made.error }, { status: 409 });
+    }
+    patch.meeting_link = made.link;
+    patch.meeting_provider = "meet";
+    madeMeetFor = params.id;
+  }
+
   let scheduledAt = booking.scheduled_at;
   const moved = Boolean(time) && localHHMM(booking.scheduled_at) !== time;
   if (time) {
@@ -133,6 +165,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
               ? "Not found"
               : "Invalid time";
       const status = r.reason === "not_found" ? 404 : r.reason === "invalid" ? 400 : 409;
+      if (madeMeetFor) await syncBookingEvent(madeMeetFor, { cancel: true });
       return NextResponse.json({ ok: false, error }, { status });
     }
     scheduledAt = r.scheduled_at;
@@ -143,6 +176,16 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     if (!result.ok) {
       return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
     }
+  }
+
+  // Keep an approved session's Google Calendar event in step.
+  if (patch.status === "cancelled") {
+    await syncBookingEvent(params.id, { cancel: true });
+  } else if (moved && booking.status === "confirmed") {
+    await syncBookingEvent(params.id, {
+      start: new Date(scheduledAt),
+      minutes: booking.duration_minutes || 60,
+    });
   }
 
   const recipient = {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Bookings, ScheduleBlocks } from "@/lib/db/store";
 import { BOOKABLE_SLOTS } from "@/lib/schedule/slots";
 import { manilaInstant } from "@/lib/time/manila";
+import { googleBusyOn } from "@/lib/gcal/schedule";
 
 /**
  * GET /api/schedule/availability?date=YYYY-MM-DD
@@ -30,15 +31,21 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false, error: "Invalid date" }, { status: 400 });
   }
 
-  const [taken, blocks] = await Promise.all([
+  const [taken, blocks, googleBusy] = await Promise.all([
     Bookings.takenSlotsOn(dateStr),
     ScheduleBlocks.forDate(dateStr),
+    // Consultants' real Google Calendars (migration 034). Shown to the
+    // customer as plain "unavailable", like a block: no event details.
+    googleBusyOn(dateStr).catch(() => [] as string[]),
   ]);
 
   const fullDay = blocks.some((b) => b.time === null);
-  const blocked = blocks
-    .map((b) => b.time)
-    .filter((t): t is string => t !== null);
+  const blocked = [
+    ...new Set([
+      ...blocks.map((b) => b.time).filter((t): t is string => t !== null),
+      ...googleBusy,
+    ]),
+  ];
 
   const now = Date.now();
   const past = BOOKABLE_SLOTS.filter(

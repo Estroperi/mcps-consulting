@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Bookings, ScheduleBlocks } from "@/lib/db/store";
 import { isDayFull } from "@/lib/schedule/slots";
 import { addDays, manilaInstant, manilaYmd } from "@/lib/time/manila";
+import { googleBusySlots } from "@/lib/gcal/schedule";
 
 // Takes no parameters, so Next would otherwise try to prerender it at
 // build time — where there's no store to read.
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 /** How far ahead the month grid looks. Six months covers every page of
  *  the calendar anyone realistically flips to. */
 const HORIZON_DAYS = 183;
+const GOOGLE_HORIZON_DAYS = 60;
 
 /**
  * GET /api/schedule/blocked-days
@@ -32,9 +34,12 @@ export async function GET() {
   const from = manilaInstant(today)!;
   const to = manilaInstant(addDays(today, HORIZON_DAYS))!;
 
-  const [blocks, taken] = await Promise.all([
+  const [blocks, taken, googleBusy] = await Promise.all([
     ScheduleBlocks.listUpcoming(),
     Bookings.takenSlotsInRange(from, to),
+    // Google's busy times only matter for the next ~2 months; one
+    // freeBusy call covers it (Google caps a query at about that).
+    googleBusySlots(today, GOOGLE_HORIZON_DAYS).catch(() => new Map<string, string[]>()),
   ]);
 
   const closed = new Set<string>();
@@ -50,6 +55,7 @@ export async function GET() {
     else off(b.date).add(b.time);
   }
   for (const [day, times] of taken) for (const t of times) off(day).add(t);
+  for (const [day, times] of googleBusy) for (const t of times) off(day).add(t);
 
   for (const [day, times] of offByDay) if (isDayFull(times)) closed.add(day);
 

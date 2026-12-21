@@ -77,7 +77,10 @@ export function BookingRow({
   booking,
   highlight = false,
   faded = false,
+  gcalReady = false,
 }: {
+  /** A consultant's Google Calendar is connected: offer a Meet link. */
+  gcalReady?: boolean;
   booking: Row;
   /** Opened from the calendar's day list — flashes so the eye finds it. */
   highlight?: boolean;
@@ -100,6 +103,7 @@ export function BookingRow({
   const [otherReason, setOtherReason] = React.useState("");
   const reason = reasonChoice === OTHER_REJECTION ? otherReason : reasonChoice;
   const [busy, setBusy] = React.useState(false);
+  const [meetBusy, setMeetBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   const pending = booking.status === "pending" && !lapsed;
@@ -151,6 +155,14 @@ export function BookingRow({
       meeting_link: link.trim(),
       meeting_provider: provider,
     });
+  }
+
+  function createMeet() {
+    if (!timeChosen) return;
+    setMeetBusy(true);
+    void send({ time: choice, status: "confirmed", auto_meet: true }).finally(() =>
+      setMeetBusy(false),
+    );
   }
 
   function sendRejection() {
@@ -312,9 +324,24 @@ export function BookingRow({
                 className="inline-flex items-center gap-1.5 rounded-full bg-maroon-800 px-4 py-2 text-xs font-medium text-cream-50 disabled:opacity-50"
               >
                 <IconSend className="h-3.5 w-3.5" />
-                {busy && timeChosen ? "Sending…" : "Send link"}
+                {busy && !meetBusy && timeChosen ? "Sending…" : "Send link"}
               </button>
             </div>
+            {gcalReady ? (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={createMeet}
+                  disabled={busy || !timeChosen}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-maroon-800/40 bg-white px-4 py-2 text-xs font-medium text-maroon-800 transition hover:border-maroon-800 disabled:opacity-50"
+                >
+                  {meetBusy ? "Creating the Meet link…" : "Create Google Meet link"}
+                </button>
+                <span className="ml-2 text-[0.72rem] text-ink-400">
+                  Approves the request and invites the customer. No pasting needed.
+                </span>
+              </div>
+            ) : null}
             <p className="mt-1.5 text-[0.72rem] text-ink-400">
               Sending approves the request and emails the customer the time and link.
             </p>

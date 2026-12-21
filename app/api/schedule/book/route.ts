@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { sessionOption } from "@/lib/pricing";
 import { formatManila, manilaInstant, manilaYmd } from "@/lib/time/manila";
 import { to12h } from "@/lib/schedule/preferred";
+import { googleBusyOn } from "@/lib/gcal/schedule";
 import { BOOKING_TOPICS, OTHER_TOPIC, notesWithTopic } from "@/lib/schedule/topics";
 
 /**
@@ -119,6 +120,17 @@ export async function POST(req: Request) {
         error: `${to12h(gone)} on that day has already passed — please pick a later time.`,
       },
       { status: 400 },
+    );
+  }
+
+  // The first pick holds the slot, so it has to be free on the
+  // consultants' Google Calendars too (picker greys these already; this
+  // catches a meeting added after the page loaded).
+  const googleBusy = await googleBusyOn(day).catch(() => [] as string[]);
+  if (googleBusy.includes(parsed.data.time)) {
+    return NextResponse.json(
+      { ok: false, error: `${to12h(parsed.data.time)} isn't available any more — please pick another.` },
+      { status: 409 },
     );
   }
 
